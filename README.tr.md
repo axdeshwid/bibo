@@ -2,6 +2,8 @@
 
 [English](README.md) | **Türkçe**
 
+> **Bibo'yu ilk kez kullanacaksan:** sıfırdan adım adım anlatan [BASLA.md](BASLA.md) rehberinden başla. İçinde hazır bir `ilk_programim.bibo` dosyası ve çift tıklamalık `bibo.cmd` başlatıcısı da var.
+
 Bibo, Python ile sıfırdan yazdığım küçük bir programlama dili. Bir dilin nasıl çalıştığını öğrenmek için başladım ve her sürümde biraz daha büyütüyorum.
 
 Uygulama, Python 3.10+ ile yazılmış yaklaşık 1.970 satır: lexer, parser, ağaç-gezen bir yorumlayıcı, REPL ve 291 test. Harici bağımlılık yok.

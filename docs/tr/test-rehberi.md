@@ -1,5 +1,7 @@
 # Bibo'yu kendin test etme rehberi
 
+> Bibo'yu hiç kullanmadıysan ve "nereden başlayacağım?" diyorsan önce [BASLA.md](../../BASLA.md) rehberine bak. Buradaki rehber test etme ve alıştırmalar için.
+
 Bu rehber Bibo'yu kendi bilgisayarında adım adım denemen için yazıldı. Terminali `Bibo` klasöründe aç (örnek: `cd C:\Bibo`) ve sırayla ilerle. Her komutun beklenen çıktısı yanında yazıyor.
 
 ## 1. Tek komutla kontrol

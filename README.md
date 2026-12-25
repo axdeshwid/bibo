@@ -2,6 +2,8 @@
 
 **English** | [Türkçe](README.tr.md)
 
+> New to Bibo and speak Turkish? [BASLA.md](BASLA.md) is a step-by-step beginner guide, with a ready-to-edit `ilk_programim.bibo` and a double-clickable `bibo.cmd` launcher.
+
 Bibo is a small programming language written from scratch in Python. I started it to learn how programming languages work, and I am growing it in public one version at a time.
 
 The implementation is about 1,970 lines of Python 3.10+ with no dependencies: a lexer, a parser, a tree-walking interpreter, a REPL and 291 tests.
