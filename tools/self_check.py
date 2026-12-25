@@ -146,8 +146,8 @@ def main() -> int:
         ),
         (
             "Text join and repeat",
-            lambda: run_source('print("Yas: " + 18, "ab" * 3, [1, 2] * 2)')
-            == "Yas: 18 ababab [1, 2, 1, 2]\n",
+            lambda: run_source('print("Age: " + 18, "ab" * 3, [1, 2] * 2)')
+            == "Age: 18 ababab [1, 2, 1, 2]\n",
         ),
         (
             "Truthiness and operand logic",

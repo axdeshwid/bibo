@@ -146,7 +146,7 @@ class TestArithmetic(unittest.TestCase):
 
 class TestStrings(unittest.TestCase):
     def test_concatenation(self):
-        self.assertEqual(run_source('print("Mer" + "haba")'), "Merhaba\n")
+        self.assertEqual(run_source('print("Hel" + "lo")'), "Hello\n")
 
     def test_single_quotes(self):
         self.assertEqual(run_source("print('hello')"), "hello\n")
@@ -201,7 +201,7 @@ class TestVariables(unittest.TestCase):
         self.assertEqual(run_source("item_2 = 7\nprint(item_2)"), "7\n")
 
     def test_unicode_identifiers(self):
-        self.assertEqual(run_source("yaş = 16\nprint(yaş)"), "16\n")
+        self.assertEqual(run_source("café = 16\nprint(café)"), "16\n")
 
     def test_undefined_variable(self):
         error = run_expecting_error("print(1)\nprint(x)")
@@ -498,7 +498,7 @@ class TestBuiltins(unittest.TestCase):
         self.assertEqual(run_source(source, stdin="Axdesh\n"), "Name: Hello, Axdesh\n")
 
     def test_input_without_prompt(self):
-        self.assertEqual(run_source("print(input())", stdin="selam\n"), "selam\n")
+        self.assertEqual(run_source("print(input())", stdin="hello\n"), "hello\n")
 
     def test_input_strips_crlf(self):
         self.assertEqual(run_source("print(len(input()))", stdin="abc\r\n"), "3\n")

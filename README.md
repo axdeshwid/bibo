@@ -210,7 +210,7 @@ nothing = null
 year = year + 1       # variables can be reassigned
 ```
 
-Variable names may contain letters, digits and underscores, and cannot start with a digit or be a keyword. Unicode letters work too: `yaş = 16` is a valid variable name.
+Variable names may contain letters, digits and underscores, and cannot start with a digit or be a keyword. Unicode letters work too: `café = 16` is a valid variable name.
 
 Built-in functions and functions defined with `fn` are ordinary variables. Defining `fn len(x) { ... }` or assigning to `len` replaces the built-in. Avoid names like `print` or `len` for your own variables unless you mean to replace them.
 
