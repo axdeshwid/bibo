@@ -990,6 +990,8 @@ try {
 
 ## Examples
 
+Every example is shown with its full code and real output in [`docs/examples.md`](docs/examples.md).
+
 | File | What it shows |
 |---|---|
 | [`examples/hello.bibo`](examples/hello.bibo) | Variables, strings and `print` |
@@ -1075,8 +1077,9 @@ Bibo/
 │   ├── build_installer.py # builds dist/BiboSetup.exe (and the vsix)
 │   └── test_vscode_extension.js # checks for the extension helpers (Node.js)
 ├── docs/
+│   ├── examples.md      # every example with its code and output
 │   ├── github/          # drafts for repository settings, releases and posts
-│   └── tr/              # Turkish guides (getting started, testing, posting)
+│   └── tr/              # Turkish guides (getting started, testing, posting, examples)
 ├── first_program.bibo   # starter file for new learners
 ├── bibo.cmd             # Windows launcher (works from any folder)
 ├── pyproject.toml       # pip packaging and the bibo command

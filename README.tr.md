@@ -992,6 +992,8 @@ Hata mesajları dilin hedef kitlesi uluslararası olduğu için İngilizcedir.
 
 ## Örnekler
 
+Her örneğin tam kodu ve gerçek çıktısı [`docs/tr/examples.md`](docs/tr/examples.md) sayfasında.
+
 | Dosya | Gösterdikleri |
 |---|---|
 | [`examples/hello.bibo`](examples/hello.bibo) | Değişkenler, metinler ve `print` |
@@ -1077,8 +1079,9 @@ Bibo/
 │   ├── build_installer.py # dist/BiboSetup.exe dosyasını (ve vsix'i) üretir
 │   └── test_vscode_extension.js # eklenti yardımcıları için kontroller (Node.js)
 ├── docs/
+│   ├── examples.md      # her örnek, kodu ve çıktısıyla (İngilizce)
 │   ├── github/          # repo ayarları, sürüm notları ve gönderi taslakları (İngilizce)
-│   └── tr/              # Türkçe anlatımlar (başlangıç, test, paylaşım rehberi)
+│   └── tr/              # Türkçe anlatımlar (başlangıç, test, paylaşım rehberi, örnekler)
 ├── first_program.bibo   # yeni başlayanlar için ilk program
 ├── bibo.cmd             # Windows başlatıcı (her klasörden çalışır)
 ├── pyproject.toml       # pip paketleme ve bibo komutu

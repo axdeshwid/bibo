@@ -450,6 +450,7 @@ Bibo/
    - `python -m bibo examples\repeat_and_join.bibo`
    - `python -m bibo examples\todo_list.bibo`
    - `python -m bibo examples\closures.bibo`
+   Bütün örneklerin kodu ve gerçek çıktısı: [`docs/tr/examples.md`](examples.md).
 3. `docs\tr\testing-guide.md` içindeki 13 alıştırmayı çöz.
 4. Dilin tamamı için `README.tr.md` → "Dil Kılavuzu" ve "Modüller ve standart kütüphane".
 5. Bir şeyin bozulmadığından emin olmak için: `python tools\self_check.py`.

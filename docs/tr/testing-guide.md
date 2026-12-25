@@ -2,7 +2,7 @@
 
 > Bibo'yu hiç kullanmadıysan ve "nereden başlayacağım?" diyorsan önce [getting-started.md](getting-started.md) rehberine bak. Buradaki rehber test etme ve alıştırmalar için.
 
-Bu rehber Bibo'yu kendi bilgisayarında adım adım denemen için yazıldı. Terminali `Bibo` klasöründe aç (örnek: `cd C:\Bibo`) ve sırayla ilerle. Her komutun beklenen çıktısı yanında yazıyor.
+Bu rehber Bibo'yu kendi bilgisayarında adım adım denemen için yazıldı. Terminali `Bibo` klasöründe aç (örnek: `cd C:\Bibo`) ve sırayla ilerle. Her komutun beklenen çıktısı yanında yazıyor. Bütün örneklerin tam kodu ve çıktısı ayrıca [`examples.md`](examples.md) sayfasında.
 
 ## 1. Tek komutla kontrol
 
