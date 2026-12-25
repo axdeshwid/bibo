@@ -12,10 +12,10 @@ from pathlib import Path
 
 from . import __version__
 from .errors import BiboError, format_error
-from .interpreter import Interpreter
 from .lexer import Lexer
 from .parser import Parser
 from .repl import run_repl
+from .vm import VM
 
 USAGE = f"""Bibo {__version__} - a small, beginner-friendly programming language
 
@@ -80,7 +80,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         tokens = Lexer(source).tokenize()
         program = Parser(tokens).parse()
-        Interpreter().run(program)
+        VM().run(program)
     except BiboError as error:
         print(format_error(error, source, first), file=sys.stderr)
         return 1

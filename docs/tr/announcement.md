@@ -7,26 +7,34 @@ GitHub Discussions -> Announcements kategorisine yapıştırabilirsin. İngilizc
 ---
 
 Merhaba, ben Axdesh. Programlama dillerinin nasıl çalıştığını öğrenmek için
-Python ile sıfırdan bir dil yazıyorum. Son sürüm v0.3.0.
+Python ile sıfırdan bir dil yazıyorum. Son sürüm v0.4.0.
 
-Bibo'da artık listeler, `for` döngüleri ve indeksleme var; önceki sürümlerden
-fonksiyonlar, closure'lar ve özyineleme de gelmişti. Yorumlayıcı yaklaşık 1.970
-satır Python; harici bağımlılık yok.
+Bibo artık sözdizimi ağacını gezmek yerine bir bytecode derleyici ve küçük bir
+yığın sanal makinesiyle çalışıyor. Yazması da kolaylaştı: girinti serbest,
+satırlar işlemlerden sonra devam ediyor, koşullar her değeri kabul ediyor, `+`
+metinle sayıyı birleştiriyor ve `*` metni ve listeyi tekrarlıyor. Uygulama
+yaklaşık 2.890 satır Python; harici bağımlılık yok ve 344 test var.
 
 ```bibo
-fruits = ["apple", "banana", "cherry"]
-append(fruits, "date")
+name = "Bibo"
+age =
+    3 +
+    4
+print("Hello, " + name + "! Age: " + age)
 
-for fruit in fruits {
-    print(fruit)
+if "ready" and [1, 2] {
+    print("ready: " + "ok" * 2)
+} elif
+    false
+{
+    print("never")
 }
-
-print(fruits[0], fruits[-1])   // apple date
 ```
 
-Henüz hızlı değil: özyinelemeli `fib(25)` CPython'dan yaklaşık 48 kat yavaş,
-çünkü ağaç-gezen bir yorumlayıcı kullanıyorum. v1.0 için bytecode sanal
-makinesi planlıyorum.
+Özyinelemeli `fib(25)` bu sürümde v0.3.0'a göre yaklaşık 2,7 kat, 200.000 turluk
+`while` döngüsü yaklaşık 2,6 kat daha hızlı. Her Bibo komutu Python koduyla
+çalıştırıldığı için CPython'dan hâlâ `fib(25)`'te yaklaşık 18 kat, döngüde 9 kat
+yavaş.
 
 İki konuda geri bildirim istiyorum:
 

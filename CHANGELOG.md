@@ -3,6 +3,53 @@
 Notable changes to Bibo are recorded in this file. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-25
+
+### Added
+
+- Flexible layout: indentation is free and `{ }` defines blocks. An expression
+  can continue on the next line after any operator or `=`, after `and`, `or`,
+  `not`, `else`, `elif` and `if`, and inside `( )` and `[ ]`.
+- `#` comments in addition to `//`.
+- `elif` as an alias for `else if`.
+- `True`, `False` and `None` as aliases for `true`, `false` and `null`.
+- Truthiness: `if`, `while`, `and`, `or` and `not` accept any value. `false`,
+  `null`, `0`, `0.0`, `""` and `[]` are false; every other value is true.
+- `and` and `or` return one of their operands and still short-circuit. `not`
+  returns `true` or `false`.
+- `+` joins values as text when either side is a string: `"age: " + 5` gives
+  `"age: 5"`. Unsupported combinations give an error that says what works.
+- `*` repeats strings and lists with a whole number on either side:
+  `"ab" * 3`, `3 * "ab"`, `[0] * 4`, `2 * [1, 2]`. Zero or a negative count
+  gives an empty string or list.
+- The REPL continues on the next line after a trailing operator, `=`, `and`,
+  `or`, `not`, `else` or `elif`.
+- New examples: `examples/flexible_syntax.bibo` and
+  `examples/repeat_and_join.bibo`.
+- Tests for the new syntax, operators, truthiness, fused bytecode
+  instructions, locals and REPL continuation. The suite now has 344 tests.
+
+### Changed
+
+- The tree-walking interpreter (`bibo/interpreter.py`) was replaced by a
+  bytecode compiler (`bibo/compiler.py`), a stack virtual machine
+  (`bibo/vm.py`) and bytecode definitions (`bibo/bytecode.py`). `Interpreter`
+  is still available as an alias for `VM` in `bibo/__init__.py`.
+- Function calls use an explicit call stack, so recursion is limited to 1,000
+  nested Bibo calls instead of roughly 150-200 Python calls.
+- A name assigned anywhere in a function is local to the whole call. Reading
+  it before its assignment has run now gives `Variable 'x' is not defined yet.
+  Assign it before reading it.`
+- `elif`, `True`, `False` and `None` are keywords and cannot be used as
+  variable names.
+- Strict condition and logic errors are gone because conditions now use
+  truthiness and `and`/`or` return operands. `+` no longer asks for `str()` on
+  mixed text and numbers.
+- Benchmarks (best of 3 runs, process startup included): `fib(25)` went from
+  3.796 s to 1.405 s (about 2.7x faster) and the 200,000-iteration loop from
+  2.012 s to 0.768 s (about 2.6x faster). Compared with CPython the ratios
+  dropped from about 48x and 22x to 18x and 9x.
+
 ## [0.3.0] - 2026-12-25
 
 ### Added

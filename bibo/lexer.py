@@ -14,6 +14,7 @@ from .tokens import Token, TokenType
 
 KEYWORDS = {
     "if",
+    "elif",
     "else",
     "while",
     "fn",
@@ -25,6 +26,10 @@ KEYWORDS = {
     "true",
     "false",
     "null",
+    # Python-style spellings accepted as aliases.
+    "True",
+    "False",
+    "None",
     "and",
     "or",
     "not",
@@ -41,6 +46,9 @@ class Lexer:
         self.pos = 0
         self.line = 1
         self.col = 1
+        # Inside ( ) and [ ] a newline is just a space. Only newlines outside
+        # brackets end a statement.
+        self.bracket_depth = 0
 
     def tokenize(self) -> list[Token]:
         """Scan the whole source and return the list of tokens."""
@@ -53,12 +61,22 @@ class Lexer:
             if ch in " \t\r":
                 self.advance()
             elif ch == "\n":
-                tokens.append(Token(TokenType.NEWLINE, None, self.line, self.col))
+                if self.bracket_depth == 0:
+                    tokens.append(Token(TokenType.NEWLINE, None, self.line, self.col))
                 self.advance()
-            elif ch == "/" and self.peek(1) == "/":
-                # A comment runs from // to the end of the line.
+            elif ch == "#" or (ch == "/" and self.peek(1) == "/"):
+                # A comment runs from // or # to the end of the line.
                 while self.peek() not in ("", "\n"):
                     self.advance()
+            elif ch in "([":
+                self.bracket_depth += 1
+                tokens.append(Token(TokenType.OP, ch, self.line, self.col))
+                self.advance()
+            elif ch in ")]":
+                if self.bracket_depth > 0:
+                    self.bracket_depth -= 1
+                tokens.append(Token(TokenType.OP, ch, self.line, self.col))
+                self.advance()
             elif self.is_ascii_digit(ch):
                 tokens.append(self.number())
             elif ch in "\"'":

@@ -6,33 +6,37 @@
 
 Bibo is a small programming language written from scratch in Python. I started it to learn how programming languages work, and I am growing it in public one version at a time.
 
-The implementation is about 1,970 lines of Python 3.10+ with no dependencies: a lexer, a parser, a tree-walking interpreter, a REPL and 291 tests.
+The implementation is about 2,890 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a stack virtual machine, a REPL and 344 tests.
 
-**Current version: v0.3.0** (lists, `for` loops, indexing, functions and closures). Changes for each release are listed in [CHANGELOG.md](CHANGELOG.md).
+**Current version: v0.4.0** (flexible syntax, friendlier operators and a bytecode VM). Changes for each release are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## About this project
 
 I am building Bibo to learn how languages are made, so the code is kept small enough to read from start to finish. A few choices follow from that goal:
 
-- The interpreter is nine small Python files with plain code and no parser generator.
-- Conditions must be `true` or `false`. Writing `"age: " + 5` gives an error with a hint instead of a silent conversion.
+- The implementation is eleven small Python files with plain code and no parser generator.
+- Blocks use `{ }` only, so indentation does not matter. A line can continue on the next line after an operator or inside `( )` / `[ ]`.
+- Bibo is less strict than Python in small ways: any value can be a condition (`0`, `""`, `[]` and `null` count as false), `+` joins text with numbers, and `*` repeats text and lists.
 - Errors show the file, line, column, the source line and the exact character.
 - Every release includes tests, examples and a benchmark, and the numbers in the docs are the ones that were measured.
 
-Bibo is not the fastest language, and it does not introduce a new programming paradigm. If you need speed or a large ecosystem today, Python, JavaScript or Rust are better tools. Bibo is meant for learning, small scripts and anyone curious about how an interpreter works.
+Bibo is still slower than CPython (about 9 to 18 times on the benchmarks below) and it does not introduce a new programming paradigm. If you need speed or a large ecosystem today, Python, JavaScript or Rust are better tools. Bibo is meant for learning, small scripts and anyone curious about how a compiler and a virtual machine work.
 
-## What is in v0.3.0
+## What is in v0.4.0
 
-- Variables and `//` comments
-- Numbers, strings, booleans (`true`, `false`) and `null`
+- Variables; comments with `#` or `//`
+- Numbers, strings, booleans (`true`, `false`, `True`, `False`) and null (`null`, `None`)
 - Lists: `[1, 2, 3]`, indexing (`items[0]`, `items[-1]`), index assignment (`items[0] = 5`) and `+` for joining lists
-- Strings with indexing (`"hello"[0]`) and escape sequences
+- Strings with indexing (`"hello"[0]`), escape sequences and repetition (`"ab" * 3`)
 - Operators: `+ - * / %`, comparisons (`== != < <= > >=`), `and`, `or`, `not`
-- `if`, `else if`, `else` with `{ ... }` blocks
+- Truthiness: `if`, `while`, `and`, `or` and `not` accept any value; `0`, `0.0`, `""`, `[]`, `false` and `null` are false
+- `+` joins values as text when either side is a string; `*` repeats strings and lists with a whole number on either side
+- `if`, `elif`, `else if`, `else` with `{ ... }` blocks; indentation is free and expressions can span lines after an operator or inside brackets
 - `while` loops and `for x in list { ... }` loops (lists and strings), both with `break` and `continue`
-- Functions: `fn name(a, b) { ... return ... }`, first-class values, recursion, closures, local scopes
+- Functions: `fn name(a, b) { ... return ... }`, first-class values, recursion up to 1,000 nested calls, closures, local scopes
+- A bytecode compiler and a stack virtual machine with fused instructions for common patterns
 - Built-in functions: `print`, `input`, `len`, `type`, `str`, `num`, `append`, `pop`, `range`
-- An interactive shell (REPL)
+- An interactive shell (REPL) that continues lines after a trailing operator or keyword
 - Error messages with file, line, column and a `^` pointer
 
 ## Quick start
@@ -61,7 +65,7 @@ On Windows, if `python` is not on your PATH, try `py -m bibo ...`.
 ### Hello, Bibo!
 
 ```bibo
-// hello.bibo
+# hello.bibo
 print("Hello, Bibo!")
 
 name = input("What is your name? ")
@@ -88,16 +92,19 @@ fn factorial(n) {
     return n * factorial(n - 1)
 }
 
-print(factorial(5))   // 120
+print(factorial(5))   # 120
 ```
 
 ## Language guide
 
 ### Comments
 
+Bibo has two comment styles. Both ignore everything from the comment marker to the end of the line:
+
 ```bibo
-// This is a comment. Bibo ignores everything after // until the end of the line.
-print("Hello") // comments can also follow code
+# This is a comment.
+// This is also a comment.
+print("Hello")  # comments can follow code
 ```
 
 ### Values and variables
@@ -106,8 +113,8 @@ print("Hello") // comments can also follow code
 |---|---|---|
 | Number | `42`, `3.14`, `-7` | `"number"` |
 | String | `"hello"`, `'hello'` | `"string"` |
-| Boolean | `true`, `false` | `"bool"` |
-| Null | `null` | `"null"` |
+| Boolean | `true`, `false` (also `True`, `False`) | `"bool"` |
+| Null | `null` (also `None`) | `"null"` |
 | List | `[1, 2, 3]`, `[]` | `"list"` |
 | Function | `fn add(a, b) { ... }`, `print` | `"function"` |
 
@@ -118,7 +125,7 @@ pi = 3.14
 is_fun = true
 nothing = null
 
-year = year + 1       // variables can be reassigned
+year = year + 1       # variables can be reassigned
 ```
 
 Variable names may contain letters, digits and underscores, and cannot start with a digit or be a keyword. Unicode letters work too: `yaş = 16` is a valid variable name.
@@ -134,7 +141,7 @@ From highest precedence to lowest:
 | 1 | `( ... )`, `name(...)`, `value[index]` | grouping, function calls, indexing |
 | 2 | `-x` | unary minus |
 | 3 | `*`, `/`, `%` | multiplication, division, modulo |
-| 4 | `+`, `-` | addition, subtraction (`+` also joins two strings) |
+| 4 | `+`, `-` | addition, subtraction (`+` also joins text and lists) |
 | 5 | `<`, `<=`, `>`, `>=`, `==`, `!=` | comparison |
 | 6 | `not` | logical not |
 | 7 | `and` | logical and (short-circuits) |
@@ -144,40 +151,63 @@ From highest precedence to lowest:
 Notes:
 
 - `not x == 5` means `not (x == 5)`, and `x + 1 == 6` means `(x + 1) == 6`.
-- `and` and `or` are short-circuiting: `false and (1 / 0 == 0)` is simply `false`, and the right side is never evaluated.
-- `and`, `or`, `not` and conditions need real booleans (`true` or `false`). Numbers are not automatically truthy.
+- `and` and `or` are short-circuiting and return one of their operands, like in Python: `print(0 or 5)` prints `5`, and `print("a" and 2)` prints `2`. The right side is only evaluated when it is needed. `not` always returns `true` or `false`.
+- Any value can be used as a condition. `false`, `null`, `0`, `0.0`, `""` and `[]` are false; every other value is true. So `if items { ... }` runs when the list is not empty.
 - `==` compares values. Values of different types are never equal (`1 == "1"` is `false`, `1 == true` is `false`). Lists are equal when they have the same items in the same order. Functions are equal only when they are the same function.
-- `+` needs two numbers, two strings or two lists. `"age: " + 5` is an error; use `"age: " + str(5)` instead. `[1, 2] + [3]` creates a new list `[1, 2, 3]`.
+- `+` adds two numbers or joins two lists into a new list: `[1, 2] + [3]` is `[1, 2, 3]`. If either side is a string, `+` joins both sides as text: `"age: " + 5` is `"age: 5"`, and `[1, 2] + " end"` is `"[1, 2] end"`. Other combinations are errors that list what works.
+- `*` multiplies two numbers. It also repeats a string or a list with a whole number on either side: `"ab" * 3` and `3 * "ab"` are `"ababab"`, and `[0] * 3` is `[0, 0, 0]`. `1.5` or `0.5` repetitions are errors, but `2.0` works.
+- `-`, `/` and `%` only work with numbers.
 - Lists can be compared with `==` and `!=`, but not with `<`, `>`, `<=` or `>=`.
 - `/` produces a decimal result when needed: `10 / 4` is `2.5`, and `6 / 2` is shown as `3`.
 
 ### Printing and input
 
 ```bibo
-print("Hello", "Bibo", 3)      // Hello Bibo 3
-print()                        // prints an empty line
+print("Hello", "Bibo", 3)      # Hello Bibo 3
+print()                        # prints an empty line
 
-name = input("Your name: ")    // asks, returns the answer as a string
-age = num(input("Your age: ")) // converts the answer to a number
+name = input("Your name: ")    # asks, returns the answer as a string
+age = num(input("Your age: ")) # converts the answer to a number
 ```
 
-### Conditionals
+### Conditionals and layout
 
 ```bibo
 score = 75
 
 if score >= 90 {
     print("A")
-} else if score >= 70 {
+} elif score >= 70 {
     print("B")
+} elif score >= 50 {
+    print("C")
 } else {
     print("Keep going")
 }
 ```
 
-- `{ }` marks a block. Statements are separated by newlines or `;`.
+- `{ }` marks a block and indentation is only for readability. Spaces, tabs or no indentation at all all work.
+- `elif` and `else if` mean the same thing. `elif` and `else` may start on the next line after `}`.
 - A block can be written on one line: `if score > 50 { print("Passed") }`.
-- Braces may be on their own line in files, but `} else {` on one line is the usual style.
+- A line that ends with an operator (`+ - * / % == != < <= > >= =`) or with `and`, `or`, `not`, `else`, `elif` or `if` continues on the next line.
+- Inside `( )` and `[ ]`, newlines are ignored, so calls and lists can be split freely.
+- An operator at the start of a new line (with no trailing operator on the line before) is a syntax error. Put the operator at the end of the previous line.
+
+```bibo
+total = 1 +
+    2 * 3
+
+if
+score >= 70
+{
+    print("Passed")
+}
+
+print(
+    "Total:",
+    total
+)
+```
 
 ### Loops
 
@@ -196,16 +226,26 @@ number = 0
 while number < 10 {
     number = number + 1
     if number % 2 == 0 {
-        continue        // skip even numbers
+        continue        # skip even numbers
     }
     if number > 7 {
-        break           // leave the loop before 9
+        break           # leave the loop before 9
     }
-    print(number)       // 1, 3, 5, 7
+    print(number)       # 1, 3, 5, 7
 }
 ```
 
 `break` and `continue` also work in `for` loops (see below). Using either outside a loop is a syntax error. Both only affect the innermost loop that contains them.
+
+`while` uses the same truthiness rules as `if`, so a list works as a condition until it is empty:
+
+```bibo
+items = [1, 2, 3]
+while items {
+    print(len(items))
+    pop(items)
+}
+```
 
 ### Lists
 
@@ -223,12 +263,12 @@ Lists may span several lines and may end with a trailing comma.
 Indexing starts at 0. Negative indices count from the end, so `items[-1]` is the last item:
 
 ```bibo
-print(fruits[0])           // apple
-print(fruits[-1])          // cherry
-print(fruits[1])           // banana
+print(fruits[0])           # apple
+print(fruits[-1])          # cherry
+print(fruits[1])           # banana
 
-fruits[1] = "blueberry"    // change an item
-print(fruits)              // ["apple", "blueberry", "cherry"]
+fruits[1] = "blueberry"    # change an item
+print(fruits)              # ["apple", "blueberry", "cherry"]
 ```
 
 Trying to read or write past the end gives a `RuntimeError` with the index and the list length. The index must be a whole number; `items[1.0]` works, `items[0.5]` does not.
@@ -239,18 +279,20 @@ Lists have reference semantics: assigning a list to a variable, or passing it to
 a = [1, 2]
 b = a
 b[0] = 99
-print(a)      // [99, 2]
+print(a)      # [99, 2]
 ```
 
 Use `+` to create a new list from two lists, `len` for the number of items, `append(list, value)` to add an item at the end and `pop(list)` to remove and return the last item:
 
 ```bibo
 numbers = [1, 2]
-numbers = numbers + [3]     // [1, 2, 3], a new list
-append(numbers, 4)          // numbers is now [1, 2, 3, 4]
-last = pop(numbers)         // last is 4, numbers is [1, 2, 3]
-print(len(numbers))         // 3
+numbers = numbers + [3]     # [1, 2, 3], a new list
+append(numbers, 4)          # numbers is now [1, 2, 3, 4]
+last = pop(numbers)         # last is 4, numbers is [1, 2, 3]
+print(len(numbers))         # 3
 ```
+
+`*` repeats a list: `[0] * 4` is `[0, 0, 0, 0]`, `2 * [1, 2]` is `[1, 2, 1, 2]`, and zero or a negative count gives `[]`.
 
 `print` shows strings inside a list in quotes: `print(["a", 1])` prints `["a", 1]`. Nested lists are printed the same way: `[[1, 2], [3]]`.
 
@@ -267,7 +309,7 @@ for letter in "abc" {
     print(letter)
 }
 
-for n in range(1, 6) {      // 1, 2, 3, 4, 5
+for n in range(1, 6) {      # 1, 2, 3, 4, 5
     print(n * n)
 }
 ```
@@ -279,14 +321,16 @@ for n in range(1, 6) {      // 1, 2, 3, 4, 5
 
 ### Strings
 
-Strings can be written with double or single quotes. `+` joins two strings, `==` compares them, and `[...]` reads a single character:
+Strings can be written with double or single quotes. `+` joins strings or any value after a string, `*` repeats a string, `==` compares them, and `[...]` reads a single character:
 
 ```bibo
 greeting = "Hello" + ", " + "Bibo!"
-print(greeting)          // Hello, Bibo!
-print(greeting[0])       // H
-print(greeting[-1])      // !
-print(len(greeting))     // 12
+print(greeting)          # Hello, Bibo!
+print(greeting[0])       # H
+print(greeting[-1])      # !
+print(len(greeting))     # 12
+print("ab" * 3)          # ababab
+print("Total: " + 12)    # Total: 12
 ```
 
 Escape sequences inside strings: `\n` (newline), `\t` (tab), `\r`, `\\`, `\"` and `\'`. Strings cannot be changed with index assignment, and they cannot span multiple lines.
@@ -302,8 +346,8 @@ fn add(a, b) {
     return a + b
 }
 
-print(greet("Bibo"))   // Hello, Bibo!
-print(add(2, 3))       // 5
+print(greet("Bibo"))   # Hello, Bibo!
+print(add(2, 3))       # 5
 ```
 
 - `fn name(params) { ... }` defines a function. Parameters are separated by commas.
@@ -319,10 +363,10 @@ fn double(n) {
     return n * 2
 }
 
-print(apply_twice(double, 5))   // 20
+print(apply_twice(double, 5))   # 20
 
 alias = double
-print(alias(7))                 // 14
+print(alias(7))                 # 14
 ```
 
 - A function can call itself:
@@ -335,28 +379,39 @@ fn factorial(n) {
     return n * factorial(n - 1)
 }
 
-print(factorial(5))   // 120
+print(factorial(5))   # 120
 ```
 
 - Calling a function with the wrong number of arguments is a runtime error: `Function 'add' expects 2 arguments, but got 1.`
-- Recursion depth is limited to roughly 150-200 calls because Bibo runs on Python. Deeper recursion gives `RuntimeError: Maximum recursion depth exceeded...` instead of crashing.
+- Recursion is limited to 1,000 nested Bibo calls. Deeper recursion gives `RuntimeError: Maximum recursion depth exceeded. Check that your function has a base case that stops the recursion.` instead of crashing.
 
 ### Scopes and closures
 
 1. There is one global scope and one local scope per function call. Blocks (`if`, `while`) do not create new scopes.
 2. A function can read variables from the scope where it was defined and from every scope outside it, up to the global scope.
-3. Assignment (`x = ...`) inside a function creates or updates a local variable of that call. It never changes an outer variable.
+3. Assignment (`x = ...`) inside a function creates or updates a local variable of that call. It never changes an outer variable. A name assigned anywhere in a function body is local to the whole call, even if the assignment is inside an `if` or comes after the line that reads it.
 
 ```bibo
 x = 1
 
 fn change() {
-    x = 2        // a new local x
-    print(x)     // 2
+    x = 2        # a new local x
+    print(x)     # 2
 }
 
 change()
-print(x)         // 1
+print(x)         # 1
+```
+
+Because `x` is assigned inside `show`, it is local to `show` for the whole call. Reading it before the assignment has run is an error:
+
+```bibo
+x = 10
+
+fn show() {
+    print(x)     # RuntimeError: Variable 'x' is not defined yet...
+    x = 1
+}
 ```
 
 To change a value outside the function, return the new value and assign it outside:
@@ -369,7 +424,7 @@ fn increased(n) {
 }
 
 count = increased(count)
-print(count)   // 2
+print(count)   # 2
 ```
 
 A function defined inside another function keeps access to the outer function's variables after the outer call has finished. This is a closure:
@@ -385,11 +440,11 @@ fn make_adder(amount) {
 add_five = make_adder(5)
 add_ten = make_adder(10)
 
-print(add_five(3))   // 8
-print(add_ten(3))    // 13
+print(add_five(3))   # 8
+print(add_ten(3))    # 13
 ```
 
-Each call to `make_adder` creates its own `amount`, so `add_five` and `add_ten` stay independent. There is no `global` or `nonlocal` keyword yet.
+Each call to `make_adder` creates its own `amount`, so `add_five` and `add_ten` stay independent. A closure can read an outer local after that local has been assigned; reading it before the assignment gives the same "not defined yet" error. There is no `global` or `nonlocal` keyword yet.
 
 ### Built-in functions
 
@@ -410,30 +465,36 @@ Each call to `make_adder` creates its own `amount`, so `add_five` and `add_ten` 
 Run `python -m bibo` with no arguments to open the REPL. It runs each line as you type it and prints expression results:
 
 ```text
-Bibo 0.3.0 - interactive shell
+Bibo 0.4.0 - interactive shell
 Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit.
 Try: print("Hello!")   or   2 + 3 * 4
-Tip: keep 'else' on the same line as '}':  } else {
+Tip: blocks use { }, indentation is free, and a line ending in an
+     operator such as + or = continues on the next line.
 bibo> numbers = [3, 1, 2]
 bibo> append(numbers, 5)
 bibo> numbers[0]
 3
-bibo> for n in numbers {
+bibo> 1 +
+  ... 2 * 3
+7
+bibo> x =
+  ... 0
+bibo> if x { print("full") } elif [] { print("empty") } else { print("other") }
+other
+bibo> for n in [1, 2] {
   ...     print(n * 10)
   ... }
-30
 10
 20
-50
 bibo> fn add(a, b) {
   ...     return a + b
   ... }
-bibo> add(3, 4)
-7
+bibo> add(3, "!")   # + joins text when either side is a string
+"3!"
 bibo>
 ```
 
-In the REPL, keep the opening `{` on the same line as `if`, `while`, `for` or `fn`, and write `} else {` on one line. A line with an unclosed `(`, `[` or `{` continues on the next line with the `... ` prompt, so calls and lists can be written over several lines. In `.bibo` files you can format braces, calls and lists across lines.
+The REPL keeps reading with the `... ` prompt while `(`, `[` or `{` is unclosed, and when a line ends with an operator, `=`, `and`, `or`, `not`, `else` or `elif`. A line ending in `elif` can be followed by its condition on the next line. The one thing the REPL cannot do is add `elif` or `else` on a new line after an `if` block has already finished running. Put `} else {` on the closing-brace line or keep the braces open while typing.
 
 ### Error messages
 
@@ -461,19 +522,25 @@ RuntimeError: List index 5 is out of range for a list of length 2. (example.bibo
     |              ^
 ```
 
-### Limitations (v0.3.0)
+```text
+RuntimeError: '+' cannot combine a list and a number. Use two numbers, two lists, or a string to join values as text. (example.bibo, line 1, column 11)
+  1 | print([1] + 1)
+    |           ^
+```
+
+### Limitations (v0.4.0)
 
 - No maps/dictionaries, sets or tuples yet.
 - No list slicing (`items[1:3]`) and no methods. Use the built-in functions `append`, `pop`, `len` and `range`.
 - `range` returns a real list, so very large ranges use memory.
 - No default parameters, keyword arguments or anonymous functions.
 - Calling the result of a call directly (`make_adder(5)(3)`) is not supported. Assign it to a variable first.
-- No `global` or `nonlocal`: a function cannot assign to an outer variable. Return the new value instead.
+- No `global` or `nonlocal`: a function cannot assign to an outer variable. Return the new value instead. A name assigned inside a function is local for the whole call, so read a local only after assigning it.
 - No modules, `import` or standard library yet.
 - Strings cannot span multiple lines.
 - Assignment is a statement, so `x = y = 1` does not work and `=` cannot appear inside an expression.
 - Numbers use a dot as the decimal separator: `3.14`, not `3,14`.
-- Recursion is limited to roughly 150-200 calls.
+- Recursion is limited to 1,000 nested calls.
 - A program is a single file.
 
 ## Examples
@@ -495,6 +562,8 @@ RuntimeError: List index 5 is out of range for a list of length 2. (example.bibo
 | [`examples/times_table.bibo`](examples/times_table.bibo) | `for` and `range`: prints the 7 times table |
 | [`examples/todo_list.bibo`](examples/todo_list.bibo) | An interactive to-do list with `input`, lists and `for` |
 | [`examples/string_loop.bibo`](examples/string_loop.bibo) | Looping over a string and string indexing |
+| [`examples/flexible_syntax.bibo`](examples/flexible_syntax.bibo) | `#` comments, free indentation, `elif`, line continuation and truthiness |
+| [`examples/repeat_and_join.bibo`](examples/repeat_and_join.bibo) | Repeating text and lists with `*`, joining values with `+` |
 
 ```bash
 python -m bibo examples/lists.bibo
@@ -504,14 +573,14 @@ python -m bibo examples/lists.bibo
 
 The script [`benchmarks/run_benchmarks.py`](benchmarks/run_benchmarks.py) runs the same two programs in Bibo and in CPython. Results below are from a Windows machine with Python 3.11.6, best of 3 runs, process startup included:
 
-| Benchmark | Bibo v0.3.0 | CPython 3.11 | Ratio |
-|---|---|---|---|
-| Recursive `fib(25)` (242,785 calls) | 3.796 s | 0.079 s | ~48x slower |
-| `while` loop, 200,000 iterations | 2.012 s | 0.090 s | ~22x slower |
+| Benchmark | Bibo v0.3.0 | Bibo v0.4.0 | CPython 3.11 | Ratio (v0.4.0) |
+|---|---|---|---|---|
+| Recursive `fib(25)` (242,785 calls) | 3.796 s | 1.405 s | 0.078 s | ~18x slower |
+| `while` loop, 200,000 iterations | 2.012 s | 0.768 s | 0.088 s | ~9x slower |
 
-Bibo v0.3 is a tree-walking interpreter written in Python. Each operator, condition and function call walks Python objects, while CPython executes bytecode compiled to C. On pure computation like these benchmarks, Bibo is 22 to 48 times slower than CPython.
+Bibo v0.4 compiles programs to its own bytecode and runs them on a stack VM written in Python. The compiler fuses common instruction patterns (such as `total = total + i` and `i = i + 1`) into single superinstructions, and function calls use an explicit call stack instead of Python recursion. These changes made the two benchmarks about 2.7x and 2.6x faster than v0.3.0's tree-walking interpreter, so the gap to CPython dropped from roughly 48x and 22x to 18x and 9x.
 
-The same benchmarks took 3.125 s and 1.660 s in v0.2, so the interpreter became a little slower as lists and `for` loops were added. Version 1.0.0 is planned to replace the tree-walking interpreter with a bytecode compiler and a small stack VM, with a target of being 5 to 10 times faster than the current tree-walking interpreter. The numbers in [`benchmarks/README.md`](benchmarks/README.md) will be re-measured after each release.
+Each Bibo instruction is still executed by Python code, while CPython runs bytecode compiled to C, so Bibo stays slower on pure computation. The numbers in [`benchmarks/README.md`](benchmarks/README.md) are re-measured after each release.
 
 Bibo is fine for learning and small scripts that spend most of their time waiting for input. It is not suitable for heavy number crunching yet.
 
@@ -526,7 +595,9 @@ Bibo/
 │   ├── lexer.py         # source code -> tokens
 │   ├── ast_nodes.py     # AST node classes
 │   ├── parser.py        # tokens -> AST
-│   ├── interpreter.py   # AST -> running program, scopes, built-in functions
+│   ├── bytecode.py      # opcodes and Code objects
+│   ├── compiler.py      # AST -> bytecode, local slots, peephole optimizer
+│   ├── vm.py            # stack VM, runtime values, built-in functions
 │   ├── repl.py          # interactive shell
 │   └── errors.py        # error classes and error formatting
 ├── examples/            # sample Bibo programs
@@ -551,29 +622,31 @@ Bibo/
 Source code passes through four stages:
 
 ```text
-file.bibo -> [Lexer] -> tokens -> [Parser] -> AST -> [Interpreter] -> output
+file.bibo -> [Lexer] -> tokens -> [Parser] -> AST -> [Compiler] -> bytecode -> [VM] -> output
 ```
 
-1. The lexer (`lexer.py`) splits the text into tokens: numbers, strings, names, operators, keywords and newlines. `age = 18` becomes `IDENT("age")`, `OP("=")`, `NUMBER(18)`, `NEWLINE`.
+1. The lexer (`lexer.py`) splits the text into tokens: numbers, strings, names, operators, keywords and newlines. `age = 18` becomes `IDENT("age")`, `OP("=")`, `NUMBER(18)`, `NEWLINE`. It treats `#` and `//` as comments and skips newlines inside `( )` and `[ ]`.
 2. The parser (`parser.py`) builds a tree called the AST from the tokens, using the grammar at the top of the file. Each node represents one action, such as assigning a value, defining a function or running a loop.
-3. The interpreter (`interpreter.py`) walks the tree. Assignments write to the current scope, `fn` creates a function value that remembers the scope where it was defined, and each function call gets a fresh local scope. Lists are plain Python lists, so `append` and index assignment change the same list object. `return`, `break` and `continue` are implemented with small internal exceptions that are caught by the nearest function call or loop.
-4. When something goes wrong, the lexer, parser or interpreter raises a `BiboSyntaxError` or `BiboRuntimeError`. `errors.py` formats it with the file, line, column, source line and a `^` under the offending character.
+3. The compiler (`compiler.py`) turns the AST into `Code` objects (`bytecode.py`): a flat list of `(opcode, argument)` instructions with a source line and column for each one. It decides at compile time which names are local to a function, gives locals slot numbers, and stores captured outer locals in cells for closures. A peephole pass replaces common instruction patterns, such as `total = total + i` inside a loop, with fused superinstructions.
+4. The VM (`vm.py`) runs the bytecode with an operand stack. It has a Python function for each opcode, keeps Bibo's call stack in a Python list (so Bibo recursion does not use Python recursion), and uses plain Python lists for Bibo lists. Lists are shared by reference, so `append` and index assignment change the same list object. Built-in functions such as `print`, `len` and `range` live in the same file.
+
+When something goes wrong, the lexer, parser or VM raises a `BiboSyntaxError` or `BiboRuntimeError`. `errors.py` formats it with the file, line, column, source line and a `^` under the offending character.
 
 ## Testing
 
 From the project root:
 
 ```bash
-python tools/self_check.py                            # one-command check
-python -m unittest                                    # all 291 tests, about 7.5 seconds
-python -m unittest tests.test_bibo.TestLists -v       # only the list tests
-python -m unittest tests.test_bibo.TestForLoops -v    # only the for loop tests
-python -m bibo examples/lists.bibo                    # run one example
-python -m bibo                                        # start the REPL
-python benchmarks/run_benchmarks.py                   # compare speed with CPython
+python tools/self_check.py                                 # one-command check
+python -m unittest                                         # all 344 tests, about 3-4 seconds
+python -m unittest tests.test_bibo.TestFlexibleSyntax -v   # flexible syntax tests
+python -m unittest tests.test_bibo.TestBytecodeFusion -v   # fused bytecode instructions
+python -m bibo examples/lists.bibo                         # run one example
+python -m bibo                                             # start the REPL
+python benchmarks/run_benchmarks.py                        # compare speed with CPython
 ```
 
-The tests check arithmetic, strings, variables, logic, `if` / `else if`, `while`, functions, closures, scopes, `break` / `continue`, lists, indexing, `for` loops, list built-ins, syntax errors, runtime errors, the REPL, every example file, the benchmark outputs and the command line.
+The tests check arithmetic, strings, variables, logic, `if` / `else if`, `while`, functions, closures, scopes, `break` / `continue`, lists, indexing, `for` loops, list built-ins, syntax errors, runtime errors, the REPL, every example file, the benchmark outputs and the command line. The v0.4 tests also cover `#` comments, `elif`, line continuation, truthiness, mixed `+` and `*`, all fused opcodes, static locals and REPL continuation.
 
 Turkish guides: [`docs/tr/getting-started.md`](docs/tr/getting-started.md) (step by step from zero) and [`docs/tr/testing-guide.md`](docs/tr/testing-guide.md) (testing and small exercises).
 
@@ -584,9 +657,10 @@ Turkish guides: [`docs/tr/getting-started.md`](docs/tr/getting-started.md) (step
 | **v0.1.0** | Core language: variables, expressions, `if` / `else if` / `else`, `while`, built-ins, REPL, tests, docs | Done |
 | **v0.2.0** | Functions and control flow: `fn`, `return`, local scopes, closures, recursion, `break`, `continue` | Done |
 | **v0.3.0** | Lists and iteration: `[1, 2, 3]`, indexing, `for x in list { ... }`, `append`, `pop`, `range`, string indexing | Done |
-| **v0.4.0** | Data and modules: maps, more string functions, `import`, standard library | Next |
-| **v0.5.0** | Tooling: packaging (`pip install`), a `bibo` command, editor syntax highlighting, web playground | Planned |
-| **v1.0.0** | Bytecode virtual machine for speed, complete documentation, stable language | Long-term goal |
+| **v0.4.0** | Flexible syntax, friendlier operators, bytecode compiler and stack VM | Done |
+| **v0.5.0** | Data and modules: maps, more string functions, `import`, standard library | Next |
+| **v0.6.0** | Tooling: packaging (`pip install`), a `bibo` command, editor syntax highlighting, web playground | Planned |
+| **v1.0.0** | Stable language and complete documentation | Long-term goal |
 
 ## Contributing
 

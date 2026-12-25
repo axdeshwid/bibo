@@ -7,7 +7,7 @@ Usage (from the project root):
 It checks, in order:
   1. Python version (3.10+)
   2. The automated test suite (python -m unittest)
-  3. v0.3.0 features (lists, for loops, indexing, ...)
+  3. Core and v0.4.0 features (VM, flexible syntax, lenient operators, ...)
   4. Example files
   5. The REPL
 
@@ -121,6 +121,34 @@ def main() -> int:
             )
             == "8 120\n",
         ),
+        (
+            "Hash comments, elif, True/False/None",
+            lambda: run_source(
+                "# hash comment\n"
+                "n = 2 # trailing comment\n"
+                'if n == 1 { print("one") } elif n == 2 { print("two") } else { print("three") }\n'
+                "print(True, False, None)"
+            )
+            == "two\ntrue false null\n",
+        ),
+        (
+            "Multiline expressions after operators and inside brackets",
+            lambda: run_source("x = (1\n     + 2\n     * 3)\ny =\n    4 +\n    5\nprint(x, y)") == "7 9\n",
+        ),
+        (
+            "Text join and repeat",
+            lambda: run_source('print("Yas: " + 18, "ab" * 3, [1, 2] * 2)')
+            == "Yas: 18 ababab [1, 2, 1, 2]\n",
+        ),
+        (
+            "Truthiness and operand logic",
+            lambda: run_source(
+                'if 1 { print("one") }\n'
+                'if [] { print("no") } else { print("empty") }\n'
+                'print(0 or "fallback", "a" and 2, not "")'
+            )
+            == "one\nempty\nfallback 2 true\n",
+        ),
     ]
     for name, test in checks:
         try:
@@ -142,6 +170,17 @@ def main() -> int:
         ("examples/string_loop.bibo", "", "programming has 3 vowels\nfirst letter: p | last letter: g\n"),
         ("examples/todo_list.bibo", "buy milk\nlist\ndone\n", "> Added: buy milk\n> - buy milk\n> TODO: buy milk\n"),
         ("examples/even_or_odd.bibo", "14\n", "Enter a number: 14 is even.\n"),
+        (
+            "examples/flexible_syntax.bibo",
+            "",
+            "Hello, Bibo! Age: 7\nGrade: B\nNumbers: [3, 12]\nThe list is empty.\nText is truthy: true\n",
+        ),
+        (
+            "examples/repeat_and_join.bibo",
+            "",
+            "------------------------\n Bibo v0.4 \n------------------------\n*** ready ***\n"
+            "Level 4 unlocked\nStart: [0, 0, 0, 0, 0]\nAfter: [0, 0, 0, 0, 0, 1, 2, 1, 2]\nItems: 9\n",
+        ),
     ]
     for filename, stdin, expected in examples:
         try:
@@ -152,9 +191,21 @@ def main() -> int:
 
     print("\n5) REPL (interactive shell)")
     repl_output = run_repl_text(
-        ["numbers = [1, 2, 3]\n", "append(numbers, 4)\n", "numbers[-1]\n", "for n in [1, 2] {\n", "    print(n)\n", "}\n"]
+        [
+            "numbers = [1, 2, 3]\n",
+            "append(numbers, 4)\n",
+            "numbers[-1]\n",
+            "for n in [1, 2] {\n",
+            "    print(n)\n",
+            "}\n",
+            "1 +\n",
+            "2 * 3\n",
+        ]
     )
-    passed &= check("Lists and for loops work in the REPL", "4\n" in repl_output and "1\n2\n" in repl_output)
+    passed &= check(
+        "Lists, for loops and line continuation work in the REPL",
+        "4\n" in repl_output and "1\n2\n" in repl_output and "7\n" in repl_output,
+    )
 
     print("\n" + "=" * 40)
     if passed:
@@ -162,10 +213,10 @@ def main() -> int:
     else:
         print("Some checks failed. For details run: python -m unittest")
     print("\nNow it is your turn:")
-    print("  python -m bibo                         # open the REPL and try things")
-    print("  python -m bibo examples/todo_list.bibo # use a small program")
-    print("  python -m bibo first_program.bibo      # run your first program")
-    print("  docs/tr/testing-guide.md               # Turkish test guide with exercises")
+    print("  python -m bibo                             # open the REPL and try things")
+    print("  python -m bibo examples/flexible_syntax.bibo # see the relaxed syntax")
+    print("  python -m bibo first_program.bibo          # run your first program")
+    print("  docs/tr/testing-guide.md                   # Turkish test guide with exercises")
     return 0 if passed else 1
 
 

@@ -8,26 +8,34 @@ If the Discussions tab is missing, enable it in Settings -> Features.
 ---
 
 Hi, I'm Axdesh. I'm learning how programming languages work by building one
-from scratch in Python. The latest release is v0.3.0.
+from scratch in Python. The latest release is v0.4.0.
 
-Bibo now has lists, `for` loops and indexing, on top of functions, closures
-and recursion from earlier releases. The interpreter is about 1,970 lines of
-Python with no dependencies.
+Bibo now runs on a bytecode compiler and a small stack VM instead of walking
+the syntax tree. It also became more relaxed to write: indentation is free,
+lines continue after operators, conditions accept any value, `+` joins text
+with numbers and `*` repeats text and lists. The implementation is about 2,890
+lines of Python with no dependencies and 344 tests.
 
 ```bibo
-fruits = ["apple", "banana", "cherry"]
-append(fruits, "date")
+name = "Bibo"
+age =
+    3 +
+    4
+print("Hello, " + name + "! Age: " + age)
 
-for fruit in fruits {
-    print(fruit)
+if "ready" and [1, 2] {
+    print("ready: " + "ok" * 2)
+} elif
+    false
+{
+    print("never")
 }
-
-print(fruits[0], fruits[-1])   // apple date
 ```
 
-It is not fast yet. On recursive `fib(25)` it is about 48 times slower than
-CPython, because it walks the syntax tree in Python. A bytecode VM is planned
-for v1.0.
+On recursive `fib(25)` this version is about 2.7x faster than v0.3.0, and the
+200,000-iteration while loop is about 2.6x faster. It is still about 18 times
+slower than CPython on `fib(25)` and 9 times slower on the loop, because every
+Bibo instruction is executed by Python code.
 
 I'd like two kinds of feedback:
 

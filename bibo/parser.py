@@ -1,12 +1,12 @@
 """Bibo parser: turns a list of tokens into an AST.
 
-Grammar summary (v0.1):
+Grammar summary (v0.4):
 
     program      := separator* statement* EOF
     separator    := NEWLINE | ";"
     statement    := if_stmt | while_stmt | for_stmt | fn_stmt | return_stmt
                   | break_stmt | continue_stmt | simple_stmt
-    if_stmt      := "if" expr block ("else" "if" if_stmt | "else" block)?
+    if_stmt      := ("if" | "elif") NEWLINE* expr block (elif_stmt | "else" (if_stmt | block))?
     while_stmt   := "while" expr block
     for_stmt     := "for" IDENT "in" expr block
     fn_stmt      := "fn" IDENT "(" params? ")" block
@@ -19,19 +19,28 @@ Grammar summary (v0.1):
                   | expr stmt_end
     stmt_end     := NEWLINE | ";" | "}" (lookahead) | EOF
     expr         := or
-    or           := and ("or" and)*
-    and          := not ("and" not)*
-    not          := "not" not | comparison
-    comparison   := term (("==" | "!=" | "<" | "<=" | ">" | ">=") term)*
-    term         := factor (("+" | "-") factor)*
-    factor       := unary (("*" | "/" | "%") unary)*
-    unary        := "-" unary | postfix
+    or           := and ("or" NEWLINE* and)*
+    and          := not ("and" NEWLINE* not)*
+    not          := "not" NEWLINE* not | comparison
+    comparison   := term (OP NEWLINE* term)*
+    term         := factor (("+" | "-") NEWLINE* factor)*
+    factor       := unary (("*" | "/" | "%") NEWLINE* unary)*
+    unary        := "-" NEWLINE* unary | postfix
     postfix      := primary ("[" expr "]")*
-    primary      := NUMBER | STRING | "true" | "false" | "null"
+    primary      := NUMBER | STRING | "true" | "True" | "false" | "False"
+                  | "null" | "None"
                   | IDENT | IDENT "(" arguments? ")" | "(" expr ")"
                   | list_literal
     list_literal := "[" (expr ("," expr)* ","?)? "]"
     arguments    := expr ("," expr)* ","?
+
+Notes:
+- 'elif' and 'else if' mean the same thing.
+- True/False/None are accepted as aliases of true/false/null.
+- Inside ( ) and [ ] the lexer drops newlines, so any expression there can
+  span as many lines as you like. Outside brackets, a line may continue
+  after any operator (including '='), and after 'and', 'or', 'not', 'else',
+  'elif' and the opening keyword of an 'if'.
 """
 
 from __future__ import annotations
@@ -134,6 +143,8 @@ class Parser:
         if tok.type == TokenType.KEYWORD:
             if tok.value == "if":
                 return self.if_statement()
+            if tok.value == "elif":
+                raise BiboSyntaxError("Unexpected 'elif': there is no matching 'if'.", tok.line, tok.col)
             if tok.value == "while":
                 return self.while_statement()
             if tok.value == "for":
@@ -152,22 +163,27 @@ class Parser:
             raise BiboSyntaxError("Unexpected '}': there is no open block to close.", tok.line, tok.col)
         return self.simple_statement()
 
-    def if_statement(self) -> ast.If:
-        if_tok = self.advance()  # 'if'
+    def if_statement(self, keyword: str = "if") -> ast.If:
+        # The current token is 'if' or 'elif'.
+        if_tok = self.advance()
+        self.skip_newlines()
         condition = self.expression()
         self.skip_newlines()
         brace_tok = self.current()
-        self.expect_op("{", "Expected '{' after the 'if' condition")
+        self.expect_op("{", f"Expected '{{' after the '{keyword}' condition")
         then_branch = self.block(brace_tok)
 
         else_branch: list[ast.Node] | None = None
         self.skip_separators()
-        if self.at_keyword("else"):
+        if self.at_keyword("elif"):
+            # "elif cond { ... }" is an if statement nested in the else branch.
+            else_branch = [self.if_statement("elif")]
+        elif self.at_keyword("else"):
             self.advance()
             self.skip_newlines()
             if self.at_keyword("if"):
-                # "else if" is simply an if statement nested in the else branch.
-                else_branch = [self.if_statement()]
+                # "else if" works exactly like "elif".
+                else_branch = [self.if_statement("if")]
             else:
                 else_brace = self.current()
                 self.expect_op("{", "Expected '{' or 'if' after 'else'")
@@ -346,10 +362,12 @@ class Parser:
         if self.at_op("="):
             eq_tok = self.advance()  # '='
             if isinstance(expr, ast.Var):
+                self.skip_newlines()
                 value = self.expression()
                 self.end_of_statement()
                 return ast.Assign(expr.name, value, line=expr.line, col=expr.col)
             if isinstance(expr, ast.Index):
+                self.skip_newlines()
                 value = self.expression()
                 self.end_of_statement()
                 return ast.IndexAssign(expr, value, line=expr.line, col=expr.col)
@@ -388,6 +406,7 @@ class Parser:
         expr = self.and_expr()
         while self.at_keyword("or"):
             op = self.advance()
+            self.skip_newlines()
             right = self.and_expr()
             expr = ast.BinOp("or", expr, right, line=op.line, col=op.col)
         return expr
@@ -396,6 +415,7 @@ class Parser:
         expr = self.not_expr()
         while self.at_keyword("and"):
             op = self.advance()
+            self.skip_newlines()
             right = self.not_expr()
             expr = ast.BinOp("and", expr, right, line=op.line, col=op.col)
         return expr
@@ -403,6 +423,7 @@ class Parser:
     def not_expr(self) -> ast.Node:
         if self.at_keyword("not"):
             op = self.advance()
+            self.skip_newlines()
             operand = self.not_expr()
             return ast.UnaryOp("not", operand, line=op.line, col=op.col)
         return self.comparison()
@@ -411,6 +432,7 @@ class Parser:
         expr = self.term()
         while self.current().type == TokenType.OP and self.current().value in COMPARISON_OPS:
             op = self.advance()
+            self.skip_newlines()
             right = self.term()
             expr = ast.BinOp(str(op.value), expr, right, line=op.line, col=op.col)
         return expr
@@ -419,6 +441,7 @@ class Parser:
         expr = self.factor()
         while self.current().type == TokenType.OP and self.current().value in ADDITIVE_OPS:
             op = self.advance()
+            self.skip_newlines()
             right = self.factor()
             expr = ast.BinOp(str(op.value), expr, right, line=op.line, col=op.col)
         return expr
@@ -427,6 +450,7 @@ class Parser:
         expr = self.unary()
         while self.current().type == TokenType.OP and self.current().value in MULTIPLICATIVE_OPS:
             op = self.advance()
+            self.skip_newlines()
             right = self.unary()
             expr = ast.BinOp(str(op.value), expr, right, line=op.line, col=op.col)
         return expr
@@ -435,6 +459,7 @@ class Parser:
         tok = self.current()
         if tok.type == TokenType.OP and tok.value == "-":
             self.advance()
+            self.skip_newlines()
             operand = self.unary()
             return ast.UnaryOp("-", operand, line=tok.line, col=tok.col)
         return self.postfix()
@@ -465,10 +490,10 @@ class Parser:
             self.advance()
             return ast.StringLit(str(tok.value), line=tok.line, col=tok.col)
         if tok.type == TokenType.KEYWORD:
-            if tok.value in ("true", "false"):
+            if tok.value in ("true", "True", "false", "False"):
                 self.advance()
-                return ast.BoolLit(tok.value == "true", line=tok.line, col=tok.col)
-            if tok.value == "null":
+                return ast.BoolLit(tok.value in ("true", "True"), line=tok.line, col=tok.col)
+            if tok.value in ("null", "None"):
                 self.advance()
                 return ast.NullLit(line=tok.line, col=tok.col)
         if tok.type == TokenType.IDENT:

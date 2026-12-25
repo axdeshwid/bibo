@@ -1,0 +1,38 @@
+# Bibo v0.4: comments can start with '#' and indentation is free.
+# A line that ends with an operator continues on the next line.
+
+name = "Bibo"
+age =
+    3 +
+    4
+print("Hello, " + name + "! Age: " + age)
+
+# Braces show the blocks. 'elif', True, False and None also work.
+score = 72
+if score >= 90 {
+print("Grade: A")
+} elif
+score >= 70 {
+  print("Grade: B")
+} else {
+print("Grade: C")
+}
+
+# Inside ( ) or [ ] newlines do not matter at all.
+numbers = [
+    1
+    + 2,
+    3 * 4,
+]
+print(
+    "Numbers: " + numbers
+)
+
+# Every value can be a condition: 0, "", [] and None are false.
+items = []
+if not items {
+    print("The list is empty.")
+}
+if "ready" {
+    print("Text is truthy: " + True)
+}

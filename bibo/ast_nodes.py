@@ -2,11 +2,12 @@
 
 The pipeline looks like this:
 
-    source code --(Lexer)--> tokens --(Parser)--> AST --(Interpreter)--> result
+    source code --(Lexer)--> tokens --(Parser)--> AST
+                --(Compiler)--> bytecode --(VM)--> result
 
 For example, ``x = 1 + 2`` becomes an Assign node whose value is
-BinOp("+", NumberLit(1), NumberLit(2)). The interpreter walks this tree and
-decides what each node does.
+BinOp("+", NumberLit(1), NumberLit(2)). The compiler turns this tree into
+bytecode instructions; the virtual machine (vm.py) runs them.
 """
 
 from __future__ import annotations
@@ -174,9 +175,9 @@ class Return(Node):
 
 @dataclass
 class Break(Node):
-    """``break``: leave the innermost while loop."""
+    """``break``: leave the innermost loop."""
 
 
 @dataclass
 class Continue(Node):
-    """``continue``: jump to the next iteration of the innermost while loop."""
+    """``continue``: jump to the next iteration of the innermost loop."""

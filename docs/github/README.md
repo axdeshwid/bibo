@@ -9,6 +9,7 @@ Turkish guides and the Turkish announcement are in [`docs/tr/`](../tr/).
 | File | What it is for |
 |---|---|
 | `repo-about.md` | Repository "About" description and topics |
+| `release-v0.4.0.md` | Release notes for v0.4.0 |
 | `release-v0.3.0.md` | Release notes for v0.3.0 |
 | `release-v0.2.0.md` | Release notes for v0.2.0 |
 | `release-v0.1.0.md` | Release notes for v0.1.0 |

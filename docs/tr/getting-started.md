@@ -129,13 +129,19 @@ bibo> for sayi in range(1, 4) {
 1
 2
 3
+bibo> 1 +
+  ... 2 * 3
+7
+bibo> yas = 18 # yorum
+bibo> if yas > 17 { print("Yetişkin") } else { print("Genç") }
+Yetişkin
 ```
 
-Küçük denemeler yapmak için en pratik yol budur. Çıkmak için Ctrl+Z yazıp Enter'a bas (ya da Ctrl+D). Yarım kalan bir şeyi iptal etmek için Ctrl+C.
+Bir satırı işlemle (`+`, `=`, `and` gibi) bitirirsen ya da bir parantez kapanmamışsa REPL `... ` diye devam satırı ister. Küçük denemeler yapmak için en pratik yol budur. Çıkmak için Ctrl+Z yazıp Enter'a bas (ya da Ctrl+D). Yarım kalan bir şeyi iptal etmek için Ctrl+C.
 
 ## 6. Dilin tamamı: kopya kâğıdı
 
-Bibo'nun bütün kuralları aşağıda. Hepsini REPL'e yapıştırıp deneyebilirsin. `//` sonrası yorumdur, çalışmaz.
+Bibo'nun bütün kuralları aşağıda. Hepsini REPL'e yapıştırıp deneyebilirsin. `#` ya da `//` sonrası yorumdur, çalışmaz. Girinti önemli değildir; bloklar `{ }` ile yazılır.
 
 ### Yazdırma
 
@@ -164,21 +170,24 @@ print(2 * 3 == 6)           // true
 ### Metinler
 
 ```bibo
-print("Bi" + "bo")          // Bibo
-print("merhaba"[0])         // m
-print("merhaba"[-1])        // a
-print(len("merhaba"))       // 7
+print("Bi" + "bo")          # Bibo
+print("merhaba"[0])         # m
+print("merhaba"[-1])        # a
+print(len("merhaba"))       # 7
+print("ab" * 3)             # ababab
+print("Yas: " + 18)         # Yas: 18
 ```
 
 ### Karşılaştırma ve mantık
 
 ```bibo
-print(5 > 3, 5 == 5, 5 != 5)        // true true false
-print(true and false, not false)    // false true
-print(true or false)                // true
+print(5 > 3, 5 == 5, 5 != 5)        # true true false
+print(true and false, not false)    # false true
+print(true or false)                # true
+print(0 or "yedek")                 # yedek
 ```
 
-### if / else
+### if / elif / else
 
 ```bibo
 yas = 20
@@ -187,6 +196,23 @@ if yas >= 18 {
 } else {
     print("Genç")
 }
+
+nota = 75
+if nota >= 90 {
+    print("A")
+} elif nota >= 70 {
+    print("B")
+} else {
+    print("C")
+}
+```
+
+Koşul olarak her değeri yazabilirsin. `false`, `null`, `0`, `""` ve `[]` yanlış sayılır; diğerleri doğru. Yani boş olmayan bir listeyi `if liste { ... }` diye kontrol edebilirsin. Bir satırı işlemle bitirip alt satırdan devam edebilirsin:
+
+```bibo
+toplam = 1 +
+    2 * 3
+print(toplam)               # 7
 ```
 
 ### while döngüsü
@@ -205,15 +231,16 @@ while sayi <= 3 {
 meyveler = ["elma", "armut", "kiraz"]
 print(meyveler[0], meyveler[-1])   // elma kiraz
 
-append(meyveler, "muz")            // sona ekle
-print(len(meyveler))               // 4
+append(meyveler, "muz")            # sona ekle
+print(len(meyveler))               # 4
 
 for meyve in meyveler {
     print(meyve)
 }
 
-print(pop(meyveler))               // muz (çıkarır ve döndürür)
-print(meyveler)                    // ["elma", "armut", "kiraz"]
+print(pop(meyveler))               # muz (çıkarır ve döndürür)
+print(meyveler)                    # ["elma", "armut", "kiraz"]
+print([0] * 3)                     # [0, 0, 0]
 ```
 
 ### Fonksiyon
@@ -223,8 +250,10 @@ fn kare(x) {
     return x * x
 }
 
-print(kare(6))              // 36
+print(kare(6))              # 36
 ```
+
+Bir fonksiyonun içinde bir değişkene değer verirsen o değişken o çağrı boyunca yereldir. Değerini vermeden önce okumaya çalışırsan `Variable 'x' is not defined yet` hatası alırsın; önce ata, sonra oku.
 
 ### Klavyeden girdi alma
 
@@ -236,9 +265,9 @@ print("Merhaba, " + isim)
 ### Bilmen gereken 4 kural
 
 1. Bloklar `{` ile açılır, `}` ile kapanır. Girinti sadece güzellik içindir.
-2. Her komut kendi satırında durur (ya da aralarına `;` konur).
+2. Her komut kendi satırında durur (ya da aralarına `;` konur). Bir satırı işlemle (`+`, `=`, `and` gibi) bitirirsen sonraki satırdan devam eder; `( )` ve `[ ]` içinde satır sonları hiç önemli değildir.
 3. Karşılaştırma `==` ile yapılır; tek `=` değer vermek içindir.
-4. Koşullar `true` ya da `false` olmalıdır. `if yas` değil, `if yas >= 18` yaz.
+4. Koşullar her değeri kabul eder: `false`, `null`, `0`, `""` ve `[]` yanlış, diğerleri doğrudur. Sayıyı `true`/`false` sanma; karşılaştırma yaz: `if yas >= 18`.
 
 Anahtar kelimeler İngilizcedir, hata mesajları da İngilizcedir; çünkü dil dünya çapında kullanılsın diye böyle tasarlandı. Değişken adlarında Türkçe karakter kullanabilirsin: `sayi` yerine `sayı` da olur.
 
@@ -254,9 +283,11 @@ Daha fazlası için: `README.tr.md` → "Dil Kılavuzu" ve `examples/` klasörü
 | `SyntaxError: Expected end of statement ...` | Aynı satırda iki komut var | Her komutu alt satıra yaz |
 | `SyntaxError: Single '=' is for assignment...` | Karşılaştırmada `=` kullanılmış | Karşılaştırma için `==` yaz |
 | `RuntimeError: Variable 'x' is not defined` | Değişken tanımlanmadan kullanılmış | Önce `x = ...` diye tanımla |
-| `RuntimeError: '+' needs two numbers...` | Metin ile sayı toplanmaya çalışılmış | `str(5)` ya da `num("5")` ile türe çevir |
+| `RuntimeError: Variable 'x' is not defined yet` | Fonksiyon içinde `x`'e atamadan önce okunmuş | Önce değerini ver: `x = ...` |
+| `RuntimeError: '+' cannot combine a list and a number...` | `+` bu iki türle çalışmıyor | İki sayı, iki liste ya da en az bir tarafı metin olan bir birleşim kullan |
+| `RuntimeError: '*' cannot repeat a value 1.5 times...` | Metin ya da liste ondalıklı sayıyla tekrarlanmış | Tam sayı kullan: `"ab" * 2`, `[0] * 3` |
 | `RuntimeError: List index 3 is out of range...` | Liste sınırı aşılmış | Liste 0'dan başlar; 3 elemanlı listenin indeksleri 0, 1, 2'dir |
-| REPL'de `...` çıkıyor, komut çalışmıyor | Kapanmamış `(`, `[` ya da `{` var | Devamını yaz; iptal etmek için Ctrl+C |
+| REPL'de `...` çıkıyor, komut çalışmıyor | Kapanmamış `(`, `[`, `{` var ya da satır işlemle bitmiş | Devamını yaz; iptal etmek için Ctrl+C |
 | Notepad'de yazdığım Türkçe karakterler bozuk | Dosya yanlış kodlamayla kaydedilmiş | Notepad'de Kaydet → Kodlama: UTF-8. VS Code zaten UTF-8 kaydeder |
 
 Hata mesajının tamamını oku: içinde dosya adı, satır (`line`) ve sütun (`column`) numarası, sorunlu satır ve tam karakteri gösteren bir `^` işareti vardır.
@@ -271,13 +302,13 @@ Bibo/
 ├── docs/
 │   └── tr/                  ← Türkçe anlatımlar
 │       ├── getting-started.md   ← bu rehber
-│       ├── testing-guide.md     ← test etme rehberi + 6 alıştırma
+│       ├── testing-guide.md     ← test etme rehberi + 8 alıştırma
 │       ├── github-posting.md    ← GitHub paylaşımları için yazım rehberi
 │       └── announcement.md      ← ilk duyuru taslağı (Türkçe)
 ├── README.tr.md             ← dilin tam dokümantasyonu (Türkçe)
 ├── README.md                ← İngilizce dokümantasyon
-├── bibo/                    ← dilin motoru (lexer, parser, interpreter)
-├── tests/                   ← otomatik testler (291 test)
+├── bibo/                    ← dilin motoru (lexer, parser, derleyici, sanal makine)
+├── tests/                   ← otomatik testler (344 test)
 ├── tools/
 │   └── self_check.py        ← tek komutla kontrol aracı
 └── benchmarks/              ← hız karşılaştırmaları
@@ -289,9 +320,11 @@ Bibo/
 2. `examples/` içindeki örnekleri çalıştır ve değiştir:
    - `python -m bibo examples\fizzbuzz.bibo`
    - `python -m bibo examples\lists.bibo`
+   - `python -m bibo examples\flexible_syntax.bibo`
+   - `python -m bibo examples\repeat_and_join.bibo`
    - `python -m bibo examples\todo_list.bibo`
    - `python -m bibo examples\closures.bibo`
-3. `docs\tr\testing-guide.md` içindeki 6 alıştırmayı çöz.
+3. `docs\tr\testing-guide.md` içindeki 8 alıştırmayı çöz.
 4. Dilin tamamı için `README.tr.md` → "Dil Kılavuzu".
 5. Bir şeyin bozulmadığından emin olmak için: `python tools\self_check.py`.
 6. GitHub'daki deponu güncellemek için (istediğinde):

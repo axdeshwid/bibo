@@ -6,17 +6,24 @@ import sys
 
 from . import __version__
 from .errors import BiboError, BiboSyntaxError, format_error
-from .interpreter import Interpreter
 from .lexer import Lexer
 from .parser import Parser
 from .tokens import Token, TokenType
+from .vm import VM
 
 BANNER = (
     f"Bibo {__version__} - interactive shell\n"
     "Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit.\n"
     'Try: print("Hello!")   or   2 + 3 * 4\n'
-    "Tip: keep 'else' on the same line as '}':  } else {\n"
+    "Tip: blocks use { }, indentation is free, and a line ending in an\n"
+    "     operator such as + or = continues on the next line.\n"
 )
+
+# A line that ends with one of these tokens is clearly unfinished. The parser
+# already accepts a newline after each of them, so waiting for the next line
+# turns multi-line expressions into one piece of code.
+_CONTINUE_OPS = {"+", "-", "*", "/", "%", "==", "!=", "<", "<=", ">", ">=", "="}
+_CONTINUE_KEYWORDS = {"and", "or", "not", "else", "elif"}
 
 
 def _open_delimiters(tokens: list[Token]) -> int:
@@ -30,10 +37,29 @@ def _open_delimiters(tokens: list[Token]) -> int:
     return depth
 
 
+def _needs_more(tokens: list[Token]) -> bool:
+    """True when the token stream is not a complete input yet."""
+    if _open_delimiters(tokens) > 0:
+        return True
+    last: Token | None = None
+    for token in reversed(tokens):
+        if token.type in (TokenType.NEWLINE, TokenType.EOF):
+            continue
+        last = token
+        break
+    if last is None:
+        return False
+    if last.type == TokenType.OP and last.value in _CONTINUE_OPS:
+        return True
+    if last.type == TokenType.KEYWORD and last.value in _CONTINUE_KEYWORDS:
+        return True
+    return False
+
+
 def run_repl(stdin=None, stdout=None) -> int:
     stdin = stdin if stdin is not None else sys.stdin
     stdout = stdout if stdout is not None else sys.stdout
-    interpreter = Interpreter(stdout=stdout, stdin=stdin, echo=True)
+    machine = VM(stdout=stdout, stdin=stdin, echo=True)
 
     stdout.write(BANNER)
     buffer: list[str] = []
@@ -60,12 +86,12 @@ def run_repl(stdin=None, stdout=None) -> int:
             buffer.clear()
             continue
 
-        if _open_delimiters(tokens) > 0:
-            continue  # Wait for the rest of the block, call or list.
+        if _needs_more(tokens):
+            continue  # Wait for the rest of the block, call, list or expression.
 
         try:
             program = Parser(tokens).parse()
-            interpreter.run(program)
+            machine.run(program)
         except BiboError as error:
             stdout.write(format_error(error, source, "<stdin>") + "\n")
         except KeyboardInterrupt:

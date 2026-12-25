@@ -1,0 +1,17 @@
+# Repeat text and lists with '*', and join text with '+' even when one side is
+# a number or a list.
+
+line = "-" * 24
+print(line)
+print(" Bibo v0.4 ")
+print(line)
+
+print("*" * 3 + " ready " + 3 * "*")
+print("Level " + 4 + " unlocked")
+
+row = [0] * 5
+print("Start: " + row)
+
+row = row + [1, 2] * 2
+print("After: " + row)
+print("Items: " + len(row))

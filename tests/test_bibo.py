@@ -1,4 +1,4 @@
-"""Bibo v0.3.0 test suite.
+"""Bibo v0.4.0 test suite.
 
 Run from the project root with:
 
@@ -16,6 +16,10 @@ import unittest
 from pathlib import Path
 
 from bibo import BiboError, BiboRuntimeError, BiboSyntaxError, format_error, run
+from bibo import bytecode as bc
+from bibo.compiler import compile_program
+from bibo.lexer import Lexer
+from bibo.parser import Parser
 from bibo.repl import run_repl
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -43,6 +47,11 @@ def run_repl_text(lines: list[str]) -> str:
     stdout = io.StringIO()
     run_repl(stdin=io.StringIO("".join(lines)), stdout=stdout)
     return stdout.getvalue()
+
+
+def compile_source(source: str):
+    """Compile Bibo source and return the top-level Code object."""
+    return compile_program(Parser(Lexer(source).tokenize()).parse())
 
 
 def run_cli(*args: str, stdin: str = "") -> subprocess.CompletedProcess[str]:
@@ -148,11 +157,9 @@ class TestStrings(unittest.TestCase):
     def test_comment_after_code(self):
         self.assertEqual(run_source('print("ok") // this is ignored'), "ok\n")
 
-    def test_cannot_add_string_and_number(self):
-        error = run_expecting_error('print("age: " + 5)')
-        self.assertIsInstance(error, BiboRuntimeError)
-        self.assertIn("'+' needs two numbers, two strings or two lists", error.message)
-        self.assertIn("str(number)", error.message)
+    def test_plus_with_string_joins_as_text(self):
+        self.assertEqual(run_source('print("age: " + 5)'), "age: 5\n")
+        self.assertEqual(run_source('print(5 + " years")'), "5 years\n")
 
     def test_cannot_subtract_strings(self):
         error = run_expecting_error('print("a" - "b")')
@@ -251,31 +258,39 @@ class TestLogic(unittest.TestCase):
         source = 'print(1 == "1", 1 == true, null == null, null == 0, 1 != "1", 1.0 == 1)'
         self.assertEqual(run_source(source), "false false true false true true\n")
 
-    def test_and_requires_booleans(self):
-        error = run_expecting_error("print(1 and true)")
-        self.assertIn("'and' needs true/false values", error.message)
+    def test_and_returns_an_operand(self):
+        self.assertEqual(run_source("print(1 and 2)"), "2\n")
+        self.assertEqual(run_source("print(0 and 2)"), "0\n")
+        self.assertEqual(run_source('print("" and 2)'), "\n")
+        self.assertEqual(run_source('print("a" and 2)'), "2\n")
+        self.assertEqual(run_source('print(true and "yes")'), "yes\n")
 
-    def test_or_requires_booleans(self):
-        error = run_expecting_error("print(false or 1)")
-        self.assertIn("'or' needs true/false values", error.message)
+    def test_or_returns_an_operand(self):
+        self.assertEqual(run_source("print(0 or 5)"), "5\n")
+        self.assertEqual(run_source('print("first" or "second")'), "first\n")
+        self.assertEqual(run_source('print("" or "fallback")'), "fallback\n")
+        self.assertEqual(run_source('print(null or false or 0 or "last")'), "last\n")
 
-    def test_short_circuit_or_skips_right_side_even_if_it_is_invalid(self):
-        self.assertEqual(run_source("print(true or 1)"), "true\n")
+    def test_short_circuit_or_skips_right_side(self):
+        self.assertEqual(run_source("print(true or 1 / 0 == 0)"), "true\n")
+        self.assertEqual(run_source('print("left" or 1 / 0)'), "left\n")
 
-    def test_not_requires_boolean(self):
-        error = run_expecting_error("print(not 1)")
-        self.assertIn("'not' needs a true/false value", error.message)
+    def test_not_uses_truthiness(self):
+        source = 'print(not 1, not 0, not "x", not "", not [1], not [], not null, not true, not false)'
+        self.assertEqual(run_source(source), "false true false true false true true false true\n")
 
     def test_null_printing(self):
         self.assertEqual(run_source("print(null)"), "null\n")
 
     def test_no_arithmetic_with_null(self):
         error = run_expecting_error("print(null + 1)")
-        self.assertIn("'+' needs two numbers, two strings or two lists", error.message)
+        self.assertIn("'+' cannot combine null and a number", error.message)
+        self.assertIn("Use two numbers, two lists, or a string", error.message)
 
     def test_booleans_are_not_numbers(self):
         error = run_expecting_error("print(true + 1)")
-        self.assertIn("'+' needs two numbers, two strings or two lists", error.message)
+        self.assertIn("'+' cannot combine a boolean and a number", error.message)
+        self.assertIn("Use two numbers, two lists, or a string", error.message)
 
     def test_unary_minus_on_boolean(self):
         error = run_expecting_error("print(-true)")
@@ -337,12 +352,17 @@ class TestIf(unittest.TestCase):
     def test_statement_after_block_on_same_line(self):
         self.assertEqual(run_source("if true { print(1) } print(2)"), "1\n2\n")
 
-    def test_condition_must_be_boolean(self):
-        error = run_expecting_error('if 1 {\n    print("a")\n}')
-        self.assertIsInstance(error, BiboRuntimeError)
-        self.assertIn("'if' condition must be true or false", error.message)
-        self.assertIn("a number", error.message)
-        self.assertEqual(error.line, 1)
+    def test_condition_uses_truthiness(self):
+        source = (
+            'if 1 { print("number is true") }\n'
+            'if 0 { print("zero is true") } else { print("zero is false") }\n'
+            'if "yes" { print("text is true") }\n'
+            'if "" { print("empty is true") } else { print("empty is false") }\n'
+        )
+        self.assertEqual(
+            run_source(source),
+            "number is true\nzero is false\ntext is true\nempty is false\n",
+        )
 
     def test_condition_undefined_variable(self):
         error = run_expecting_error("if x { }")
@@ -422,10 +442,13 @@ class TestWhile(unittest.TestCase):
     def test_one_line_while(self):
         self.assertEqual(run_source("x = 0; while x < 3 { x = x + 1 }; print(x)"), "3\n")
 
-    def test_condition_must_be_boolean(self):
-        error = run_expecting_error("while 5 {\n    print(1)\n}")
-        self.assertIsInstance(error, BiboRuntimeError)
-        self.assertIn("'while' condition must be true or false", error.message)
+    def test_condition_uses_truthiness(self):
+        source = 'x = 3\nwhile x {\n    print(x)\n    x = x - 1\n}\nprint("done")\n'
+        self.assertEqual(run_source(source), "3\n2\n1\ndone\n")
+
+    def test_empty_list_condition_is_false(self):
+        source = 'while [] {\n    print("never")\n}\nprint("skipped")\n'
+        self.assertEqual(run_source(source), "skipped\n")
 
     def test_unclosed_loop_block(self):
         error = run_expecting_error("while true {\n    print(1)\n")
@@ -630,7 +653,8 @@ class TestLists(unittest.TestCase):
 
     def test_cannot_add_list_and_number(self):
         error = run_expecting_error("print([1] + 1)")
-        self.assertIn("'+' needs two numbers, two strings or two lists, but got a list and a number.", error.message)
+        self.assertIn("'+' cannot combine a list and a number.", error.message)
+        self.assertIn("Use two numbers, two lists, or a string to join values as text.", error.message)
 
     def test_list_equality(self):
         source = 'print([1, 2] == [1, 2], [1, 2] == [1, 3], [1] == 1, [[1]] == [[1]], [1] == ["1"], [true] == [1])'
@@ -1193,13 +1217,14 @@ class TestSyntaxErrors(unittest.TestCase):
     def test_missing_expression_after_equals(self):
         error = run_expecting_error("x = \n")
         self.assertIsInstance(error, BiboSyntaxError)
-        self.assertIn("Expected an expression, but found end of line", error.message)
-        self.assertEqual((error.line, error.col), (1, 5))
+        self.assertIn("Expected an expression, but found end of file", error.message)
+        self.assertEqual((error.line, error.col), (2, 1))
 
     def test_if_without_condition(self):
         error = run_expecting_error("if\n")
         self.assertIsInstance(error, BiboSyntaxError)
-        self.assertIn("Expected an expression, but found end of line", error.message)
+        self.assertIn("Expected an expression, but found end of file", error.message)
+        self.assertEqual((error.line, error.col), (2, 1))
 
     def test_unknown_escape_sequence(self):
         error = run_expecting_error('print("a\\qb")')
@@ -1213,10 +1238,10 @@ class TestSyntaxErrors(unittest.TestCase):
     def test_only_comments(self):
         self.assertEqual(run_source("// nothing here\n\n// really\n"), "")
 
-    def test_hash_is_not_a_comment(self):
-        error = run_expecting_error("print(1) # comment")
-        self.assertIsInstance(error, BiboSyntaxError)
-        self.assertIn("Unexpected character: '#'", error.message)
+    def test_hash_starts_a_comment(self):
+        self.assertEqual(run_source("print(1) # comment"), "1\n")
+        self.assertEqual(run_source("# full line\nx = 2 # trailing\nprint(x) # end"), "2\n")
+        self.assertEqual(run_source('print("# not a comment")'), "# not a comment\n")
 
     def test_return_outside_function(self):
         error = run_expecting_error("return 5")
@@ -1366,7 +1391,7 @@ class TestRepl(unittest.TestCase):
         self.assertIn("15\n", output)
 
     def test_syntax_error_then_continue(self):
-        output = run_repl_text(["1 +\n", "3 + 4\n"])
+        output = run_repl_text(["x = 1 y = 2\n", "3 + 4\n"])
         self.assertIn("SyntaxError:", output)
         self.assertIn("7\n", output)
 
@@ -1425,10 +1450,728 @@ class TestRepl(unittest.TestCase):
     def test_list_is_echoed(self):
         self.assertIn('["a", "b"]\n', run_repl_text(['["a", "b"]\n']))
 
+    def test_trailing_operator_continues_on_next_line(self):
+        output = run_repl_text(["1 +\n", "2 * 3\n"])
+        self.assertIn("  ... ", output)
+        self.assertIn("7\n", output)
+        self.assertNotIn("SyntaxError", output)
+
+    def test_trailing_assignment_continues_on_next_line(self):
+        output = run_repl_text(["x =\n", "5\n", "x\n"])
+        self.assertIn("  ... ", output)
+        self.assertNotIn("SyntaxError", output)
+        self.assertTrue(output.endswith("5\nbibo> \n"))
+
+    def test_trailing_keywords_continue_on_next_line(self):
+        self.assertIn("false\n", run_repl_text(["true and\n", "false\n"]))
+        self.assertIn("true\n", run_repl_text(["not\n", "false\n"]))
+        self.assertIn("7\n", run_repl_text(["false or\n", "7\n"]))
+
+    def test_multiline_elif_in_repl(self):
+        lines = [
+            "x = 1\n",
+            "if x == 2 {\n",
+            '    print("two")\n',
+            "} elif\n",
+            "x == 1 {\n",
+            '    print("one")\n',
+            "} else {\n",
+            '    print("other")\n',
+            "}\n",
+        ]
+        output = run_repl_text(lines)
+        self.assertIn("  ... ", output)
+        self.assertIn("one\n", output)
+        self.assertNotIn("SyntaxError", output)
+
+    def test_else_can_continue_on_next_line(self):
+        lines = [
+            "if false {\n",
+            "    print(1)\n",
+            "} else\n",
+            "{\n",
+            "    print(2)\n",
+            "}\n",
+        ]
+        output = run_repl_text(lines)
+        self.assertIn("2\n", output)
+        self.assertNotIn("SyntaxError", output)
+
+    def test_hash_comment_in_repl(self):
+        output = run_repl_text(["# only a comment\n", "x = 4 # set x\n", "x + 1 # echo\n"])
+        self.assertNotIn("SyntaxError", output)
+        self.assertTrue(output.endswith("5\nbibo> \n"))
+
+    def test_incomplete_input_at_eof_exits_cleanly(self):
+        output = run_repl_text(["1 +\n"])
+        self.assertIn("  ... ", output)
+        self.assertTrue(output.endswith("  ... \n"))
+
     def test_eof_exits_cleanly(self):
         output = run_repl_text([])
         self.assertIn("interactive shell", output)
         self.assertTrue(output.endswith("bibo> \n"))
+
+
+# ---------------------------------------------------------------------------
+# Lenient operators (v0.4)
+# ---------------------------------------------------------------------------
+
+class TestMixedOperators(unittest.TestCase):
+    def test_plus_joins_text_with_every_value_type(self):
+        source = (
+            'print("v=" + 5, 2.5 + "!", "b=" + true, "n=" + null, '
+            '"l=" + [1, "a"], [1, 2] + " end")'
+        )
+        self.assertEqual(
+            run_source(source),
+            'v=5 2.5! b=true n=null l=[1, "a"] [1, 2] end\n',
+        )
+
+    def test_plus_formats_whole_floats_like_print(self):
+        self.assertEqual(run_source('print("x" + (6 / 2), (2 / 2) + "y", 2.5 + "z")'), "x3 1y 2.5z\n")
+
+    def test_plus_still_adds_numbers_and_joins_lists(self):
+        self.assertEqual(run_source('print(2 + 3, 2.5 + 1, "a" + "b", [1] + [2])'), "5 3.5 ab [1, 2]\n")
+
+    def test_plus_rejects_other_combinations(self):
+        cases = [
+            ("print(true + 1)", "'+' cannot combine a boolean and a number."),
+            ("print(1 + false)", "'+' cannot combine a number and a boolean."),
+            ("print(null + 1)", "'+' cannot combine null and a number."),
+            ("print(1 + null)", "'+' cannot combine a number and null."),
+            ("print(true + false)", "'+' cannot combine a boolean and a boolean."),
+            ("print([1] + 1)", "'+' cannot combine a list and a number."),
+            ("print(1 + [1])", "'+' cannot combine a number and a list."),
+            ("print([1] + true)", "'+' cannot combine a list and a boolean."),
+        ]
+        for source, expected in cases:
+            with self.subTest(source=source):
+                error = run_expecting_error(source)
+                self.assertIsInstance(error, BiboRuntimeError)
+                self.assertIn(expected, error.message)
+                self.assertIn(
+                    "Use two numbers, two lists, or a string to join values as text.",
+                    error.message,
+                )
+
+    def test_string_repeat_in_both_orders(self):
+        self.assertEqual(run_source('print("ab" * 3, 3 * "ab")'), "ababab ababab\n")
+        self.assertEqual(run_source('print(len("a" * 0), len("a" * -2), len("a" * 2.0))'), "0 0 2\n")
+        self.assertEqual(run_source('print("0" * 3, 2.0 * "xy")'), "000 xyxy\n")
+
+    def test_list_repeat_in_both_orders(self):
+        self.assertEqual(
+            run_source("print([1, 2] * 2, 2 * [0], 2.0 * [3])"),
+            "[1, 2, 1, 2] [0, 0] [3, 3]\n",
+        )
+        self.assertEqual(run_source("print([] * 5, [1] * 0, [1] * -2, len([7] * 2.0))"), "[] [] [] 2\n")
+        self.assertEqual(run_source("print(len([] * 5), len([1] * 0), len([1] * -2))"), "0 0 0\n")
+
+    def test_repeat_requires_a_whole_number(self):
+        cases = [
+            ('print("a" * 1.5)', "'*' cannot repeat a value 1.5 times. Use a whole number."),
+            ("print([1] * 0.5)", "'*' cannot repeat a value 0.5 times. Use a whole number."),
+            ('print(2.5 * "a")', "'*' cannot repeat a value 2.5 times. Use a whole number."),
+        ]
+        for source, expected in cases:
+            with self.subTest(source=source):
+                error = run_expecting_error(source)
+                self.assertIsInstance(error, BiboRuntimeError)
+                self.assertEqual(error.message, expected)
+                self.assertEqual(error.line, 1)
+
+    def test_repeat_rejects_other_types(self):
+        cases = [
+            (
+                'print("a" * "b")',
+                "'*' needs two numbers, or a string or list and a whole number, but got a string and a string.",
+            ),
+            (
+                "print([1] * [2])",
+                "'*' needs two numbers, or a string or list and a whole number, but got a list and a list.",
+            ),
+            (
+                'print("a" * true)',
+                "'*' needs two numbers, or a string or list and a whole number, but got a string and a boolean.",
+            ),
+            (
+                "print(null * 2)",
+                "'*' needs two numbers, or a string or list and a whole number, but got null and a number.",
+            ),
+        ]
+        for source, expected in cases:
+            with self.subTest(source=source):
+                error = run_expecting_error(source)
+                self.assertIsInstance(error, BiboRuntimeError)
+                self.assertEqual(error.message, expected)
+
+    def test_other_arithmetic_stays_numeric(self):
+        cases = [
+            ('print("a" - "b")', "'-' needs two numbers, but got a string and a string."),
+            ('print("a" / 2)', "'/' needs two numbers, but got a string and a number."),
+            ('print("a" % 2)', "'%' needs two numbers, but got a string and a number."),
+            ("print(null - 1)", "'-' needs two numbers, but got null and a number."),
+        ]
+        for source, expected in cases:
+            with self.subTest(source=source):
+                error = run_expecting_error(source)
+                self.assertIsInstance(error, BiboRuntimeError)
+                self.assertEqual(error.message, expected)
+
+
+# ---------------------------------------------------------------------------
+# Truthiness and operand logic (v0.4)
+# ---------------------------------------------------------------------------
+
+class TestTruthiness(unittest.TestCase):
+    def test_which_values_are_true(self):
+        source = (
+            "fn is_true(value) {\n"
+            "    if value { return true }\n"
+            "    return false\n"
+            "}\n"
+            'print(is_true(0), is_true(0.0), is_true(""), is_true([]), is_true(null), is_true(false), is_true(None))\n'
+            'print(is_true(1), is_true(-0.5), is_true("0"), is_true([0]), is_true(true))\n'
+        )
+        self.assertEqual(
+            run_source(source),
+            "false false false false false false false\ntrue true true true true\n",
+        )
+
+    def test_while_uses_list_truthiness(self):
+        source = 'items = [1, 2]\nwhile items {\n    print(pop(items))\n}\nprint("empty")\n'
+        self.assertEqual(run_source(source), "2\n1\nempty\n")
+
+    def test_and_or_short_circuit_skips_calls(self):
+        source = (
+            "fn noisy() {\n"
+            '    print("ran")\n'
+            "    return true\n"
+            "}\n"
+            "print(false and noisy())\n"
+            "print(true or noisy())\n"
+            'print("ok" and noisy())\n'
+            'print("" or noisy())\n'
+        )
+        self.assertEqual(run_source(source), "false\ntrue\nran\ntrue\nran\ntrue\n")
+
+    def test_and_or_not_precedence_with_operands(self):
+        self.assertEqual(run_source("print(0 or 1 and 2)"), "2\n")
+        self.assertEqual(run_source("print(1 or 0 and 2)"), "1\n")
+        self.assertEqual(run_source("print(not 0 and 5)"), "5\n")
+        self.assertEqual(run_source('print(not (0 or "x"))'), "false\n")
+
+
+# ---------------------------------------------------------------------------
+# Flexible syntax (v0.4)
+# ---------------------------------------------------------------------------
+
+class TestFlexibleSyntax(unittest.TestCase):
+    def test_hash_comments_everywhere(self):
+        source = (
+            "# a full-line comment with + * = and 'quotes'\n"
+            "x = 4 # trailing comment\n"
+            "print(x)# no space needed\n"
+            'print("# inside a string", "// also text") // slash comment\n'
+        )
+        self.assertEqual(run_source(source), "4\n# inside a string // also text\n")
+
+    def test_elif_chain(self):
+        for n, expected in [(1, "one\n"), (2, "two\n"), (3, "three\n"), (9, "many\n")]:
+            with self.subTest(n=n):
+                source = (
+                    f"n = {n}\n"
+                    'if n == 1 { print("one") }\n'
+                    'elif n == 2 { print("two") }\n'
+                    'elif n == 3 { print("three") }\n'
+                    'else { print("many") }\n'
+                )
+                self.assertEqual(run_source(source), expected)
+
+    def test_elif_and_else_can_start_on_new_lines(self):
+        source = (
+            "score = 85\n"
+            'if score >= 90 { print("A") }\n'
+            "elif\n"
+            "score >= 80\n"
+            "{\n"
+            '    print("B")\n'
+            "}\n"
+            'else { print("C") }\n'
+        )
+        self.assertEqual(run_source(source), "B\n")
+
+    def test_elif_and_else_if_are_the_same(self):
+        source = (
+            "n = 2\n"
+            'if n == 1 { print("one") }\n'
+            'else if n == 2 { print("two") }\n'
+            'elif n == 3 { print("three") }\n'
+            'else { print("many") }\n'
+        )
+        self.assertEqual(run_source(source), "two\n")
+        self.assertEqual(run_source(source.replace("n = 2", "n = 3", 1)), "three\n")
+        self.assertEqual(run_source(source.replace("n = 2", "n = 9", 1)), "many\n")
+
+    def test_elif_errors(self):
+        error = run_expecting_error("elif true { print(1) }")
+        self.assertIsInstance(error, BiboSyntaxError)
+        self.assertEqual(error.message, "Unexpected 'elif': there is no matching 'if'.")
+        self.assertEqual((error.line, error.col), (1, 1))
+
+        error = run_expecting_error("if false { } elif true print(1)")
+        self.assertIn("Expected '{' after the 'elif' condition, but found 'print'.", error.message)
+
+        error = run_expecting_error("if false { }\nelif true\nprint(1)")
+        self.assertIn("Expected '{' after the 'elif' condition, but found 'print'.", error.message)
+        self.assertEqual(error.line, 3)
+
+        error = run_expecting_error("if false { } else elif true { }")
+        self.assertIn("Expected '{' or 'if' after 'else', but found 'elif'.", error.message)
+
+    def test_true_false_none_aliases(self):
+        source = (
+            "print(True, False, None, True == true, False == false, None == null)\n"
+            "if True and not False { print(None) }\n"
+            "print(type(True), type(None))\n"
+        )
+        self.assertEqual(run_source(source), "true false null true true true\nnull\nbool null\n")
+
+    def test_aliases_are_keywords(self):
+        for name in ("True", "False", "None", "elif"):
+            with self.subTest(name=name):
+                error = run_expecting_error(f"{name} = 1")
+                self.assertIsInstance(error, BiboSyntaxError)
+                self.assertIn("keyword", error.message)
+
+    def test_line_continuation_after_each_operator(self):
+        cases = [
+            ("x = 1 +\n2\nprint(x)", "3\n"),
+            ("x = 5 -\n2\nprint(x)", "3\n"),
+            ("x = 3 *\n4\nprint(x)", "12\n"),
+            ("x = 12 /\n4\nprint(x)", "3\n"),
+            ("x = 10 %\n3\nprint(x)", "1\n"),
+            ("x = 1 ==\n1\nprint(x)", "true\n"),
+            ("x = 1 !=\n2\nprint(x)", "true\n"),
+            ("x = 1 <\n2\nprint(x)", "true\n"),
+            ("x = 2 <=\n2\nprint(x)", "true\n"),
+            ("x = 3 >\n2\nprint(x)", "true\n"),
+            ("x = 2 >=\n2\nprint(x)", "true\n"),
+            ("x =\n5\nprint(x)", "5\n"),
+            ("x = -\n5\nprint(x)", "-5\n"),
+            ("x = true and\nfalse\nprint(x)", "false\n"),
+            ("x = false or\ntrue\nprint(x)", "true\n"),
+            ("x = not\nfalse\nprint(x)", "true\n"),
+        ]
+        for source, expected in cases:
+            with self.subTest(source=source):
+                self.assertEqual(run_source(source), expected)
+
+    def test_line_continuation_with_blank_lines_and_comments(self):
+        source = (
+            "total = 1 +\n"
+            "\n"
+            "# a comment between parts\n"
+            "\n"
+            "2 * 3\n"
+            "print(total)\n"
+        )
+        self.assertEqual(run_source(source), "7\n")
+
+    def test_long_expression_split_over_many_lines(self):
+        source = (
+            "total = 1 +\n"
+            "    2 *\n"
+            "    3\n"
+            "ok = 1 <\n"
+            "    2 and\n"
+            '    "a" ==\n'
+            '    "a"\n'
+            "print(total, ok)\n"
+        )
+        self.assertEqual(run_source(source), "7 true\n")
+
+    def test_operator_at_start_of_next_line_is_not_continued(self):
+        error = run_expecting_error("x = 1\n  + 2\nprint(x)")
+        self.assertIsInstance(error, BiboSyntaxError)
+        self.assertIn("Expected an expression, but found '+'.", error.message)
+        self.assertEqual((error.line, error.col), (2, 3))
+
+    def test_indentation_does_not_matter(self):
+        source = (
+            "if true {\n"
+            'print("a")\n'
+            "        if true {\n"
+            '\tprint("b")\n'
+            "  }\n"
+            "}\n"
+            "for n in [1, 2] {\n"
+            "print(n)\n"
+            "}\n"
+            "fn add(a, b) {\n"
+            "return a + b\n"
+            "}\n"
+            "print(add(\n"
+            "1,\n"
+            "2\n"
+            "))\n"
+        )
+        self.assertEqual(run_source(source), "a\nb\n1\n2\n3\n")
+
+    def test_braces_and_statements_do_not_need_extra_newlines(self):
+        source = (
+            "if true{print(1)}else{print(2)}\n"
+            "if false{print(3)}else if false{print(4)}else{print(5)}\n"
+            "fn seven(){return 7}print(seven())\n"
+            "x = 0\n"
+            "while x < 3{x = x + 1}\n"
+            "print(x)\n"
+        )
+        self.assertEqual(run_source(source), "1\n5\n7\n3\n")
+
+    def test_newlines_inside_parentheses(self):
+        source = (
+            "x = (1\n"
+            "     + 2\n"
+            "     * 3)\n"
+            "print(x)\n"
+            "print(\n"
+            '    "sum",\n'
+            "    1 +\n"
+            "    2\n"
+            ")\n"
+        )
+        self.assertEqual(run_source(source), "7\nsum 3\n")
+
+    def test_newlines_inside_lists_and_indexes(self):
+        source = (
+            "numbers = [\n"
+            "    1\n"
+            "    + 2,\n"
+            "    3\n"
+            "    * 4,\n"
+            "]\n"
+            "print(numbers, numbers[\n"
+            "    0\n"
+            "    +\n"
+            "    1\n"
+            "])\n"
+        )
+        self.assertEqual(run_source(source), "[3, 12] 12\n")
+
+    def test_newlines_after_if_else_and_elif_keywords(self):
+        source = (
+            "if\n"
+            "true\n"
+            "{\n"
+            '    print("ok")\n'
+            "}\n"
+            "if false\n"
+            "{ print(1) }\n"
+            "else\n"
+            "if true\n"
+            "{ print(2) }\n"
+        )
+        self.assertEqual(run_source(source), "ok\n2\n")
+
+
+# ---------------------------------------------------------------------------
+# Bytecode compiler, VM, and lexical locals (v0.4)
+# ---------------------------------------------------------------------------
+
+class TestBytecodeFusion(unittest.TestCase):
+    def test_optimizer_generates_all_fused_opcodes(self):
+        source = (
+            "total = 0\n"
+            "i = 1\n"
+            "while i <= 3 {\n"
+            "    total = total + i\n"
+            "    i = i + 1\n"
+            "}\n"
+            "a = total + 1\n"
+            "b = total + a\n"
+            "c = total == a\n"
+            "fn add1(n) { return n + 1 }\n"
+            "fn calc(x, y) {\n"
+            "    z = x + y\n"
+            "    z = z + 1\n"
+            "    x = x + y\n"
+            "    return z + x\n"
+            "}\n"
+            "print(add1(5))\n"
+            "print(calc(3, 4), b, c)\n"
+        )
+        self.assertEqual(run_source(source), "6\n15 13 false\n")
+
+        code = compile_source(source)
+        found: set[int] = set()
+        pending = [code]
+        while pending:
+            current = pending.pop()
+            found.update(op for op, _ in current.ops)
+            pending.extend(current.functions)
+
+        expected = {
+            bc.LOCAL_CONST_BINOP,
+            bc.GLOBAL_CONST_BINOP,
+            bc.LOCAL_LOCAL_BINOP,
+            bc.GLOBAL_GLOBAL_BINOP,
+            bc.LOCAL_CONST_UPDATE,
+            bc.GLOBAL_CONST_UPDATE,
+            bc.LOCAL_LOCAL_UPDATE,
+            bc.GLOBAL_GLOBAL_UPDATE,
+            bc.CALL_GLOBAL,
+        }
+        self.assertTrue(expected <= found, f"missing fused opcodes: {expected - found}")
+
+    def test_jump_targets_stay_valid_after_optimization(self):
+        source = (
+            "result = []\n"
+            "for n in range(5) {\n"
+            "    if n == 1 { continue }\n"
+            "    if n == 4 { break }\n"
+            "    if n > 1 and n < 4 { append(result, n) }\n"
+            "}\n"
+            "i = 0\n"
+            "while i < 3 {\n"
+            "    i = i + 1\n"
+            "}\n"
+            "print(result, i)\n"
+        )
+        self.assertEqual(run_source(source), "[2, 3] 3\n")
+
+        jump_ops = {bc.JUMP, bc.POP_JUMP_IF_FALSE, bc.JUMP_IF_FALSE, bc.JUMP_IF_TRUE, bc.FOR_ITER}
+        pending = [compile_source(source)]
+        while pending:
+            current = pending.pop()
+            for op, arg in current.ops:
+                if op in jump_ops:
+                    self.assertIsInstance(arg, int)
+                    self.assertGreaterEqual(arg, 0)
+                    self.assertLessEqual(arg, len(current.ops))
+            pending.extend(current.functions)
+
+    def test_fused_global_const_binop_with_every_type(self):
+        source = (
+            "n = 2.5\n"
+            "print(n + 1, n * 2, n < 3, n == 2.5)\n"
+            's = "x"\n'
+            'print(s + 1, s * 3, s == "x", s < "y")\n'
+            "items = [1, 2]\n"
+            "print(items * 2, items == items)\n"
+            "flag = true\n"
+            "print(flag == true, flag != false)\n"
+            "nothing = null\n"
+            "print(nothing == null, nothing != null)\n"
+        )
+        self.assertEqual(
+            run_source(source),
+            "3.5 5 true true\n"
+            "x1 xxx true true\n"
+            "[1, 2, 1, 2] true\n"
+            "true true\n"
+            "true false\n",
+        )
+
+    def test_fused_updates_keep_lenient_rules(self):
+        source = (
+            "x = 1\n"
+            "x = x + 2\n"
+            "x = x * 3\n"
+            "x = x - 1\n"
+            "x = x == 8\n"
+            "print(x)\n"
+            's = "a"\n'
+            's = s + "b"\n'
+            "s = s * 2\n"
+            "print(s)\n"
+            'mixed = "n="\n'
+            "mixed = mixed + 5\n"
+            "print(mixed)\n"
+            "items = [1, 2]\n"
+            "items = items * 2\n"
+            "print(items)\n"
+        )
+        self.assertEqual(run_source(source), "true\nabab\nn=5\n[1, 2, 1, 2]\n")
+
+    def test_fused_local_operations(self):
+        source = (
+            "fn mix(a, b) {\n"
+            "    a = a + b\n"
+            "    a = a * 2\n"
+            "    c = a == 14\n"
+            "    return [a, b, c]\n"
+            "}\n"
+            "fn join(a, b) { return a + b }\n"
+            "print(mix(3, 4))\n"
+            'print(join("x", 1), join([1], [2]))\n'
+        )
+        self.assertEqual(run_source(source), "[14, 4, true]\nx1 [1, 2]\n")
+
+    def test_fused_call_global_argument_forms(self):
+        source = (
+            "fn zero() { return 7 }\n"
+            "fn one(x) { return x }\n"
+            "fn two(x, y) { return x + y }\n"
+            "a = 5\n"
+            "fn run(n) {\n"
+            "    return zero() + one(4) + one(n) + one(a) + one(n - 1) + two(2, 3)\n"
+            "}\n"
+            "print(run(10))\n"
+        )
+        self.assertEqual(run_source(source), "40\n")
+
+    def test_fused_call_global_errors(self):
+        cases = [
+            ("foo()", "Function 'foo' is not defined. Built-in functions:", 1),
+            ("foo(1)", "Function 'foo' is not defined. Built-in functions:", 1),
+            ("x = 5\nx(1)", "'x' is not a function (it is a number).", 2),
+            ("fn f() { return 1 }\nf(5)", "Function 'f' expects 0 arguments, but got 1.", 2),
+            ("fn f(a) { return a }\nf()", "Function 'f' expects 1 argument, but got 0.", 2),
+            (
+                "fn one(x) { return x }\nfn g() {\n    return one(y)\n    y = 1\n}\ng()",
+                "Variable 'y' is not defined yet.",
+                3,
+            ),
+            (
+                "fn one(x) { return x }\nprint(one(missing))",
+                "Variable 'missing' is not defined. Create it first with 'missing = ...'.",
+                2,
+            ),
+            (
+                "fn one(x) { return x }\nfn g() {\n    return one(y + 1)\n    y = 1\n}\ng()",
+                "Variable 'y' is not defined yet.",
+                3,
+            ),
+            (
+                'fn one(x) { return x }\nfn g(y) { return one(y - "a") }\ng(1)',
+                "'-' needs two numbers, but got a number and a string.",
+                2,
+            ),
+        ]
+        for source, expected_message, expected_line in cases:
+            with self.subTest(source=source):
+                error = run_expecting_error(source)
+                self.assertIsInstance(error, BiboRuntimeError)
+                self.assertIn(expected_message, error.message)
+                self.assertEqual(error.line, expected_line)
+
+    def test_fused_operation_errors_use_the_operator_line_and_column(self):
+        error = run_expecting_error('x = "a"\nx = x - 1')
+        self.assertIsInstance(error, BiboRuntimeError)
+        self.assertEqual(error.message, "'-' needs two numbers, but got a string and a number.")
+        self.assertEqual((error.line, error.col), (2, 7))
+
+        error = run_expecting_error('fn f(x) { return x + true }\nf(1)')
+        self.assertEqual(
+            error.message,
+            "'+' cannot combine a number and a boolean. "
+            "Use two numbers, two lists, or a string to join values as text.",
+        )
+        self.assertEqual((error.line, error.col), (1, 20))
+
+        error = run_expecting_error('a = 1\nb = "x"\nprint(a - b)')
+        self.assertEqual(error.message, "'-' needs two numbers, but got a number and a string.")
+        self.assertEqual((error.line, error.col), (3, 9))
+
+        error = run_expecting_error("a = 1\nb = [2]\na = a + b")
+        self.assertEqual(
+            error.message,
+            "'+' cannot combine a number and a list. "
+            "Use two numbers, two lists, or a string to join values as text.",
+        )
+        self.assertEqual((error.line, error.col), (3, 7))
+
+
+class TestStaticLocalsAndVM(unittest.TestCase):
+    def test_reading_before_assignment_in_a_function_is_an_error(self):
+        source = (
+            "x = 10\n"
+            "fn show() {\n"
+            "    print(x)\n"
+            "    x = 1\n"
+            "}\n"
+            "show()\n"
+        )
+        error = run_expecting_error(source)
+        self.assertIsInstance(error, BiboRuntimeError)
+        self.assertIn(
+            "Variable 'x' is not defined yet. Assign it before reading it.",
+            error.message,
+        )
+        self.assertEqual(error.line, 3)
+
+    def test_fused_update_on_unassigned_local_reports_not_defined_yet(self):
+        source = "fn f() {\n    x = x + 1\n}\nf()\n"
+        error = run_expecting_error(source)
+        self.assertIsInstance(error, BiboRuntimeError)
+        self.assertIn("Variable 'x' is not defined yet.", error.message)
+        self.assertEqual(error.line, 2)
+
+    def test_local_assigned_only_in_a_branch_is_unbound_on_the_other_path(self):
+        source = (
+            "fn f(flag) {\n"
+            "    if flag {\n"
+            "        y = 1\n"
+            "    }\n"
+            "    return y\n"
+            "}\n"
+            "print(f(false))\n"
+        )
+        error = run_expecting_error(source)
+        self.assertIsInstance(error, BiboRuntimeError)
+        self.assertIn("Variable 'y' is not defined yet.", error.message)
+        self.assertEqual(error.line, 5)
+        self.assertEqual(run_source(source.replace("false", "true")), "1\n")
+
+    def test_closure_reads_outer_local_after_assignment(self):
+        source = (
+            "fn outer() {\n"
+            "    x = 10\n"
+            "    fn inner() { return x }\n"
+            "    x = x + 5\n"
+            "    return inner()\n"
+            "}\n"
+            "print(outer())\n"
+        )
+        self.assertEqual(run_source(source), "15\n")
+
+    def test_closure_reading_before_outer_assignment_fails(self):
+        source = (
+            "fn outer() {\n"
+            "    fn inner() { return x }\n"
+            "    return inner()\n"
+            "    x = 5\n"
+            "}\n"
+            "print(outer())\n"
+        )
+        error = run_expecting_error(source)
+        self.assertIsInstance(error, BiboRuntimeError)
+        self.assertIn("Variable 'x' is not defined yet.", error.message)
+        self.assertEqual(error.line, 2)
+
+    def test_return_from_nested_for_cleans_the_operand_stack(self):
+        source = (
+            "fn find() {\n"
+            "    for a in [1] {\n"
+            "        for b in [2] {\n"
+            "            return a + b\n"
+            "        }\n"
+            "    }\n"
+            "    return 0\n"
+            "}\n"
+            "print(100 + find(), 200 + find())\n"
+            "fn first_even(numbers) {\n"
+            "    for n in numbers {\n"
+            "        if n % 2 == 0 { return n }\n"
+            "    }\n"
+            "    return null\n"
+            "}\n"
+            "print(first_even([1, 3, 4, 6]) + 10)\n"
+            "print(first_even([1, 3]), first_even([2, 5]))\n"
+        )
+        self.assertEqual(run_source(source), "103 203\n14\nnull 2\n")
 
 
 # ---------------------------------------------------------------------------
@@ -1498,6 +2241,29 @@ class TestExamples(unittest.TestCase):
         expected = "programming has 3 vowels\nfirst letter: p | last letter: g\n"
         self.assertEqual(run_source(self.load("string_loop.bibo")), expected)
 
+    def test_flexible_syntax(self):
+        expected = (
+            "Hello, Bibo! Age: 7\n"
+            "Grade: B\n"
+            "Numbers: [3, 12]\n"
+            "The list is empty.\n"
+            "Text is truthy: true\n"
+        )
+        self.assertEqual(run_source(self.load("flexible_syntax.bibo")), expected)
+
+    def test_repeat_and_join(self):
+        expected = (
+            "------------------------\n"
+            " Bibo v0.4 \n"
+            "------------------------\n"
+            "*** ready ***\n"
+            "Level 4 unlocked\n"
+            "Start: [0, 0, 0, 0, 0]\n"
+            "After: [0, 0, 0, 0, 0, 1, 2, 1, 2]\n"
+            "Items: 9\n"
+        )
+        self.assertEqual(run_source(self.load("repeat_and_join.bibo")), expected)
+
     def test_all_examples_are_covered(self):
         files = {path.name for path in EXAMPLES_DIR.glob("*.bibo")}
         self.assertEqual(
@@ -1518,6 +2284,8 @@ class TestExamples(unittest.TestCase):
                 "times_table.bibo",
                 "todo_list.bibo",
                 "string_loop.bibo",
+                "flexible_syntax.bibo",
+                "repeat_and_join.bibo",
             },
         )
 
@@ -1559,7 +2327,7 @@ class TestCommandLine(unittest.TestCase):
     def test_version(self):
         result = run_cli("--version")
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout, "Bibo 0.3.0\n")
+        self.assertEqual(result.stdout, "Bibo 0.4.0\n")
 
     def test_help(self):
         result = run_cli("--help")

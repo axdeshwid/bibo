@@ -6,7 +6,7 @@ Paste these into the GitHub web interface. On the repository page, open the
 ## Description (About)
 
 ```text
-A small programming language written from scratch in Python: lexer, parser, interpreter, REPL and tests. No dependencies. Currently at v0.3.0 with lists, for loops, functions and closures.
+A small programming language written from scratch in Python: lexer, parser, bytecode compiler, stack VM, REPL and tests. No dependencies. Currently at v0.4.0 with flexible syntax, friendly operators and a bytecode VM.
 ```
 
 ## Website
@@ -17,7 +17,9 @@ Leave empty for now. Add a playground or docs page here when one exists.
 
 ```text
 programming-language
-interpreter
+bytecode
+virtual-machine
+compiler
 python
 learning
 education
@@ -33,4 +35,4 @@ GitHub allows up to 20 topics and recommends lowercase names with hyphens.
 
 Optional: upload a screenshot of the REPL or of `examples/recursion.bibo`
 output (Settings -> General -> Social preview). A real terminal screenshot is
-fine; there is no need to design a logo for v0.3.0.
+fine; there is no need to design a logo for v0.4.0.

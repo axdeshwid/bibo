@@ -10,10 +10,10 @@ Bu rehber Bibo'yu kendi bilgisayarında adım adım denemen için yazıldı. Ter
 python tools/self_check.py
 ```
 
-Bu script sırayla Python sürümünü, 291 otomatik testi, v0.3.0 özelliklerini, örnek dosyaları ve REPL'i kontrol eder. Her satırın başında `[OK]` görürsen iş tamamdır:
+Bu script sırayla Python sürümünü, 344 otomatik testi, dilin özelliklerini (v0.4.0 dahil), örnek dosyaları ve REPL'i kontrol eder. Her satırın başında `[OK]` görürsen iş tamamdır:
 
 ```text
-Bibo 0.3.0 - self check
+Bibo 0.4.0 - self check
 ========================================
 
 1) Python version
@@ -30,12 +30,15 @@ Bir satırda `[FAIL]` görürsen ayrıntı için `python -m unittest` çalışt�
 python -m unittest
 ```
 
-Son satırlarda `Ran 291 tests in ...` ve `OK` görmelisin. Tek bir grubu görmek istersen:
+Son satırlarda `Ran 344 tests in ...` ve `OK` görmelisin. Tek bir grubu görmek istersen:
 
 ```powershell
-python -m unittest tests.test_bibo.TestLists -v      # liste testleri
-python -m unittest tests.test_bibo.TestForLoops -v   # for döngüsü testleri
-python -m unittest tests.test_bibo.TestFunctions -v  # fonksiyon testleri
+python -m unittest tests.test_bibo.TestLists -v          # liste testleri
+python -m unittest tests.test_bibo.TestForLoops -v       # for döngüsü testleri
+python -m unittest tests.test_bibo.TestFunctions -v      # fonksiyon testleri
+python -m unittest tests.test_bibo.TestFlexibleSyntax -v # esnek sözdizimi testleri
+python -m unittest tests.test_bibo.TestTruthiness -v     # koşul ve mantık testleri
+python -m unittest tests.test_bibo.TestMixedOperators -v # metin birleştirme ve tekrar
 ```
 
 Testler `tests/test_bibo.py` dosyasında. Kendi testini eklemek için dosyanın sonundaki `if __name__ == "__main__":` satırının üstüne şunu ekle:
@@ -61,7 +64,39 @@ python -m unittest tests.test_bibo.TestMyExtras -v
 
 Beklenen sonuç: `test_sum_of_squares ... ok` ve `OK`. Testi kasten bozup (`"30\n"` yerine `"31\n"` yazıp) kırmızı bir `FAIL` görmeyi de dene; testlerin nasıl çalıştığını böyle anlarsın.
 
-## 3. Yeni örnekleri çalıştır (v0.3.0)
+## 3. Yeni örnekleri çalıştır (v0.4.0)
+
+Önce serbest sözdizimini ve yeni işlemleri gösteren iki örneği dene:
+
+```powershell
+python -m bibo examples/flexible_syntax.bibo
+python -m bibo examples/repeat_and_join.bibo
+```
+
+`flexible_syntax.bibo` çıktısı:
+
+```text
+Hello, Bibo! Age: 7
+Grade: B
+Numbers: [3, 12]
+The list is empty.
+Text is truthy: true
+```
+
+`repeat_and_join.bibo` çıktısı (ilk ve üçüncü satır 24 tireden oluşur):
+
+```text
+------------------------
+ Bibo v0.4 
+------------------------
+*** ready ***
+Level 4 unlocked
+Start: [0, 0, 0, 0, 0]
+After: [0, 0, 0, 0, 0, 1, 2, 1, 2]
+Items: 9
+```
+
+v0.3.0'dan gelen örnekler de çalışmaya devam ediyor:
 
 ```powershell
 python -m bibo examples/lists.bibo
@@ -124,7 +159,29 @@ bibo> add(2, 3)
 5
 ```
 
-Kendin dene: `[1, 2] + [3]`, `"merhaba"[0]`, `"merhaba"[-1]`, `range(5)`, `len("Bibo")`, `pop(numbers)`. Çıkmak için Ctrl+D (Windows'ta Ctrl+Z, sonra Enter).
+v0.4 ile REPL'de şunları da dene:
+
+```text
+bibo> 1 +
+  ... 2 * 3
+7
+bibo> yas =
+  ... 20
+bibo> if yas >= 18 { print("Yetişkin") } elif [] { print("boş") } else { print("Genç") }
+Yetişkin
+bibo> "ab" * 3
+"ababab"
+bibo> "Yas: " + 18
+"Yas: 18"
+bibo> not 0
+true
+bibo> 0 or "yedek"
+"yedek"
+bibo> # bu bir yorum, bir şey yazmaz
+bibo>
+```
+
+`1 +` satırı işlemle bittiği için REPL `...` ile devam satırı ister. `elif` ya da `else` kısmını `}` ile aynı satıra yazmayı unutma. Çıkmak için Ctrl+D (Windows'ta Ctrl+Z, sonra Enter).
 
 ## 5. Kendi programını yaz
 
@@ -162,7 +219,11 @@ Hata mesajlarının nasıl göründüğünü görmek için bunları dene. Her bi
 | `for x in 5 { }` | `RuntimeError: 'for' can only loop over a list or a string, but got a number.` |
 | `s = "abc"` / `s[0] = "x"` | `RuntimeError: Strings cannot be changed. Index assignment works only on lists.` |
 | `x = y = 1` | `SyntaxError: Chained assignment is not supported. Assign one variable at a time.` |
-| `print([1] + 1)` | `RuntimeError: '+' needs two numbers, two strings or two lists, but got a list and a number.` |
+| `print([1] + 1)` | `RuntimeError: '+' cannot combine a list and a number. Use two numbers, two lists, or a string to join values as text.` |
+| `print(true + 1)` | `RuntimeError: '+' cannot combine a boolean and a number. Use two numbers, two lists, or a string to join values as text.` |
+| `print("a" * 1.5)` | `RuntimeError: '*' cannot repeat a value 1.5 times. Use a whole number.` |
+| `fn f() { print(x) \n x = 1 }` / `f()` | `RuntimeError: Variable 'x' is not defined yet. Assign it before reading it.` |
+| `print("abc" - 1)` | `RuntimeError: '-' needs two numbers, but got a string and a number.` |
 
 ## 7. Küçük alıştırmalar
 
@@ -174,6 +235,8 @@ Hata mesajlarının nasıl göründüğünü görmek için bunları dene. Her bi
 4. `"merhaba"` kelimesindeki sesli harf sayısını bul (`a, e, i, o, u`). Beklenen çıktı: `3`.
 5. `[1, 2, 3, 4, 5, 6]` listesini çiftler ve tekler olarak iki yeni listeye ayır. Beklenen çıktı: `çiftler: [2, 4, 6]` ve `tekler: [1, 3, 5]`.
 6. Bir liste alıp elemanlarının toplamını döndüren `toplam(items)` fonksiyonunu yaz. `print(toplam([10, 20, 30]))` → `60`.
+7. `*` ile tekrar kullanarak tek satırda `abababcdcd` yazdır. (İpucu: `"ab" * 3` ve `"cd" * 2`.)
+8. `nota(score)` fonksiyonu `elif` kullanarak 90 ve üzeri için `"A"`, 70 ve üzeri için `"B"`, altı için `"C"` döndürsün. `print(nota(85), nota(95), nota(40))` → `B A C`.
 
 <details>
 <summary>1. alıştırmanın çözümü</summary>
@@ -264,6 +327,32 @@ fn toplam(items) {
 }
 
 print(toplam([10, 20, 30]))
+```
+</details>
+
+<details>
+<summary>7. alıştırmanın çözümü</summary>
+
+```bibo
+print("ab" * 3 + "cd" * 2)
+```
+</details>
+
+<details>
+<summary>8. alıştırmanın çözümü</summary>
+
+```bibo
+fn nota(score) {
+    if score >= 90 {
+        return "A"
+    } elif score >= 70 {
+        return "B"
+    } else {
+        return "C"
+    }
+}
+
+print(nota(85), nota(95), nota(40))
 ```
 </details>
 
