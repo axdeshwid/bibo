@@ -863,6 +863,8 @@ Bibo/
 ├── CHANGELOG.md         # sürümlerde nelerin değiştiği
 ├── README.md            # İngilizce dokümantasyon
 ├── README.tr.md         # bu dosya (Türkçe)
+├── .github/
+│   └── workflows/ci.yml # GitHub Actions: testler ve eklenti kontrolleri
 ├── LICENSE              # MIT
 └── .gitignore           # derleme çıktılarını, dist/ dahil, yok sayar
 ```
@@ -902,6 +904,8 @@ python tools/build_installer.py                            # dist/BiboSetup.exe 
 ```
 
 Testler aritmetiği, metinleri, değişkenleri, mantığı, `if` / `else if`, `while`, fonksiyonları, closure'ları, kapsamları, `break` / `continue`'yu, listeleri, indekslemeyi, `for` döngülerini, liste fonksiyonlarını, sözdizimi ve çalışma zamanı hatalarını, REPL'i, tüm örnek dosyaları, benchmark çıktılarını ve komut satırını denetler. v0.5 testleri ayrıca import ve takma adları, `from ... import`, modül önbelleği ve özel isimleri, eksik modül ve üyeleri, döngüsel importları, modül içindeki hata konumlarını, her standart kütüphane modülünü, `error()` hazır fonksiyonunu, çağrı sonucunu çağırmayı ve yeni örnekleri kapsar. VS Code eklentisinin `tools/test_vscode_extension.js` dosyasında Node.js ile çalışan 7 kontrolü vardır; bunlar başlatıcı seçimini ve argüman tırnaklamasını denetler.
+
+Aynı testler ve self check her `main` push'unda GitHub Actions'ta da çalışır: Ubuntu'da Python 3.10-3.14, Windows'ta Python 3.13 ile birlikte eklenti kontrolleri ve eklenti derlemesi (`.github/workflows/ci.yml`).
 
 Türkçe anlatımlar: [`docs/tr/getting-started.md`](docs/tr/getting-started.md) (sıfırdan başlangıç) ve [`docs/tr/testing-guide.md`](docs/tr/testing-guide.md) (test etme + küçük alıştırmalar).
 

@@ -861,6 +861,8 @@ Bibo/
 ├── CHANGELOG.md         # what changed in each version
 ├── README.md            # this file (English)
 ├── README.tr.md         # Turkish translation
+├── .github/
+│   └── workflows/ci.yml # GitHub Actions: tests and extension checks
 ├── LICENSE              # MIT
 └── .gitignore           # ignores build output, including dist/
 ```
@@ -900,6 +902,8 @@ python tools/build_installer.py                            # build dist/BiboSetu
 ```
 
 The tests check arithmetic, strings, variables, logic, `if` / `else if`, `while`, functions, closures, scopes, `break` / `continue`, lists, indexing, `for` loops, list built-ins, syntax errors, runtime errors, the REPL, every example file, the benchmark outputs and the command line. The v0.5 tests cover imports and aliases, `from ... import`, module caching and private names, missing modules and members, circular imports, error locations inside modules, each standard library module, the `error()` built-in, calling the result of a call and the new examples. The VS Code extension has its own 7 checks in `tools/test_vscode_extension.js` (run with Node.js); they cover launcher detection and argument quoting.
+
+The same tests and self check run on GitHub Actions for every push to `main`: Python 3.10 to 3.14 on Ubuntu, and Python 3.13 on Windows together with the extension checks and the extension build (`.github/workflows/ci.yml`).
 
 Turkish guides: [`docs/tr/getting-started.md`](docs/tr/getting-started.md) (step by step from zero) and [`docs/tr/testing-guide.md`](docs/tr/testing-guide.md) (testing and small exercises).
 
