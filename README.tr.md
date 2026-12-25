@@ -1,41 +1,39 @@
-# Bibo 🐣
+# Bibo
 
 [English](README.md) | **Türkçe**
 
-**Bibo**, sıfırdan Python ile yazılmış küçük ve öğrenmesi kolay bir programlama dilidir — lexer, parser, yorumlayıcı, hepsi bizim. Sade ve tanıdık bir sözdizimi vardır, hiçbir harici pakete ihtiyaç duymaz ve hata mesajları nerede neyin yanlış gittiğini gerçekten anlatır.
+Bibo, Python ile sıfırdan yazdığım küçük bir programlama dili. Bir dilin nasıl çalıştığını öğrenmek için başladım ve her sürümde biraz daha büyütüyorum.
 
-Amaç, Bibo'yu açık şekilde adım adım büyütüp herkesin öğrenebileceği, kullanabileceği ve üzerine bir şeyler inşa edebileceği gerçek, genel amaçlı bir dile dönüştürmek.
+Uygulama, Python 3.10+ ile yazılmış yaklaşık 1.650 satır: lexer, parser, ağaç-gezen bir yorumlayıcı, REPL ve 212 test. Harici bağımlılık yok.
 
-> **Güncel sürüm: v0.2.0** — fonksiyonlar, closure'lar, özyineleme ve `break` / `continue`.
+**Güncel sürüm: v0.2.0** (fonksiyonlar, closure'lar, özyineleme, `break` ve `continue`). Sürümlerde ne değiştiğini [CHANGELOG.md](CHANGELOG.md) dosyasında bulabilirsin.
 
-## Neden Bibo?
+## Bu proje hakkında
 
-Bibo, Python'un ya da JavaScript'in yerini almak için yarışmıyor. Farkı, ne için tasarlandığında:
+Bibo'yu dillerin nasıl yapıldığını öğrenmek için geliştiriyorum; bu yüzden kodu baştan sona okunabilecek kadar küçük tutuyorum. Bazı tercihler bu hedeften geliyor:
 
-- **Bir oturuşta okuyabileceğin bir dil.** Tüm uygulama dokuz küçük dosyada yaklaşık 1.650 satır sade Python — bağımlılık yok, parser üreteci yok, sihir yok. Bir programın metinden sonuca giden yolunu takip edip programlama dillerinin nasıl çalıştığını gerçekten anlayabilirsin.
-- **Makinelere değil, öğrenenlere göre tasarlandı.** Koşullar gerçek mantıksal değer ister; `"1" + 1` sürpriz bir sonuç değil, ipucu veren bir hata mesajıdır; `=` ile `==` karıştırıldığında net bir uyarı alırsın. Hatalar dosyayı, satırı, sütunu ve tam karakteri gösterir.
-- **Küçük çekirdek, gerçek kavramlar.** Bibo'da şimdiden birinci sınıf fonksiyonlar, closure'lar, özyineleme, sözlüksel kapsamlar ve `break` / `continue` var — hem de bir günde öğrenilebilecek kadar küçük bir dilde.
-- **Açık şekilde, adım adım geliştiriliyor.** Her sürüm; kod, test, örnek, doküman ve benchmark içeren eksiksiz bir kilometre taşı. Yol haritası herkese açık.
-- **İki dilli dokümantasyon.** Dünya için İngilizce, buradaki topluluk için Türkçe.
+- Yorumlayıcı dokuz küçük Python dosyasından oluşuyor; sade kod var, parser üreteci yok.
+- Koşullar `true` ya da `false` olmak zorunda. `"age: " + 5` yazınca sessizce dönüştürmek yerine ipucu veren bir hata alırsın.
+- Hatalar dosyayı, satırı, sütunu, ilgili kaynak satırını ve tam karakteri gösterir.
+- Her sürümde testler, örnekler ve bir benchmark var; dokümanlardaki sayılar gerçekten ölçülen sayılar.
 
-Bibo şu an **değil**: en hızlı dil, yeni bir programlama paradigması ya da üretime hazır bir araç. Bugün hız ya da dev kütüphaneler gerekiyorsa Python, JavaScript veya Rust kullan. Bibo, bir dilin nasıl çalıştığını öğrenmek ve bir dilin yapımına yardım etmek için gideceğin yerdir.
+Bibo en hızlı dil değil ve yeni bir programlama yaklaşımı getirmiyor. Bugün hız ya da geniş bir ekosistem gerekiyorsa Python, JavaScript veya Rust daha iyi birer araç. Bibo öğrenmek, küçük script'ler yazmak ve bir yorumlayıcının nasıl çalıştığını merak edenler için.
 
-## Özellikler (v0.2.0)
+## v0.2.0'da neler var?
 
-- **Değişkenler** ve `//` yorumları
-- **Değerler:** sayılar, metinler, mantıksal değerler (`true`, `false`) ve `null`
-- **İşlemler:** `+ - * / %`, karşılaştırmalar (`== != < <= > >=`) ve mantık (`and`, `or`, `not`)
-- **Koşullar:** `{ ... }` bloklarıyla `if`, `else if`, `else`
-- **Döngüler:** `while`, ayrıca `break` ve `continue`
-- **Fonksiyonlar:** `fn ad(a, b) { ... return ... }` — değer olarak kullanılabilir, özyineleme, closure, yerel kapsam
-- **Hazır fonksiyonlar:** `print`, `input`, `len`, `type`, `str`, `num`
-- **Etkileşimli kabuk (REPL)**
-- **Yardımcı hata mesajları:** dosya, satır, sütun, ilgili kaynak satırı ve `^` işaretçisi
-- **Sıfır bağımlılık** — yalnızca Python 3.10 veya üzeri gerekir
+- Değişkenler ve `//` yorumları
+- Sayılar, metinler, mantıksal değerler (`true`, `false`) ve `null`
+- İşlemler: `+ - * / %`, karşılaştırmalar (`== != < <= > >=`), `and`, `or`, `not`
+- `{ ... }` bloklarıyla `if`, `else if`, `else`
+- `break` ve `continue` destekli `while` döngüleri
+- Fonksiyonlar: `fn ad(a, b) { ... return ... }`, değer olarak kullanılabilen fonksiyonlar, özyineleme, closure'lar, yerel kapsamlar
+- Hazır fonksiyonlar: `print`, `input`, `len`, `type`, `str`, `num`
+- Etkileşimli kabuk (REPL)
+- Dosya, satır, sütun ve `^` işaretçisi gösteren hata mesajları
 
 ## Hızlı Başlangıç
 
-Tek ihtiyacın **Python 3.10+** (pip ile bir şey kurman gerekmiyor).
+Python 3.10 veya üzeri gerekir. pip ile kurulacak bir şey yok.
 
 ```bash
 git clone https://github.com/<kullanici-adin>/bibo.git
@@ -76,7 +74,7 @@ if age >= 18 {
 
 Dosyayı `hello.bibo` adıyla kaydet ve `python -m bibo hello.bibo` ile çalıştır.
 
-### Fonksiyonlardan bir tat
+### Fonksiyonlar
 
 ```bibo
 fn factorial(n) {
@@ -120,7 +118,7 @@ year = year + 1       // değişkenlerin değeri sonradan değiştirilebilir
 
 Değişken adları harf, rakam ve alt çizgi içerebilir; rakamla başlayamaz ve anahtar kelime olamaz. Unicode harfler de çalışır: `yaş = 16` geçerli bir değişken adıdır.
 
-Hazır fonksiyonlar ve `fn` ile tanımladığın fonksiyonlar aslında birer değişkendir: `fn len(x) { ... }` yazarsan ya da `len`'e değer atarsan hazır fonksiyonun yerini yeni değer alır. Kendi değişkenlerin için `print`, `len` gibi isimleri kullanmamaya çalış.
+Hazır fonksiyonlar ve `fn` ile tanımladığın fonksiyonlar sıradan birer değişkendir. `fn len(x) { ... }` yazarsan ya da `len`'e değer atarsan hazır fonksiyonun yerini yeni değer alır. Kendi değişkenlerin için `print`, `len` gibi isimleri kullanmamaya çalış.
 
 ### İşlemler
 
@@ -138,12 +136,12 @@ Hazır fonksiyonlar ve `fn` ile tanımladığın fonksiyonlar aslında birer de�
 | 8 | `or` | mantıksal veya (kısa devre) |
 | 9 | `=` | atama (ifade değil, ayrı bir deyimdir) |
 
-Bilmen iyi olan şeyler:
+Notlar:
 
 - `not x == 5` demek `not (x == 5)` demektir; `x + 1 == 6` demek `(x + 1) == 6` demektir.
 - `and` ve `or` kısa devre yapar: `false and (1 / 0 == 0)` sadece `false` olur, sağ taraf hiç hesaplanmaz.
-- `and`, `or`, `not` ve koşullar gerçek mantıksal değer ister (`true` / `false`). Sayılar otomatik olarak doğru/yanlış sayılmaz.
-- `==` değerleri karşılaştırır; farklı türdeki değerler asla eşit değildir (`1 == "1"` → `false`, `1 == true` → `false`). Fonksiyonlar yalnızca aynı fonksiyonsa eşittir.
+- `and`, `or`, `not` ve koşullar gerçek mantıksal değer ister (`true` ya da `false`). Sayılar otomatik olarak doğru/yanlış sayılmaz.
+- `==` değerleri karşılaştırır. Farklı türdeki değerler asla eşit değildir (`1 == "1"` → `false`, `1 == true` → `false`). Fonksiyonlar yalnızca aynı fonksiyonsa eşittir.
 - `+` iki sayı ya da iki metin ister. `"age: " + 5` hata verir; bunun yerine `"age: " + str(5)` yaz.
 - `/` gerektiğinde ondalıklı sonuç verir: `10 / 4` → `2.5`, `6 / 2` ekranda `3` olarak görünür.
 
@@ -173,7 +171,7 @@ if score >= 90 {
 
 - `{ }` bir bloğu belirtir. Deyimler satır sonu ya da `;` ile ayrılır.
 - Blok tek satırda yazılabilir: `if score > 50 { print("Passed") }`.
-- Dosyalarda süslü parantezler kendi satırına yazılabilir; ancak `} else {` şeklinde aynı satırda yazmak alışılmış stildir.
+- Dosyalarda süslü parantezler kendi satırına yazılabilir; `} else {` şeklinde aynı satırda yazmak alışılmış stildir.
 
 ### Döngüler
 
@@ -185,7 +183,7 @@ while count <= 3 {
 }
 ```
 
-`break` en içteki döngüden hemen çıkar; `continue` bir sonraki tura atlar:
+`break` en içteki döngüden hemen çıkar. `continue` bir sonraki tura atlar:
 
 ```bibo
 number = 0
@@ -218,9 +216,9 @@ print(greet("Bibo"))   // Hello, Bibo!
 print(add(2, 3))       // 5
 ```
 
-- `fn ad(parametreler) { ... }` bir fonksiyon tanımlar. Parametreler virgülle ayrılır; istediğin kadar parametre kullanabilirsin.
-- `return deger` bir değeri geri verir ve fonksiyonu hemen durdurur. Değersiz `return` ya da fonksiyonun sonuna ulaşmak `null` döndürür.
-- Fonksiyonlar birer **değerdir**: değişkenlere atanabilir, başka fonksiyonlara argüman olarak verilebilir ve fonksiyonlardan döndürülebilir:
+- `fn ad(parametreler) { ... }` bir fonksiyon tanımlar. Parametreler virgülle ayrılır.
+- `return deger` bir değeri geri verir ve fonksiyonu durdurur. Değersiz `return` ya da fonksiyonun sonuna ulaşmak `null` döndürür.
+- Fonksiyonlar birer değerdir. Değişkenlere atanabilir, başka fonksiyonlara argüman olarak verilebilir ve fonksiyonlardan döndürülebilir:
 
 ```bibo
 fn apply_twice(f, value) {
@@ -237,7 +235,7 @@ alias = double
 print(alias(7))                 // 14
 ```
 
-- Fonksiyonlar kendilerini çağırabilir — buna **özyineleme** denir:
+- Bir fonksiyon kendini çağırabilir:
 
 ```bibo
 fn factorial(n) {
@@ -250,30 +248,28 @@ fn factorial(n) {
 print(factorial(5))   // 120
 ```
 
-- Yanlış sayıda argümanla çağırmak hatadır: `Function 'add' expects 2 arguments, but got 1.`
-- Özyineleme derinliği sınırlıdır (Bibo Python üzerinde çalıştığı için yaklaşık 150–200 çağrı). Daha derine inmek programı çökertmez; temiz bir `RuntimeError: Maximum recursion depth exceeded...` hatası verir.
+- Yanlış sayıda argümanla çağırmak çalışma zamanı hatasıdır: `Function 'add' expects 2 arguments, but got 1.`
+- Bibo Python üzerinde çalıştığı için özyineleme derinliği yaklaşık 150-200 çağrıyla sınırlıdır. Daha derine inmek programı çökertmez; `RuntimeError: Maximum recursion depth exceeded...` hatası verir.
 
 ### Kapsamlar ve closure'lar
 
-Kurallar kısa:
-
-1. Tek bir **genel kapsam** ve her fonksiyon çağrısı için bir **yerel kapsam** vardır. Bloklar (`if`, `while`) yeni kapsam oluşturmaz.
-2. Bir fonksiyon, tanımlandığı kapsamdaki ve onun atalarındaki değişkenleri okuyabilir; bu zincir genel kapsama kadar uzanır.
-3. Fonksiyon içindeki atama (`x = ...`) o çağrıya ait **yerel** bir değişken oluşturur ya da günceller. Dışarıdaki bir değişkeni asla değiştirmez.
+1. Tek bir genel kapsam ve her fonksiyon çağrısı için bir yerel kapsam vardır. Bloklar (`if`, `while`) yeni kapsam oluşturmaz.
+2. Bir fonksiyon, tanımlandığı kapsamdaki ve onun dışındaki tüm kapsamlardaki değişkenleri genel kapsama kadar okuyabilir.
+3. Fonksiyon içindeki atama (`x = ...`) o çağrıya ait yerel bir değişken oluşturur ya da günceller. Dışarıdaki bir değişkeni asla değiştirmez.
 
 ```bibo
 x = 1
 
 fn change() {
-    x = 2        // bu yeni bir yerel x
+    x = 2        // yeni ve yerel bir x
     print(x)     // 2
 }
 
 change()
-print(x)         // 1  (dışarıdaki x değişmedi)
+print(x)         // 1
 ```
 
-Dışarıdaki bir değeri "değiştirmek" için yeni değeri `return` ile geri verip dışarıda atamak gerekir — Bibo'da alışılmış yol budur:
+Dışarıdaki bir değeri değiştirmek için yeni değeri `return` ile döndürüp dışarıda atamak gerekir:
 
 ```bibo
 count = 1
@@ -286,7 +282,7 @@ count = increased(count)
 print(count)   // 2
 ```
 
-Başka bir fonksiyonun içinde tanımlanan fonksiyon, dıştaki fonksiyonun değişkenlerini dıştaki çağrı bittikten sonra bile hatırlar. Buna **closure** denir:
+Başka bir fonksiyonun içinde tanımlanan fonksiyon, dıştaki fonksiyonun değişkenlerini dıştaki çağrı bittikten sonra da hatırlar. Buna closure denir:
 
 ```bibo
 fn make_adder(amount) {
@@ -303,7 +299,7 @@ print(add_five(3))   // 8
 print(add_ten(3))    // 13
 ```
 
-`make_adder`'ın her çağrısı kendi `amount` değerini oluşturur; bu yüzden `add_five` ve `add_ten` birbirinden bağımsızdır. Henüz `global` / `nonlocal` anahtar kelimesi yok: iç fonksiyonlar dıştaki yerel değişkenleri okuyabilir, değişiklikleri dışarı aktarmanın yolu `return`'dür.
+`make_adder`'ın her çağrısı kendi `amount` değerini oluşturur; bu yüzden `add_five` ve `add_ten` birbirinden bağımsızdır. Henüz `global` ya da `nonlocal` anahtar kelimesi yok.
 
 ### Hazır fonksiyonlar
 
@@ -311,10 +307,10 @@ print(add_ten(3))    // 13
 |---|---|---|
 | `print(...)` | Değerleri aralarında boşlukla yazdırır, sonra satır sonuna geçer | `print("x =", 5)` |
 | `input(prompt?)` | Kullanıcıdan bir satır okur, metin olarak döndürür | `name = input("Name: ")` |
-| `len(text)` | Metnin karakter sayısı | `len("Bibo")` → `4` |
-| `type(value)` | Tür adı: `"number"`, `"string"`, `"bool"`, `"null"`, `"function"` | `type(3)` → `"number"` |
-| `str(value)` | Değeri metne çevirir | `str(42)` → `"42"` |
-| `num(value)` | Metni (ya da sayıyı) sayıya çevirir | `num("3.14")` → `3.14` |
+| `len(text)` | Metnin karakter sayısı | `len("Bibo")` -> `4` |
+| `type(value)` | Tür adı: `"number"`, `"string"`, `"bool"`, `"null"`, `"function"` | `type(3)` -> `"number"` |
+| `str(value)` | Değeri metne çevirir | `str(42)` -> `"42"` |
+| `num(value)` | Metni (ya da sayıyı) sayıya çevirir | `num("3.14")` -> `3.14` |
 
 ### Etkileşimli kabuk (REPL)
 
@@ -336,11 +332,9 @@ bibo> add(2, 3)
 bibo>
 ```
 
-REPL'de açılış `{` işaretini `if` / `while` / `fn` ile aynı satırda tut ve `} else {` kısmını tek satırda yaz. `.bibo` dosyalarında parantezleri istediğin gibi alt satırlara bölebilirsin.
+REPL'de açılış `{` işaretini `if`, `while` ya da `fn` ile aynı satırda tut ve `} else {` kısmını tek satırda yaz. `.bibo` dosyalarında parantezleri istediğin gibi alt satırlara bölebilirsin.
 
 ### Hata mesajları
-
-Bibo nerede ve neden yanlış gittiğini anlatır:
 
 ```text
 SyntaxError: Single '=' is for assignment. Use '==' to compare values. (example.bibo, line 3, column 8)
@@ -360,18 +354,20 @@ RuntimeError: Function 'add' expects 2 arguments, but got 1. (example.bibo, line
     | ^
 ```
 
+Hata mesajları dilin hedef kitlesi uluslararası olduğu için İngilizcedir.
+
 ### Bilinen sınırlar (v0.2.0)
 
-- Liste/dizi yok, `for ... in` döngüsü yok, `switch`/`match` yok.
-- Varsayılan ya da isteğe bağlı parametre yok, anahtar kelimeli argüman yok, isimsiz (anonim) fonksiyon yok.
-- Bir çağrının sonucunu doğrudan çağırmak (`make_adder(5)(3)`) henüz desteklenmiyor — önce değişkene ata (`add5 = make_adder(5)`), sonra çağır (`add5(3)`).
-- `global` / `nonlocal` yok: bir fonksiyon dıştaki değişkene atama yapamaz. Yeni değeri `return` ile döndür.
+- Henüz liste, `for ... in` döngüsü ya da `switch` yok.
+- Varsayılan parametre, anahtar kelimeli argüman ya da isimsiz fonksiyon yok.
+- Bir çağrının sonucunu doğrudan çağırmak (`make_adder(5)(3)`) desteklenmiyor. Önce değişkene ata, sonra çağır.
+- `global` veya `nonlocal` yok: bir fonksiyon dıştaki değişkene atama yapamaz. Yeni değeri `return` ile döndür.
 - Modül, `import` ya da standart kütüphane yok.
 - Metinler birden fazla satıra yayılamaz.
 - Atama bir deyimdir: `x = y = 1` çalışmaz ve `=` ifade içinde kullanılamaz.
-- Sayılarda her zaman nokta kullanılır: `3,14` değil `3.14`.
-- Özyineleme yaklaşık 150–200 seviyeyle sınırlıdır.
-- Programlar tek dosyada çalışır.
+- Sayılarda ondalık ayırıcı noktadır: `3,14` değil `3.14`.
+- Özyineleme yaklaşık 150-200 çağrıyla sınırlıdır.
+- Bir program tek dosyadan oluşur.
 
 ## Örnekler
 
@@ -385,7 +381,7 @@ RuntimeError: Function 'add' expects 2 arguments, but got 1. (example.bibo, line
 | [`examples/fizzbuzz.bibo`](examples/fizzbuzz.bibo) | Klasik FizzBuzz ve `else if` zinciri |
 | [`examples/functions.bibo`](examples/functions.bibo) | Fonksiyon tanımlama, `return`, fonksiyonu argüman olarak verme |
 | [`examples/recursion.bibo`](examples/recursion.bibo) | Özyinelemeli faktöriyel ve Fibonacci |
-| [`examples/closures.bibo`](examples/closures.bibo) | Closure döndüren bir fonksiyon fabrikası |
+| [`examples/closures.bibo`](examples/closures.bibo) | Closure döndüren bir fonksiyon |
 | [`examples/break_continue.bibo`](examples/break_continue.bibo) | Döngüde `break` ve `continue` |
 
 ```bash
@@ -394,18 +390,16 @@ python -m bibo examples/recursion.bibo
 
 ## Performans
 
-Bibo ham hız için değil, öğrenmek için yazıldı — ama hızını da dürüstçe ölçüyoruz. [`benchmarks/run_benchmarks.py`](benchmarks/run_benchmarks.py) sonuçları (Windows, Python 3.11.6, 3 çalıştırmanın en iyisi, süreç başlangıcı dahil):
+[`benchmarks/run_benchmarks.py`](benchmarks/run_benchmarks.py) aynı iki programı Bibo ve CPython ile çalıştırır. Aşağıdaki sonuçlar Windows'ta Python 3.11.6 ile alındı (3 çalıştırmanın en iyisi, süreç başlangıcı dahil):
 
 | Benchmark | Bibo v0.2.0 | CPython 3.11 | Oran |
 |---|---|---|---|
 | Özyinelemeli `fib(25)` (242.785 çağrı) | 3,125 sn | 0,076 sn | ~41 kat yavaş |
 | `while` döngüsü, 200.000 tur | 1,660 sn | 0,089 sn | ~19 kat yavaş |
 
-**Neden:** Bibo v0.2, Python ile yazılmış bir ağaç-gezen (tree-walking) yorumlayıcıdır. Her işlem, koşul ve çağrı Python nesneleri üzerinde gezilir ve Python metotlarıyla yürütülür; CPython ise C ile yazılmış önceden derlenmiş bytecode'u çalıştırır. Saf hesaplamada CPython'dan 20–40 kat yavaş olmak, ilk yorumlayıcılar için normaldir.
+Bibo v0.2, Python ile yazılmış ağaç-gezen bir yorumlayıcıdır. Her işlem, koşul ve fonksiyon çağrısı Python nesneleri üzerinde gezilir; CPython ise C ile derlenmiş bytecode çalıştırır. Bu benchmark'lardaki gibi saf hesaplamalarda Bibo, CPython'dan 19 ile 41 kat yavaş.
 
-**Bu ne demek:** Bibo v0.2 öğrenmek, küçük script'ler ve girdi bekleyen programlar için harika. Ağır sayısal hesaplar için henüz uygun değil.
-
-**Nasıl hızlanacak:** v1.0.0'da ağaç-gezen yorumlayıcının yerini kendi bytecode derleyicimiz ve küçük bir yığın sanal makinesi alacak. Hedef, bugünküne göre 5–10 kat hızlanmak. [`benchmarks/README.md`](benchmarks/README.md) içindeki sayılar her sürümde yeniden ölçülüp güncellenecek.
+Bibo öğrenmek ve zamanının çoğunu girdi bekleyerek geçiren küçük script'ler için yeterli. Ağır sayısal hesaplar için henüz uygun değil. v1.0.0'da ağaç-gezen yorumlayıcının yerine bir bytecode derleyici ve küçük bir yığın sanal makinesi planlanıyor; hedef v0.2'ye göre 5-10 kat hızlanmak. [`benchmarks/README.md`](benchmarks/README.md) içindeki sayılar her sürümden sonra yeniden ölçülecek.
 
 ## Proje Yapısı
 
@@ -420,10 +414,12 @@ Bibo/
 │   ├── parser.py        # token'lar -> AST
 │   ├── interpreter.py   # AST -> çalışan program, kapsamlar, hazır fonksiyonlar
 │   ├── repl.py          # etkileşimli kabuk
-│   └── errors.py        # hata sınıfları ve güzel hata çıktısı
+│   └── errors.py        # hata sınıfları ve hata biçimlendirme
 ├── examples/            # örnek Bibo programları
 ├── benchmarks/          # CPython ile hız karşılaştırmaları
 ├── tests/               # otomatik testler (unittest)
+├── docs/github/         # repo ayarları, sürüm notları ve gönderi taslakları
+├── CHANGELOG.md         # sürümlerde nelerin değiştiği
 ├── README.md            # İngilizce dokümantasyon
 ├── README.tr.md         # bu dosya (Türkçe)
 ├── LICENSE              # MIT
@@ -432,49 +428,49 @@ Bibo/
 
 ## Bibo nasıl çalışır?
 
-Bir programlama dili iki şeyden oluşur: **sözdizimi** (nasıl yazıldığı) ve **anlam** (çalışınca ne olduğu). Bibo kaynak kodu dört basit aşamadan geçer:
+Kaynak kod dört aşamadan geçer:
 
 ```text
-dosya.bibo --> [Lexer] --> token'lar --> [Parser] --> AST --> [Interpreter] --> çıktı
+dosya.bibo -> [Lexer] -> token'lar -> [Parser] -> AST -> [Interpreter] -> çıktı
 ```
 
-1. **Lexer** (`lexer.py`) metni küçük parçalara böler: sayılar, metinler, isimler, işleçler, anahtar kelimeler. `age = 18` → `IDENT("age")`, `OP("=")`, `NUMBER(18)`, `NEWLINE`.
-2. **Parser** (`parser.py`) bu parçaları dilin gramerine göre bir ağaca (AST) dizer. Ağaç anlamı taşır: "şu değeri şu değişkene ata", "şu parametrelerle bir fonksiyon tanımla", "koşul doğru oldukça şu bloğu tekrarla".
-3. **Interpreter** (`interpreter.py`) ağacı gezer ve her düğümün ne yapacağına bakar: `print(...)` ekrana yazar, `fn` tanımlandığı kapsamı hatırlayan bir fonksiyon değeri oluşturur, fonksiyon çağrısı taze bir yerel kapsam açar; `return` / `break` / `continue` ise doğru yere kadar çözülen küçük iç sinyallerle gerçekleştirilir.
-4. Herhangi bir aşamada bir sorun çıkarsa `errors.py` bunu dosya, satır, sütun ve tam karakteri gösteren bir `^` işaretçisiyle düz İngilizce anlatır. (Dilin global kullanıcı kitlesi hedeflendiği için hata mesajları İngilizcedir.)
+1. Lexer (`lexer.py`) metni token'lara böler: sayılar, metinler, isimler, işleçler, anahtar kelimeler ve satır sonları. `age = 18` → `IDENT("age")`, `OP("=")`, `NUMBER(18)`, `NEWLINE`.
+2. Parser (`parser.py`) token'lardan bir ağaç (AST) kurar; dilin grameri dosyanın en başında yazılı. Her düğüm bir işi temsil eder: değer atamak, fonksiyon tanımlamak, döngü çalıştırmak gibi.
+3. Interpreter (`interpreter.py`) ağacı gezer. Atamalar geçerli kapsama yazar; `fn` tanımlandığı kapsamı hatırlayan bir fonksiyon değeri oluşturur; her fonksiyon çağrısı taze bir yerel kapsam alır. `return`, `break` ve `continue` ise en yakın fonksiyon çağrısı ya da döngü tarafından yakalanan küçük iç istisnalarla çalışır.
+4. Bir şey ters giderse lexer, parser ya da interpreter bir `BiboSyntaxError` veya `BiboRuntimeError` fırlatır. `errors.py` bunu dosya, satır, sütun, kaynak satırı ve hatalı karakterin altındaki bir `^` ile biçimlendirir.
 
 ## Test Etme
 
-Bibo kendini test eder. Proje klasöründe:
+Proje klasöründe:
 
 ```bash
-python -m unittest                                    # hepsi (212 test, ~6 sn)
+python -m unittest                                    # 212 testin hepsi, ~6 saniye
 python -m unittest tests.test_bibo.TestFunctions -v   # yalnızca fonksiyon testleri
 python -m bibo examples/recursion.bibo                # tek bir örneği çalıştır
-python -m bibo                                        # REPL'de kendin dene
+python -m bibo                                        # REPL'i aç
 python benchmarks/run_benchmarks.py                   # CPython ile hızı karşılaştır
 ```
 
-Testler; aritmetiği, metinleri, değişkenleri, mantığı, `if` / `else if`, `while`, fonksiyonları, closure'ları, kapsamları, `break` / `continue`'yu, hazır fonksiyonları, sözdizimi ve çalışma zamanı hatalarını, REPL'i, tüm örnek dosyaları, benchmark sonuçlarını ve komut satırını dener.
+Testler aritmetiği, metinleri, değişkenleri, mantığı, `if` / `else if`, `while`, fonksiyonları, closure'ları, kapsamları, `break` / `continue`'yu, hazır fonksiyonları, sözdizimi ve çalışma zamanı hatalarını, REPL'i, tüm örnek dosyaları, benchmark çıktılarını ve komut satırını denetler.
 
 ## Yol Haritası
 
 | Sürüm | Hedef | Durum |
 |---|---|---|
-| **v0.1.0** | Çekirdek dil: değişkenler, ifadeler, `if` / `else if` / `else`, `while`, hazır fonksiyonlar, REPL, testler, dokümanlar | ✅ Tamamlandı |
-| **v0.2.0** | Fonksiyonlar ve akış kontrolü: `fn`, `return`, yerel kapsamlar, closure'lar, özyineleme, `break`, `continue` | ✅ Tamamlandı |
-| **v0.3.0** | Listeler ve döngüler: `[1, 2, 3]`, indeksleme, `for x in list { ... }`, liste fonksiyonları, metin indeksleme | 🔜 Sırada |
+| **v0.1.0** | Çekirdek dil: değişkenler, ifadeler, `if` / `else if` / `else`, `while`, hazır fonksiyonlar, REPL, testler, dokümanlar | Bitti |
+| **v0.2.0** | Fonksiyonlar ve akış kontrolü: `fn`, `return`, yerel kapsamlar, closure'lar, özyineleme, `break`, `continue` | Bitti |
+| **v0.3.0** | Listeler ve döngüler: `[1, 2, 3]`, indeksleme, `for x in list { ... }`, liste fonksiyonları, metin indeksleme | Sırada |
 | **v0.4.0** | Veri ve modüller: sözlükler, daha fazla metin fonksiyonu, `import`, standart kütüphane | Planlandı |
 | **v0.5.0** | Araçlar: paketleme (`pip install`), `bibo` komutu, editör sözdizimi desteği, web oyun alanı | Planlandı |
-| **v1.0.0** | Hız için bytecode sanal makinesi, eksiksiz dokümantasyon, kararlı dil | Hayal |
+| **v1.0.0** | Hız için bytecode sanal makinesi, eksiksiz dokümantasyon, kararlı dil | Uzun vadeli hedef |
 
 ## Katkı
 
-Bibo açık bir öğrenme projesidir. Fikirler, hata bildirimleri ve pull request'ler memnuniyetle karşılanır:
+Hata bildirimleri, sorular ve pull request'ler memnuniyetle karşılanır. Bir değişiklik göndermek istersen:
 
-- Bir şey kafa karıştırıcı, eksik ya da bozuksa issue aç.
-- Kodu sade ve okunaklı tut — bir programlama dilinin nasıl çalıştığını öğrenmek isteyen biri `bibo/` klasörünü baştan sona okuyup anlayabilmeli.
-- Değişiklik göndermeden önce `python -m unittest` çalıştır ve yeni özellikler için test ekle.
+- Önce `python -m unittest` çalıştır; yeni davranış için test ekle.
+- Kodu sade tut. `bibo/` içindeki dosyalar baştan sona okunacak şekilde yazıldı.
+- Neyi neden değiştirdiğini ve nasıl test ettiğini kendi cümlelerinle anlat.
 
 ### Kendi kopyanı GitHub'da yayınlamak
 
@@ -485,4 +481,4 @@ git push -u origin main
 
 ## Lisans
 
-MIT — ayrıntılar için [LICENSE](LICENSE).
+MIT. Ayrıntılar için [LICENSE](LICENSE).
