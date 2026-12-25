@@ -9,12 +9,15 @@ What it does:
   2. Packs the files people need (the bibo package with its standard library,
      examples, Turkish guides, READMEs, CHANGELOG, LICENSE, bibo.cmd,
      first_program.bibo) into bibo_payload.zip.
-  3. Fills in the version in installer/BiboSetup.cs.
-  4. Compiles it with the C# compiler that comes with .NET Framework 4.x and
-     embeds the zip as a resource. The result is one file: dist/BiboSetup.exe.
+  3. Builds the VS Code extension (dist/bibo-<extension version>.vsix) with
+     tools/build_vscode_extension.py.
+  4. Fills in the version in installer/BiboSetup.cs.
+  5. Compiles it with the C# compiler that comes with .NET Framework 4.x and
+     embeds the zip and the extension as resources. The result is one file:
+     dist/BiboSetup.exe.
 
-No third-party tools are needed. dist/ is ignored by git; the exe is uploaded
-to the GitHub release instead.
+No third-party tools are needed. dist/ is ignored by git; the exe and the vsix
+are uploaded to the GitHub release instead.
 """
 
 from __future__ import annotations
@@ -26,11 +29,18 @@ import sys
 import zipfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+TOOLS_DIR = Path(__file__).resolve().parent
+if str(TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(TOOLS_DIR))
+
+from build_vscode_extension import build_vsix, extension_version  # noqa: E402
+
+ROOT = TOOLS_DIR.parent
 BUILD_DIR = ROOT / "build" / "installer"
 DIST_DIR = ROOT / "dist"
 PAYLOAD_NAME = "bibo_payload.zip"
 RESOURCE_NAME = "bibo_payload.zip"
+VSIX_RESOURCE = "bibo_vscode.vsix"
 CSC_CANDIDATES = (
     Path(r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"),
     Path(r"C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe"),
@@ -120,7 +130,7 @@ def find_csc() -> Path:
     )
 
 
-def compile_installer(source: Path, zip_path: Path, exe_path: Path) -> None:
+def compile_installer(source: Path, zip_path: Path, vsix_path: Path, exe_path: Path) -> None:
     csc = find_csc()
     if exe_path.exists():
         exe_path.unlink()
@@ -131,6 +141,7 @@ def compile_installer(source: Path, zip_path: Path, exe_path: Path) -> None:
         "/optimize+",
         f"/out:{exe_path}",
         f"/resource:{zip_path},{RESOURCE_NAME}",
+        f"/resource:{vsix_path},{VSIX_RESOURCE}",
         "/r:System.Windows.Forms.dll",
         "/r:System.Drawing.dll",
         "/r:System.IO.Compression.dll",
@@ -160,6 +171,12 @@ def main() -> int:
     total = sum(size for _, size in entries)
     print(f"Payload: {len(entries)} files, {total / 1024:.1f} KB before zip, {zip_path.stat().st_size / 1024:.1f} KB zipped")
 
+    ext_version, vsix_entries = build_vsix(DIST_DIR / f"bibo-{extension_version()}.vsix")
+    vsix_dist = DIST_DIR / f"bibo-{ext_version}.vsix"
+    vsix_path = BUILD_DIR / VSIX_RESOURCE
+    shutil.copy2(vsix_dist, vsix_path)
+    print(f"VS Code extension: {len(vsix_entries)} files, {vsix_dist.stat().st_size / 1024:.1f} KB ({vsix_dist.name})")
+
     template = (ROOT / "installer" / "BiboSetup.cs").read_text(encoding="utf-8")
     if "@@VERSION@@" not in template:
         raise SystemExit("installer/BiboSetup.cs does not contain @@VERSION@@")
@@ -167,7 +184,7 @@ def main() -> int:
     source.write_text(template.replace("@@VERSION@@", version), encoding="utf-8")
 
     exe_path = DIST_DIR / "BiboSetup.exe"
-    compile_installer(source, zip_path, exe_path)
+    compile_installer(source, zip_path, vsix_path, exe_path)
     print(f"Built: {exe_path} ({exe_path.stat().st_size / 1024:.1f} KB)")
     return 0
 

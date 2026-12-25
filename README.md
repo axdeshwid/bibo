@@ -8,7 +8,7 @@ Bibo is a small programming language written from scratch in Python. I started i
 
 The implementation is about 3,300 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a stack virtual machine, a REPL and a module loader. The standard library is about 720 lines of Bibo in four modules (`math`, `text`, `lists`, `random`), and the test suite has 390 tests.
 
-**Current version: v0.5.0** (modules, a standard library written in Bibo and a Windows installer). Changes for each release are listed in [CHANGELOG.md](CHANGELOG.md).
+**Current version: v0.5.1** (a VS Code extension that the Windows installer sets up automatically, on top of the modules, standard library and installer from v0.5.0). Changes for each release are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## About this project
 
@@ -23,8 +23,12 @@ I am building Bibo to learn how languages are made, so the code is kept small en
 
 Bibo is still slower than CPython (about 9 to 19 times on the benchmarks below) and it does not introduce a new programming paradigm. If you need speed or a large ecosystem today, Python, JavaScript or Rust are better tools. Bibo is meant for learning, small scripts and anyone curious about how a compiler and a virtual machine work.
 
-## What is in v0.5.0
+## What is in v0.5.1
 
+- VS Code extension `axdeshwid.bibo` in `vscode/`: syntax highlighting for `.bibo` files and a play button in the editor title that saves and runs the current file in a terminal
+- **Bibo: Open Bibo REPL** command in the VS Code Command Palette and a `bibo.executable` setting for choosing a launcher
+- `BiboSetup.exe` installs the extension automatically when VS Code is found (stable or Insiders), with a tick box in the setup window and a `/NOVSCODE` option to skip it; the uninstaller removes the extension again
+- `dist/bibo-0.1.0.vsix` can be installed by hand with `code --install-extension dist/bibo-0.1.0.vsix` or **Extensions: Install from VSIX...** in VS Code
 - Modules: `import math`, `import text as t`, `import lists, random`, `from math import sqrt, pi as circle`, and `module.member` access
 - A standard library written in Bibo in `bibo/lib/`: `math`, `text`, `lists` and `random`
 - Module rules: a module runs once per program, keeps its own global names, and exports every name that does not start with `_`. The standard library is searched before the program folder
@@ -57,7 +61,8 @@ Download `BiboSetup.exe` from the [latest release](https://github.com/axdeshwid/
 - checks whether Python 3.10 or newer is available (`py -3` or `python`) and offers a button to open python.org if it is missing;
 - extracts Bibo to `%LOCALAPPDATA%\Programs\Bibo`, including the standard library, examples, Turkish guides and this README;
 - adds that folder to your user PATH, so `bibo` works in a new terminal window;
-- creates a "Bibo" shortcut in the Start Menu and registers an uninstaller in Windows Settings -> Apps.
+- creates a "Bibo" shortcut in the Start Menu and registers an uninstaller in Windows Settings -> Apps;
+- installs the Bibo extension into VS Code when VS Code is found (stable or Insiders), so `.bibo` files get syntax highlighting and a play button.
 
 Open a **new** terminal after installing, then run:
 
@@ -67,7 +72,20 @@ bibo examples\hello.bibo
 bibo
 ```
 
-The installer also takes `/S` (silent), `/D=<folder>` (install somewhere else), `/NOPATH`, `/NOSTARTMENU` and `/NOREG` (skip PATH, shortcut or registry). To remove it silently, run `"%LOCALAPPDATA%\Programs\Bibo\uninstall.exe" /UNINSTALL /S`. If a silent install fails, it writes `%TEMP%\BiboSetup-error.log` and exits with code 1.
+The installer also takes `/S` (silent), `/D=<folder>` (install somewhere else), `/NOPATH`, `/NOSTARTMENU`, `/NOREG` and `/NOVSCODE` (skip PATH, shortcut, registry or the VS Code extension). To remove it silently, run `"%LOCALAPPDATA%\Programs\Bibo\uninstall.exe" /UNINSTALL /S`. If a silent install fails, it writes `%TEMP%\BiboSetup-error.log` and exits with code 1.
+
+### In VS Code
+
+When the installer finds VS Code, it adds the Bibo extension. Open VS Code again (or run **Developer: Reload Window** if it was already open), then open any `.bibo` file. You get syntax highlighting and a play button in the editor title; it saves the file and runs it in a terminal, so programs using `input()` work. **Bibo: Open Bibo REPL** from the Command Palette opens the interactive shell. The separate Code Runner extension still does not understand `.bibo` files, so use the Bibo play button instead of Code Runner's **Run Code** button.
+
+If VS Code was not found during setup, build the extension and install it by hand:
+
+```bash
+python tools/build_vscode_extension.py
+code --install-extension dist/bibo-0.1.0.vsix
+```
+
+In VS Code you can also use **Extensions: Install from VSIX...** and pick `dist/bibo-0.1.0.vsix`.
 
 ### From the source folder
 
@@ -109,7 +127,7 @@ This installs the `bibo-lang` package, the standard library files and a `bibo` c
 python tools/build_installer.py
 ```
 
-This needs the C# compiler that comes with .NET Framework 4.x (`csc.exe` on Windows). It writes `dist/BiboSetup.exe`; nothing extra is downloaded.
+This needs the C# compiler that comes with .NET Framework 4.x (`csc.exe` on Windows). It writes `dist/BiboSetup.exe` and rebuilds `dist/bibo-0.1.0.vsix` with `tools/build_vscode_extension.py`, then embeds both in the installer. Nothing extra is downloaded.
 
 ### Hello, Bibo!
 
@@ -649,7 +667,7 @@ The standard library checks its arguments and uses the `error()` built-in to exp
 Run `bibo` (or `python -m bibo` in the source folder) with no arguments to open the REPL. It runs each line as you type it and prints expression results:
 
 ```text
-Bibo 0.5.0 - interactive shell
+Bibo 0.5.1 - interactive shell
 Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit.
 Try: print("Hello!")   or   2 + 3 * 4   or   import math
 Tip: blocks use { }, indentation is free, and a line ending in an
@@ -729,8 +747,9 @@ RuntimeError: math.sqrt needs a number that is 0 or more, but got -1. (...\bibo\
      |         ^
 ```
 
-### Limitations (v0.5.0)
+### Limitations (v0.5.1)
 
+- Editor support is a VS Code extension only. Other editors show `.bibo` files as plain text.
 - No maps/dictionaries, sets or tuples yet.
 - No list slicing syntax (`items[1:3]`) and no methods. Use `lists.slice` from the standard library, or the built-in functions `append`, `pop`, `len` and `range`.
 - `range` returns a real list, so very large ranges use memory.
@@ -782,7 +801,7 @@ The script [`benchmarks/run_benchmarks.py`](benchmarks/run_benchmarks.py) runs t
 | Recursive `fib(25)` (242,785 calls) | 1.405 s | 1.431 s | 0.075 s | ~19x slower |
 | `while` loop, 200,000 iterations | 0.768 s | 0.758 s | 0.086 s | ~9x slower |
 
-v0.5.0 uses the same bytecode compiler and stack VM as v0.4.0, and the measured times are about the same. The compiler fuses common instruction patterns (such as `total = total + i` and `i = i + 1`) into single superinstructions, and function calls use an explicit call stack instead of Python recursion.
+v0.5.0 uses the same bytecode compiler and stack VM as v0.4.0, and the measured times are about the same. v0.5.1 does not change the compiler, the VM or the standard library, so the v0.5.0 timings still apply. The compiler fuses common instruction patterns (such as `total = total + i` and `i = i + 1`) into single superinstructions, and function calls use an explicit call stack instead of Python recursion.
 
 Each Bibo instruction is still executed by Python code, while CPython runs bytecode compiled to C, so Bibo stays slower on pure computation. The numbers in [`benchmarks/README.md`](benchmarks/README.md) are re-measured after each release.
 
@@ -811,12 +830,20 @@ Bibo/
 │       └── random.bibo
 ├── installer/
 │   └── BiboSetup.cs     # Windows installer source (C#, .NET Framework 4)
+├── vscode/              # VS Code extension (language, highlighting, Run button)
+│   ├── package.json
+│   ├── extension.js
+│   ├── language-configuration.json
+│   ├── syntaxes/bibo.tmLanguage.json
+│   └── media/           # play button icons
 ├── examples/            # sample Bibo programs
 ├── benchmarks/          # speed comparisons against CPython
 ├── tests/               # automated tests (unittest)
 ├── tools/
 │   ├── self_check.py    # one-command check
-│   └── build_installer.py # builds dist/BiboSetup.exe
+│   ├── build_vscode_extension.py # builds dist/bibo-0.1.0.vsix
+│   ├── build_installer.py # builds dist/BiboSetup.exe (and the vsix)
+│   └── test_vscode_extension.js # checks for the extension helpers (Node.js)
 ├── docs/
 │   ├── github/          # drafts for repository settings, releases and posts
 │   └── tr/              # Turkish guides (getting started, testing, posting)
@@ -859,10 +886,12 @@ python -m unittest tests.test_bibo.TestBytecodeFusion -v   # fused bytecode inst
 python -m bibo examples/modules.bibo                       # run one example
 python -m bibo                                             # start the REPL
 python benchmarks/run_benchmarks.py                        # compare speed with CPython
-python tools/build_installer.py                            # build dist/BiboSetup.exe
+node tools/test_vscode_extension.js                        # 7 checks for the VS Code extension helpers
+python tools/build_vscode_extension.py                     # build dist/bibo-0.1.0.vsix
+python tools/build_installer.py                            # build dist/BiboSetup.exe (and the vsix)
 ```
 
-The tests check arithmetic, strings, variables, logic, `if` / `else if`, `while`, functions, closures, scopes, `break` / `continue`, lists, indexing, `for` loops, list built-ins, syntax errors, runtime errors, the REPL, every example file, the benchmark outputs and the command line. The v0.5 tests cover imports and aliases, `from ... import`, module caching and private names, missing modules and members, circular imports, error locations inside modules, each standard library module, the `error()` built-in, calling the result of a call and the new examples.
+The tests check arithmetic, strings, variables, logic, `if` / `else if`, `while`, functions, closures, scopes, `break` / `continue`, lists, indexing, `for` loops, list built-ins, syntax errors, runtime errors, the REPL, every example file, the benchmark outputs and the command line. The v0.5 tests cover imports and aliases, `from ... import`, module caching and private names, missing modules and members, circular imports, error locations inside modules, each standard library module, the `error()` built-in, calling the result of a call and the new examples. The VS Code extension has its own 7 checks in `tools/test_vscode_extension.js` (run with Node.js); they cover launcher detection and argument quoting.
 
 Turkish guides: [`docs/tr/getting-started.md`](docs/tr/getting-started.md) (step by step from zero) and [`docs/tr/testing-guide.md`](docs/tr/testing-guide.md) (testing and small exercises).
 
@@ -875,7 +904,8 @@ Turkish guides: [`docs/tr/getting-started.md`](docs/tr/getting-started.md) (step
 | **v0.3.0** | Lists and iteration: `[1, 2, 3]`, indexing, `for x in list { ... }`, `append`, `pop`, `range`, string indexing | Done |
 | **v0.4.0** | Flexible syntax, friendlier operators, bytecode compiler and stack VM | Done |
 | **v0.5.0** | Modules (`import`), standard library written in Bibo (`math`, `text`, `lists`, `random`), `bibo` command and Windows installer | Done |
-| **v0.6.0** | Maps and sets, more list and string helpers, editor syntax highlighting, web playground | Next |
+| **v0.5.1** | VS Code extension (syntax highlighting, Run button, REPL command); the Windows installer sets it up automatically | Done |
+| **v0.6.0** | Maps and sets, more list and string helpers, web playground | Next |
 | **v1.0.0** | Stable language and complete documentation | Long-term goal |
 
 ## Contributing

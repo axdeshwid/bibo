@@ -1,0 +1,97 @@
+{
+    "name": "bibo",
+    "displayName": "Bibo",
+    "description": "Bibo language support: syntax highlighting and a Run button for .bibo files.",
+    "version": "0.1.0",
+    "publisher": "axdeshwid",
+    "license": "MIT",
+    "engines": {
+        "vscode": "^1.70.0"
+    },
+    "categories": [
+        "Programming Languages"
+    ],
+    "keywords": [
+        "bibo",
+        "language",
+        "syntax highlighting"
+    ],
+    "extensionKind": [
+        "workspace"
+    ],
+    "main": "./extension.js",
+    "activationEvents": [
+        "onCommand:bibo.runFile",
+        "onCommand:bibo.openRepl"
+    ],
+    "contributes": {
+        "languages": [
+            {
+                "id": "bibo",
+                "aliases": [
+                    "Bibo",
+                    "bibo"
+                ],
+                "extensions": [
+                    ".bibo"
+                ],
+                "configuration": "./language-configuration.json"
+            }
+        ],
+        "grammars": [
+            {
+                "language": "bibo",
+                "scopeName": "source.bibo",
+                "path": "./syntaxes/bibo.tmLanguage.json"
+            }
+        ],
+        "commands": [
+            {
+                "command": "bibo.runFile",
+                "title": "Run Bibo File",
+                "category": "Bibo",
+                "icon": {
+                    "light": "media/play-light.svg",
+                    "dark": "media/play-dark.svg"
+                }
+            },
+            {
+                "command": "bibo.openRepl",
+                "title": "Open Bibo REPL",
+                "category": "Bibo"
+            }
+        ],
+        "menus": {
+            "editor/title": [
+                {
+                    "command": "bibo.runFile",
+                    "when": "resourceExtname == .bibo",
+                    "group": "navigation@1"
+                }
+            ],
+            "explorer/context": [
+                {
+                    "command": "bibo.runFile",
+                    "when": "resourceExtname == .bibo",
+                    "group": "navigation@1"
+                }
+            ],
+            "commandPalette": [
+                {
+                    "command": "bibo.runFile",
+                    "when": "resourceExtname == .bibo"
+                }
+            ]
+        },
+        "configuration": {
+            "title": "Bibo",
+            "properties": {
+                "bibo.executable": {
+                    "type": "string",
+                    "default": "",
+                    "description": "Launcher used to run Bibo programs. Leave empty to use bibo.cmd from the opened Bibo project, the BiboSetup.exe install folder, or the 'bibo' command on PATH."
+                }
+            }
+        }
+    }
+}

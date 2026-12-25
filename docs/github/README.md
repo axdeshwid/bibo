@@ -9,7 +9,8 @@ Turkish guides and the Turkish announcement are in [`docs/tr/`](../tr/).
 | File | What it is for |
 |---|---|
 | `repo-about.md` | Repository "About" description and topics |
-| `release-v0.5.0.md` | Release notes for v0.5.0 (also upload `dist/BiboSetup.exe` as an asset) |
+| `release-v0.5.1.md` | Release notes for v0.5.1 (also upload `dist/BiboSetup.exe` and `dist/bibo-0.1.0.vsix` as assets) |
+| `release-v0.5.0.md` | Release notes for v0.5.0 |
 | `release-v0.4.0.md` | Release notes for v0.4.0 |
 | `release-v0.3.0.md` | Release notes for v0.3.0 |
 | `release-v0.2.0.md` | Release notes for v0.2.0 |
@@ -24,7 +25,9 @@ Turkish guides and the Turkish announcement are in [`docs/tr/`](../tr/).
 3. Releases -> "Draft a new release": choose the tag, paste the title and the
    notes from the matching `release-vX.Y.Z.md` file and publish. Starting with
    v0.5.0, also attach `dist/BiboSetup.exe` (built with
-   `python tools/build_installer.py`) to the release before publishing.
+   `python tools/build_installer.py`) to the release before publishing. For
+   v0.5.1, attach `dist/bibo-0.1.0.vsix` as well (the same build script
+   produces it).
 4. For an announcement: Discussions -> New discussion -> Announcements, then
    paste `announcement.md` (English) or `docs/tr/announcement.md` (Turkish).
 5. Before posting anything, go through the checklist in

@@ -8,7 +8,7 @@ Bibo, Python ile sıfırdan yazdığım küçük bir programlama dili. Bir dilin
 
 Uygulama, harici bağımlılık olmadan Python 3.10+ ile yazılmış yaklaşık 3.300 satır: lexer, parser, bytecode derleyici, yığın sanal makinesi, REPL ve modül yükleyici. Standart kütüphane `bibo/lib/` içinde Bibo ile yazılmış dört modülden (`math`, `text`, `lists`, `random`) ve yaklaşık 720 satırdan oluşuyor; test sayısı 390.
 
-**Güncel sürüm: v0.5.0** (modüller, Bibo ile yazılmış standart kütüphane ve Windows kurulum dosyası). Sürümlerde ne değiştiğini [CHANGELOG.md](CHANGELOG.md) dosyasında bulabilirsin.
+**Güncel sürüm: v0.5.1** (Windows kurulum dosyasının otomatik kurduğu VS Code eklentisi; v0.5.0'daki modüller, standart kütüphane ve kurulum dosyası da dahil). Sürümlerde ne değiştiğini [CHANGELOG.md](CHANGELOG.md) dosyasında bulabilirsin.
 
 ## Bu proje hakkında
 
@@ -23,8 +23,12 @@ Bibo'yu dillerin nasıl yapıldığını öğrenmek için geliştiriyorum; bu y�
 
 Bibo hâlâ CPython'dan yavaş (aşağıdaki benchmark'larda yaklaşık 9 ile 19 kat) ve yeni bir programlama yaklaşımı getirmiyor. Bugün hız ya da geniş bir ekosistem gerekiyorsa Python, JavaScript veya Rust daha iyi birer araç. Bibo öğrenmek, küçük script'ler yazmak ve bir derleyici ile sanal makinenin nasıl çalıştığını merak edenler için.
 
-## v0.5.0'da neler var?
+## v0.5.1'de neler var?
 
+- `vscode/` klasöründeki `axdeshwid.bibo` VS Code eklentisi: `.bibo` dosyaları için sözdizimi renklendirme ve düzenleyici başlığındaki oynat düğmesiyle dosyayı kaydedip terminalde çalıştırma
+- VS Code komut paletinde **Bibo: Open Bibo REPL** komutu ve başlatıcı seçmek için `bibo.executable` ayarı
+- `BiboSetup.exe` VS Code'u (stable ya da Insiders) bulursa eklentiyi otomatik kurar; kurulum penceresinde onay kutusu ve atlamak için `/NOVSCODE` seçeneği var. Kaldırıcı eklentiyi de kaldırır
+- `dist/bibo-0.1.0.vsix` dosyası elle `code --install-extension dist/bibo-0.1.0.vsix` komutuyla ya da VS Code'da **Extensions: Install from VSIX...** ile kurulabilir
 - Modüller: `import math`, `import text as t`, `import lists, random`, `from math import sqrt, pi as circle` ve `modül.üye` erişimi
 - `bibo/lib/` içinde Bibo ile yazılmış standart kütüphane: `math`, `text`, `lists` ve `random`
 - Modül kuralları: bir modül program başına bir kez çalışır, kendi genel isimlerini tutar ve `_` ile başlamayan her ismi dışarı açar. Önce standart kütüphaneye, sonra programın klasörüne bakılır
@@ -57,7 +61,8 @@ Python 3.10 veya üzeri gerekir.
 - Python 3.10 veya üzerinin kurulu olup olmadığını kontrol eder (`py -3` ya da `python`); yoksa python.org'u açan bir düğme gösterir;
 - Bibo'yu standart kütüphane, örnekler, Türkçe rehberler ve bu README ile birlikte `%LOCALAPPDATA%\Programs\Bibo` klasörüne çıkarır;
 - Bu klasörü kullanıcı PATH'ine ekler, böylece yeni bir terminalde `bibo` komutu çalışır;
-- Başlat menüsüne "Bibo" kısayolu koyar ve Windows Ayarlar → Uygulamalar listesine kaldırıcıyı kaydeder.
+- Başlat menüsüne "Bibo" kısayolu koyar ve Windows Ayarlar → Uygulamalar listesine kaldırıcıyı kaydeder;
+- VS Code kuruluysa (stable ya da Insiders) Bibo eklentisini VS Code'a kurar; böylece `.bibo` dosyaları renklenir ve oynat düğmesiyle çalışır.
 
 Kurduktan sonra **yeni** bir terminal aç ve şunları çalıştır:
 
@@ -67,7 +72,20 @@ bibo examples\hello.bibo
 bibo
 ```
 
-Kurulum ayrıca `/S` (sessiz), `/D=<klasör>` (başka bir klasöre kur), `/NOPATH`, `/NOSTARTMENU` ve `/NOREG` (PATH, kısayol ya da kayıt defterini atla) seçeneklerini kabul eder. Sessizce kaldırmak için `"%LOCALAPPDATA%\Programs\Bibo\uninstall.exe" /UNINSTALL /S` komutunu çalıştır. Sessiz kurulum başarısız olursa `%TEMP%\BiboSetup-error.log` dosyasına hata yazar ve 1 koduyla çıkar.
+Kurulum ayrıca `/S` (sessiz), `/D=<klasör>` (başka bir klasöre kur), `/NOPATH`, `/NOSTARTMENU`, `/NOREG` ve `/NOVSCODE` (PATH, kısayol, kayıt defteri ya da VS Code eklentisini atla) seçeneklerini kabul eder. Sessizce kaldırmak için `"%LOCALAPPDATA%\Programs\Bibo\uninstall.exe" /UNINSTALL /S` komutunu çalıştır. Sessiz kurulum başarısız olursa `%TEMP%\BiboSetup-error.log` dosyasına hata yazar ve 1 koduyla çıkar.
+
+### VS Code'da
+
+Kurulum VS Code'u bulursa Bibo eklentisini kurar. VS Code'u yeniden aç (zaten açıksa **Developer: Reload Window** komutunu çalıştır), sonra herhangi bir `.bibo` dosyasını aç. Dosya renklenir ve düzenleyici başlığında bir oynat düğmesi çıkar; bu düğme dosyayı kaydedip terminalde çalıştırır, yani `input()` kullanan programlar da çalışır. Komut paletinden **Bibo: Open Bibo REPL** komutuyla etkileşimli kabuğu açabilirsin. Ayrı bir eklenti olan Code Runner `.bibo` dosyalarını hâlâ tanımaz; Code Runner'ın **Run Code** düğmesi yerine Bibo'nun oynat düğmesini kullan.
+
+VS Code kurulum sırasında bulunamadıysa eklentiyi elle derleyip kurabilirsin:
+
+```bash
+python tools/build_vscode_extension.py
+code --install-extension dist/bibo-0.1.0.vsix
+```
+
+VS Code içinde **Extensions: Install from VSIX...** komutuyla `dist/bibo-0.1.0.vsix` dosyasını seçmek de olur.
 
 ### Kaynak klasöründen
 
@@ -109,7 +127,7 @@ Bu komut, bu depoyu klonladığın klasörden `bibo-lang` paketini, standart kü
 python tools/build_installer.py
 ```
 
-Bu komut .NET Framework 4.x ile gelen C# derleyicisini (`csc.exe`, Windows'ta) kullanır. `dist/BiboSetup.exe` dosyasını üretir; dışarıdan hiçbir şey indirmez.
+Bu komut .NET Framework 4.x ile gelen C# derleyicisini (`csc.exe`, Windows'ta) kullanır. `tools/build_vscode_extension.py` ile `dist/bibo-0.1.0.vsix` dosyasını yeniden üretir, `dist/BiboSetup.exe` dosyasını oluşturur ve ikisini de kurulumun içine gömer. Dışarıdan hiçbir şey indirmez.
 
 ### Merhaba, Bibo!
 
@@ -649,7 +667,7 @@ Standart kütüphane argümanlarını kontrol eder ve hataları sade bir dille a
 `bibo` komutunu (ya da kaynak klasörde `python -m bibo` komutunu) argümansız çalıştırınca REPL açılır. Yazdığın her satırı hemen çalıştırır ve ifadelerin sonucunu ekrana yazar:
 
 ```text
-Bibo 0.5.0 - interactive shell
+Bibo 0.5.1 - interactive shell
 Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit.
 Try: print("Hello!")   or   2 + 3 * 4   or   import math
 Tip: blocks use { }, indentation is free, and a line ending in an
@@ -731,8 +749,9 @@ RuntimeError: math.sqrt needs a number that is 0 or more, but got -1. (...\bibo\
 
 Hata mesajları dilin hedef kitlesi uluslararası olduğu için İngilizcedir.
 
-### Bilinen sınırlar (v0.5.0)
+### Bilinen sınırlar (v0.5.1)
 
+- Editör desteği şimdilik yalnızca VS Code eklentisiyle var; diğer editörlerde `.bibo` dosyaları düz metin görünür.
 - Henüz sözlük (map), küme ya da demet (tuple) yok.
 - Liste dilimleme sözdizimi (`items[1:3]`) ve metotlar yok. Standart kütüphanedeki `lists.slice` fonksiyonunu ya da `append`, `pop`, `len` ve `range` hazır fonksiyonlarını kullan.
 - `range` gerçek bir liste döndürür; çok büyük aralıklar bellek kullanır.
@@ -784,7 +803,7 @@ bibo examples/lists.bibo
 | Özyinelemeli `fib(25)` (242.785 çağrı) | 1,405 sn | 1,431 sn | 0,075 sn | ~19 kat yavaş |
 | `while` döngüsü, 200.000 tur | 0,768 sn | 0,758 sn | 0,086 sn | ~9 kat yavaş |
 
-v0.5.0, v0.4.0 ile aynı bytecode derleyicisini ve yığın sanal makinesini kullanıyor; ölçülen süreler hemen hemen aynı. Derleyici sık kullanılan komut kalıplarını (`total = total + i`, `i = i + 1` gibi) tek birleşik komuta çevirir; fonksiyon çağrıları Python özyinelemesi yerine açık bir çağrı yığını kullanır.
+v0.5.0, v0.4.0 ile aynı bytecode derleyicisini ve yığın sanal makinesini kullanıyor; ölçülen süreler hemen hemen aynı. v0.5.1 derleyiciyi, sanal makineyi ve standart kütüphaneyi değiştirmiyor; bu yüzden v0.5.0 süreleri hâlâ geçerli. Derleyici sık kullanılan komut kalıplarını (`total = total + i`, `i = i + 1` gibi) tek birleşik komuta çevirir; fonksiyon çağrıları Python özyinelemesi yerine açık bir çağrı yığını kullanır.
 
 Her Bibo komutu hâlâ Python koduyla çalıştırılır; CPython ise C ile derlenmiş bytecode çalıştırır. Bu yüzden saf hesaplamada Bibo hâlâ daha yavaş. [`benchmarks/README.md`](benchmarks/README.md) içindeki sayılar her sürümden sonra yeniden ölçülür.
 
@@ -813,12 +832,20 @@ Bibo/
 │       └── random.bibo
 ├── installer/
 │   └── BiboSetup.cs     # Windows kurulum kaynağı (C#, .NET Framework 4)
+├── vscode/              # VS Code eklentisi (dil, renklendirme, çalıştırma düğmesi)
+│   ├── package.json
+│   ├── extension.js
+│   ├── language-configuration.json
+│   ├── syntaxes/bibo.tmLanguage.json
+│   └── media/           # oynat düğmesi simgeleri
 ├── examples/            # örnek Bibo programları
 ├── benchmarks/          # CPython ile hız karşılaştırmaları
 ├── tests/               # otomatik testler (unittest)
 ├── tools/
 │   ├── self_check.py    # tek komutla kontrol aracı
-│   └── build_installer.py # dist/BiboSetup.exe dosyasını üretir
+│   ├── build_vscode_extension.py # dist/bibo-0.1.0.vsix dosyasını üretir
+│   ├── build_installer.py # dist/BiboSetup.exe dosyasını (ve vsix'i) üretir
+│   └── test_vscode_extension.js # eklenti yardımcıları için kontroller (Node.js)
 ├── docs/
 │   ├── github/          # repo ayarları, sürüm notları ve gönderi taslakları (İngilizce)
 │   └── tr/              # Türkçe anlatımlar (başlangıç, test, paylaşım rehberi)
@@ -861,10 +888,12 @@ python -m unittest tests.test_bibo.TestBytecodeFusion -v   # birleşik bytecode 
 python -m bibo examples/modules.bibo                       # tek bir örneği çalıştır
 python -m bibo                                             # REPL'i aç
 python benchmarks/run_benchmarks.py                        # CPython ile hızı karşılaştır
-python tools/build_installer.py                            # dist/BiboSetup.exe oluştur
+node tools/test_vscode_extension.js                        # VS Code eklentisi yardımcıları için 7 kontrol
+python tools/build_vscode_extension.py                     # dist/bibo-0.1.0.vsix oluştur
+python tools/build_installer.py                            # dist/BiboSetup.exe oluştur (ve vsix)
 ```
 
-Testler aritmetiği, metinleri, değişkenleri, mantığı, `if` / `else if`, `while`, fonksiyonları, closure'ları, kapsamları, `break` / `continue`'yu, listeleri, indekslemeyi, `for` döngülerini, liste fonksiyonlarını, sözdizimi ve çalışma zamanı hatalarını, REPL'i, tüm örnek dosyaları, benchmark çıktılarını ve komut satırını denetler. v0.5 testleri ayrıca import ve takma adları, `from ... import`, modül önbelleği ve özel isimleri, eksik modül ve üyeleri, döngüsel importları, modül içindeki hata konumlarını, her standart kütüphane modülünü, `error()` hazır fonksiyonunu, çağrı sonucunu çağırmayı ve yeni örnekleri kapsar.
+Testler aritmetiği, metinleri, değişkenleri, mantığı, `if` / `else if`, `while`, fonksiyonları, closure'ları, kapsamları, `break` / `continue`'yu, listeleri, indekslemeyi, `for` döngülerini, liste fonksiyonlarını, sözdizimi ve çalışma zamanı hatalarını, REPL'i, tüm örnek dosyaları, benchmark çıktılarını ve komut satırını denetler. v0.5 testleri ayrıca import ve takma adları, `from ... import`, modül önbelleği ve özel isimleri, eksik modül ve üyeleri, döngüsel importları, modül içindeki hata konumlarını, her standart kütüphane modülünü, `error()` hazır fonksiyonunu, çağrı sonucunu çağırmayı ve yeni örnekleri kapsar. VS Code eklentisinin `tools/test_vscode_extension.js` dosyasında Node.js ile çalışan 7 kontrolü vardır; bunlar başlatıcı seçimini ve argüman tırnaklamasını denetler.
 
 Türkçe anlatımlar: [`docs/tr/getting-started.md`](docs/tr/getting-started.md) (sıfırdan başlangıç) ve [`docs/tr/testing-guide.md`](docs/tr/testing-guide.md) (test etme + küçük alıştırmalar).
 
@@ -877,7 +906,8 @@ Türkçe anlatımlar: [`docs/tr/getting-started.md`](docs/tr/getting-started.md)
 | **v0.3.0** | Listeler ve döngüler: `[1, 2, 3]`, indeksleme, `for x in list { ... }`, `append`, `pop`, `range`, metin indeksleme | Bitti |
 | **v0.4.0** | Esnek sözdizimi, daha rahat işlemler, bytecode derleyici ve yığın sanal makinesi | Bitti |
 | **v0.5.0** | Modüller (`import`), Bibo ile yazılmış standart kütüphane (`math`, `text`, `lists`, `random`), `bibo` komutu ve Windows kurulum dosyası | Bitti |
-| **v0.6.0** | Sözlükler ve kümeler, daha fazla liste ve metin fonksiyonu, editör sözdizimi desteği, web oyun alanı | Sırada |
+| **v0.5.1** | VS Code eklentisi (sözdizimi renklendirme, çalıştırma düğmesi, REPL komutu); Windows kurulum dosyası eklentiyi otomatik kurar | Bitti |
+| **v0.6.0** | Sözlükler ve kümeler, daha fazla liste ve metin fonksiyonu, web oyun alanı | Sırada |
 | **v1.0.0** | Kararlı dil ve eksiksiz dokümantasyon | Uzun vadeli hedef |
 
 ## Katkı

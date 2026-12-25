@@ -37,6 +37,10 @@ and VM, so the times are about the same; the small differences are normal
 run-to-run variation. Against CPython the gap is about 19x on `fib(25)` and
 9x on the loop.
 
+v0.5.1 only adds a VS Code extension and installer changes. The compiler, VM
+and standard library are unchanged, so the v0.5.0 numbers above still apply
+and were not re-measured.
+
 ## The programs
 
 - `fib.bibo` / `fib.py`: naive recursive Fibonacci, prints `75025`.
@@ -74,8 +78,11 @@ like these benchmarks, Bibo remains 9 to 19 times slower than CPython.
 - v0.4.0: bytecode compiler and stack VM, with fused instructions. Done.
 - v0.5.0: modules and a standard library written in Bibo. Done; the compiler
   and VM did not change, so speed is about the same.
+- v0.5.1: VS Code extension and installer changes only. Done; no change to
+  speed.
 - Later: more fused patterns and cheaper call setup if the numbers justify the
   extra code. A native or JIT backend is only worth considering after the
   language itself is more complete.
 
-The numbers in this file are re-measured after each release.
+The numbers in this file are re-measured when the compiler, VM or standard
+library changes.

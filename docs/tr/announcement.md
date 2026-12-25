@@ -1,63 +1,45 @@
-# Sürüm duyurusu: v0.5.0 (Türkçe)
+# Sürüm duyurusu: v0.5.1 (Türkçe)
 
 GitHub Discussions -> Announcements kategorisine yapıştırabilirsin. İngilizcesi: [docs/github/announcement.md](../github/announcement.md)
 
-**Başlık:** Bibo v0.5.0: modüller, Bibo ile yazılmış standart kütüphane ve Windows kurulum dosyası
+**Başlık:** Bibo v0.5.1: VS Code eklentisi (BiboSetup.exe otomatik kuruyor)
 
 ---
 
 Merhaba, ben Axdesh. Programlama dillerinin nasıl çalıştığını öğrenmek için
-Python ile sıfırdan bir dil yazıyorum. Son sürüm v0.5.0.
+Python ile sıfırdan bir dil yazıyorum. Son sürüm v0.5.1.
 
-Bibo artık başka dosyalardaki kodu kullanabiliyor. `import math` bir modülü
-yükler, `modül.üye` modülün dışarı açık isimlerini okur; `math`, `text`,
-`lists` ve `random` modüllerinden oluşan standart kütüphane Bibo'nun kendisiyle
-yazıldı, yani kendi programlarınla aynı derleyicide ve sanal makinede çalışıyor.
-Uygulama harici bağımlılık olmadan yaklaşık 3.300 satır Python; standart
-kütüphane yaklaşık 720 satır Bibo ve 390 test var.
+Bibo'nun artık bir VS Code eklentisi var. `.bibo` dosyaları renkleniyor;
+düzenleyici başlığındaki oynat düğmesi dosyayı kaydedip terminalde çalıştırıyor,
+yani `input()` kullanan programlar da çalışıyor. Komut paletinde **Bibo: Open
+Bibo REPL** komutu da var. Eklenti depodaki `vscode/` klasöründe; npm ya da
+vsce kullanmadan, yalnızca Python ile `tools/build_vscode_extension.py`
+tarafından `dist/bibo-0.1.0.vsix` olarak paketleniyor.
 
-```bibo
-import math
-import text as t
-from lists import sort
-import random
+Windows'ta yeni `BiboSetup.exe` VS Code'u (stable ya da Insiders) bulursa
+eklentiyi kendisi kuruyor. Kurulum penceresinde bunun için bir onay kutusu var,
+sessiz kurulumda atlamak için `/NOVSCODE` yazılıyor, kaldırıcı da eklentiyi
+kaldırıyor. VS Code bulunamazsa ya da kurulum dosyasını kullanmıyorsan sürümün
+ekindeki `bibo-0.1.0.vsix` dosyası `code --install-extension bibo-0.1.0.vsix`
+komutuyla kuruluyor.
 
-print(math.sqrt(144))
-print(t.upper("bibo"))
-print(sort([3, 1, 2]))
+Bir not: ayrı bir eklenti olan Code Runner `.bibo` dosyalarını hâlâ tanımıyor;
+**Run Code** düğmesi "Code language not supported or defined." diyor. Onun
+yerine Bibo'nun kendi oynat düğmesini kullan.
 
-random.seed(99)
-print(random.randint(1, 6))
-```
-
-Çıktı:
-
-```text
-12
-BIBO
-[1, 2, 3]
-4
-```
-
-Windows için artık sürümün ekinde `BiboSetup.exe` var. Python 3.10 veya
-üzerinin kurulu olup olmadığını kontrol eder, Bibo'yu
-`%LOCALAPPDATA%\Programs\Bibo` klasörüne çıkarır, o klasörü kullanıcı PATH'ine
-ekler, Başlat menüsüne kısayol koyar ve kaldırıcıyı kaydeder. Python'u kendisi
-indirmez ya da paketlemez; Python yoksa python.org'u açan bir düğme gösterir.
-Depoyu klonlayıp `pip install .` yazmak da aynı `bibo` komutunu kurar.
-
-Özyinelemeli `fib(25)` bu sürümde 1,431 saniye, CPython 3.11'de 0,075 saniye
-sürüyor; yani yaklaşık 19 kat yavaş. 200.000 turluk `while` döngüsü 0,758
-saniye, CPython'da 0,086 saniye; yaklaşık 9 kat yavaş. Derleyici ve sanal
-makine bu sürümde değişmedi, bu yüzden hız v0.4.0 ile hemen hemen aynı. Her
-Bibo komutu hâlâ Python koduyla çalıştırılıyor.
+Dil, derleyici, sanal makine ve standart kütüphane v0.5.0 ile aynı. Python
+testleri hâlâ 390 tane; eklentinin de `tools/test_vscode_extension.js`
+dosyasında 7 kontrolü var (başlatıcıyı bulma ve argüman tırnaklama). Hız
+değişmedi: özyinelemeli `fib(25)` Bibo'da 1,431 saniye, CPython 3.11'de 0,075
+saniye (yaklaşık 19 kat yavaş); 200.000 turluk `while` döngüsü 0,758 saniye,
+CPython'da 0,086 saniye (yaklaşık 9 kat yavaş).
 
 İki konuda geri bildirim istiyorum:
 
-1. Modülleri ya da standart kütüphaneyi denediysen hangi fonksiyon ya da hata
-   mesajı kafa karıştırıcıydı veya eksikti?
+1. VS Code eklentisini denediysen oynat düğmesi dosyanı çalıştırdı mı? Hangi
+   VS Code sürümünü ve işletim sistemini kullandın?
 2. Sırada ne olsun: sözlükler ve kümeler mi, daha fazla liste ve metin
-   fonksiyonu mu, yoksa editör sözdizimi desteği ve web oyun alanı mı?
+   fonksiyonu mu, yoksa web oyun alanı mı?
 
 Repo: https://github.com/axdeshwid/bibo
-Sürüm: https://github.com/axdeshwid/bibo/releases/tag/v0.5.0
+Sürüm: https://github.com/axdeshwid/bibo/releases/tag/v0.5.1

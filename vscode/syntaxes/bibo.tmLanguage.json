@@ -1,0 +1,164 @@
+{
+    "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+    "name": "Bibo",
+    "scopeName": "source.bibo",
+    "patterns": [
+        { "include": "#comments" },
+        { "include": "#strings" },
+        { "include": "#function-definition" },
+        { "include": "#numbers" },
+        { "include": "#constants" },
+        { "include": "#keywords" },
+        { "include": "#builtins" },
+        { "include": "#module-member" },
+        { "include": "#function-call" },
+        { "include": "#operators" }
+    ],
+    "repository": {
+        "comments": {
+            "patterns": [
+                {
+                    "name": "comment.line.number-sign.bibo",
+                    "begin": "#",
+                    "beginCaptures": {
+                        "0": { "name": "punctuation.definition.comment.bibo" }
+                    },
+                    "end": "$"
+                },
+                {
+                    "name": "comment.line.double-slash.bibo",
+                    "begin": "//",
+                    "beginCaptures": {
+                        "0": { "name": "punctuation.definition.comment.bibo" }
+                    },
+                    "end": "$"
+                }
+            ]
+        },
+        "strings": {
+            "patterns": [
+                {
+                    "name": "string.quoted.double.bibo",
+                    "begin": "\"",
+                    "beginCaptures": {
+                        "0": { "name": "punctuation.definition.string.begin.bibo" }
+                    },
+                    "end": "\"",
+                    "endCaptures": {
+                        "0": { "name": "punctuation.definition.string.end.bibo" }
+                    },
+                    "patterns": [
+                        {
+                            "name": "constant.character.escape.bibo",
+                            "match": "\\\\(n|t|r|\\\\|\"|')"
+                        }
+                    ]
+                },
+                {
+                    "name": "string.quoted.single.bibo",
+                    "begin": "'",
+                    "beginCaptures": {
+                        "0": { "name": "punctuation.definition.string.begin.bibo" }
+                    },
+                    "end": "'",
+                    "endCaptures": {
+                        "0": { "name": "punctuation.definition.string.end.bibo" }
+                    },
+                    "patterns": [
+                        {
+                            "name": "constant.character.escape.bibo",
+                            "match": "\\\\(n|t|r|\\\\|\"|')"
+                        }
+                    ]
+                }
+            ]
+        },
+        "function-definition": {
+            "match": "\\b(fn)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+            "captures": {
+                "1": { "name": "keyword.control.flow.bibo" },
+                "2": { "name": "entity.name.function.bibo" }
+            }
+        },
+        "numbers": {
+            "patterns": [
+                {
+                    "name": "constant.numeric.float.bibo",
+                    "match": "\\b[0-9]+\\.[0-9]+\\b"
+                },
+                {
+                    "name": "constant.numeric.integer.bibo",
+                    "match": "\\b[0-9]+\\b"
+                }
+            ]
+        },
+        "constants": {
+            "patterns": [
+                {
+                    "name": "constant.language.boolean.bibo",
+                    "match": "\\b(true|false|True|False)\\b"
+                },
+                {
+                    "name": "constant.language.null.bibo",
+                    "match": "\\b(null|None)\\b"
+                }
+            ]
+        },
+        "keywords": {
+            "patterns": [
+                {
+                    "name": "keyword.control.conditional.bibo",
+                    "match": "\\b(if|elif|else)\\b"
+                },
+                {
+                    "name": "keyword.control.loop.bibo",
+                    "match": "\\b(while|for|in|break|continue)\\b"
+                },
+                {
+                    "name": "keyword.control.flow.bibo",
+                    "match": "\\b(fn|return)\\b"
+                },
+                {
+                    "name": "keyword.control.import.bibo",
+                    "match": "\\b(import|from|as)\\b"
+                },
+                {
+                    "name": "keyword.operator.word.bibo",
+                    "match": "\\b(and|or|not)\\b"
+                }
+            ]
+        },
+        "builtins": {
+            "patterns": [
+                {
+                    "name": "support.function.builtin.bibo",
+                    "match": "\\b(print|input|len|type|str|num|append|pop|range|error)\\b(?=\\s*\\()"
+                }
+            ]
+        },
+        "module-member": {
+            "patterns": [
+                {
+                    "name": "variable.other.module.bibo",
+                    "match": "\\b[A-Za-z_][A-Za-z0-9_]*(?=\\.[A-Za-z_])"
+                }
+            ]
+        },
+        "function-call": {
+            "patterns": [
+                {
+                    "name": "entity.name.function.bibo",
+                    "match": "\\b[A-Za-z_][A-Za-z0-9_]*(?=\\s*\\()"
+                }
+            ]
+        },
+        "operators": {
+            "patterns": [
+                {
+                    "name": "keyword.operator.bibo",
+                    "match": "==|!=|<=|>=|[+\\-*/%=<>]"
+                }
+            ]
+        }
+    }
+}

@@ -3,6 +3,39 @@
 Notable changes to Bibo are recorded in this file. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.5.1] - 2026-12-25
+
+### Added
+
+- VS Code extension `axdeshwid.bibo` in `vscode/`: language support and
+  syntax highlighting for `.bibo` files (keywords, built-in functions,
+  strings, numbers, comments `#` and `//`, operators). A play button in the
+  editor title and a "Run Bibo File" entry in the Explorer context menu save
+  the file and run it in a terminal. On Windows the terminal is PowerShell
+  and stays open, so programs using `input()` work.
+- **Bibo: Open Bibo REPL** command in the VS Code Command Palette.
+- `bibo.executable` setting to choose a launcher. When it is empty, the
+  extension uses `bibo.cmd` from the Bibo project that contains the file,
+  then `bibo.cmd` from the BiboSetup.exe install folder, then `bibo` from
+  PATH.
+- `BiboSetup.exe` now embeds the extension and installs it into VS Code
+  (stable or Insiders) when VS Code is found. The setup window has a tick box
+  for it, silent installs accept `/NOVSCODE` to skip it, and the uninstaller
+  removes the extension again.
+- `tools/build_vscode_extension.py` builds `dist/bibo-0.1.0.vsix` without
+  npm or vsce. `tools/build_installer.py` rebuilds the extension and embeds
+  both the payload and the extension in `dist/BiboSetup.exe`.
+- `tools/test_vscode_extension.js` with 7 Node.js checks for launcher
+  detection and argument quoting.
+
+### Changed
+
+- Version bumped to 0.5.1. The language, compiler, VM and standard library
+  are unchanged from v0.5.0, so the v0.5.0 benchmark results still apply and
+  the Python test suite still has 390 tests.
+- README, README.tr.md and the Turkish guides explain the extension and how
+  to run `.bibo` files in VS Code.
+
 ## [0.5.0] - 2026-12-25
 
 ### Added

@@ -7,7 +7,7 @@ Usage (from the project root):
 It checks, in order:
   1. Python version (3.10+)
   2. The automated test suite (python -m unittest)
-  3. Core and v0.5.0 features (VM, modules, standard library, ...)
+  3. Language features (VM, modules, standard library, ...)
   4. Example files
   5. The REPL
 
@@ -270,6 +270,7 @@ def main() -> int:
     print("  python -m bibo examples/modules.bibo       # see the standard library")
     print("  python -m bibo examples/guess_number.bibo  # play a small game")
     print("  python -m bibo first_program.bibo          # run your first program")
+    print("  python tools/build_vscode_extension.py     # build the VS Code extension (.vsix)")
     print("  python tools/build_installer.py            # build dist/BiboSetup.exe")
     print("  docs/tr/testing-guide.md                   # Turkish test guide with exercises")
     return 0 if passed else 1

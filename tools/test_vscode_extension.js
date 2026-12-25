@@ -1,0 +1,89 @@
+"use strict";
+
+// Tests for the pure helper functions in vscode/extension.js.
+// Run from the project root with:
+//
+//   node tools/test_vscode_extension.js
+//
+// Only Node.js is needed; VS Code does not have to be installed.
+
+const assert = require("assert");
+const path = require("path");
+const ext = require("../vscode/extension.js");
+
+function fakeExists(files) {
+    const wanted = new Set(files.map(function (file) { return path.normalize(file).toLowerCase(); }));
+    return function (filePath) {
+        return wanted.has(path.normalize(filePath).toLowerCase());
+    };
+}
+
+let passed = 0;
+function test(name, fn) {
+    fn();
+    passed++;
+    console.log("  ok  " + name);
+}
+
+const winOptions = { platform: "win32", env: { LOCALAPPDATA: "C:\\Users\\me\\AppData\\Local" } };
+
+test("uses the bibo.executable setting first", function () {
+    const resolved = ext.resolveLauncher("C:\\work\\demo.bibo", "C:\\tools\\bibo.cmd", winOptions);
+    assert.strictEqual(resolved.command, "C:\\tools\\bibo.cmd");
+    assert.strictEqual(resolved.source, "setting");
+    assert.strictEqual(resolved.cwd, "C:\\work");
+});
+
+test("finds bibo.cmd in the project that contains the file", function () {
+    const exists = fakeExists([
+        "C:\\proj\\bibo.cmd",
+        "C:\\proj\\bibo\\__main__.py",
+        "C:\\Users\\me\\AppData\\Local\\Programs\\Bibo\\bibo.cmd",
+        "C:\\Users\\me\\AppData\\Local\\Programs\\Bibo\\bibo\\__main__.py"
+    ]);
+    const resolved = ext.resolveLauncher("C:\\proj\\examples\\hello.bibo", "", Object.assign({}, winOptions, { exists: exists }));
+    assert.strictEqual(resolved.command, "C:\\proj\\bibo.cmd");
+    assert.strictEqual(resolved.source, "project");
+    assert.strictEqual(resolved.cwd, "C:\\proj\\examples");
+});
+
+test("uses bibo.cmd from the BiboSetup.exe install folder", function () {
+    const exists = fakeExists([
+        "C:\\Users\\me\\AppData\\Local\\Programs\\Bibo\\bibo.cmd",
+        "C:\\Users\\me\\AppData\\Local\\Programs\\Bibo\\bibo\\__main__.py"
+    ]);
+    const resolved = ext.resolveLauncher("C:\\Users\\me\\Documents\\hello.bibo", "", Object.assign({}, winOptions, { exists: exists }));
+    assert.strictEqual(resolved.command, "C:\\Users\\me\\AppData\\Local\\Programs\\Bibo\\bibo.cmd");
+    assert.strictEqual(resolved.source, "installed");
+});
+
+test("falls back to bibo from PATH", function () {
+    const resolved = ext.resolveLauncher("C:\\Users\\me\\Documents\\hello.bibo", "", Object.assign({}, winOptions, { exists: fakeExists([]) }));
+    assert.strictEqual(resolved.command, "bibo");
+    assert.strictEqual(resolved.source, "path");
+});
+
+test("does not look for bibo.cmd on other systems", function () {
+    const resolved = ext.resolveLauncher("/home/me/demo.bibo", "", {
+        platform: "linux",
+        env: {},
+        exists: fakeExists(["/home/me/bibo.cmd", "/home/me/bibo/__main__.py"])
+    });
+    assert.strictEqual(resolved.command, "bibo");
+    assert.strictEqual(resolved.source, "path");
+});
+
+test("quotes PowerShell paths, spaces and apostrophes", function () {
+    assert.strictEqual(ext.quotePowerShell("C:\\O'Brien\\my file.bibo"), "'C:\\O''Brien\\my file.bibo'");
+    assert.strictEqual(
+        ext.buildPowerShellLine("C:\\Program Files\\Bibo\\bibo.cmd", ["C:\\Users\\me\\my file.bibo"]),
+        "& 'C:\\Program Files\\Bibo\\bibo.cmd' 'C:\\Users\\me\\my file.bibo'"
+    );
+});
+
+test("quotes POSIX paths, spaces and apostrophes", function () {
+    assert.strictEqual(ext.quotePosix("it's here"), "'it'\\''s here'");
+    assert.strictEqual(ext.buildPosixLine("bibo", ["/home/me/my file.bibo"]), "'bibo' '/home/me/my file.bibo'");
+});
+
+console.log("All " + passed + " extension checks passed.");

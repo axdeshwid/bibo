@@ -1,10 +1,12 @@
 // Bibo installer for Windows.
 //
 // Built with tools/build_installer.py, which replaces @@VERSION@@ with the
-// version from bibo/__init__.py and embeds bibo_payload.zip as a resource.
+// version from bibo/__init__.py and embeds bibo_payload.zip and
+// bibo_vscode.vsix as resources.
 // Compiled with the C# compiler that comes with .NET Framework 4.x:
 //
 //   csc /target:winexe /out:BiboSetup.exe /resource:bibo_payload.zip
+//       /resource:bibo_vscode.vsix
 //       /r:System.Windows.Forms.dll /r:System.Drawing.dll
 //       /r:System.IO.Compression.dll BiboSetup.cs
 //
@@ -14,6 +16,7 @@
 //   /NOPATH       do not change the user PATH
 //   /NOSTARTMENU  do not create a Start Menu shortcut
 //   /NOREG        do not write the uninstall entry
+//   /NOVSCODE     do not install (or remove) the Bibo extension for VS Code
 //   /UNINSTALL    remove Bibo (add /S for a silent uninstall)
 
 using System;
@@ -36,6 +39,7 @@ namespace BiboSetup
         public bool NoPath;
         public bool NoStartMenu;
         public bool NoRegistry;
+        public bool NoVsCode;
         public string Dir;
 
         public static Options Parse(string[] args)
@@ -56,6 +60,9 @@ namespace BiboSetup
                     options.NoStartMenu = true;
                 else if (arg.Equals("/NOREG", StringComparison.OrdinalIgnoreCase))
                     options.NoRegistry = true;
+                else if (arg.Equals("/NOVSCODE", StringComparison.OrdinalIgnoreCase) ||
+                         arg.Equals("--no-vscode", StringComparison.OrdinalIgnoreCase))
+                    options.NoVsCode = true;
                 else if (arg.StartsWith("/D=", StringComparison.OrdinalIgnoreCase))
                     options.Dir = arg.Substring(3);
                 else if (arg.StartsWith("--dir=", StringComparison.OrdinalIgnoreCase))
@@ -109,6 +116,7 @@ namespace BiboSetup
     {
         public const string Version = "@@VERSION@@";
         public const string PayloadResource = "bibo_payload.zip";
+        public const string VsCodeResource = "bibo_vscode.vsix";
         public const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Bibo";
 
         [STAThread]
@@ -147,8 +155,11 @@ namespace BiboSetup
 
     internal static class Installer
     {
+        public static string LastVsCodeResult = "";
+
         public static string Install(Options options, Action<string> progress)
         {
+            LastVsCodeResult = "";
             string dir = Paths.NormalizeDir(
                 string.IsNullOrEmpty(options.Dir) ? Options.DefaultInstallDir() : options.Dir);
             Report(progress, "Creating the install folder...");
@@ -178,6 +189,19 @@ namespace BiboSetup
             {
                 Report(progress, "Registering Bibo in Apps and Features...");
                 RegistryEntries.Register(dir);
+            }
+            if (!options.NoVsCode)
+            {
+                try
+                {
+                    LastVsCodeResult = VsCodeExtension.Install(progress);
+                }
+                catch (Exception error)
+                {
+                    LastVsCodeResult = "The Bibo extension for VS Code could not be installed: " + error.Message;
+                }
+                if (!string.IsNullOrEmpty(LastVsCodeResult))
+                    Report(progress, LastVsCodeResult);
             }
             Report(progress, "Finished.");
             return dir;
@@ -220,6 +244,135 @@ namespace BiboSetup
         }
     }
 
+    internal static class VsCodeExtension
+    {
+        public const string ExtensionId = "axdeshwid.bibo";
+
+        public static List<string> FindClis()
+        {
+            List<string> found = new List<string>();
+            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            string programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+            AddIfExists(found, Path.Combine(local, @"Programs\Microsoft VS Code\bin\code.cmd"));
+            AddIfExists(found, Path.Combine(programFiles, @"Microsoft VS Code\bin\code.cmd"));
+            AddIfExists(found, Path.Combine(programFilesX86, @"Microsoft VS Code\bin\code.cmd"));
+            AddIfExists(found, Path.Combine(local, @"Programs\Microsoft VS Code Insiders\bin\code-insiders.cmd"));
+            AddIfExists(found, Path.Combine(programFiles, @"Microsoft VS Code Insiders\bin\code-insiders.cmd"));
+            AddIfExists(found, Path.Combine(programFilesX86, @"Microsoft VS Code Insiders\bin\code-insiders.cmd"));
+            return found;
+        }
+
+        public static bool IsAvailable()
+        {
+            return FindClis().Count > 0;
+        }
+
+        private static void AddIfExists(List<string> list, string candidate)
+        {
+            if (string.IsNullOrEmpty(candidate))
+                return;
+            try
+            {
+                if (File.Exists(candidate) && !list.Contains(candidate))
+                    list.Add(candidate);
+            }
+            catch
+            {
+            }
+        }
+
+        public static string Install(Action<string> report)
+        {
+            List<string> clis = FindClis();
+            if (clis.Count == 0)
+                return "";
+
+            string vsix = ExtractVsix();
+            try
+            {
+                int installed = 0;
+                foreach (string cli in clis)
+                {
+                    if (report != null)
+                        report("Installing the Bibo extension for VS Code...");
+                    string output;
+                    int code = RunCli(cli, "--install-extension \"" + vsix + "\" --force", out output);
+                    if (code == 0)
+                        installed++;
+                }
+                if (installed == clis.Count)
+                    return "The Bibo extension for VS Code was installed. Open VS Code again or reload its window to use it.";
+                if (installed > 0)
+                    return "The Bibo extension for VS Code was installed for one copy of VS Code, but not for all of them.";
+                return "The Bibo extension for VS Code could not be installed automatically. You can still run bibo from a terminal.";
+            }
+            finally
+            {
+                try { File.Delete(vsix); }
+                catch { }
+            }
+        }
+
+        public static void Uninstall()
+        {
+            foreach (string cli in FindClis())
+            {
+                string output;
+                RunCli(cli, "--uninstall-extension " + ExtensionId, out output);
+            }
+        }
+
+        private static string ExtractVsix()
+        {
+            string path = Path.Combine(Path.GetTempPath(),
+                "bibo-vscode-" + Guid.NewGuid().ToString("N") + ".vsix");
+            using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(Program.VsCodeResource))
+            {
+                if (stream == null)
+                    throw new InvalidOperationException("The VS Code extension payload is missing.");
+                using (FileStream target = File.Create(path))
+                {
+                    stream.CopyTo(target);
+                }
+            }
+            return path;
+        }
+
+        private static int RunCli(string cli, string arguments, out string output)
+        {
+            output = "";
+            try
+            {
+                ProcessStartInfo info = new ProcessStartInfo(
+                    "cmd.exe", "/s /c \"\"" + cli + "\" " + arguments + "\"");
+                info.UseShellExecute = false;
+                info.CreateNoWindow = true;
+                info.RedirectStandardOutput = true;
+                info.RedirectStandardError = true;
+                using (Process process = Process.Start(info))
+                {
+                    if (process == null)
+                        return -1;
+                    string stdout = process.StandardOutput.ReadToEnd();
+                    string stderr = process.StandardError.ReadToEnd();
+                    output = stdout + "\n" + stderr;
+                    if (!process.WaitForExit(60000))
+                    {
+                        try { process.Kill(); }
+                        catch { }
+                        return -1;
+                    }
+                    return process.ExitCode;
+                }
+            }
+            catch
+            {
+                return -1;
+            }
+        }
+    }
+
     internal static class Uninstaller
     {
         public static int Run(Options options)
@@ -243,6 +396,11 @@ namespace BiboSetup
 
             try
             {
+                if (!options.NoVsCode)
+                {
+                    try { VsCodeExtension.Uninstall(); }
+                    catch { }
+                }
                 if (!options.NoRegistry)
                 {
                     try { RegistryEntries.Unregister(); }
@@ -500,6 +658,8 @@ namespace BiboSetup
         private readonly TextBox dirBox;
         private readonly CheckBox pathBox;
         private readonly CheckBox startBox;
+        private readonly CheckBox vscodeBox;
+        private readonly bool vsCodeFound;
         private readonly Label pythonLabel;
         private readonly Label statusLabel;
         private readonly Button installButton;
@@ -514,7 +674,7 @@ namespace BiboSetup
         public SetupForm()
         {
             Text = "Bibo Setup";
-            ClientSize = new Size(600, 430);
+            ClientSize = new Size(600, 456);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -581,24 +741,35 @@ namespace BiboSetup
             startBox.Checked = true;
             Controls.Add(startBox);
 
+            vsCodeFound = VsCodeExtension.IsAvailable();
+            vscodeBox = new CheckBox();
+            vscodeBox.Text = vsCodeFound
+                ? "Install the Bibo extension for VS Code (highlighting and a Run button)"
+                : "Install the Bibo extension for VS Code (VS Code was not found)";
+            vscodeBox.Location = new Point(24, 270);
+            vscodeBox.Size = new Size(552, 24);
+            vscodeBox.Checked = vsCodeFound;
+            vscodeBox.Enabled = vsCodeFound;
+            Controls.Add(vscodeBox);
+
             Label info = new Label();
             info.Text = "Bibo needs Python 3.10 or newer. If Python is missing, install it from python.org\n" +
                         "first and tick 'Add python.exe to PATH'. Bibo will use it once it is installed.";
             info.ForeColor = Color.DimGray;
-            info.Location = new Point(24, 278);
+            info.Location = new Point(24, 308);
             info.Size = new Size(552, 38);
             Controls.Add(info);
 
             statusLabel = new Label();
             statusLabel.Text = "Ready to install.";
-            statusLabel.Location = new Point(24, 334);
+            statusLabel.Location = new Point(24, 360);
             statusLabel.Size = new Size(552, 22);
             statusLabel.TextAlign = ContentAlignment.MiddleLeft;
             Controls.Add(statusLabel);
 
             openButton = new Button();
             openButton.Text = "Open folder";
-            openButton.Location = new Point(198, 372);
+            openButton.Location = new Point(198, 396);
             openButton.Size = new Size(126, 32);
             openButton.Enabled = false;
             openButton.Click += delegate { OpenInstallFolder(); };
@@ -606,14 +777,14 @@ namespace BiboSetup
 
             installButton = new Button();
             installButton.Text = "Install";
-            installButton.Location = new Point(330, 372);
+            installButton.Location = new Point(330, 396);
             installButton.Size = new Size(126, 32);
             installButton.Click += delegate { DoInstall(); };
             Controls.Add(installButton);
 
             closeButton = new Button();
             closeButton.Text = "Close";
-            closeButton.Location = new Point(462, 372);
+            closeButton.Location = new Point(462, 396);
             closeButton.Size = new Size(114, 32);
             closeButton.DialogResult = DialogResult.Cancel;
             closeButton.Click += delegate { Close(); };
@@ -707,6 +878,7 @@ namespace BiboSetup
             options.Dir = dir;
             options.NoPath = !pathBox.Checked;
             options.NoStartMenu = !startBox.Checked;
+            options.NoVsCode = !vscodeBox.Checked;
             options.NoRegistry = false;
 
             SetBusy(true);
@@ -725,6 +897,9 @@ namespace BiboSetup
                 installButton.Text = "Installed";
                 closeButton.Text = "Finish";
                 openButton.Enabled = true;
+                string extra = "";
+                if (!string.IsNullOrEmpty(Installer.LastVsCodeResult))
+                    extra = "\n\n" + Installer.LastVsCodeResult;
                 MessageBox.Show(
                     this,
                     "Bibo " + Program.Version + " is installed in:\n" + installedDir + "\n\n" +
@@ -733,7 +908,7 @@ namespace BiboSetup
                     "to start the interactive shell, or:\n" +
                     "    bibo examples\\hello.bibo\n" +
                     "to run a program.\n\n" +
-                    "Already open terminals need to be closed and opened again to see the new command.",
+                    "Already open terminals need to be closed and opened again to see the new command." + extra,
                     "Bibo Setup",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
@@ -752,6 +927,7 @@ namespace BiboSetup
             dirBox.Enabled = !busy;
             pathBox.Enabled = !busy;
             startBox.Enabled = !busy;
+            vscodeBox.Enabled = !busy && vsCodeFound;
             browseButton.Enabled = !busy;
             installButton.Enabled = !busy;
             closeButton.Enabled = !busy;
