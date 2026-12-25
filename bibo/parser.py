@@ -4,17 +4,18 @@ Grammar summary (v0.1):
 
     program      := separator* statement* EOF
     separator    := NEWLINE | ";"
-    statement    := if_stmt | while_stmt | fn_stmt | return_stmt
+    statement    := if_stmt | while_stmt | for_stmt | fn_stmt | return_stmt
                   | break_stmt | continue_stmt | simple_stmt
     if_stmt      := "if" expr block ("else" "if" if_stmt | "else" block)?
     while_stmt   := "while" expr block
+    for_stmt     := "for" IDENT "in" expr block
     fn_stmt      := "fn" IDENT "(" params? ")" block
     params       := IDENT ("," IDENT)* ","?
     return_stmt  := "return" expr? stmt_end
     break_stmt   := "break" stmt_end
     continue_stmt := "continue" stmt_end
     block        := "{" separator* (statement separator*)* "}"
-    simple_stmt  := IDENT "=" expr stmt_end
+    simple_stmt  := expr "=" expr stmt_end        (target is a variable or index)
                   | expr stmt_end
     stmt_end     := NEWLINE | ";" | "}" (lookahead) | EOF
     expr         := or
@@ -24,9 +25,12 @@ Grammar summary (v0.1):
     comparison   := term (("==" | "!=" | "<" | "<=" | ">" | ">=") term)*
     term         := factor (("+" | "-") factor)*
     factor       := unary (("*" | "/" | "%") unary)*
-    unary        := "-" unary | primary
+    unary        := "-" unary | postfix
+    postfix      := primary ("[" expr "]")*
     primary      := NUMBER | STRING | "true" | "false" | "null"
                   | IDENT | IDENT "(" arguments? ")" | "(" expr ")"
+                  | list_literal
+    list_literal := "[" (expr ("," expr)* ","?)? "]"
     arguments    := expr ("," expr)* ","?
 """
 
@@ -132,6 +136,8 @@ class Parser:
                 return self.if_statement()
             if tok.value == "while":
                 return self.while_statement()
+            if tok.value == "for":
+                return self.for_statement()
             if tok.value == "fn":
                 return self.fn_statement()
             if tok.value == "return":
@@ -181,6 +187,43 @@ class Parser:
         finally:
             self.loop_depth -= 1
         return ast.While(condition, body, line=while_tok.line, col=while_tok.col)
+
+    def for_statement(self) -> ast.For:
+        for_tok = self.advance()  # 'for'
+        name_tok = self.current()
+        if name_tok.type == TokenType.KEYWORD:
+            raise BiboSyntaxError(
+                f"'{name_tok.value}' is a keyword and cannot be used as a loop variable name.",
+                name_tok.line,
+                name_tok.col,
+            )
+        if name_tok.type != TokenType.IDENT:
+            raise BiboSyntaxError(
+                f"Expected a variable name after 'for', but found {describe_token(name_tok)}.",
+                name_tok.line,
+                name_tok.col,
+            )
+        self.advance()  # loop variable
+
+        if not self.at_keyword("in"):
+            tok = self.current()
+            raise BiboSyntaxError(
+                f"Expected 'in' after the loop variable, but found {describe_token(tok)}.",
+                tok.line,
+                tok.col,
+            )
+        self.advance()  # 'in'
+
+        iterable = self.expression()
+        self.skip_newlines()
+        brace_tok = self.current()
+        self.expect_op("{", "Expected '{' after the 'for' expression")
+        self.loop_depth += 1
+        try:
+            body = self.block(brace_tok)
+        finally:
+            self.loop_depth -= 1
+        return ast.For(str(name_tok.value), iterable, body, line=for_tok.line, col=for_tok.col)
 
     def fn_statement(self) -> ast.FunctionDef:
         fn_tok = self.advance()  # 'fn'
@@ -270,14 +313,14 @@ class Parser:
     def break_statement(self) -> ast.Break:
         tok = self.advance()  # 'break'
         if self.loop_depth == 0:
-            raise BiboSyntaxError("'break' can only be used inside a while loop.", tok.line, tok.col)
+            raise BiboSyntaxError("'break' can only be used inside a loop.", tok.line, tok.col)
         self.end_of_statement()
         return ast.Break(line=tok.line, col=tok.col)
 
     def continue_statement(self) -> ast.Continue:
         tok = self.advance()  # 'continue'
         if self.loop_depth == 0:
-            raise BiboSyntaxError("'continue' can only be used inside a while loop.", tok.line, tok.col)
+            raise BiboSyntaxError("'continue' can only be used inside a loop.", tok.line, tok.col)
         self.end_of_statement()
         return ast.Continue(line=tok.line, col=tok.col)
 
@@ -299,15 +342,22 @@ class Parser:
             statements.append(self.statement())
 
     def simple_statement(self) -> ast.Node:
-        tok = self.current()
-        nxt = self.peek()
-        if tok.type == TokenType.IDENT and nxt.type == TokenType.OP and nxt.value == "=":
-            name_tok = self.advance()
-            self.advance()  # '='
-            value = self.expression()
-            self.end_of_statement()
-            return ast.Assign(str(name_tok.value), value, line=name_tok.line, col=name_tok.col)
         expr = self.expression()
+        if self.at_op("="):
+            eq_tok = self.advance()  # '='
+            if isinstance(expr, ast.Var):
+                value = self.expression()
+                self.end_of_statement()
+                return ast.Assign(expr.name, value, line=expr.line, col=expr.col)
+            if isinstance(expr, ast.Index):
+                value = self.expression()
+                self.end_of_statement()
+                return ast.IndexAssign(expr, value, line=expr.line, col=expr.col)
+            raise BiboSyntaxError(
+                "You can only assign to a variable or a list element.",
+                eq_tok.line,
+                eq_tok.col,
+            )
         self.end_of_statement()
         return ast.ExprStmt(expr, line=expr.line, col=expr.col)
 
@@ -319,7 +369,11 @@ class Parser:
         if self.at_op("}") or tok.type == TokenType.EOF:
             return
         if tok.type == TokenType.OP and tok.value == "=":
-            raise BiboSyntaxError(ASSIGNMENT_HINT, tok.line, tok.col)
+            raise BiboSyntaxError(
+                "Chained assignment is not supported. Assign one variable at a time.",
+                tok.line,
+                tok.col,
+            )
         raise BiboSyntaxError(
             f"Expected end of statement (newline or ';'), but found {describe_token(tok)}.",
             tok.line,
@@ -383,7 +437,24 @@ class Parser:
             self.advance()
             operand = self.unary()
             return ast.UnaryOp("-", operand, line=tok.line, col=tok.col)
-        return self.primary()
+        return self.postfix()
+
+    def postfix(self) -> ast.Node:
+        expr = self.primary()
+        while self.at_op("["):
+            bracket_tok = self.advance()  # '['
+            self.skip_newlines()
+            index = self.expression()
+            self.skip_newlines()
+            if not self.at_op("]"):
+                raise BiboSyntaxError(
+                    "Expected ']' to close this index expression.",
+                    bracket_tok.line,
+                    bracket_tok.col,
+                )
+            self.advance()  # ']'
+            expr = ast.Index(expr, index, line=bracket_tok.line, col=bracket_tok.col)
+        return expr
 
     def primary(self) -> ast.Node:
         tok = self.current()
@@ -407,7 +478,9 @@ class Parser:
             return ast.Var(str(tok.value), line=tok.line, col=tok.col)
         if self.at_op("("):
             open_tok = self.advance()
+            self.skip_newlines()
             expr = self.expression()
+            self.skip_newlines()
             if not self.at_op(")"):
                 raise BiboSyntaxError(
                     "Expected ')' to close this parenthesized expression.",
@@ -416,20 +489,52 @@ class Parser:
                 )
             self.advance()
             return expr
+        if self.at_op("["):
+            return self.list_literal()
         raise BiboSyntaxError(
             f"Expected an expression, but found {describe_token(tok)}.",
             tok.line,
             tok.col,
         )
 
+    def list_literal(self) -> ast.ListLit:
+        open_tok = self.advance()  # '['
+        elements: list[ast.Node] = []
+        self.skip_newlines()
+        if not self.at_op("]"):
+            while True:
+                elements.append(self.expression())
+                self.skip_newlines()
+                if self.at_op(","):
+                    self.advance()
+                    self.skip_newlines()
+                    if self.at_op("]"):
+                        break  # trailing comma is fine
+                    continue
+                break
+        if not self.at_op("]"):
+            tok = self.current()
+            if tok.type == TokenType.EOF:
+                raise BiboSyntaxError("Expected ']' to close this list.", open_tok.line, open_tok.col)
+            raise BiboSyntaxError(
+                f"Expected ',' or ']' in the list, but found {describe_token(tok)}.",
+                tok.line,
+                tok.col,
+            )
+        self.advance()  # ']'
+        return ast.ListLit(elements, line=open_tok.line, col=open_tok.col)
+
     def finish_call(self, name_tok: Token) -> ast.Call:
         self.advance()  # '('
         args: list[ast.Node] = []
+        self.skip_newlines()
         if not self.at_op(")"):
             while True:
                 args.append(self.expression())
+                self.skip_newlines()
                 if self.at_op(","):
                     self.advance()
+                    self.skip_newlines()
                     if self.at_op(")"):
                         break  # trailing comma is fine
                     continue

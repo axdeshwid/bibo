@@ -1,0 +1,13 @@
+// Loops over the characters of a string and checks each one.
+
+word = "programming"
+count = 0
+
+for letter in word {
+    if letter == "a" or letter == "e" or letter == "i" or letter == "o" or letter == "u" {
+        count = count + 1
+    }
+}
+
+print(word, "has", count, "vowels")
+print("first letter:", word[0], "| last letter:", word[-1])

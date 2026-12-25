@@ -14,6 +14,7 @@ from .errors import BiboRuntimeError
 #   string   -> str
 #   boolean  -> bool  (true / false)
 #   null     -> None  (null)
+#   list     -> list  (changed in place by append/pop and index assignment)
 #   function -> BuiltinFunction (written in Python) or Function (written in Bibo)
 
 
@@ -70,6 +71,8 @@ def type_label(value: Any) -> str:
         return "a number"
     if isinstance(value, str):
         return "a string"
+    if isinstance(value, list):
+        return "a list"
     if isinstance(value, (BuiltinFunction, Function)):
         return "a function"
     return "an unknown value"
@@ -94,11 +97,22 @@ def format_value(value: Any) -> str:
         return format_number(value)
     if isinstance(value, str):
         return value
+    if isinstance(value, list):
+        return format_repr(value)
     if isinstance(value, BuiltinFunction):
         return f"<function {value.name}>"
     if isinstance(value, Function):
         return f"<function {value.name}({', '.join(value.params)})>"
     return str(value)
+
+
+def format_repr(value: Any) -> str:
+    """How a value looks inside a list or as a REPL result: strings get quotes."""
+    if isinstance(value, str):
+        return quote_string(value)
+    if isinstance(value, list):
+        return "[" + ", ".join(format_repr(item) for item in value) + "]"
+    return format_value(value)
 
 
 def quote_string(value: str) -> str:
@@ -129,6 +143,14 @@ def values_equal(a: Any, b: Any) -> bool:
         return a == b
     if isinstance(a, str) and isinstance(b, str):
         return a == b
+    if isinstance(a, list) or isinstance(b, list):
+        # Lists are equal when both are lists of the same length and every
+        # pair of elements is equal (compared with the same rules).
+        if not (isinstance(a, list) and isinstance(b, list)):
+            return False
+        if len(a) != len(b):
+            return False
+        return all(values_equal(x, y) for x, y in zip(a, b))
     if isinstance(a, (BuiltinFunction, Function)) or isinstance(b, (BuiltinFunction, Function)):
         # Functions are equal only when they are the very same function.
         return a is b
@@ -177,20 +199,20 @@ def builtin_input(interp: "Interpreter", args: list[Any], node: ast.Call) -> Any
 
 
 def builtin_len(interp: "Interpreter", args: list[Any], node: ast.Call) -> Any:
-    """len(text) -> number of characters in a string."""
+    """len(text or list) -> number of characters in a string, or items in a list."""
     _check_argc(node, 1)
     value = args[0]
-    if not isinstance(value, str):
-        raise BiboRuntimeError(
-            f"'len' expects a string, but got {type_label(value)}.",
-            node.line,
-            node.col,
-        )
-    return len(value)
+    if isinstance(value, (str, list)):
+        return len(value)
+    raise BiboRuntimeError(
+        f"'len' expects a string or a list, but got {type_label(value)}.",
+        node.line,
+        node.col,
+    )
 
 
 def builtin_type(interp: "Interpreter", args: list[Any], node: ast.Call) -> Any:
-    """type(value) -> 'number', 'string', 'bool', 'null' or 'function'."""
+    """type(value) -> 'number', 'string', 'bool', 'null', 'list' or 'function'."""
     _check_argc(node, 1)
     value = args[0]
     if value is None:
@@ -201,6 +223,8 @@ def builtin_type(interp: "Interpreter", args: list[Any], node: ast.Call) -> Any:
         return "number"
     if isinstance(value, str):
         return "string"
+    if isinstance(value, list):
+        return "list"
     if isinstance(value, (BuiltinFunction, Function)):
         return "function"
     return "unknown"
@@ -238,6 +262,74 @@ def builtin_num(interp: "Interpreter", args: list[Any], node: ast.Call) -> Any:
     )
 
 
+def builtin_append(interp: "Interpreter", args: list[Any], node: ast.Call) -> Any:
+    """append(list, value) -> add value to the end of the list (changes the list in place)."""
+    _check_argc(node, 2)
+    target, value = args
+    if not isinstance(target, list):
+        raise BiboRuntimeError(
+            f"'append' expects a list as its first argument, but got {type_label(target)}.",
+            node.line,
+            node.col,
+        )
+    target.append(value)
+    return None
+
+
+def builtin_pop(interp: "Interpreter", args: list[Any], node: ast.Call) -> Any:
+    """pop(list) -> remove the last item from the list and return it."""
+    _check_argc(node, 1)
+    target = args[0]
+    if not isinstance(target, list):
+        raise BiboRuntimeError(
+            f"'pop' expects a list, but got {type_label(target)}.",
+            node.line,
+            node.col,
+        )
+    if not target:
+        raise BiboRuntimeError("Cannot pop from an empty list.", node.line, node.col)
+    return target.pop()
+
+
+def _whole_number(value: Any, func_name: str, node: ast.Call) -> int:
+    """Convert a Bibo number to an int; reject non-numbers and decimals with a clear error."""
+    if not is_number(value):
+        raise BiboRuntimeError(
+            f"'{func_name}' expects numbers, but got {type_label(value)}.",
+            node.line,
+            node.col,
+        )
+    if isinstance(value, float):
+        if not value.is_integer():
+            raise BiboRuntimeError(
+                f"'{func_name}' expects whole numbers, but got {format_number(value)}.",
+                node.line,
+                node.col,
+            )
+        return int(value)
+    return value
+
+
+def builtin_range(interp: "Interpreter", args: list[Any], node: ast.Call) -> Any:
+    """range(stop), range(start, stop) or range(start, stop, step) -> a list of numbers."""
+    if not (1 <= len(args) <= 3):
+        raise BiboRuntimeError(
+            f"'range' expects 1 to 3 arguments, but got {len(args)}.",
+            node.line,
+            node.col,
+        )
+    numbers = [_whole_number(arg, "range", node) for arg in args]
+    if len(numbers) == 1:
+        start, stop, step = 0, numbers[0], 1
+    elif len(numbers) == 2:
+        start, stop, step = numbers[0], numbers[1], 1
+    else:
+        start, stop, step = numbers
+    if step == 0:
+        raise BiboRuntimeError("'range' step cannot be 0.", node.line, node.col)
+    return list(range(start, stop, step))
+
+
 BUILTINS: dict[str, Callable[["Interpreter", list[Any], ast.Call], Any]] = {
     "print": builtin_print,
     "input": builtin_input,
@@ -245,6 +337,9 @@ BUILTINS: dict[str, Callable[["Interpreter", list[Any], ast.Call], Any]] = {
     "type": builtin_type,
     "str": builtin_str,
     "num": builtin_num,
+    "append": builtin_append,
+    "pop": builtin_pop,
+    "range": builtin_range,
 }
 
 
@@ -327,6 +422,8 @@ class Interpreter:
         match node:
             case ast.Assign():
                 self.env.define(node.name, self.evaluate(node.value))
+            case ast.IndexAssign():
+                self.assign_index(node.target, self.evaluate(node.value))
             case ast.ExprStmt():
                 value = self.evaluate(node.expr)
                 if self.echo and value is not None:
@@ -338,6 +435,22 @@ class Interpreter:
                     self.execute_block(node.else_branch)
             case ast.While():
                 while self.check_condition(node.condition, "while"):
+                    try:
+                        self.execute_block(node.body)
+                    except _BreakSignal:
+                        break
+                    except _ContinueSignal:
+                        continue
+            case ast.For():
+                iterable = self.evaluate(node.iterable)
+                if not isinstance(iterable, (list, str)):
+                    raise BiboRuntimeError(
+                        f"'for' can only loop over a list or a string, but got {type_label(iterable)}.",
+                        node.iterable.line,
+                        node.iterable.col,
+                    )
+                for item in iterable:
+                    self.env.define(node.name, item)
                     try:
                         self.execute_block(node.body)
                     except _BreakSignal:
@@ -383,6 +496,10 @@ class Interpreter:
                 return node.value
             case ast.NullLit():
                 return None
+            case ast.ListLit():
+                return [self.evaluate(element) for element in node.elements]
+            case ast.Index():
+                return self.eval_index(node)
             case ast.Var():
                 return self.env.get(node.name, node.line, node.col)
             case ast.BinOp():
@@ -423,11 +540,14 @@ class Interpreter:
                 return left + right
             if isinstance(left, str) and isinstance(right, str):
                 return left + right
+            if isinstance(left, list) and isinstance(right, list):
+                return left + right  # a new list; the originals are not changed
             hint = ""
             if (is_number(left) and isinstance(right, str)) or (isinstance(left, str) and is_number(right)):
                 hint = " Hint: convert the number to a string with str(number)."
             raise BiboRuntimeError(
-                f"'+' needs two numbers or two strings, but got {type_label(left)} and {type_label(right)}.{hint}",
+                f"'+' needs two numbers, two strings or two lists, "
+                f"but got {type_label(left)} and {type_label(right)}.{hint}",
                 node.line,
                 node.col,
             )
@@ -475,6 +595,68 @@ class Interpreter:
             return not values_equal(left, right)
 
         raise BiboRuntimeError(f"Unknown operator: {op}", node.line, node.col)
+
+    def resolve_index(self, index: Any, length: int, kind: str, node: ast.Node) -> int:
+        """Check an index against a list or string and turn negative indices positive.
+
+        kind is 'List' or 'String' and is used in error messages.
+        """
+        if not is_number(index):
+            raise BiboRuntimeError(
+                f"{kind} indices must be numbers, but got {type_label(index)}.",
+                node.line,
+                node.col,
+            )
+        if isinstance(index, float):
+            if not index.is_integer():
+                raise BiboRuntimeError(
+                    f"{kind} indices must be whole numbers, but got {format_number(index)}.",
+                    node.line,
+                    node.col,
+                )
+            index = int(index)
+        original = index
+        if index < 0:
+            index += length
+        if index < 0 or index >= length:
+            raise BiboRuntimeError(
+                f"{kind} index {original} is out of range for a {kind.lower()} of length {length}.",
+                node.line,
+                node.col,
+            )
+        return index
+
+    def eval_index(self, node: ast.Index) -> Any:
+        target = self.evaluate(node.obj)
+        index = self.evaluate(node.index)
+        if isinstance(target, list):
+            return target[self.resolve_index(index, len(target), "List", node)]
+        if isinstance(target, str):
+            return target[self.resolve_index(index, len(target), "String", node)]
+        raise BiboRuntimeError(
+            f"Cannot index {type_label(target)}. Only lists and strings can be indexed.",
+            node.line,
+            node.col,
+        )
+
+    def assign_index(self, target_node: ast.Index, value: Any) -> None:
+        target = self.evaluate(target_node.obj)
+        if isinstance(target, list):
+            index = self.evaluate(target_node.index)
+            position = self.resolve_index(index, len(target), "List", target_node)
+            target[position] = value
+            return
+        if isinstance(target, str):
+            raise BiboRuntimeError(
+                "Strings cannot be changed. Index assignment works only on lists.",
+                target_node.line,
+                target_node.col,
+            )
+        raise BiboRuntimeError(
+            f"Cannot assign to an index of {type_label(target)}. Only lists support index assignment.",
+            target_node.line,
+            target_node.col,
+        )
 
     def require_bool(self, value: Any, op: str, node: ast.BinOp) -> None:
         if not isinstance(value, bool):

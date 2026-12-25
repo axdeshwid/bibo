@@ -1,0 +1,16 @@
+// for loops over a list, with break and continue.
+
+numbers = [3, 8, 5, 12, 7, 20]
+total = 0
+
+for n in numbers {
+    if n % 2 == 1 {
+        continue        // skip odd numbers
+    }
+    if n > 10 {
+        break           // stop at the first even number above 10
+    }
+    total = total + n
+}
+
+print("sum:", total)

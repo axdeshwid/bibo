@@ -1,0 +1,27 @@
+// A tiny to-do list. Type "list" to see the items, "done" to finish.
+// Example session: buy milk -> list -> done
+
+todos = []
+
+while true {
+    command = input("> ")
+
+    if command == "done" {
+        break
+    } else if command == "list" {
+        if len(todos) == 0 {
+            print("Nothing to do yet.")
+        } else {
+            for item in todos {
+                print("-", item)
+            }
+        }
+    } else {
+        append(todos, command)
+        print("Added:", command)
+    }
+}
+
+for item in todos {
+    print("TODO:", item)
+}

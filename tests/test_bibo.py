@@ -1,4 +1,4 @@
-"""Bibo v0.2.0 test suite.
+"""Bibo v0.3.0 test suite.
 
 Run from the project root with:
 
@@ -151,7 +151,7 @@ class TestStrings(unittest.TestCase):
     def test_cannot_add_string_and_number(self):
         error = run_expecting_error('print("age: " + 5)')
         self.assertIsInstance(error, BiboRuntimeError)
-        self.assertIn("'+' needs two numbers or two strings", error.message)
+        self.assertIn("'+' needs two numbers, two strings or two lists", error.message)
         self.assertIn("str(number)", error.message)
 
     def test_cannot_subtract_strings(self):
@@ -271,11 +271,11 @@ class TestLogic(unittest.TestCase):
 
     def test_no_arithmetic_with_null(self):
         error = run_expecting_error("print(null + 1)")
-        self.assertIn("'+' needs two numbers or two strings", error.message)
+        self.assertIn("'+' needs two numbers, two strings or two lists", error.message)
 
     def test_booleans_are_not_numbers(self):
         error = run_expecting_error("print(true + 1)")
-        self.assertIn("'+' needs two numbers or two strings", error.message)
+        self.assertIn("'+' needs two numbers, two strings or two lists", error.message)
 
     def test_unary_minus_on_boolean(self):
         error = run_expecting_error("print(-true)")
@@ -477,7 +477,7 @@ class TestBuiltins(unittest.TestCase):
 
     def test_len_rejects_numbers(self):
         error = run_expecting_error("len(5)")
-        self.assertIn("'len' expects a string, but got a number", error.message)
+        self.assertIn("'len' expects a string or a list, but got a number", error.message)
 
     def test_len_argument_count(self):
         self.assertIn("expects exactly 1 argument", run_expecting_error("len()").message)
@@ -533,6 +533,321 @@ class TestBuiltins(unittest.TestCase):
     def test_names_are_case_sensitive(self):
         error = run_expecting_error("Print(1)")
         self.assertIn("Function 'Print' is not defined", error.message)
+
+
+# ---------------------------------------------------------------------------
+# Lists and indexing
+# ---------------------------------------------------------------------------
+
+class TestLists(unittest.TestCase):
+    def test_list_literal_printing(self):
+        self.assertEqual(run_source("print([1, 2, 3])"), "[1, 2, 3]\n")
+        self.assertEqual(run_source("print([])"), "[]\n")
+
+    def test_strings_inside_lists_are_quoted(self):
+        self.assertEqual(run_source('print(["a", "b"])'), '["a", "b"]\n')
+        self.assertEqual(run_source('print(["a", 1, true, null])'), '["a", 1, true, null]\n')
+        self.assertEqual(run_source('print([1, "x", [true, "y"]])'), '[1, "x", [true, "y"]]\n')
+
+    def test_trailing_comma(self):
+        self.assertEqual(run_source("print([1, 2,])"), "[1, 2]\n")
+
+    def test_multiline_list_literal(self):
+        source = "numbers = [\n    1,\n    2,\n    3,\n]\nprint(numbers)"
+        self.assertEqual(run_source(source), "[1, 2, 3]\n")
+
+    def test_expressions_inside_list(self):
+        self.assertEqual(run_source("x = 2\nprint([x, x * 2, x + 1])"), "[2, 4, 3]\n")
+
+    def test_positive_indexing(self):
+        self.assertEqual(run_source("items = [10, 20, 30]\nprint(items[0], items[1], items[2])"), "10 20 30\n")
+        self.assertEqual(run_source("print([10, 20, 30][1])"), "20\n")
+
+    def test_negative_indexing(self):
+        self.assertEqual(run_source('items = ["a", "b", "c"]\nprint(items[-1], items[-3])'), "c a\n")
+
+    def test_nested_indexing(self):
+        self.assertEqual(run_source("m = [[1, 2], [3, 4]]\nprint(m[1][0], m[0][1])"), "3 2\n")
+
+    def test_index_out_of_range(self):
+        error = run_expecting_error("print([1, 2][5])")
+        self.assertIsInstance(error, BiboRuntimeError)
+        self.assertIn("List index 5 is out of range for a list of length 2.", error.message)
+
+    def test_negative_index_out_of_range(self):
+        error = run_expecting_error("print([1, 2][-3])")
+        self.assertIn("List index -3 is out of range for a list of length 2.", error.message)
+
+    def test_index_must_be_a_number(self):
+        error = run_expecting_error('print([1, 2]["0"])')
+        self.assertIn("List indices must be numbers, but got a string.", error.message)
+
+    def test_index_must_be_whole(self):
+        error = run_expecting_error("print([1, 2][0.5])")
+        self.assertIn("List indices must be whole numbers, but got 0.5.", error.message)
+
+    def test_whole_float_index_works(self):
+        self.assertEqual(run_source("print([10, 20][1.0])"), "20\n")
+
+    def test_cannot_index_a_number(self):
+        error = run_expecting_error("x = 5\nprint(x[0])")
+        self.assertIn("Cannot index a number. Only lists and strings can be indexed.", error.message)
+        self.assertEqual(error.line, 2)
+
+    def test_index_assignment(self):
+        source = "items = [1, 2, 3]\nitems[0] = 10\nitems[-1] = 30\nprint(items)"
+        self.assertEqual(run_source(source), "[10, 2, 30]\n")
+
+    def test_nested_index_assignment(self):
+        source = "m = [[1, 2], [3, 4]]\nm[0][1] = 20\nprint(m)"
+        self.assertEqual(run_source(source), "[[1, 20], [3, 4]]\n")
+
+    def test_index_assignment_out_of_range(self):
+        error = run_expecting_error("items = [1]\nitems[3] = 5")
+        self.assertIn("List index 3 is out of range for a list of length 1.", error.message)
+
+    def test_strings_cannot_be_changed(self):
+        error = run_expecting_error('s = "abc"\ns[0] = "x"')
+        self.assertIsInstance(error, BiboRuntimeError)
+        self.assertIn("Strings cannot be changed", error.message)
+        self.assertEqual(error.line, 2)
+
+    def test_cannot_assign_to_index_of_number(self):
+        error = run_expecting_error("x = 5\nx[0] = 1")
+        self.assertIn("Only lists support index assignment", error.message)
+
+    def test_lists_are_shared_through_variables(self):
+        source = "a = [1, 2]\nb = a\nb[0] = 99\nprint(a[0], b[0], a == b)"
+        self.assertEqual(run_source(source), "99 99 true\n")
+
+    def test_separate_lists_are_independent(self):
+        source = "a = [1]\nb = [1]\nappend(a, 2)\nprint(a, b)"
+        self.assertEqual(run_source(source), "[1, 2] [1]\n")
+
+    def test_concatenation_creates_a_new_list(self):
+        source = "a = [1, 2]\nb = a + [3]\nprint(a, b, [] + [1])"
+        self.assertEqual(run_source(source), "[1, 2] [1, 2, 3] [1]\n")
+
+    def test_cannot_add_list_and_number(self):
+        error = run_expecting_error("print([1] + 1)")
+        self.assertIn("'+' needs two numbers, two strings or two lists, but got a list and a number.", error.message)
+
+    def test_list_equality(self):
+        source = 'print([1, 2] == [1, 2], [1, 2] == [1, 3], [1] == 1, [[1]] == [[1]], [1] == ["1"], [true] == [1])'
+        self.assertEqual(run_source(source), "true false false true false false\n")
+
+    def test_lists_cannot_be_ordered(self):
+        error = run_expecting_error("print([1] < [2])")
+        self.assertIn("'<' needs two numbers or two strings to compare", error.message)
+
+    def test_type_and_len(self):
+        self.assertEqual(run_source("print(type([]), type([1]), len([]), len([1, 2, 3]))"), "list list 0 3\n")
+
+    def test_len_message_for_numbers(self):
+        error = run_expecting_error("len(5)")
+        self.assertIn("'len' expects a string or a list, but got a number.", error.message)
+
+    def test_str_of_list(self):
+        self.assertEqual(run_source('print(str(["a", 1]))'), '["a", 1]\n')
+
+
+class TestListFunctions(unittest.TestCase):
+    def test_append_changes_the_list(self):
+        source = "items = [1]\nresult = append(items, 2)\nprint(items, result)"
+        self.assertEqual(run_source(source), "[1, 2] null\n")
+
+    def test_append_can_add_any_value(self):
+        source = 'items = []\nappend(items, [1, 2])\nappend(items, "x")\nprint(items)'
+        self.assertEqual(run_source(source), '[[1, 2], "x"]\n')
+
+    def test_append_errors(self):
+        self.assertIn(
+            "'append' expects a list as its first argument, but got a number.",
+            run_expecting_error("append(5, 1)").message,
+        )
+        self.assertIn("'append' expects exactly 2 arguments, but got 1.", run_expecting_error("append([1])").message)
+
+    def test_pop_removes_and_returns_last(self):
+        source = "items = [1, 2, 3]\nprint(pop(items), items)"
+        self.assertEqual(run_source(source), "3 [1, 2]\n")
+
+    def test_pop_on_empty_list(self):
+        error = run_expecting_error("pop([])")
+        self.assertIsInstance(error, BiboRuntimeError)
+        self.assertIn("Cannot pop from an empty list.", error.message)
+
+    def test_pop_errors(self):
+        self.assertIn("'pop' expects a list, but got a string.", run_expecting_error('pop("abc")').message)
+        self.assertIn("'pop' expects exactly 1 argument, but got 0.", run_expecting_error("pop()").message)
+
+    def test_range(self):
+        source = "print(range(4), range(1, 4), range(0, 10, 3), range(3, 0, -1), range(0))"
+        self.assertEqual(run_source(source), "[0, 1, 2, 3] [1, 2, 3] [0, 3, 6, 9] [3, 2, 1] []\n")
+
+    def test_range_errors(self):
+        self.assertIn("'range' step cannot be 0.", run_expecting_error("range(1, 5, 0)").message)
+        self.assertIn("'range' expects numbers, but got a string.", run_expecting_error('range("a")').message)
+        self.assertIn("'range' expects whole numbers, but got 1.5.", run_expecting_error("range(1.5)").message)
+        self.assertIn("'range' expects 1 to 3 arguments, but got 0.", run_expecting_error("range()").message)
+        self.assertIn("'range' expects 1 to 3 arguments, but got 4.", run_expecting_error("range(1, 2, 3, 4)").message)
+
+    def test_range_result_is_a_normal_list(self):
+        source = "numbers = range(3)\nappend(numbers, 99)\nprint(numbers, len(numbers))"
+        self.assertEqual(run_source(source), "[0, 1, 2, 99] 4\n")
+
+
+class TestStringIndexing(unittest.TestCase):
+    def test_string_indexing(self):
+        self.assertEqual(run_source('print("hello"[0], "hello"[-1], "hello"[4])'), "h o o\n")
+
+    def test_string_index_out_of_range(self):
+        error = run_expecting_error('print("abc"[3])')
+        self.assertIsInstance(error, BiboRuntimeError)
+        self.assertIn("String index 3 is out of range for a string of length 3.", error.message)
+
+    def test_string_index_errors(self):
+        self.assertIn(
+            "String indices must be numbers, but got a boolean.",
+            run_expecting_error('print("abc"[true])').message,
+        )
+        self.assertIn(
+            "String indices must be whole numbers, but got 0.5.",
+            run_expecting_error('print("abc"[0.5])').message,
+        )
+
+    def test_indexing_result_of_a_call(self):
+        source = 'fn letters() {\n    return ["a", "b", "c"]\n}\nprint(letters()[2], letters()[-1])'
+        self.assertEqual(run_source(source), "c c\n")
+
+
+# ---------------------------------------------------------------------------
+# for loops
+# ---------------------------------------------------------------------------
+
+class TestForLoops(unittest.TestCase):
+    def test_loop_over_list(self):
+        self.assertEqual(run_source("for n in [1, 2, 3] {\n    print(n)\n}"), "1\n2\n3\n")
+
+    def test_loop_over_range(self):
+        source = "total = 0\nfor n in range(1, 6) {\n    total = total + n\n}\nprint(total)"
+        self.assertEqual(run_source(source), "15\n")
+
+    def test_loop_over_string(self):
+        self.assertEqual(run_source('for ch in "abc" {\n    print(ch)\n}'), "a\nb\nc\n")
+
+    def test_loop_over_empty_list(self):
+        self.assertEqual(run_source('for x in [] {\n    print("never")\n}\nprint("done")'), "done\n")
+
+    def test_one_line_for(self):
+        self.assertEqual(run_source("for n in [1, 2, 3] { print(n * n) }"), "1\n4\n9\n")
+
+    def test_break(self):
+        source = 'for n in [1, 2, 3, 4] {\n    if n == 3 { break }\n    print(n)\n}\nprint("after", n)'
+        self.assertEqual(run_source(source), "1\n2\nafter 3\n")
+
+    def test_continue(self):
+        source = "for n in range(6) {\n    if n % 2 == 0 { continue }\n    print(n)\n}"
+        self.assertEqual(run_source(source), "1\n3\n5\n")
+
+    def test_nested_for_loops(self):
+        source = "for a in [1, 2] {\n    for b in [10, 20] {\n        print(a, b)\n    }\n}"
+        self.assertEqual(run_source(source), "1 10\n1 20\n2 10\n2 20\n")
+
+    def test_break_only_leaves_inner_for_loop(self):
+        source = (
+            "for a in [1, 2] {\n"
+            "    for b in [10, 20] {\n"
+            "        if b == 20 { break }\n"
+            "        print(a, b)\n"
+            "    }\n"
+            "}\n"
+        )
+        self.assertEqual(run_source(source), "1 10\n2 10\n")
+
+    def test_loop_variable_keeps_last_value(self):
+        self.assertEqual(run_source("for x in [10, 20] {\n}\nprint(x)"), "20\n")
+
+    def test_loop_variable_inside_function_is_local(self):
+        source = (
+            "for n in [1, 2, 3] {\n"
+            "}\n"
+            "fn double_all(numbers) {\n"
+            "    result = []\n"
+            "    for n in numbers {\n"
+            "        append(result, n * 2)\n"
+            "    }\n"
+            "    return result\n"
+            "}\n"
+            "print(double_all([1, 2, 3]), n)\n"
+        )
+        # The 'n' inside the function is local to that call and does not change
+        # the global 'n' left over from the first loop.
+        self.assertEqual(run_source(source), "[2, 4, 6] 3\n")
+
+    def test_return_from_inside_for(self):
+        source = (
+            "fn first_even(numbers) {\n"
+            "    for n in numbers {\n"
+            "        if n % 2 == 0 { return n }\n"
+            "    }\n"
+            "    return null\n"
+            "}\n"
+            "print(first_even([1, 3, 4, 6]), first_even([1, 3]))\n"
+        )
+        self.assertEqual(run_source(source), "4 null\n")
+
+    def test_sum_with_function_and_for(self):
+        source = (
+            "fn sum(numbers) {\n"
+            "    total = 0\n"
+            "    for n in numbers {\n"
+            "        total = total + n\n"
+            "    }\n"
+            "    return total\n"
+            "}\n"
+            "print(sum([1, 2, 3, 4]))\n"
+        )
+        self.assertEqual(run_source(source), "10\n")
+
+    def test_for_over_non_iterable(self):
+        error = run_expecting_error("for x in 5 {\n    print(x)\n}")
+        self.assertIsInstance(error, BiboRuntimeError)
+        self.assertIn("'for' can only loop over a list or a string, but got a number.", error.message)
+        self.assertEqual(error.line, 1)
+
+    def test_for_over_null(self):
+        error = run_expecting_error("for x in null { }")
+        self.assertIn("'for' can only loop over a list or a string, but got null.", error.message)
+
+    def test_missing_in(self):
+        error = run_expecting_error("for x [1, 2] { }")
+        self.assertIsInstance(error, BiboSyntaxError)
+        self.assertIn("Expected 'in' after the loop variable, but found '['.", error.message)
+
+    def test_keyword_as_loop_variable(self):
+        error = run_expecting_error("for if in [1] { }")
+        self.assertIsInstance(error, BiboSyntaxError)
+        self.assertIn("'if' is a keyword and cannot be used as a loop variable name.", error.message)
+
+    def test_missing_loop_variable(self):
+        error = run_expecting_error("for 1 in [1] { }")
+        self.assertIsInstance(error, BiboSyntaxError)
+        self.assertIn("Expected a variable name after 'for', but found number (1).", error.message)
+
+    def test_missing_brace_after_for(self):
+        error = run_expecting_error("for x in [1] print(x)")
+        self.assertIsInstance(error, BiboSyntaxError)
+        self.assertIn("Expected '{' after the 'for' expression, but found 'print'.", error.message)
+
+    def test_unclosed_for_block(self):
+        error = run_expecting_error("for x in [1] {\n    print(x)\n")
+        self.assertIsInstance(error, BiboSyntaxError)
+        self.assertIn("never closed: expected '}'", error.message)
+        self.assertEqual(error.line, 1)
+
+    def test_in_and_for_are_keywords(self):
+        self.assertIn("keyword", run_expecting_error("in = 5").message)
+        self.assertIn("keyword", run_expecting_error("for = 5").message)
 
 
 # ---------------------------------------------------------------------------
@@ -912,18 +1227,18 @@ class TestSyntaxErrors(unittest.TestCase):
     def test_break_outside_loop(self):
         error = run_expecting_error("break")
         self.assertIsInstance(error, BiboSyntaxError)
-        self.assertIn("'break' can only be used inside a while loop", error.message)
+        self.assertIn("'break' can only be used inside a loop", error.message)
 
     def test_continue_outside_loop(self):
         error = run_expecting_error("continue")
         self.assertIsInstance(error, BiboSyntaxError)
-        self.assertIn("'continue' can only be used inside a while loop", error.message)
+        self.assertIn("'continue' can only be used inside a loop", error.message)
 
     def test_break_inside_function_inside_loop_is_rejected(self):
         source = "while true {\n    fn f() {\n        break\n    }\n}\n"
         error = run_expecting_error(source)
         self.assertIsInstance(error, BiboSyntaxError)
-        self.assertIn("'break' can only be used inside a while loop", error.message)
+        self.assertIn("'break' can only be used inside a loop", error.message)
         self.assertEqual(error.line, 3)
 
     def test_return_inside_if_inside_function_is_allowed(self):
@@ -970,6 +1285,42 @@ class TestSyntaxErrors(unittest.TestCase):
     def test_fn_keyword_cannot_be_variable(self):
         error = run_expecting_error("fn = 5")
         self.assertIn("'fn' is a keyword and cannot be used as a variable name", error.message)
+
+    def test_unclosed_list(self):
+        error = run_expecting_error("x = [1, 2")
+        self.assertIsInstance(error, BiboSyntaxError)
+        self.assertIn("Expected ']' to close this list.", error.message)
+        self.assertEqual((error.line, error.col), (1, 5))
+
+    def test_missing_comma_in_list(self):
+        error = run_expecting_error("x = [1 2]")
+        self.assertIsInstance(error, BiboSyntaxError)
+        self.assertIn("Expected ',' or ']' in the list, but found number (2).", error.message)
+
+    def test_unclosed_index(self):
+        error = run_expecting_error("x = [1]\nprint(x[0)")
+        self.assertIsInstance(error, BiboSyntaxError)
+        self.assertIn("Expected ']' to close this index expression.", error.message)
+        self.assertEqual(error.line, 2)
+
+    def test_invalid_assignment_target(self):
+        error = run_expecting_error("5 = x")
+        self.assertIsInstance(error, BiboSyntaxError)
+        self.assertIn("You can only assign to a variable or a list element.", error.message)
+
+    def test_expression_cannot_be_an_assignment_target(self):
+        error = run_expecting_error("x = 1\ny = 2\nx + y = 3")
+        self.assertIsInstance(error, BiboSyntaxError)
+        self.assertIn("You can only assign to a variable or a list element.", error.message)
+        self.assertEqual(error.line, 3)
+
+    def test_chained_assignment_is_rejected(self):
+        error = run_expecting_error("x = y = 1")
+        self.assertIsInstance(error, BiboSyntaxError)
+        self.assertIn("Chained assignment is not supported", error.message)
+
+    def test_multiline_function_call(self):
+        self.assertEqual(run_source("print(\n    1,\n    2\n)"), "1 2\n")
 
     def test_format_error_shows_location_and_caret(self):
         source = 'if age = 18 {\n    print("ok")\n}\n'
@@ -1056,6 +1407,24 @@ class TestRepl(unittest.TestCase):
         self.assertIn("SyntaxError: 'return' can only be used inside a function.", output)
         self.assertIn("2\n", output)
 
+    def test_multiline_list_and_indexing(self):
+        lines = ["numbers = [\n", "    1,\n", "    2,\n", "    3,\n", "]\n", "len(numbers)\n", "numbers[-1]\n"]
+        output = run_repl_text(lines)
+        self.assertIn("  ... ", output)
+        # 'len(numbers)' and 'numbers[-1]' both print 3
+        self.assertTrue(output.endswith("3\nbibo> \n"))
+
+    def test_for_loop_in_repl(self):
+        lines = ["total = 0\n", "for n in [1, 2, 3] {\n", "    total = total + n\n", "}\n", "total\n"]
+        self.assertIn("6\n", run_repl_text(lines))
+
+    def test_multiline_call_in_repl(self):
+        lines = ["print(\n", "    1,\n", "    2\n", ")\n"]
+        self.assertIn("1 2\n", run_repl_text(lines))
+
+    def test_list_is_echoed(self):
+        self.assertIn('["a", "b"]\n', run_repl_text(['["a", "b"]\n']))
+
     def test_eof_exits_cleanly(self):
         output = run_repl_text([])
         self.assertIn("interactive shell", output)
@@ -1107,6 +1476,28 @@ class TestExamples(unittest.TestCase):
     def test_break_continue(self):
         self.assertEqual(run_source(self.load("break_continue.bibo")), "1\n3\n5\n7\n")
 
+    def test_lists(self):
+        expected = '["apple", "banana", "cherry"]\napple cherry\n["apple", "blueberry", "cherry"] 3 date\n'
+        self.assertEqual(run_source(self.load("lists.bibo")), expected)
+
+    def test_for_loop(self):
+        self.assertEqual(run_source(self.load("for_loop.bibo")), "sum: 8\n")
+
+    def test_times_table(self):
+        expected = "".join(f"7 x {n} = {7 * n}\n" for n in range(1, 11))
+        self.assertEqual(run_source(self.load("times_table.bibo")), expected)
+
+    def test_todo_list(self):
+        expected = "> Added: buy milk\n> - buy milk\n> TODO: buy milk\n"
+        self.assertEqual(run_source(self.load("todo_list.bibo"), stdin="buy milk\nlist\ndone\n"), expected)
+
+    def test_todo_list_empty(self):
+        self.assertEqual(run_source(self.load("todo_list.bibo"), stdin="list\ndone\n"), "> Nothing to do yet.\n> ")
+
+    def test_string_loop(self):
+        expected = "programming has 3 vowels\nfirst letter: p | last letter: g\n"
+        self.assertEqual(run_source(self.load("string_loop.bibo")), expected)
+
     def test_all_examples_are_covered(self):
         files = {path.name for path in EXAMPLES_DIR.glob("*.bibo")}
         self.assertEqual(
@@ -1122,6 +1513,11 @@ class TestExamples(unittest.TestCase):
                 "recursion.bibo",
                 "closures.bibo",
                 "break_continue.bibo",
+                "lists.bibo",
+                "for_loop.bibo",
+                "times_table.bibo",
+                "todo_list.bibo",
+                "string_loop.bibo",
             },
         )
 
@@ -1163,7 +1559,7 @@ class TestCommandLine(unittest.TestCase):
     def test_version(self):
         result = run_cli("--version")
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout, "Bibo 0.2.0\n")
+        self.assertEqual(result.stdout, "Bibo 0.3.0\n")
 
     def test_help(self):
         result = run_cli("--help")

@@ -87,6 +87,21 @@ class Call(Node):
     args: list[Node]
 
 
+@dataclass
+class ListLit(Node):
+    """List literal: ``[1, 2, 3]``."""
+
+    elements: list[Node]
+
+
+@dataclass
+class Index(Node):
+    """Indexing: ``items[0]``, ``matrix[1][2]`` or ``"hello"[1]``."""
+
+    obj: Node
+    index: Node
+
+
 # --- Statements (things that get executed) -----------------------------------
 
 @dataclass
@@ -94,6 +109,14 @@ class Assign(Node):
     """Assign a value to a variable: ``age = 18``."""
 
     name: str
+    value: Node
+
+
+@dataclass
+class IndexAssign(Node):
+    """Assigning to a list element: ``items[0] = 5``. target is an Index node."""
+
+    target: Index
     value: Node
 
 
@@ -121,6 +144,15 @@ class While(Node):
     """``while condition { ... }``"""
 
     condition: Node
+    body: list[Node]
+
+
+@dataclass
+class For(Node):
+    """``for name in iterable { ... }`` where iterable is a list or a string."""
+
+    name: str
+    iterable: Node
     body: list[Node]
 
 

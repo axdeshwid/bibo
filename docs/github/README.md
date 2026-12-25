@@ -5,7 +5,8 @@ Bu klasördeki dosyalar GitHub'da paylaşacağın hazır metinleri içerir. Heps
 | Dosya | Ne için |
 |---|---|
 | `repo-about.md` | Deponun "About" açıklaması ve konu etiketleri (topics) |
-| `release-v0.2.0.md` | GitHub Releases için v0.2.0 sürüm notları |
+| `release-v0.3.0.md` | GitHub Releases için v0.3.0 sürüm notları |
+| `release-v0.2.0.md` | v0.2.0 sürüm notları |
 | `release-v0.1.0.md` | İlk sürümün notları |
 | `announcement.md` | İlk duyuru gönderisi (GitHub Discussions, İngilizce ve Türkçe) |
 | `yazim-rehberi.md` | Paylaşmadan önce okunacak yazım rehberi ve kontrol listesi |

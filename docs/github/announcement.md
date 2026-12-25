@@ -8,32 +8,31 @@ If the Discussions tab is missing, enable it in Settings -> Features.
 ---
 
 Hi, I'm Axdesh. I'm learning how programming languages work by building one
-from scratch in Python, and I've just released v0.2.0.
+from scratch in Python. The latest release is v0.3.0.
 
-Bibo has variables, `if`/`else`, `while`, functions, closures, recursion and
-`break`/`continue`. The interpreter is about 1,650 lines of Python with no
-dependencies.
+Bibo now has lists, `for` loops and indexing, on top of functions, closures
+and recursion from earlier releases. The interpreter is about 1,970 lines of
+Python with no dependencies.
 
 ```bibo
-fn factorial(n) {
-    if n <= 1 {
-        return 1
-    }
-    return n * factorial(n - 1)
+fruits = ["apple", "banana", "cherry"]
+append(fruits, "date")
+
+for fruit in fruits {
+    print(fruit)
 }
 
-print(factorial(5))   // 120
+print(fruits[0], fruits[-1])   // apple date
 ```
 
-It is not fast yet. On recursive `fib(25)` it is about 41 times slower than
+It is not fast yet. On recursive `fib(25)` it is about 48 times slower than
 CPython, because it walks the syntax tree in Python. A bytecode VM is planned
 for v1.0.
 
 I'd like two kinds of feedback:
 
 1. If you tried it, which error message or example was confusing?
-2. Which part of the code should I write about next: the lexer, the parser or
-   the interpreter?
+2. What should come next: maps, more string functions, or modules?
 
 Repo: https://github.com/axdeshwid/bibo
 
@@ -44,31 +43,30 @@ Repo: https://github.com/axdeshwid/bibo
 **Başlık:** Python ile sıfırdan küçük bir programlama dili yazıyorum: Bibo
 
 Merhaba, ben Axdesh. Programlama dillerinin nasıl çalıştığını öğrenmek için
-Python ile sıfırdan bir dil yazıyorum ve v0.2.0 sürümünü yayınladım.
+Python ile sıfırdan bir dil yazıyorum. Son sürüm v0.3.0.
 
-Bibo'da değişkenler, `if`/`else`, `while`, fonksiyonlar, closure'lar,
-özyineleme ve `break`/`continue` var. Yorumlayıcı yaklaşık 1.650 satır Python;
-harici bağımlılık yok.
+Bibo'da artık listeler, `for` döngüleri ve indeksleme var; önceki sürümlerden
+fonksiyonlar, closure'lar ve özyineleme de gelmişti. Yorumlayıcı yaklaşık 1.970
+satır Python; harici bağımlılık yok.
 
 ```bibo
-fn factorial(n) {
-    if n <= 1 {
-        return 1
-    }
-    return n * factorial(n - 1)
+fruits = ["apple", "banana", "cherry"]
+append(fruits, "date")
+
+for fruit in fruits {
+    print(fruit)
 }
 
-print(factorial(5))   // 120
+print(fruits[0], fruits[-1])   // apple date
 ```
 
-Henüz hızlı değil: özyinelemeli `fib(25)` CPython'dan yaklaşık 41 kat yavaş,
+Henüz hızlı değil: özyinelemeli `fib(25)` CPython'dan yaklaşık 48 kat yavaş,
 çünkü ağaç-gezen bir yorumlayıcı kullanıyorum. v1.0 için bytecode sanal
 makinesi planlıyorum.
 
 İki konuda geri bildirim istiyorum:
 
 1. Denediysen hangi hata mesajı ya da örnek kafa karıştırıcıydı?
-2. Bir sonraki yazıda kodun hangi kısmını anlatayım: lexer, parser mı,
-   interpreter mı?
+2. Sırada ne olsun: sözlükler, daha fazla metin fonksiyonu mu, modüller mi?
 
 Repo: https://github.com/axdeshwid/bibo

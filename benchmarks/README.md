@@ -14,14 +14,17 @@ Each program is run 3 times and the best wall-clock time is reported. Process
 startup is included on both sides, so the numbers show what a user waits for
 when running a script.
 
-## Results (Bibo v0.2.0)
+## Results (Bibo v0.3.0)
 
 Windows, Python 3.11.6, best of 3 runs:
 
-| Benchmark | Bibo v0.2.0 | CPython 3.11 | Ratio |
+| Benchmark | Bibo v0.3.0 | CPython 3.11 | Ratio |
 |---|---|---|---|
-| `fib(25)` recursive, 242,785 calls | 3.125 s | 0.076 s | ~41x slower |
-| `while` loop, 200,000 iterations | 1.660 s | 0.089 s | ~19x slower |
+| `fib(25)` recursive, 242,785 calls | 3.796 s | 0.079 s | ~48x slower |
+| `while` loop, 200,000 iterations | 2.012 s | 0.090 s | ~22x slower |
+
+In v0.2 the same programs took 3.125 s and 1.660 s. The interpreter got a
+little slower as lists and `for` loops were added.
 
 ## The programs
 
@@ -30,10 +33,10 @@ Windows, Python 3.11.6, best of 3 runs:
 
 ## Why is Bibo slower?
 
-Bibo v0.2 is a tree-walking interpreter written in Python: each operator,
+Bibo v0.3 is a tree-walking interpreter written in Python: each operator,
 condition and function call is a Python method call that walks AST nodes.
 CPython runs pre-compiled bytecode in C. On pure computation, this makes Bibo
-19 to 41 times slower than CPython.
+22 to 48 times slower than CPython.
 
 ## Speed roadmap
 

@@ -19,13 +19,13 @@ BANNER = (
 )
 
 
-def _open_blocks(tokens: list[Token]) -> int:
-    """Number of '{' minus '}' tokens. Greater than zero means a block is still open."""
+def _open_delimiters(tokens: list[Token]) -> int:
+    """Count unclosed '{', '(' and '[' tokens. Greater than zero means the input continues."""
     depth = 0
     for token in tokens:
-        if token.type == TokenType.OP and token.value == "{":
+        if token.type == TokenType.OP and token.value in ("{", "(", "["):
             depth += 1
-        elif token.type == TokenType.OP and token.value == "}":
+        elif token.type == TokenType.OP and token.value in ("}", ")", "]"):
             depth -= 1
     return depth
 
@@ -60,8 +60,8 @@ def run_repl(stdin=None, stdout=None) -> int:
             buffer.clear()
             continue
 
-        if _open_blocks(tokens) > 0:
-            continue  # Wait for the rest of the block.
+        if _open_delimiters(tokens) > 0:
+            continue  # Wait for the rest of the block, call or list.
 
         try:
             program = Parser(tokens).parse()

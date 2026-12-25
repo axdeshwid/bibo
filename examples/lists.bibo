@@ -1,0 +1,12 @@
+// Lists: create, read, change, add and remove items.
+
+fruits = ["apple", "banana", "cherry"]
+
+print(fruits)
+print(fruits[0], fruits[-1])     // first and last item
+
+fruits[1] = "blueberry"          // change an item
+append(fruits, "date")           // add to the end
+last = pop(fruits)               // remove and return the last item
+
+print(fruits, len(fruits), last)
