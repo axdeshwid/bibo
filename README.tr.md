@@ -36,7 +36,7 @@ Bibo en hızlı dil değil ve yeni bir programlama yaklaşımı getirmiyor. Bug�
 Python 3.10 veya üzeri gerekir. pip ile kurulacak bir şey yok.
 
 ```bash
-git clone https://github.com/<kullanici-adin>/bibo.git
+git clone https://github.com/axdeshwid/bibo.git
 cd bibo
 
 # Bir programı çalıştır
@@ -475,7 +475,7 @@ Hata bildirimleri, sorular ve pull request'ler memnuniyetle karşılanır. Bir d
 ### Kendi kopyanı GitHub'da yayınlamak
 
 ```bash
-git remote add origin https://github.com/<kullanici-adin>/bibo.git
+git remote add origin https://github.com/axdeshwid/bibo.git
 git push -u origin main
 ```
 

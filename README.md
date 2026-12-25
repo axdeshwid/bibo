@@ -36,7 +36,7 @@ Bibo is not the fastest language, and it does not introduce a new programming pa
 Requires Python 3.10 or newer. There is nothing to install with pip.
 
 ```bash
-git clone https://github.com/<your-username>/bibo.git
+git clone https://github.com/axdeshwid/bibo.git
 cd bibo
 
 # Run a program
@@ -473,7 +473,7 @@ Bug reports, questions and pull requests are welcome. If you want to send a chan
 ### Publishing your own copy on GitHub
 
 ```bash
-git remote add origin https://github.com/<your-username>/bibo.git
+git remote add origin https://github.com/axdeshwid/bibo.git
 git push -u origin main
 ```
 

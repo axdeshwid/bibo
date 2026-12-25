@@ -35,7 +35,7 @@ I'd like two kinds of feedback:
 2. Which part of the code should I write about next: the lexer, the parser or
    the interpreter?
 
-Repo: https://github.com/<your-username>/bibo
+Repo: https://github.com/axdeshwid/bibo
 
 ---
 
@@ -71,4 +71,4 @@ makinesi planlıyorum.
 2. Bir sonraki yazıda kodun hangi kısmını anlatayım: lexer, parser mı,
    interpreter mı?
 
-Repo: https://github.com/<kullanici-adin>/bibo
+Repo: https://github.com/axdeshwid/bibo

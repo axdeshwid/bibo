@@ -67,6 +67,6 @@ Programs written for v0.1.0 should run without changes, with one exception:
 `fn`, `return`, `break` and `continue` are now keywords, so they can no longer
 be used as variable names.
 
-**Full changelog:** [CHANGELOG.md](../../CHANGELOG.md)
+**Full changelog:** [CHANGELOG.md](https://github.com/axdeshwid/bibo/blob/main/CHANGELOG.md)
 
-**Compare:** `https://github.com/<your-username>/bibo/compare/v0.1.0...v0.2.0`
+**Compare:** [v0.1.0...v0.2.0](https://github.com/axdeshwid/bibo/compare/v0.1.0...v0.2.0)
