@@ -7,7 +7,7 @@ and topics. Update this file at the same time so it stays in sync.
 ## Description (About)
 
 ```text
-A small programming language written from scratch in Python: lexer, parser, bytecode compiler, stack VM, maps, modules, a standard library written in Bibo, REPL and tests. No dependencies. Currently at v0.6.0 with maps, slicing, try/catch, files, six standard library modules, a Windows installer and a VS Code extension with Code Runner support that the installer sets up.
+A small programming language written from scratch in Python: lexer, parser, bytecode compiler, stack VM, maps, modules, a standard library written in Bibo, REPL and tests. No dependencies. Currently at v0.6.0 with maps, slicing, try/catch, files, six standard library modules, a Windows installer and a VS Code extension set up by the installer.
 ```
 
 ## Website
