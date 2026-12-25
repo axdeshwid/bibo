@@ -10,9 +10,9 @@ Notable changes to Bibo are recorded in this file. Versions follow
 - Fast Python backend (`bibo/pybackend.py`), now the default for running
   programs and `run()`: the AST is compiled to Python source and executed by
   CPython. Plain integer arithmetic and comparisons use guarded inline fast
-  paths; exact-arity Bibo calls call the generated Python function directly;
-  everything else uses shared helpers so Bibo's rules and error messages stay
-  the same.
+  paths; exact-arity Bibo calls call the generated Python function directly
+  with the same 1,000-call depth guard as the VM; everything else uses shared
+  helpers so Bibo's rules and error messages stay the same.
 - Shared runtime module (`bibo/runtime.py`) for values, operators, built-ins,
   error messages and call helpers used by both engines.
 - `--emit-python <file>` prints the generated Python code and exits.
@@ -41,11 +41,11 @@ Notable changes to Bibo are recorded in this file. Versions follow
   warm-ups, median and MAD, JSON output and `--backend python|vm`. Baseline
   and v0.7.0 results live in `benchmarks/results/`.
 - Benchmarks on the same Windows machine with Python 3.11.6 (best times,
-  process startup included): `fib(25)` went from 1.644 s to 0.177 s (9.3x
-  faster, 2.4x slower than CPython 3.11), the 200,000-iteration loop from
-  1.092 s to 0.172 s (6.4x faster, 2.0x slower than CPython), closures from
-  3.831 s to 0.307 s, map operations from 1.886 s to 0.303 s and startup
-  from 0.187 s to 0.104 s.
+  process startup included): `fib(25)` went from 1.644 s to 0.217 s (7.6x
+  faster, 2.8x slower than CPython 3.11), the 200,000-iteration loop from
+  1.092 s to 0.189 s (5.8x faster, 2.1x slower than CPython), closures from
+  3.831 s to 0.340 s, map operations from 1.886 s to 0.305 s and startup
+  from 0.187 s to 0.106 s.
 - Documentation, README.md, README.tr.md and benchmarks/README.md updated for
   the two engines, new CLI options and measured v0.7.0 numbers.
 - Version bumped to 0.7.0. The VS Code extension stays at 0.3.0.

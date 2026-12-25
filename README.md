@@ -30,11 +30,11 @@ With the default fast backend, Bibo is about 2 to 4 times slower than CPython on
 - **Fast Python backend by default:** the AST is compiled to Python source and run by CPython (`bibo/pybackend.py`). Plain integer arithmetic, comparisons and calls to Bibo functions take guarded fast paths; everything else (text joining, strict equality, list and map checks, `try` / `catch`) goes through shared helpers in `bibo/runtime.py`, so error messages stay identical
 - **Reference VM kept as the oracle:** `bibo --vm file.bibo`, `run(..., backend="vm")` and the test suite's parity checks run the stack VM. It also got faster in v0.7.0: fused compare-and-jump instructions, inlined integer paths, precomputed function arity and no frame allocation for leaf functions
 - **`bibo --emit-python file.bibo`** prints the Python code the fast backend generates, so you can read what the compiler produces
-- **Faster startup:** lazy imports, plain slot-based AST and token classes, and no `pathlib`, `dataclasses` or `typing` work on the default startup path. Startup went from 0.187 s to 0.104 s in the benchmark
+- **Faster startup:** lazy imports, plain slot-based AST and token classes, and no `pathlib`, `dataclasses` or `typing` work on the default startup path. Startup went from 0.187 s to 0.106 s in the benchmark
 - **Error parity:** the fast backend keeps a source map for every generated Python line, so runtime errors report the same message, line, column, call trace, module file and source line as the VM. It also translates Python `NameError` and recursion errors back into Bibo errors
 - **Parity tests and fuzzing:** `tests/test_v07.py` compares both engines on every example, benchmark, error case, module case, evaluation-order case and 120 deterministic random expressions
 - **New benchmark harness:** seven programs plus a startup check, warm-ups, median and MAD, process startup included, JSON output with `--json`, and `--backend python|vm`. Results are saved in `benchmarks/results/`
-- **Benchmarks:** `fib(25)` went from 1.644 s to 0.177 s (9.3x faster) and the 200,000-iteration loop from 1.092 s to 0.172 s (6.4x faster); both are about 2 to 2.4 times slower than CPython now
+- **Benchmarks:** `fib(25)` went from 1.644 s to 0.217 s (7.6x faster) and the 200,000-iteration loop from 1.092 s to 0.189 s (5.8x faster); both are about 2 to 3 times slower than CPython now
 
 Bibo v0.7.0 includes every language feature from v0.6.0:
 
@@ -1004,7 +1004,7 @@ try {
 - The REPL cannot add `elif`, `else` or `catch` on a new line after a finished block.
 - Assignment is a statement, so `x = y = 1` does not work and `=` cannot appear inside an expression.
 - Numbers use a dot as the decimal separator: `3.14`, not `3,14`.
-- Recursion is guarded so infinite recursion gives a clean error. The reference VM stops at 1,000 nested calls; the fast backend relies on CPython's recursion limit and reports the same Bibo error.
+- Recursion is guarded so infinite recursion gives a clean error. Both engines stop at 1,000 nested calls and report the same Bibo error.
 - The fast backend is the default only for running programs and `run()`. The interactive REPL still uses the reference VM.
 
 ## Examples
@@ -1043,20 +1043,20 @@ bibo examples/lists.bibo
 
 ## Performance
 
-The script [`benchmarks/run_benchmarks.py`](benchmarks/run_benchmarks.py) runs the same programs in Bibo and in CPython in fresh processes. Results below are from one Windows machine with Python 3.11.6: best times, process startup included. The v0.6.0 column is the reference VM before v0.7.0; v0.7.0 used 7 runs for the fast backend and 5 runs for the VM, with warm-ups and MAD recorded in [`benchmarks/results/`](benchmarks/results/).
+The script [`benchmarks/run_benchmarks.py`](benchmarks/run_benchmarks.py) runs the same programs in Bibo and in CPython in fresh processes. Results below are from one Windows machine with Python 3.11.6: best times, process startup included. The v0.6.0 column is the reference VM before v0.7.0; v0.7.0 used 9 runs with 2 warm-ups for the fast backend and 5 runs with 1 warm-up for the VM; medians and MAD are recorded in [`benchmarks/results/`](benchmarks/results/).
 
 | Benchmark | v0.6.0 VM | v0.7.0 VM | v0.7.0 fast backend | CPython 3.11 | Fast vs CPython |
 |---|---|---|---|---|---|
-| Recursive `fib(25)` (242,785 calls) | 1.644 s | 1.185 s | 0.177 s | 0.074 s | 2.4x slower |
-| `while` loop, 200,000 iterations | 1.092 s | 0.930 s | 0.172 s | 0.084 s | 2.0x slower |
-| `while` loop in a function (locals) | 1.391 s | 0.937 s | 0.158 s | 0.072 s | 2.2x slower |
-| `for` over `range(200000)` | 1.244 s | 0.794 s | 0.129 s | 0.077 s | 1.7x slower |
-| 100,000 closure calls | 3.831 s | 2.604 s | 0.307 s | 0.078 s | 3.9x slower |
-| Building an 8,000-character string | 0.243 s | 0.181 s | 0.109 s | 0.060 s | 1.8x slower |
-| Map fill and lookup, 50,000 keys | 1.886 s | 1.283 s | 0.303 s | 0.102 s | 3.0x slower |
-| Empty program (startup) | 0.187 s | 0.161 s | 0.104 s | 0.061 s | 1.7x slower |
+| Recursive `fib(25)` (242,785 calls) | 1.644 s | 1.259 s | 0.217 s | 0.078 s | 2.8x slower |
+| `while` loop, 200,000 iterations | 1.092 s | 0.942 s | 0.189 s | 0.090 s | 2.1x slower |
+| `while` loop in a function (locals) | 1.391 s | 0.993 s | 0.171 s | 0.077 s | 2.2x slower |
+| `for` over `range(200000)` | 1.244 s | 0.855 s | 0.139 s | 0.080 s | 1.7x slower |
+| 100,000 closure calls | 3.831 s | 2.834 s | 0.340 s | 0.081 s | 4.2x slower |
+| Building an 8,000-character string | 0.243 s | 0.221 s | 0.118 s | 0.060 s | 2.0x slower |
+| Map fill and lookup, 50,000 keys | 1.886 s | 1.632 s | 0.305 s | 0.104 s | 2.9x slower |
+| Empty program (startup) | 0.187 s | 0.176 s | 0.106 s | 0.062 s | 1.7x slower |
 
-Compared with v0.6.0, the default backend is 9.3x faster on `fib(25)`, 6.4x on the global loop, 8.8x on the local loop, 9.6x on the `for`/`range` loop, 12.5x on closures and 6.2x on map operations. The v0.6.0 numbers were measured under similar machine load with 3 runs, so compare the ratios to CPython more than the small run-to-run differences.
+Compared with v0.6.0, the default backend is 7.6x faster on `fib(25)`, 5.8x on the global loop, 8.1x on the local loop, 8.9x on the `for`/`range` loop, 11.3x on closures, 6.2x on map operations and 1.8x faster at startup. The v0.6.0 numbers were measured earlier with 3 runs while other programs were open, so compare the ratios to CPython more than the small run-to-run differences.
 
 How the speed is achieved:
 

@@ -2,7 +2,7 @@
 
 GitHub Discussions -> Announcements kategorisine yapıştırabilirsin. İngilizcesi: [docs/github/announcement.md](../github/announcement.md)
 
-**Başlık:** Bibo v0.7.0: daha hızlı arka uç, 9 kat hızlı fib ve 6 kat hızlı döngüler
+**Başlık:** Bibo v0.7.0: daha hızlı arka uç, 7,6 kat hızlı fib ve 5,8 kat hızlı döngüler
 
 ---
 
@@ -54,16 +54,16 @@ dahil):
 
 | Benchmark | Bibo v0.6.0 | Bibo v0.7.0 hızlı | CPython 3.11 |
 |---|---|---|---|
-| Özyinelemeli `fib(25)` | 1,644 sn | 0,177 sn | 0,074 sn |
-| `while` döngüsü, 200.000 tur | 1,092 sn | 0,172 sn | 0,084 sn |
-| 100.000 closure çağrısı | 3,831 sn | 0,307 sn | 0,078 sn |
-| Map doldurma ve okuma, 50.000 anahtar | 1,886 sn | 0,303 sn | 0,102 sn |
-| Boş program (başlangıç) | 0,187 sn | 0,104 sn | 0,061 sn |
+| Özyinelemeli `fib(25)` | 1,644 sn | 0,217 sn | 0,078 sn |
+| `while` döngüsü, 200.000 tur | 1,092 sn | 0,189 sn | 0,090 sn |
+| 100.000 closure çağrısı | 3,831 sn | 0,340 sn | 0,081 sn |
+| Map doldurma ve okuma, 50.000 anahtar | 1,886 sn | 0,305 sn | 0,104 sn |
+| Boş program (başlangıç) | 0,187 sn | 0,106 sn | 0,062 sn |
 
-`fib(25)` v0.6.0'a göre 9,3 kat, 200.000 turluk döngü 6,4 kat daha hızlı.
+`fib(25)` v0.6.0'a göre 7,6 kat, 200.000 turluk döngü 5,8 kat daha hızlı.
 Bibo bu programlarda CPython'dan artık 9 ile 20 kat değil, yaklaşık 2 ile 4
 kat yavaş. Başlangıç da ağır içe aktarmaları ve `dataclasses` kullanımını
-başlangıç yolundan çıkararak 0,187 saniyeden 0,104 saniyeye indi.
+başlangıç yolundan çıkararak 0,187 saniyeden 0,106 saniyeye indi.
 
 Dene ve bana ne düşündüğünü söyle:
 

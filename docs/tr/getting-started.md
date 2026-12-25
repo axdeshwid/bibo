@@ -387,7 +387,7 @@ python -m bibo --emit-python examples/hello.bibo
 python -m bibo --vm examples/hello.bibo
 ```
 
-Benchmark'ta `fib(25)` yaklaşık 9 kat, 200.000 turluk döngü 6 kat hızlandı; başlangıç da kısaldı. Ayrıntılı sayılar `README.tr.md` ve `benchmarks/README.md` dosyalarında.
+Benchmark'ta `fib(25)` yaklaşık 7,6 kat, 200.000 turluk döngü 5,8 kat hızlandı; başlangıç da kısaldı. Ayrıntılı sayılar `README.tr.md` ve `benchmarks/README.md` dosyalarında.
 
 ## 7. Sık takıldığın yerler ve çözümleri
 

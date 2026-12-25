@@ -26,7 +26,7 @@ The saved results in `results/` are:
 
 - `v0.6.0.json`: baseline from the start of the v0.7.0 work (reference VM,
   3 measured runs, 1 warm-up, 8 programs).
-- `v0.7.0-python.json`: v0.7.0 fast backend, 7 measured runs, 1 warm-up.
+- `v0.7.0-python.json`: v0.7.0 fast backend, 9 measured runs, 2 warm-ups.
 - `v0.7.0-vm.json`: v0.7.0 reference VM, 5 measured runs, 1 warm-up.
 
 ## Results (Bibo v0.7.0)
@@ -36,39 +36,39 @@ included:
 
 | Benchmark | v0.6.0 VM | v0.7.0 VM | v0.7.0 fast | CPython 3.11 | Fast vs CPython |
 |---|---|---|---|---|---|
-| `fib(25)` recursive, 242,785 calls | 1.644 | 1.185 | 0.177 | 0.074 | 2.4x slower |
-| `while` loop, 200,000 iterations | 1.092 | 0.930 | 0.172 | 0.084 | 2.0x slower |
-| `while` loop in a function, 200,000 iterations | 1.391 | 0.937 | 0.158 | 0.072 | 2.2x slower |
-| `for` over `range(200000)` | 1.244 | 0.794 | 0.129 | 0.077 | 1.7x slower |
-| 100,000 closure calls | 3.831 | 2.604 | 0.307 | 0.078 | 3.9x slower |
-| Building an 8,000-character string, 4,000 steps | 0.243 | 0.181 | 0.109 | 0.060 | 1.8x slower |
-| Map fill and lookup, 50,000 keys | 1.886 | 1.283 | 0.303 | 0.102 | 3.0x slower |
-| Empty program (startup) | 0.187 | 0.161 | 0.104 | 0.061 | 1.7x slower |
+| `fib(25)` recursive, 242,785 calls | 1.644 | 1.259 | 0.217 | 0.078 | 2.8x slower |
+| `while` loop, 200,000 iterations | 1.092 | 0.942 | 0.189 | 0.090 | 2.1x slower |
+| `while` loop in a function, 200,000 iterations | 1.391 | 0.993 | 0.171 | 0.077 | 2.2x slower |
+| `for` over `range(200000)` | 1.244 | 0.855 | 0.139 | 0.080 | 1.7x slower |
+| 100,000 closure calls | 3.831 | 2.834 | 0.340 | 0.081 | 4.2x slower |
+| Building an 8,000-character string, 4,000 steps | 0.243 | 0.221 | 0.118 | 0.060 | 2.0x slower |
+| Map fill and lookup, 50,000 keys | 1.886 | 1.632 | 0.305 | 0.104 | 2.9x slower |
+| Empty program (startup) | 0.187 | 0.176 | 0.106 | 0.062 | 1.7x slower |
 
 Median and MAD for the fast backend, from `v0.7.0-python.json`:
 
 | Benchmark | Median | MAD |
 |---|---|---|
-| `fib(25)` | 0.181 | 0.003 |
-| `while` loop, 200,000 | 0.182 | 0.008 |
-| `while` loop in a function | 0.160 | 0.002 |
-| `for` over `range(200000)` | 0.131 | 0.002 |
-| 100,000 closure calls | 0.328 | 0.007 |
-| String build 4,000 | 0.116 | 0.002 |
-| Map ops 50,000 | 0.314 | 0.003 |
-| Startup | 0.108 | 0.002 |
+| `fib(25)` | 0.223 | 0.001 |
+| `while` loop, 200,000 | 0.191 | 0.002 |
+| `while` loop in a function | 0.175 | 0.003 |
+| `for` over `range(200000)` | 0.145 | 0.005 |
+| 100,000 closure calls | 0.346 | 0.006 |
+| String build 4,000 | 0.128 | 0.003 |
+| Map ops 50,000 | 0.318 | 0.007 |
+| Startup | 0.110 | 0.002 |
 
 Compared with the v0.6.0 baseline on the same machine, the default backend is
-9.3x faster on `fib(25)`, 6.4x on the global loop, 8.8x on the local loop,
-9.6x on the `for`/`range` loop, 12.5x on closures, 6.2x on map operations and
+7.6x faster on `fib(25)`, 5.8x on the global loop, 8.1x on the local loop,
+8.9x on the `for`/`range` loop, 11.3x on closures, 6.2x on map operations and
 1.8x faster at startup. The v0.6.0 baseline was measured with other programs
 open (CPython was slower too), so the ratios to CPython are more meaningful
 than small differences between the absolute numbers.
 
-The reference VM also improved: `fib(25)` is 1.4x faster, closures 1.5x,
-the local loop 1.5x, `for`/`range` 1.6x and map operations 1.5x faster than
-v0.6.0. The fast backend is 6.7x faster than the v0.7.0 VM on `fib(25)` and
-5.4x on the global loop.
+The reference VM also improved over v0.6.0: `fib(25)` is 1.3x faster, the
+local loop 1.4x, `for`/`range` 1.5x, closures 1.4x and map operations 1.2x
+faster. The fast backend is 5.8x faster than the v0.7.0 VM on `fib(25)` and
+5.0x on the global loop.
 
 ### Earlier releases (`fib` and loop only)
 
@@ -79,8 +79,8 @@ v0.6.0. The fast backend is 6.7x faster than the v0.7.0 VM on `fib(25)` and
 | v0.4.0 | 1.405 s | 0.768 s | Bytecode compiler and stack VM |
 | v0.5.0 | 1.431 s | 0.758 s | Same compiler and VM, plus modules and a standard library |
 | v0.6.0 | 1.644 s | 1.092 s | Reference VM; new language features, same fused instructions |
-| v0.7.0 VM | 1.185 s | 0.930 s | Reference VM with compare-jump fusion and inlined integer paths |
-| v0.7.0 fast | 0.177 s | 0.172 s | AST compiled to Python source, run by CPython |
+| v0.7.0 VM | 1.259 s | 0.942 s | Reference VM with compare-jump fusion and inlined integer paths |
+| v0.7.0 fast | 0.217 s | 0.189 s | AST compiled to Python source, run by CPython |
 
 v0.5.1 and v0.5.2 only changed the VS Code extension, installer and docs, so
 the v0.5.0 numbers applied for those releases.

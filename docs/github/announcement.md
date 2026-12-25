@@ -3,7 +3,7 @@
 Create it at: repository -> Discussions -> New discussion -> Announcements.
 If the Discussions tab is missing, enable it in Settings -> Features.
 
-**Title:** Bibo v0.7.0: a faster backend, 9x faster fib and 6x faster loops
+**Title:** Bibo v0.7.0: a faster backend, 7.6x faster fib and 5.8x faster loops
 
 ---
 
@@ -54,15 +54,15 @@ included:
 
 | Benchmark | Bibo v0.6.0 | Bibo v0.7.0 fast | CPython 3.11 |
 |---|---|---|---|
-| `fib(25)` recursive | 1.644 s | 0.177 s | 0.074 s |
-| `while` loop, 200,000 iterations | 1.092 s | 0.172 s | 0.084 s |
-| 100,000 closure calls | 3.831 s | 0.307 s | 0.078 s |
-| Map fill and lookup, 50,000 keys | 1.886 s | 0.303 s | 0.102 s |
-| Empty program (startup) | 0.187 s | 0.104 s | 0.061 s |
+| `fib(25)` recursive | 1.644 s | 0.217 s | 0.078 s |
+| `while` loop, 200,000 iterations | 1.092 s | 0.189 s | 0.090 s |
+| 100,000 closure calls | 3.831 s | 0.340 s | 0.081 s |
+| Map fill and lookup, 50,000 keys | 1.886 s | 0.305 s | 0.104 s |
+| Empty program (startup) | 0.187 s | 0.106 s | 0.062 s |
 
-`fib(25)` is 9.3x faster than v0.6.0 and the 200,000-iteration loop is 6.4x
+`fib(25)` is 7.6x faster than v0.6.0 and the 200,000-iteration loop is 5.8x
 faster. Bibo is now about 2 to 4 times slower than CPython on these programs
-instead of 9 to 20 times slower. Startup went from 0.187 seconds to 0.104
+instead of 9 to 20 times slower. Startup went from 0.187 seconds to 0.106
 seconds by removing heavy imports and `dataclasses` from the startup path.
 
 Try it and tell me what you think:

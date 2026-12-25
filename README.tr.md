@@ -30,11 +30,11 @@ Varsayılan hızlı arka uçla Bibo, aşağıdaki benchmark'larda CPython'dan ya
 - **Varsayılan hızlı Python arka ucu:** AST, Python kaynak koduna derlenir ve CPython tarafından çalıştırılır (`bibo/pybackend.py`). Sade tam sayı aritmetiği, karşılaştırmalar ve Bibo fonksiyon çağrıları korumalı hızlı yollar kullanır; diğer her şey (metin birleştirme, katı eşitlik, liste ve map kontrolleri, `try` / `catch`) hata mesajlarının aynı kalması için `bibo/runtime.py` içindeki ortak yardımcılardan geçer
 - **Referans VM oracle olarak kalıyor:** `bibo --vm dosya.bibo`, `run(..., backend="vm")` ve testlerdeki karşılaştırmalar yığın VM'ini çalıştırır. VM de v0.7.0'da hızlandı: karşılaştırma ve atlamayı birleştiren komutlar, gömülü tam sayı yolları, önceden hesaplanan fonksiyon argüman sayısı ve yaprak fonksiyonlarda `Frame` ayırmama
 - **`bibo --emit-python dosya.bibo`** hızlı arka ucun ürettiği Python kodunu yazdırır; derleyicinin ne ürettiğini okuyabilirsin
-- **Daha hızlı başlangıç:** tembel içe aktarmalar, `dataclasses` yerine düz yuvalı AST ve token sınıfları ve varsayılan başlangıç yolunda `pathlib`, `dataclasses`, `typing` yükü yok. Benchmark'ta başlangıç 0,187 s'den 0,104 s'ye indi
+- **Daha hızlı başlangıç:** tembel içe aktarmalar, `dataclasses` yerine düz yuvalı AST ve token sınıfları ve varsayılan başlangıç yolunda `pathlib`, `dataclasses`, `typing` yükü yok. Benchmark'ta başlangıç 0,187 s'den 0,106 s'ye indi
 - **Hata eşdeğerliği:** hızlı arka uç üretilen her Python satırı için bir kaynak haritası tutar; böylece çalışma zamanı hataları VM ile aynı mesajı, satırı, sütunu, çağrı zincirini, modül dosyasını ve kaynak satırını bildirir. Python `NameError` ve özyineleme hatalarını da Bibo hatalarına çevirir
 - **Eşdeğerlik testleri ve rastgele ifade testi:** `tests/test_v07.py` iki motoru tüm örneklerde, benchmark'larda, hata durumlarında, modül hatalarında, değerlendirme sırası durumlarında ve 120 belirli rastgele ifadede karşılaştırır
 - **Yeni benchmark aracı:** yedi program ve bir başlangıç kontrolü, ısınma turları, medyan ve MAD, süreç başlangıcı dahil, `--json` ile JSON çıktısı ve `--backend python|vm`. Sonuçlar `benchmarks/results/` klasöründe
-- **Benchmark sonuçları:** `fib(25)` 1,644 s'den 0,177 s'ye (9,3 kat hızlı), 200.000 turluk döngü 1,092 s'den 0,172 s'ye (6,4 kat hızlı) indi; ikisi de artık CPython'dan yaklaşık 2 ile 2,4 kat yavaş
+- **Benchmark sonuçları:** `fib(25)` 1,644 s'den 0,217 s'ye (7,6 kat hızlı), 200.000 turluk döngü 1,092 s'den 0,189 s'ye (5,8 kat hızlı) indi; ikisi de artık CPython'dan yaklaşık 2 ile 3 kat yavaş
 
 Bibo v0.7.0, v0.6.0'daki tüm dil özelliklerini içerir:
 
@@ -1006,7 +1006,7 @@ Hata mesajları dilin hedef kitlesi uluslararası olduğu için İngilizcedir.
 - REPL, bitmiş bir bloğun ardından yeni satırda `elif`, `else` ya da `catch` kabul etmez.
 - Atama bir deyimdir: `x = y = 1` çalışmaz ve `=` ifade içinde kullanılamaz.
 - Sayılarda ondalık ayırıcı noktadır: `3,14` değil `3.14`.
-- Özyineleme korumalıdır; sonsuz özyineleme temiz bir hata verir. Referans VM 1.000 iç içe çağrıda durur; hızlı arka uç CPython'un özyineleme sınırına dayanır ve aynı Bibo hatasını bildirir.
+- Özyineleme korumalıdır; sonsuz özyineleme temiz bir hata verir. İki motor da 1.000 iç içe çağrıda durur ve aynı Bibo hatasını bildirir.
 - Hızlı arka uç yalnızca program çalıştırmada ve `run()` çağrısında varsayılandır. Etkileşimli REPL hâlâ referans VM'i kullanır.
 
 ## Örnekler
@@ -1045,20 +1045,20 @@ bibo examples/lists.bibo
 
 ## Performans
 
-[`benchmarks/run_benchmarks.py`](benchmarks/run_benchmarks.py) aynı programları Bibo ve CPython ile yeni süreçlerde çalıştırır. Aşağıdaki sonuçlar Windows'ta Python 3.11.6 ile alındı: en iyi süreler, süreç başlangıcı dahil. v0.6.0 sütunu v0.7.0 öncesi referans VM'dir; v0.7.0 için hızlı arka uçta 7, VM'de 5 ölçüm yapıldı; ısınma turları ve MAD değerleri [`benchmarks/results/`](benchmarks/results/) klasöründe.
+[`benchmarks/run_benchmarks.py`](benchmarks/run_benchmarks.py) aynı programları Bibo ve CPython ile yeni süreçlerde çalıştırır. Aşağıdaki sonuçlar Windows'ta Python 3.11.6 ile alındı: en iyi süreler, süreç başlangıcı dahil. v0.6.0 sütunu v0.7.0 öncesi referans VM'dir; v0.7.0 için hızlı arka uçta 2 ısınma turuyla 9, VM'de 1 ısınma turuyla 5 ölçüm yapıldı; medyan ve MAD değerleri [`benchmarks/results/`](benchmarks/results/) klasöründe.
 
 | Benchmark | v0.6.0 VM | v0.7.0 VM | v0.7.0 hızlı arka uç | CPython 3.11 | Hızlı / CPython |
 |---|---|---|---|---|---|
-| Özyinelemeli `fib(25)` (242.785 çağrı) | 1,644 sn | 1,185 sn | 0,177 sn | 0,074 sn | 2,4 kat yavaş |
-| `while` döngüsü, 200.000 tur | 1,092 sn | 0,930 sn | 0,172 sn | 0,084 sn | 2,0 kat yavaş |
-| Fonksiyon içindeki `while` döngüsü (yereller) | 1,391 sn | 0,937 sn | 0,158 sn | 0,072 sn | 2,2 kat yavaş |
-| `range(200000)` üzerinde `for` | 1,244 sn | 0,794 sn | 0,129 sn | 0,077 sn | 1,7 kat yavaş |
-| 100.000 closure çağrısı | 3,831 sn | 2,604 sn | 0,307 sn | 0,078 sn | 3,9 kat yavaş |
-| 8.000 karakterlik metin oluşturma | 0,243 sn | 0,181 sn | 0,109 sn | 0,060 sn | 1,8 kat yavaş |
-| Map doldurma ve okuma, 50.000 anahtar | 1,886 sn | 1,283 sn | 0,303 sn | 0,102 sn | 3,0 kat yavaş |
-| Boş program (başlangıç) | 0,187 sn | 0,161 sn | 0,104 sn | 0,061 sn | 1,7 kat yavaş |
+| Özyinelemeli `fib(25)` (242.785 çağrı) | 1,644 sn | 1,259 sn | 0,217 sn | 0,078 sn | 2,8 kat yavaş |
+| `while` döngüsü, 200.000 tur | 1,092 sn | 0,942 sn | 0,189 sn | 0,090 sn | 2,1 kat yavaş |
+| Fonksiyon içindeki `while` döngüsü (yereller) | 1,391 sn | 0,993 sn | 0,171 sn | 0,077 sn | 2,2 kat yavaş |
+| `range(200000)` üzerinde `for` | 1,244 sn | 0,855 sn | 0,139 sn | 0,080 sn | 1,7 kat yavaş |
+| 100.000 closure çağrısı | 3,831 sn | 2,834 sn | 0,340 sn | 0,081 sn | 4,2 kat yavaş |
+| 8.000 karakterlik metin oluşturma | 0,243 sn | 0,221 sn | 0,118 sn | 0,060 sn | 2,0 kat yavaş |
+| Map doldurma ve okuma, 50.000 anahtar | 1,886 sn | 1,632 sn | 0,305 sn | 0,104 sn | 2,9 kat yavaş |
+| Boş program (başlangıç) | 0,187 sn | 0,176 sn | 0,106 sn | 0,062 sn | 1,7 kat yavaş |
 
-v0.6.0'a göre varsayılan arka uç `fib(25)` testinde 9,3 kat, genel döngüde 6,4 kat, yerel döngüde 8,8 kat, `for`/`range` döngüsünde 9,6 kat, closure'larda 12,5 kat ve map işlemlerinde 6,2 kat daha hızlı. v0.6.0 sayıları benzer makine yüküyle 3 ölçümde alınmıştı; küçük ölçüm farklarından çok CPython'a oranlara bakmak daha doğru.
+v0.6.0'a göre varsayılan arka uç `fib(25)` testinde 7,6 kat, genel döngüde 5,8 kat, yerel döngüde 8,1 kat, `for`/`range` döngüsünde 8,9 kat, closure'larda 11,3 kat, map işlemlerinde 6,2 kat ve başlangıçta 1,8 kat daha hızlı. v0.6.0 sayıları başka programlar açıkken 3 ölçümde alınmıştı; küçük ölçüm farklarından çok CPython'a oranlara bakmak daha doğru.
 
 Hız nasıl elde edildi:
 

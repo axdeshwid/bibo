@@ -391,6 +391,8 @@ class PythonCodeGen:
             for index, name in enumerate(node.names):
                 self.emit(f"{py_identifier(name)} = {tmp}[{index}]", node.line, node.col)
         elif isinstance(node, ast.Try):
+            saved_depth = self.new_temp()
+            self.emit(f"{saved_depth} = {helper('engine')}.depth", node.line, node.col)
             self.emit("try:", node.line, node.col)
             self.indent += 1
             self.compile_block(node.try_branch, node.line, node.col)
@@ -398,6 +400,7 @@ class PythonCodeGen:
             exc_name = helper("exc")
             self.emit(f"except {helper('CATCH_ERRORS')} as {exc_name}:", node.line, node.col)
             self.indent += 1
+            self.emit(f"{helper('engine')}.depth = {saved_depth}", node.line, node.col)
             self.emit(
                 f"{py_identifier(node.catch_name)} = {helper('message')}({exc_name})",
                 node.line, node.col,
@@ -707,7 +710,8 @@ class PythonCodeGen:
         """Local aliases for Python's type and int, used by integer fast paths."""
         return (
             f"{helper('type')} = {helper('pytype')}; "
-            f"{helper('int')} = {helper('pyint')}"
+            f"{helper('int')} = {helper('pyint')}; "
+            f"{helper('engine')} = {helper('engine_obj')}"
         )
 
     @staticmethod
@@ -928,17 +932,28 @@ class PythonCodeGen:
             f"and {callee}.min_args == {callee}.max_args == {len(args)}"
         )
         direct_args = ", ".join(args)
+        fallback = (
+            f"{tmp} = {helper('call')}({helper('engine')}, {callee}, {arg_tuple}, "
+            f"{label_text}, {line}, {col})"
+        )
+        depth = self.new_temp()
         self.emit(f"if {fast_condition}:", line, col)
         self.indent += 1
+        self.emit(f"{depth} = {helper('engine')}.depth + 1", line, col)
+        self.emit(f"if {depth} <= {MAX_CALL_DEPTH}:", line, col)
+        self.indent += 1
+        self.emit(f"{helper('engine')}.depth = {depth}", line, col)
         self.emit(f"{tmp} = {callee}.func({direct_args})", line, col)
+        self.emit(f"{helper('engine')}.depth = {depth} - 1", line, col)
         self.indent -= 1
         self.emit("else:", line, col)
         self.indent += 1
-        self.emit(
-            f"{tmp} = {helper('call')}({helper('engine')}, {callee}, {arg_tuple}, "
-            f"{label_text}, {line}, {col})",
-            line, col,
-        )
+        self.emit(fallback, line, col)
+        self.indent -= 1
+        self.indent -= 1
+        self.emit("else:", line, col)
+        self.indent += 1
+        self.emit(fallback, line, col)
         self.indent -= 1
         return tmp
 
@@ -1060,6 +1075,7 @@ class PyBackend:
             ns[helper(name)] = function
         ns[helper("call")] = call_value
         ns[helper("engine")] = self
+        ns[helper("engine_obj")] = self
         ns[helper("attr")] = _read_member
         ns[helper("import_module")] = self._helper_import_module
         ns[helper("import_from")] = self._helper_import_from
@@ -1193,9 +1209,11 @@ class PyBackend:
         info = self._register_info(generated, source, None, True)
         if self._main_namespace is None:
             self._main_namespace = self._new_namespace(include_args=True)
+        self.depth = 0
         try:
             result = self._execute(generated.source, info, self._main_namespace)
         finally:
+            self.depth = 0
             self._sync_globals(info, self._main_namespace)
         return result
 

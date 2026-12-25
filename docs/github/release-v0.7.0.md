@@ -23,11 +23,11 @@ Now:     source -> tokens -> AST -> Python source -> CPython      (default)
                                  -> bytecode -> stack VM          (--vm)
 ```
 
-`fib(25)` dropped from 1.644 seconds to 0.177 seconds and the
-200,000-iteration `while` loop from 1.092 seconds to 0.172 seconds on the same
-Windows machine with Python 3.11.6. That is 9.3x and 6.4x faster, and within
-2.4x and 2.0x of CPython 3.11 now. Startup dropped from 0.187 seconds to
-0.104 seconds.
+`fib(25)` dropped from 1.644 seconds to 0.217 seconds and the
+200,000-iteration `while` loop from 1.092 seconds to 0.189 seconds on the same
+Windows machine with Python 3.11.6. That is 7.6x and 5.8x faster, and within
+2.8x and 2.1x of CPython 3.11 now. Startup dropped from 0.187 seconds to
+0.106 seconds.
 
 ### Added
 
@@ -56,7 +56,7 @@ Windows machine with Python 3.11.6. That is 9.3x and 6.4x faster, and within
 
 - The reference VM is faster too: compare-and-jump fusion, inlined integer
   fast paths, precomputed function arity and no `Frame` allocation for leaf
-  functions. `fib(25)` went from 1.644 seconds to 1.185 seconds on the VM.
+  functions. `fib(25)` went from 1.644 seconds to 1.259 seconds on the VM.
 - Startup paths use lazy imports and plain slot-based AST, token and bytecode
   classes; `pathlib`, `re`, `typing` and `difflib` stay off the default
   startup path.
@@ -70,18 +70,18 @@ Windows machine with Python 3.11.6. That is 9.3x and 6.4x faster, and within
 ### Benchmarks
 
 Windows, Python 3.11.6, best wall-clock time in seconds, process startup
-included. v0.6.0 baseline: 3 runs; v0.7.0 fast: 7 runs; v0.7.0 VM: 5 runs.
+included. v0.6.0 baseline: 3 runs; v0.7.0 fast: 9 runs and 2 warm-ups; v0.7.0 VM: 5 runs and 1 warm-up.
 
 | Benchmark | v0.6.0 VM | v0.7.0 VM | v0.7.0 fast | CPython 3.11 |
 |---|---|---|---|---|
-| `fib(25)` recursive, 242,785 calls | 1.644 s | 1.185 s | 0.177 s | 0.074 s |
-| `while` loop, 200,000 iterations | 1.092 s | 0.930 s | 0.172 s | 0.084 s |
-| `while` loop in a function, 200,000 | 1.391 s | 0.937 s | 0.158 s | 0.072 s |
-| `for` over `range(200000)` | 1.244 s | 0.794 s | 0.129 s | 0.077 s |
-| 100,000 closure calls | 3.831 s | 2.604 s | 0.307 s | 0.078 s |
-| String build 4,000 steps | 0.243 s | 0.181 s | 0.109 s | 0.060 s |
-| Map fill and lookup, 50,000 keys | 1.886 s | 1.283 s | 0.303 s | 0.102 s |
-| Empty program (startup) | 0.187 s | 0.161 s | 0.104 s | 0.061 s |
+| `fib(25)` recursive, 242,785 calls | 1.644 s | 1.259 s | 0.217 s | 0.078 s |
+| `while` loop, 200,000 iterations | 1.092 s | 0.942 s | 0.189 s | 0.090 s |
+| `while` loop in a function, 200,000 | 1.391 s | 0.993 s | 0.171 s | 0.077 s |
+| `for` over `range(200000)` | 1.244 s | 0.855 s | 0.139 s | 0.080 s |
+| 100,000 closure calls | 3.831 s | 2.834 s | 0.340 s | 0.081 s |
+| String build 4,000 steps | 0.243 s | 0.221 s | 0.118 s | 0.060 s |
+| Map fill and lookup, 50,000 keys | 1.886 s | 1.632 s | 0.305 s | 0.104 s |
+| Empty program (startup) | 0.187 s | 0.176 s | 0.106 s | 0.062 s |
 
 The v0.6.0 numbers were measured with other programs open on the same
 machine (CPython was slower too), so the ratios to CPython are the most
