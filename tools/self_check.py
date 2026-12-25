@@ -7,7 +7,7 @@ Usage (from the project root):
 It checks, in order:
   1. Python version (3.10+)
   2. The automated test suite (python -m unittest)
-  3. Core and v0.4.0 features (VM, flexible syntax, lenient operators, ...)
+  3. Core and v0.5.0 features (VM, modules, standard library, ...)
   4. Example files
   5. The REPL
 
@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from bibo import __version__, run  # noqa: E402
+from bibo import BiboError, __version__, run  # noqa: E402
 from bibo.repl import run_repl  # noqa: E402
 
 
@@ -34,6 +34,15 @@ def run_source(source: str, stdin: str = "") -> str:
     out = io.StringIO()
     run(source, stdout=out, stdin=io.StringIO(stdin))
     return out.getvalue()
+
+
+def run_expecting_error(source: str) -> str:
+    """Run source that must fail and return its error message."""
+    try:
+        run_source(source)
+    except BiboError as error:
+        return error.message
+    return "<no error>"
 
 
 def run_repl_text(lines: list[str]) -> str:
@@ -149,6 +158,22 @@ def main() -> int:
             )
             == "one\nempty\nfallback 2 true\n",
         ),
+        (
+            "Modules and the standard library",
+            lambda: run_source(
+                "import math, text\n"
+                "import lists as l\n"
+                "from random import seed, randint\n"
+                'print(math.sqrt(144), text.upper("ok"), l.sum([1, 2, 3]))\n'
+                "seed(99)\n"
+                "print(randint(1, 6))"
+            )
+            == "12 OK 6\n4\n",
+        ),
+        (
+            "error() stops the program with a message",
+            lambda: run_expecting_error("error(\"stop here\")") == "stop here",
+        ),
     ]
     for name, test in checks:
         try:
@@ -181,6 +206,29 @@ def main() -> int:
             "------------------------\n Bibo v0.4 \n------------------------\n*** ready ***\n"
             "Level 4 unlocked\nStart: [0, 0, 0, 0, 0]\nAfter: [0, 0, 0, 0, 0, 1, 2, 1, 2]\nItems: 9\n",
         ),
+        (
+            "examples/modules.bibo",
+            "",
+            "sqrt(144) = 12\n2^10 = 1024\ngcd(84, 30) = 6\n"
+            "BIBO MAKES PROGRAMMING FRIENDLY\nBibo | makes | programming | friendly\n"
+            "sum: 24\nsorted: [2, 2, 4, 7, 9]\nunique: [7, 2, 9, 4]\nmax: 9\n"
+            "dice: 4, 6\npick: lists\n",
+        ),
+        (
+            "examples/word_stats.bibo",
+            "",
+            "Sentence: Bibo is a small language for learning to code\n"
+            "Words: 9\nLongest word: language (8 letters)\n"
+            "Reversed: edoc ot gninrael rof egaugnal llams a si obiB\n"
+            "Upper: BIBO IS A SMALL LANGUAGE FOR LEARNING TO CODE\n",
+        ),
+        (
+            "examples/guess_number.bibo",
+            "99\n40\n70\n95\n",
+            "I picked a number from 1 to 100. Can you guess it?\n"
+            "Your guess: Too high.\nYour guess: Too low.\nYour guess: Too low.\n"
+            "Your guess: Correct! You needed 4 tries.\n",
+        ),
     ]
     for filename, stdin, expected in examples:
         try:
@@ -200,11 +248,16 @@ def main() -> int:
             "}\n",
             "1 +\n",
             "2 * 3\n",
+            "import math\n",
+            "math.floor(2.9)\n",
         ]
     )
     passed &= check(
-        "Lists, for loops and line continuation work in the REPL",
-        "4\n" in repl_output and "1\n2\n" in repl_output and "7\n" in repl_output,
+        "Lists, for loops, line continuation and imports work in the REPL",
+        "4\n" in repl_output
+        and "1\n2\n" in repl_output
+        and "7\n" in repl_output
+        and "2\n" in repl_output,
     )
 
     print("\n" + "=" * 40)
@@ -214,8 +267,10 @@ def main() -> int:
         print("Some checks failed. For details run: python -m unittest")
     print("\nNow it is your turn:")
     print("  python -m bibo                             # open the REPL and try things")
-    print("  python -m bibo examples/flexible_syntax.bibo # see the relaxed syntax")
+    print("  python -m bibo examples/modules.bibo       # see the standard library")
+    print("  python -m bibo examples/guess_number.bibo  # play a small game")
     print("  python -m bibo first_program.bibo          # run your first program")
+    print("  python tools/build_installer.py            # build dist/BiboSetup.exe")
     print("  docs/tr/testing-guide.md                   # Turkish test guide with exercises")
     return 0 if passed else 1
 

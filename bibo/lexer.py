@@ -23,6 +23,9 @@ KEYWORDS = {
     "continue",
     "for",
     "in",
+    "import",
+    "from",
+    "as",
     "true",
     "false",
     "null",
@@ -35,7 +38,7 @@ KEYWORDS = {
     "not",
 }
 
-SINGLE_CHAR_OPS = set("+-*/%=<>(),{}[];")
+SINGLE_CHAR_OPS = set("+-*/%=<>(),{}[];.")
 TWO_CHAR_OPS = ("==", "!=", "<=", ">=")
 ESCAPE_SEQUENCES = {"n": "\n", "t": "\t", "r": "\r", "\\": "\\", '"': '"', "'": "'"}
 

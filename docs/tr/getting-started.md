@@ -8,7 +8,8 @@ Bu rehber hiç kod yazmamış biri için hazırlandı. Sonunda Bibo'yu kendi bil
 
 - Bibo bilgisayarında şu klasörde duruyor: `C:\Bibo`
 - Bibo'yu ayrıca kurman gerekmiyor. Python bilgisayarında zaten kurulu ve Bibo onunla çalışıyor.
-- Üç şey yapacaksın: **klasörde terminal açmak**, **`.bibo` dosyasına kod yazmak**, **`python -m bibo dosya.bibo` komutuyla çalıştırmak**.
+- Üç şey yapacaksın: **klasörde terminal açmak**, **`.bibo` dosyasına kod yazmak**, **`python -m bibo dosya.bibo` (ya da `bibo.cmd dosya.bibo`) komutuyla çalıştırmak**.
+- İstersen `BiboSetup.exe` kurulum dosyasıyla Bibo'yu Windows'a kurabilirsin: `bibo` komutu her terminalde çalışır, Başlat menüsüne kısayol gelir. Bu adım isteğe bağlı; kurmadan da çalışır (9. bölümün sonunda anlatılıyor).
 
 ## 1. Terminali Bibo klasöründe aç
 
@@ -39,7 +40,7 @@ I'm Axdesh and I'm building this language in the open.
 
 Tebrikler, ilk Bibo programını çalıştırdın. Bu komut şu anlama geliyor: "Python'u çalıştır, `bibo` paketini kullan ve `examples\hello.bibo` dosyasını çalıştır." Bundan sonra hep bu kalıbı kullanacaksın: `python -m bibo <dosya>`.
 
-İstersen `bibo.cmd` ile de aynısını yapabilirsin: `.\bibo.cmd examples\hello.bibo`.
+İstersen `bibo.cmd` ile de aynısını yapabilirsin: `.\bibo.cmd examples\hello.bibo`. `bibo.cmd` artık her klasörden çalışır; başka bir klasördeyken programın tam yolunu verirsin: `C:\Bibo\bibo.cmd C:\Bibo\examples\hello.bibo`. Bibo'yu `BiboSetup.exe` ile kurduysan aynı komut `bibo examples\hello.bibo` olur.
 
 ## 3. Kendi programını değiştir ve çalıştır
 
@@ -135,9 +136,12 @@ bibo> 1 +
 bibo> yas = 18 # yorum
 bibo> if yas > 17 { print("Yetişkin") } else { print("Genç") }
 Yetişkin
+bibo> import math
+bibo> math.floor(2.9)
+2
 ```
 
-Bir satırı işlemle (`+`, `=`, `and` gibi) bitirirsen ya da bir parantez kapanmamışsa REPL `... ` diye devam satırı ister. Küçük denemeler yapmak için en pratik yol budur. Çıkmak için Ctrl+Z yazıp Enter'a bas (ya da Ctrl+D). Yarım kalan bir şeyi iptal etmek için Ctrl+C.
+Bir satırı işlemle (`+`, `=`, `and` gibi) bitirirsen ya da bir parantez kapanmamışsa REPL `... ` diye devam satırı ister. Küçük denemeler yapmak için en pratik yol budur. REPL'de `import math` gibi modül komutları da çalışır; `import math` satırı bir şey yazdırmaz, sonraki satırda `math.floor(2.9)` gibi üyeleri kullanırsın. Çıkmak için Ctrl+Z yazıp Enter'a bas (ya da Ctrl+D). Yarım kalan bir şeyi iptal etmek için Ctrl+C.
 
 ## 6. Dilin tamamı: kopya kâğıdı
 
@@ -262,6 +266,38 @@ isim = input("Adın ne? ")
 print("Merhaba, " + isim)
 ```
 
+### Modüller ve standart kütüphane
+
+Bibo'nun hazır dört modülü var: `math`, `text`, `lists` ve `random`. Bir modülü `import` ile yükleyip `modül.üye` ile kullanırsın:
+
+```bibo
+import math
+import text as t
+from lists import sort
+
+print(math.sqrt(144))        # 12
+print(math.factorial(5))     # 120
+print(t.upper("bibo"))       # BIBO
+print(sort([3, 1, 2]))       # [1, 2, 3]
+```
+
+| Modül | İçinde ne var? |
+|---|---|
+| `math` | `pi`, `e`, `abs`, `min`, `max`, `floor`, `ceil`, `round`, `sqrt`, `power`, `gcd`, `factorial`, `clamp` |
+| `text` | `upper`, `lower`, `capitalize`, `trim`, `trim_left`, `trim_right`, `starts_with`, `ends_with`, `contains`, `index_of`, `replace`, `split`, `words`, `join`, `reverse` |
+| `lists` | `sum`, `min`, `max`, `contains`, `index_of`, `reverse`, `slice`, `sort`, `unique` |
+| `random` | `seed`, `random`, `randint`, `choice`, `shuffle` |
+
+```bibo
+import random
+random.seed(99)
+print(random.randint(1, 6))    # 4 (aynı seed her zaman aynı sonucu verir)
+```
+
+Kendi modülünü de yazabilirsin: `kendi.bibo` dosyasına fonksiyonları yaz, aynı klasördeki başka bir programda `import kendi` deyip `kendi.fonk(...)` diye çağır. `_` ile başlayan isimler modülün özelidir, dışarıdan okunamaz. Kendi yazdığın modülün de `_` ile başlamayan her ismi dışarı açıktır. Ayrıntılar: `README.tr.md` → "Modüller ve standart kütüphane".
+
+Bir de `error("mesaj")` hazır fonksiyonu var; programı o mesajla durdurur: `if yas < 0 { error("Yaş negatif olamaz.") }`.
+
 ### Bilmen gereken 4 kural
 
 1. Bloklar `{` ile açılır, `}` ile kapanır. Girinti sadece güzellik içindir.
@@ -287,30 +323,42 @@ Daha fazlası için: `README.tr.md` → "Dil Kılavuzu" ve `examples/` klasörü
 | `RuntimeError: '+' cannot combine a list and a number...` | `+` bu iki türle çalışmıyor | İki sayı, iki liste ya da en az bir tarafı metin olan bir birleşim kullan |
 | `RuntimeError: '*' cannot repeat a value 1.5 times...` | Metin ya da liste ondalıklı sayıyla tekrarlanmış | Tam sayı kullan: `"ab" * 2`, `[0] * 3` |
 | `RuntimeError: List index 3 is out of range...` | Liste sınırı aşılmış | Liste 0'dan başlar; 3 elemanlı listenin indeksleri 0, 1, 2'dir |
+| `RuntimeError: Module 'nope' was not found...` | `nope` adında bir modül yok | Adı kontrol et ya da aynı klasöre `nope.bibo` koy. Hazır modüller: `lists`, `math`, `random`, `text` |
+| `RuntimeError: Module 'math' has no member 'nope'...` | Modülde o isimde bir üye yok | Üye adını kontrol et; hata mesajı kullanılabilir isimleri sıralar. `_` ile başlayan isimler özeldir |
+| `RuntimeError: math.sqrt needs a number that is 0 or more, but got -1.` | `sqrt` negatif sayı kabul etmez | 0 ya da daha büyük bir sayı ver. Hata, modülün dosyasını ve satırını (`bibo\lib\math.bibo`) gösterir |
+| `RuntimeError: math.sqrt needs a number, but got string.` | Standart kütüphane fonksiyonuna yanlış türde değer verilmiş | Fonksiyonun istediği türden değer ver (burada sayı) |
+| `RuntimeError: stop` (kendi mesajın) | `error("stop")` çağrılmış | Bu bilerek yapılan bir durdurma; mesajı ve satırı kontrol et |
+| `SyntaxError: You can only assign to a variable or a list element.` | Modül üyesine değer verilmiş (`math.pi = 3`) | Modül üyeleri değiştirilemez; kendi değişkenini kullan |
 | REPL'de `...` çıkıyor, komut çalışmıyor | Kapanmamış `(`, `[`, `{` var ya da satır işlemle bitmiş | Devamını yaz; iptal etmek için Ctrl+C |
 | Notepad'de yazdığım Türkçe karakterler bozuk | Dosya yanlış kodlamayla kaydedilmiş | Notepad'de Kaydet → Kodlama: UTF-8. VS Code zaten UTF-8 kaydeder |
 
-Hata mesajının tamamını oku: içinde dosya adı, satır (`line`) ve sütun (`column`) numarası, sorunlu satır ve tam karakteri gösteren bir `^` işareti vardır.
+Hata mesajının tamamını oku: içinde dosya adı, satır (`line`) ve sütun (`column`) numarası, sorunlu satır ve tam karakteri gösteren bir `^` işareti vardır. Hata içe aktarılan bir modülün içindeyse dosya adı olarak modülün dosyası görünür (örneğin `...\bibo\lib\math.bibo`).
 
 ## 8. Klasörde ne var?
 
 ```text
 Bibo/
 ├── first_program.bibo       ← ilk kendi programın (düzenle ve çalıştır)
-├── bibo.cmd                 ← çift tıkla: Bibo kabuğu açılır
+├── bibo.cmd                 ← çift tıkla: Bibo kabuğu açılır (her klasörden çalışır)
+├── bibo/                    ← dilin motoru (lexer, parser, derleyici, sanal makine)
+│   └── lib/                 ← Bibo ile yazılmış standart kütüphane (math, text, lists, random)
+├── installer/
+│   └── BiboSetup.cs         ← Windows kurulum dosyasının kaynağı
+├── dist/                    ← kurulum dosyasını üretince burada: BiboSetup.exe
 ├── examples/                ← hazır örnek programlar
 ├── docs/
 │   └── tr/                  ← Türkçe anlatımlar
 │       ├── getting-started.md   ← bu rehber
-│       ├── testing-guide.md     ← test etme rehberi + 8 alıştırma
+│       ├── testing-guide.md     ← test etme rehberi + 13 alıştırma
 │       ├── github-posting.md    ← GitHub paylaşımları için yazım rehberi
-│       └── announcement.md      ← ilk duyuru taslağı (Türkçe)
+│       └── announcement.md      ← sürüm duyurusu taslağı (Türkçe)
 ├── README.tr.md             ← dilin tam dokümantasyonu (Türkçe)
 ├── README.md                ← İngilizce dokümantasyon
-├── bibo/                    ← dilin motoru (lexer, parser, derleyici, sanal makine)
-├── tests/                   ← otomatik testler (344 test)
+├── pyproject.toml           ← pip ile kurulum ve bibo komutu
+├── tests/                   ← otomatik testler (390 test)
 ├── tools/
-│   └── self_check.py        ← tek komutla kontrol aracı
+│   ├── self_check.py        ← tek komutla kontrol aracı
+│   └── build_installer.py   ← dist/BiboSetup.exe dosyasını üretir
 └── benchmarks/              ← hız karşılaştırmaları
 ```
 
@@ -318,14 +366,17 @@ Bibo/
 
 1. `first_program.bibo` ile oyna: değerleri değiştir, yeni `print` satırları ekle, çalıştır.
 2. `examples/` içindeki örnekleri çalıştır ve değiştir:
+   - `python -m bibo examples\modules.bibo`
+   - `python -m bibo examples\word_stats.bibo`
+   - `python -m bibo examples\guess_number.bibo`
    - `python -m bibo examples\fizzbuzz.bibo`
    - `python -m bibo examples\lists.bibo`
    - `python -m bibo examples\flexible_syntax.bibo`
    - `python -m bibo examples\repeat_and_join.bibo`
    - `python -m bibo examples\todo_list.bibo`
    - `python -m bibo examples\closures.bibo`
-3. `docs\tr\testing-guide.md` içindeki 8 alıştırmayı çöz.
-4. Dilin tamamı için `README.tr.md` → "Dil Kılavuzu".
+3. `docs\tr\testing-guide.md` içindeki 13 alıştırmayı çöz.
+4. Dilin tamamı için `README.tr.md` → "Dil Kılavuzu" ve "Modüller ve standart kütüphane".
 5. Bir şeyin bozulmadığından emin olmak için: `python tools\self_check.py`.
 6. GitHub'daki deponu güncellemek için (istediğinde):
 
@@ -336,3 +387,13 @@ git push
 ```
 
 `git push` giriş isterse tarayıcıda GitHub hesabınla giriş yapman yeterli.
+
+### İstersen: Bibo'yu Windows'a kur
+
+Kurulum dosyasını kendin oluşturmak için:
+
+```powershell
+python tools\build_installer.py
+```
+
+`dist\BiboSetup.exe` oluşur. Çift tıkla; kurulum Python 3.10 veya üzerinin kurulu olup olmadığını kontrol eder ve Bibo'yu `%LOCALAPPDATA%\Programs\Bibo` klasörüne kurar. Sonra **yeni** bir terminal açıp `bibo --version` ve `bibo examples\hello.bibo` yazabilirsin. Aynı dosya GitHub sürümlerinde de var. Kaldırmak için Windows Ayarlar → Uygulamalar → Bibo → Kaldır yolunu kullanabilirsin.

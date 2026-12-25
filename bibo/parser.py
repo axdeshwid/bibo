@@ -1,11 +1,12 @@
 """Bibo parser: turns a list of tokens into an AST.
 
-Grammar summary (v0.4):
+Grammar summary (v0.5):
 
     program      := separator* statement* EOF
     separator    := NEWLINE | ";"
     statement    := if_stmt | while_stmt | for_stmt | fn_stmt | return_stmt
-                  | break_stmt | continue_stmt | simple_stmt
+                  | break_stmt | continue_stmt | import_stmt | from_stmt
+                  | simple_stmt
     if_stmt      := ("if" | "elif") NEWLINE* expr block (elif_stmt | "else" (if_stmt | block))?
     while_stmt   := "while" expr block
     for_stmt     := "for" IDENT "in" expr block
@@ -14,6 +15,9 @@ Grammar summary (v0.4):
     return_stmt  := "return" expr? stmt_end
     break_stmt   := "break" stmt_end
     continue_stmt := "continue" stmt_end
+    import_stmt  := "import" import_item ("," import_item)* stmt_end
+    import_item  := IDENT ("as" IDENT)?
+    from_stmt    := "from" IDENT "import" import_item ("," import_item)* stmt_end
     block        := "{" separator* (statement separator*)* "}"
     simple_stmt  := expr "=" expr stmt_end        (target is a variable or index)
                   | expr stmt_end
@@ -26,10 +30,10 @@ Grammar summary (v0.4):
     term         := factor (("+" | "-") NEWLINE* factor)*
     factor       := unary (("*" | "/" | "%") NEWLINE* unary)*
     unary        := "-" NEWLINE* unary | postfix
-    postfix      := primary ("[" expr "]")*
+    postfix      := primary ( "[" expr "]" | "." IDENT | "(" arguments? ")" )*
     primary      := NUMBER | STRING | "true" | "True" | "false" | "False"
                   | "null" | "None"
-                  | IDENT | IDENT "(" arguments? ")" | "(" expr ")"
+                  | IDENT | "(" expr ")"
                   | list_literal
     list_literal := "[" (expr ("," expr)* ","?)? "]"
     arguments    := expr ("," expr)* ","?
@@ -37,6 +41,8 @@ Grammar summary (v0.4):
 Notes:
 - 'elif' and 'else if' mean the same thing.
 - True/False/None are accepted as aliases of true/false/null.
+- 'import name', 'import name as alias' and 'from name import a, b as c'
+  load a .bibo module. 'name.member' reads a module member.
 - Inside ( ) and [ ] the lexer drops newlines, so any expression there can
   span as many lines as you like. Outside brackets, a line may continue
   after any operator (including '='), and after 'and', 'or', 'not', 'else',
@@ -67,6 +73,17 @@ def describe_token(tok: Token) -> str:
     if tok.type == TokenType.STRING:
         return "string"
     return f"'{tok.value}'"
+
+
+def describe_callee(node: ast.Node) -> str:
+    """Name of a called thing for error messages: 'print' or 'math.sqrt'."""
+    if isinstance(node, ast.Var):
+        return f"'{node.name}'"
+    if isinstance(node, ast.Attribute):
+        if isinstance(node.obj, ast.Var):
+            return f"'{node.obj.name}.{node.name}'"
+        return f"'{node.name}'"
+    return ""
 
 
 class Parser:
@@ -157,6 +174,10 @@ class Parser:
                 return self.break_statement()
             if tok.value == "continue":
                 return self.continue_statement()
+            if tok.value == "import":
+                return self.import_statement()
+            if tok.value == "from":
+                return self.from_statement()
             if tok.value == "else":
                 raise BiboSyntaxError("Unexpected 'else': there is no matching 'if'.", tok.line, tok.col)
         if self.at_op("}"):
@@ -340,6 +361,98 @@ class Parser:
         self.end_of_statement()
         return ast.Continue(line=tok.line, col=tok.col)
 
+    # --- imports ---------------------------------------------------------------
+    def import_name(self, kind: str) -> tuple[str, str | None]:
+        """Read 'name' or 'name as alias'. kind is 'module' or 'member'."""
+        name_tok = self.current()
+        if name_tok.type == TokenType.KEYWORD:
+            raise BiboSyntaxError(
+                f"'{name_tok.value}' is a keyword and cannot be used as a {kind} name.",
+                name_tok.line,
+                name_tok.col,
+            )
+        if name_tok.type != TokenType.IDENT:
+            raise BiboSyntaxError(
+                f"Expected a {kind} name, but found {describe_token(name_tok)}.",
+                name_tok.line,
+                name_tok.col,
+            )
+        self.advance()
+        alias: str | None = None
+        if self.at_keyword("as"):
+            self.advance()
+            alias_tok = self.current()
+            if alias_tok.type == TokenType.KEYWORD:
+                raise BiboSyntaxError(
+                    f"'{alias_tok.value}' is a keyword and cannot be used as an alias name.",
+                    alias_tok.line,
+                    alias_tok.col,
+                )
+            if alias_tok.type != TokenType.IDENT:
+                raise BiboSyntaxError(
+                    f"Expected a name after 'as', but found {describe_token(alias_tok)}.",
+                    alias_tok.line,
+                    alias_tok.col,
+                )
+            self.advance()
+            alias = str(alias_tok.value)
+        return str(name_tok.value), alias
+
+    def import_statement(self) -> ast.Import:
+        tok = self.advance()  # 'import'
+        names = [self.import_name("module")]
+        while self.at_op(","):
+            self.advance()
+            names.append(self.import_name("module"))
+        if self.at_op("."):
+            dot = self.current()
+            raise BiboSyntaxError(
+                "Module names cannot contain dots. Import the module by its file name, for example: import math",
+                dot.line,
+                dot.col,
+            )
+        self.end_of_statement()
+        return ast.Import(names, line=tok.line, col=tok.col)
+
+    def from_statement(self) -> ast.ImportFrom:
+        tok = self.advance()  # 'from'
+        module_tok = self.current()
+        if module_tok.type == TokenType.KEYWORD:
+            raise BiboSyntaxError(
+                f"'{module_tok.value}' is a keyword and cannot be used as a module name.",
+                module_tok.line,
+                module_tok.col,
+            )
+        if module_tok.type != TokenType.IDENT:
+            raise BiboSyntaxError(
+                f"Expected a module name after 'from', but found {describe_token(module_tok)}.",
+                module_tok.line,
+                module_tok.col,
+            )
+        self.advance()
+        if not self.at_keyword("import"):
+            current = self.current()
+            raise BiboSyntaxError(
+                f"Expected 'import' after 'from {module_tok.value}', but found {describe_token(current)}.",
+                current.line,
+                current.col,
+            )
+        self.advance()  # 'import'
+        if self.at_op("*"):
+            star = self.current()
+            raise BiboSyntaxError(
+                "'from module import *' is not supported. List the names you want, "
+                "for example: from math import sqrt, pi",
+                star.line,
+                star.col,
+            )
+        names = [self.import_name("member")]
+        while self.at_op(","):
+            self.advance()
+            names.append(self.import_name("member"))
+        self.end_of_statement()
+        return ast.ImportFrom(str(module_tok.value), names, line=tok.line, col=tok.col)
+
     def block(self, brace_tok: Token) -> list[ast.Node]:
         """Parse statements after the opening '{' up to and including its '}'."""
         statements: list[ast.Node] = []
@@ -466,19 +579,41 @@ class Parser:
 
     def postfix(self) -> ast.Node:
         expr = self.primary()
-        while self.at_op("["):
-            bracket_tok = self.advance()  # '['
-            self.skip_newlines()
-            index = self.expression()
-            self.skip_newlines()
-            if not self.at_op("]"):
-                raise BiboSyntaxError(
-                    "Expected ']' to close this index expression.",
-                    bracket_tok.line,
-                    bracket_tok.col,
-                )
-            self.advance()  # ']'
-            expr = ast.Index(expr, index, line=bracket_tok.line, col=bracket_tok.col)
+        while True:
+            if self.at_op("["):
+                bracket_tok = self.advance()  # '['
+                self.skip_newlines()
+                index = self.expression()
+                self.skip_newlines()
+                if not self.at_op("]"):
+                    raise BiboSyntaxError(
+                        "Expected ']' to close this index expression.",
+                        bracket_tok.line,
+                        bracket_tok.col,
+                    )
+                self.advance()  # ']'
+                expr = ast.Index(expr, index, line=bracket_tok.line, col=bracket_tok.col)
+            elif self.at_op("."):
+                self.advance()  # '.'
+                name_tok = self.current()
+                if name_tok.type == TokenType.KEYWORD:
+                    raise BiboSyntaxError(
+                        f"'{name_tok.value}' is a keyword and cannot be used as a member name.",
+                        name_tok.line,
+                        name_tok.col,
+                    )
+                if name_tok.type != TokenType.IDENT:
+                    raise BiboSyntaxError(
+                        f"Expected a member name after '.', but found {describe_token(name_tok)}.",
+                        name_tok.line,
+                        name_tok.col,
+                    )
+                self.advance()
+                expr = ast.Attribute(expr, str(name_tok.value), line=name_tok.line, col=name_tok.col)
+            elif self.at_op("("):
+                expr = self.finish_call(expr)
+            else:
+                break
         return expr
 
     def primary(self) -> ast.Node:
@@ -498,8 +633,6 @@ class Parser:
                 return ast.NullLit(line=tok.line, col=tok.col)
         if tok.type == TokenType.IDENT:
             self.advance()
-            if self.at_op("("):
-                return self.finish_call(tok)
             return ast.Var(str(tok.value), line=tok.line, col=tok.col)
         if self.at_op("("):
             open_tok = self.advance()
@@ -549,8 +682,8 @@ class Parser:
         self.advance()  # ']'
         return ast.ListLit(elements, line=open_tok.line, col=open_tok.col)
 
-    def finish_call(self, name_tok: Token) -> ast.Call:
-        self.advance()  # '('
+    def finish_call(self, callee: ast.Node) -> ast.Call:
+        open_tok = self.advance()  # '('
         args: list[ast.Node] = []
         self.skip_newlines()
         if not self.at_op(")"):
@@ -565,10 +698,12 @@ class Parser:
                     continue
                 break
         if not self.at_op(")"):
-            raise BiboSyntaxError(
-                f"Expected ')' to close the call to '{name_tok.value}'.",
-                name_tok.line,
-                name_tok.col,
+            label = describe_callee(callee)
+            message = (
+                f"Expected ')' to close the call to {label}."
+                if label
+                else "Expected ')' to close this call."
             )
+            raise BiboSyntaxError(message, callee.line, callee.col)
         self.advance()
-        return ast.Call(str(name_tok.value), args, line=name_tok.line, col=name_tok.col)
+        return ast.Call(callee, args, line=callee.line, col=callee.col)

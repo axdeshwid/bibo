@@ -1,0 +1,18 @@
+# Count the words in a sentence and find the longest one.
+import text
+
+sentence = "Bibo is a small language for learning to code"
+words = text.words(sentence)
+
+longest = ""
+for word in words {
+    if len(word) > len(longest) {
+        longest = word
+    }
+}
+
+print("Sentence: " + sentence)
+print("Words: " + len(words))
+print("Longest word: " + longest + " (" + len(longest) + " letters)")
+print("Reversed: " + text.reverse(sentence))
+print("Upper: " + text.upper(sentence))

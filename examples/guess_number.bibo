@@ -1,0 +1,20 @@
+# Guess the secret number between 1 and 100.
+import random
+
+random.seed(7)      # change this number for a different secret
+secret = random.randint(1, 100)
+tries = 0
+
+print("I picked a number from 1 to 100. Can you guess it?")
+while true {
+    guess = num(input("Your guess: "))
+    tries = tries + 1
+    if guess == secret {
+        print("Correct! You needed " + tries + " tries.")
+        break
+    } elif guess < secret {
+        print("Too low.")
+    } else {
+        print("Too high.")
+    }
+}

@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bibo-lang"
+version = "0.5.0"
+description = "Bibo - a small, beginner-friendly programming language written from scratch in Python"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Axdesh" }]
+keywords = ["programming-language", "education", "learning", "bytecode", "virtual-machine"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Education",
+]
+
+[project.urls]
+Homepage = "https://github.com/axdeshwid/bibo"
+Source = "https://github.com/axdeshwid/bibo"
+
+[project.scripts]
+bibo = "bibo.__main__:main"
+
+[tool.setuptools]
+packages = ["bibo"]
+
+[tool.setuptools.package-data]
+bibo = ["lib/*.bibo"]

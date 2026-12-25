@@ -1,0 +1,277 @@
+# text: working with strings.
+#
+#   import text
+#   print(text.upper("bibo"))        # BIBO
+#   print(text.split("a,b,c", ","))  # ["a", "b", "c"]
+#
+# upper and lower change ASCII letters (a-z, A-Z) and leave other
+# characters as they are.
+
+_lowercase = "abcdefghijklmnopqrstuvwxyz"
+_uppercase = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+
+fn _string(value, where) {
+    if type(value) != "string" {
+        error("text." + where + " needs a string, but got " + type(value) + ".")
+    }
+    return value
+}
+
+
+fn _list(value, where) {
+    if type(value) != "list" {
+        error("text." + where + " needs a list, but got " + type(value) + ".")
+    }
+    return value
+}
+
+
+fn _is_space(ch) {
+    return ch == " " or ch == "\t" or ch == "\n" or ch == "\r"
+}
+
+
+fn _letter_index(letters, ch) {
+    i = 0
+    while i < len(letters) {
+        if letters[i] == ch {
+            return i
+        }
+        i = i + 1
+    }
+    return -1
+}
+
+
+fn _matches_at(s, part, start) {
+    if start < 0 or start + len(part) > len(s) {
+        return false
+    }
+    i = 0
+    while i < len(part) {
+        if s[start + i] != part[i] {
+            return false
+        }
+        i = i + 1
+    }
+    return true
+}
+
+
+fn upper(s) {
+    s = _string(s, "upper")
+    result = ""
+    for ch in s {
+        index = _letter_index(_lowercase, ch)
+        if index >= 0 {
+            result = result + _uppercase[index]
+        } else {
+            result = result + ch
+        }
+    }
+    return result
+}
+
+
+fn lower(s) {
+    s = _string(s, "lower")
+    result = ""
+    for ch in s {
+        index = _letter_index(_uppercase, ch)
+        if index >= 0 {
+            result = result + _lowercase[index]
+        } else {
+            result = result + ch
+        }
+    }
+    return result
+}
+
+
+fn capitalize(s) {
+    # First letter to upper case, the rest stays as it is.
+    s = _string(s, "capitalize")
+    if s == "" {
+        return ""
+    }
+    result = upper(s[0])
+    i = 1
+    while i < len(s) {
+        result = result + s[i]
+        i = i + 1
+    }
+    return result
+}
+
+
+fn trim_left(s) {
+    s = _string(s, "trim_left")
+    i = 0
+    while i < len(s) and _is_space(s[i]) {
+        i = i + 1
+    }
+    result = ""
+    while i < len(s) {
+        result = result + s[i]
+        i = i + 1
+    }
+    return result
+}
+
+
+fn trim_right(s) {
+    s = _string(s, "trim_right")
+    end = len(s)
+    while end > 0 and _is_space(s[end - 1]) {
+        end = end - 1
+    }
+    result = ""
+    i = 0
+    while i < end {
+        result = result + s[i]
+        i = i + 1
+    }
+    return result
+}
+
+
+fn trim(s) {
+    # Remove spaces, tabs and newlines from both ends.
+    s = _string(s, "trim")
+    return trim_right(trim_left(s))
+}
+
+
+fn starts_with(s, prefix) {
+    s = _string(s, "starts_with")
+    prefix = _string(prefix, "starts_with")
+    return _matches_at(s, prefix, 0)
+}
+
+
+fn ends_with(s, suffix) {
+    s = _string(s, "ends_with")
+    suffix = _string(suffix, "ends_with")
+    return _matches_at(s, suffix, len(s) - len(suffix))
+}
+
+
+fn contains(s, part) {
+    s = _string(s, "contains")
+    part = _string(part, "contains")
+    return index_of(s, part) >= 0
+}
+
+
+fn index_of(s, part) {
+    # Position of the first part inside s, or -1 when it is not there.
+    s = _string(s, "index_of")
+    part = _string(part, "index_of")
+    i = 0
+    while i <= len(s) - len(part) {
+        if _matches_at(s, part, i) {
+            return i
+        }
+        i = i + 1
+    }
+    return -1
+}
+
+
+fn replace(s, old, new) {
+    s = _string(s, "replace")
+    old = _string(old, "replace")
+    new = _string(new, "replace")
+    if old == "" {
+        error("text.replace needs a piece of text to replace, but got an empty string.")
+    }
+    result = ""
+    i = 0
+    while i < len(s) {
+        if _matches_at(s, old, i) {
+            result = result + new
+            i = i + len(old)
+        } else {
+            result = result + s[i]
+            i = i + 1
+        }
+    }
+    return result
+}
+
+
+fn split(s, sep) {
+    # Split s at every sep and return a list of pieces.
+    s = _string(s, "split")
+    sep = _string(sep, "split")
+    if sep == "" {
+        error("text.split needs a separator, but got an empty string.")
+    }
+    parts = []
+    current = ""
+    i = 0
+    while i < len(s) {
+        if _matches_at(s, sep, i) {
+            append(parts, current)
+            current = ""
+            i = i + len(sep)
+        } else {
+            current = current + s[i]
+            i = i + 1
+        }
+    }
+    append(parts, current)
+    return parts
+}
+
+
+fn words(s) {
+    # Split s at spaces, tabs and newlines. Empty pieces are skipped.
+    s = _string(s, "words")
+    parts = []
+    current = ""
+    for ch in s {
+        if _is_space(ch) {
+            if current != "" {
+                append(parts, current)
+                current = ""
+            }
+        } else {
+            current = current + ch
+        }
+    }
+    if current != "" {
+        append(parts, current)
+    }
+    return parts
+}
+
+
+fn join(items, sep) {
+    # Join the items with sep between them: join(["a", "b"], "-") -> "a-b".
+    items = _list(items, "join")
+    sep = _string(sep, "join")
+    result = ""
+    i = 0
+    while i < len(items) {
+        if i > 0 {
+            result = result + sep
+        }
+        result = result + items[i]
+        i = i + 1
+    }
+    return result
+}
+
+
+fn reverse(s) {
+    s = _string(s, "reverse")
+    result = ""
+    i = len(s) - 1
+    while i >= 0 {
+        result = result + s[i]
+        i = i - 1
+    }
+    return result
+}

@@ -1,8 +1,9 @@
 """Command-line interface for Bibo.
 
 Usage:
-    python -m bibo file.bibo
-    python -m bibo
+    bibo file.bibo
+    bibo
+    python -m bibo file.bibo   (from the source folder, without installing)
 """
 
 from __future__ import annotations
@@ -20,13 +21,15 @@ from .vm import VM
 USAGE = f"""Bibo {__version__} - a small, beginner-friendly programming language
 
 Usage:
-  python -m bibo <file.bibo>   Run a Bibo program
-  python -m bibo               Start the interactive shell (REPL)
-  python -m bibo --version     Show the version
-  python -m bibo --help        Show this help message
+  bibo <file.bibo>            Run a Bibo program
+  bibo                        Start the interactive shell (REPL)
+  bibo --version              Show the version
+  bibo --help                 Show this help message
+
+From the source folder without installing, use 'python -m bibo' instead of 'bibo'.
 
 Example:
-  python -m bibo examples/hello.bibo
+  bibo examples/hello.bibo
 """
 
 
@@ -80,9 +83,13 @@ def main(argv: list[str] | None = None) -> int:
     try:
         tokens = Lexer(source).tokenize()
         program = Parser(tokens).parse()
-        VM().run(program)
+        # Local modules are looked for next to the program file.
+        VM(base_dir=path.parent).run(program)
     except BiboError as error:
-        print(format_error(error, source, first), file=sys.stderr)
+        # Errors inside an imported module carry that module's file and source.
+        error_source = error.source if error.source is not None else source
+        error_file = error.filename if error.filename is not None else first
+        print(format_error(error, error_source, error_file), file=sys.stderr)
         return 1
     except KeyboardInterrupt:
         print("\nStopped (Ctrl+C).", file=sys.stderr)

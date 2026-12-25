@@ -1,4 +1,4 @@
-"""Bibo v0.4.0 test suite.
+"""Bibo v0.5.0 test suite.
 
 Run from the project root with:
 
@@ -38,6 +38,23 @@ def run_expecting_error(source: str, stdin: str = "") -> BiboError:
     stdout = io.StringIO()
     try:
         run(source, stdout=stdout, stdin=io.StringIO(stdin))
+    except BiboError as error:
+        return error
+    raise AssertionError(f"Expected an error, but the program ran fine: {source!r}\nOutput: {stdout.getvalue()!r}")
+
+
+def run_source_in(folder, source: str, stdin: str = "") -> str:
+    """Run Bibo source with local modules looked up in folder."""
+    stdout = io.StringIO()
+    run(source, stdout=stdout, stdin=io.StringIO(stdin), base_dir=folder)
+    return stdout.getvalue()
+
+
+def run_expecting_error_in(folder, source: str, stdin: str = "") -> BiboError:
+    """Run source that must fail and return the error it raised."""
+    stdout = io.StringIO()
+    try:
+        run(source, stdout=stdout, stdin=io.StringIO(stdin), base_dir=folder)
     except BiboError as error:
         return error
     raise AssertionError(f"Expected an error, but the program ran fine: {source!r}\nOutput: {stdout.getvalue()!r}")
@@ -1372,7 +1389,7 @@ class TestRepl(unittest.TestCase):
     def test_print_is_not_echoed_twice(self):
         output = run_repl_text(["print(5)\n"])
         self.assertIn("bibo> 5\nbibo> \n", output)
-        self.assertEqual(output.count("5"), 1)
+        self.assertEqual(output.count("5\n"), 1)
 
     def test_strings_are_echoed_in_quotes(self):
         self.assertIn('"abc"\n', run_repl_text(['"ab" + "c"\n']))
@@ -1511,6 +1528,25 @@ class TestRepl(unittest.TestCase):
         output = run_repl_text([])
         self.assertIn("interactive shell", output)
         self.assertTrue(output.endswith("bibo> \n"))
+
+    def test_import_and_module_member_in_repl(self):
+        output = run_repl_text(["import math\n", "math.sqrt(16)\n", "from text import upper\n", 'upper("hi")\n'])
+        self.assertIn("4\n", output)
+        self.assertIn('"HI"\n', output)
+        self.assertNotIn("Error", output)
+
+    def test_module_import_persists_and_error_does_not_stop_repl(self):
+        output = run_repl_text(
+            [
+                "import math as m\n",
+                "m.pi\n",
+                "import no_such_module\n",
+                "m.floor(2.9)\n",
+            ]
+        )
+        self.assertIn("3.141592653589793\n", output)
+        self.assertIn("RuntimeError: Module 'no_such_module' was not found.", output)
+        self.assertIn("2\n", output)
 
 
 # ---------------------------------------------------------------------------
@@ -2175,6 +2211,491 @@ class TestStaticLocalsAndVM(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
+# Modules and standard library (v0.5)
+# ---------------------------------------------------------------------------
+
+class TestErrorBuiltin(unittest.TestCase):
+    def test_error_stops_program_with_message(self):
+        error = run_expecting_error('print("before")\nerror("Something went wrong")\nprint("after")\n')
+        self.assertIsInstance(error, BiboRuntimeError)
+        self.assertEqual(error.message, "Something went wrong")
+        self.assertEqual((error.line, error.col), (2, 1))
+
+    def test_error_converts_value_to_text(self):
+        self.assertEqual(run_expecting_error("error(404)\n").message, "404")
+
+    def test_error_needs_one_argument(self):
+        error = run_expecting_error("error()\n")
+        self.assertIn("'error' expects exactly 1 argument, but got 0.", error.message)
+
+
+class TestModules(unittest.TestCase):
+    def test_import_standard_library_module(self):
+        source = (
+            "import math\n"
+            "print(math.sqrt(16), math.pi)\n"
+            "print(type(math))\n"
+        )
+        self.assertEqual(run_source(source), "4 3.141592653589793\nmodule\n")
+
+    def test_import_with_alias_and_multiple_modules(self):
+        source = (
+            "import math as m, text as t\n"
+            'print(m.abs(-5), t.upper("bibo"))\n'
+        )
+        self.assertEqual(run_source(source), "5 BIBO\n")
+
+    def test_from_import_names_and_alias(self):
+        source = (
+            "from math import sqrt, pi as circle\n"
+            "from text import upper\n"
+            'print(sqrt(81), circle, upper("ok"))\n'
+        )
+        self.assertEqual(run_source(source), "9 3.141592653589793 OK\n")
+
+    def test_module_value_display_and_identity(self):
+        source = (
+            "import math as m\n"
+            "import math\n"
+            "print(m, m == math, m == 5)\n"
+            "print(math.sqrt)\n"
+        )
+        self.assertEqual(run_source(source), "<module math> true false\n<function sqrt(x)>\n")
+
+    def test_local_module_runs_once_and_keeps_its_own_globals(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "helper.bibo").write_text(
+                'print("helper loaded")\n'
+                "factor = 3\n"
+                "_hidden = 99\n"
+                "fn triple(n) { return n * factor }\n"
+                'fn describe(n) { return "value " + triple(n) }\n',
+                encoding="utf-8",
+            )
+            source = (
+                "import helper\n"
+                "import helper\n"
+                "print(helper.triple(4), helper.describe(2))\n"
+                "print(helper.factor)\n"
+            )
+            self.assertEqual(run_source_in(root, source), "helper loaded\n12 value 6\n3\n")
+
+    def test_local_module_can_use_another_module(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "shout.bibo").write_text(
+                "import text\n"
+                'fn loud(s) { return text.upper(s) + "!" }\n',
+                encoding="utf-8",
+            )
+            self.assertEqual(run_source_in(root, 'import shout\nprint(shout.loud("hi"))\n'), "HI!\n")
+
+    def test_module_state_can_change_through_a_list(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "counter.bibo").write_text(
+                "count = [0]\n"
+                "fn tick() {\n"
+                "    count[0] = count[0] + 1\n"
+                "    return count[0]\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            source = "import counter\nprint(counter.tick(), counter.tick(), counter.count)\n"
+            self.assertEqual(run_source_in(root, source), "1 2 [2]\n")
+
+    def test_local_module_cannot_replace_a_standard_library_module(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "lists.bibo").write_text("fn sum(items) { return 999 }\n", encoding="utf-8")
+            source = (
+                "import lists\n"
+                "from lists import sum\n"
+                "print(lists.sum([1, 2, 3]), sum([1, 2, 3]))\n"
+            )
+            self.assertEqual(run_source_in(root, source), "6 6\n")
+
+    def test_missing_module_lists_the_standard_library(self):
+        error = run_expecting_error("import no_such_module\n")
+        self.assertIsInstance(error, BiboRuntimeError)
+        self.assertIn("Module 'no_such_module' was not found.", error.message)
+        for name in ("lists", "math", "random", "text"):
+            self.assertIn(name, error.message)
+        self.assertEqual(error.line, 1)
+
+    def test_missing_member_lists_available_names(self):
+        error = run_expecting_error("import math\nprint(math.nope)\n")
+        self.assertIsInstance(error, BiboRuntimeError)
+        self.assertIn("Module 'math' has no member 'nope'.", error.message)
+        self.assertIn("sqrt", error.message)
+        self.assertEqual((error.line, error.col), (2, 12))
+
+    def test_private_names_are_not_exported(self):
+        for source in (
+            "import text\nprint(text._lowercase)\n",
+            "from text import _lowercase\n",
+        ):
+            with self.subTest(source=source):
+                error = run_expecting_error(source)
+                self.assertIn("has no member '_lowercase'.", error.message)
+                self.assertIn("private", error.message)
+
+    def test_from_import_missing_member(self):
+        error = run_expecting_error("from math import nope\n")
+        self.assertIn("Module 'math' has no member 'nope'.", error.message)
+        self.assertEqual(error.line, 1)
+
+    def test_circular_import(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "a.bibo").write_text("import b\nx = 1\n", encoding="utf-8")
+            b_path = root / "b.bibo"
+            b_path.write_text("import a\ny = 2\n", encoding="utf-8")
+            error = run_expecting_error_in(root, "import a\n")
+            self.assertIsInstance(error, BiboRuntimeError)
+            self.assertEqual(error.message, "Circular import: a -> b -> a.")
+            self.assertEqual(Path(error.filename or ""), b_path.resolve())
+            self.assertIn("import a", error.source or "")
+            self.assertEqual((error.line, error.col), (1, 1))
+
+    def test_attribute_on_non_module(self):
+        error = run_expecting_error("x = 5\nprint(x.y)\n")
+        self.assertIn("Cannot read member 'y' from a number. Only modules have members.", error.message)
+        self.assertEqual((error.line, error.col), (2, 9))
+
+    def test_import_inside_a_function_is_local(self):
+        source = (
+            "fn root(n) {\n"
+            "    import math as m\n"
+            "    return m.sqrt(n)\n"
+            "}\n"
+            "print(root(16))\n"
+            "print(m)\n"
+        )
+        error = run_expecting_error(source)
+        self.assertIn("Variable 'm' is not defined.", error.message)
+        self.assertEqual(error.line, 6)
+        self.assertEqual(run_source("fn root(n) {\n    import math as m\n    return m.sqrt(n)\n}\nprint(root(16))"), "4\n")
+
+    def test_reading_a_local_import_before_the_import_line(self):
+        source = (
+            "fn f() {\n"
+            "    print(math.pi)\n"
+            "    import math\n"
+            "}\n"
+            "f()\n"
+        )
+        error = run_expecting_error(source)
+        self.assertIn("Variable 'math' is not defined yet.", error.message)
+        self.assertEqual(error.line, 2)
+
+    def test_error_inside_a_module_has_its_file_and_source(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "boom.bibo"
+            path.write_text("fn go() {\n    return 1 / 0\n}\nprint(go())\n", encoding="utf-8")
+            error = run_expecting_error_in(root, "import boom\n")
+            self.assertIsInstance(error, BiboRuntimeError)
+            self.assertEqual(error.message, "Division by zero is not allowed.")
+            self.assertEqual(Path(error.filename or ""), path.resolve())
+            self.assertIn("return 1 / 0", error.source or "")
+            self.assertEqual((error.line, error.col), (2, 14))
+
+    def test_syntax_error_inside_a_module_has_its_file_and_source(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "bad.bibo"
+            path.write_text("if true {\n    print(1)\n", encoding="utf-8")
+            error = run_expecting_error_in(root, "import bad\n")
+            self.assertIsInstance(error, BiboSyntaxError)
+            self.assertIn("This block was never closed", error.message)
+            self.assertEqual(Path(error.filename or ""), path.resolve())
+            self.assertIn("if true {", error.source or "")
+
+    def test_module_file_must_be_utf8(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "broken.bibo").write_bytes(b"\xff\xfe\x00bad")
+            error = run_expecting_error_in(root, "import broken\n")
+            self.assertIn("is not valid UTF-8", error.message)
+            self.assertEqual(error.line, 1)
+
+    def test_calling_the_result_of_a_call(self):
+        source = (
+            "fn make_adder(n) {\n"
+            "    fn add(x) { return x + n }\n"
+            "    return add\n"
+            "}\n"
+            "print(make_adder(5)(3), make_adder(10)(1))\n"
+        )
+        self.assertEqual(run_source(source), "8 11\n")
+
+    def test_calling_a_value_from_a_call_that_is_not_a_function(self):
+        error = run_expecting_error("fn five() { return 5 }\nfive()()\n")
+        self.assertIn("This value is not a function (it is a number).", error.message)
+
+    def test_module_member_that_is_not_a_function(self):
+        error = run_expecting_error("import math\nmath.pi(1)\n")
+        self.assertIn("'pi' is not a function (it is a number).", error.message)
+
+    def test_module_members_cannot_be_assigned(self):
+        error = run_expecting_error("import math\nmath.pi = 3\n")
+        self.assertIsInstance(error, BiboSyntaxError)
+        self.assertIn("You can only assign to a variable or a list element.", error.message)
+
+    def test_import_syntax_errors(self):
+        cases = [
+            ("import\n", "Expected a module name, but found end of line."),
+            ("import 5\n", "Expected a module name, but found number (5)."),
+            ("import if\n", "'if' is a keyword and cannot be used as a module name."),
+            ("import math.sqrt\n", "Module names cannot contain dots."),
+            ("import math as\n", "Expected a name after 'as', but found end of line."),
+            ("import math as 5\n", "Expected a name after 'as', but found number (5)."),
+            ("import math as if\n", "'if' is a keyword and cannot be used as an alias name."),
+            ("from\n", "Expected a module name after 'from', but found end of line."),
+            ("from if import x\n", "'if' is a keyword and cannot be used as a module name."),
+            ("from math sqrt\n", "Expected 'import' after 'from math', but found 'sqrt'."),
+            ("from math import *\n", "'from module import *' is not supported."),
+            ("from math import\n", "Expected a member name, but found end of line."),
+            ("from math import sqrt as\n", "Expected a name after 'as', but found end of line."),
+            ("from math import if\n", "'if' is a keyword and cannot be used as a member name."),
+            ("import = 5\n", "'import' is a keyword and cannot be used as a variable name."),
+            ("from = 5\n", "'from' is a keyword and cannot be used as a variable name."),
+            ("as = 5\n", "'as' is a keyword and cannot be used as a variable name."),
+            ("import math\nprint(math.)\n", "Expected a member name after '.', but found ')'."),
+            ("import math\nprint(math.if)\n", "'if' is a keyword and cannot be used as a member name."),
+        ]
+        for source, expected in cases:
+            with self.subTest(source=source):
+                error = run_expecting_error(source)
+                self.assertIsInstance(error, BiboSyntaxError)
+                self.assertIn(expected, error.message)
+
+    def test_import_errors_report_their_line(self):
+        error = run_expecting_error("x = 1\nimport no_such_module\n")
+        self.assertEqual(error.line, 2)
+        error = run_expecting_error("x = 1\nfrom math import sqrt as 5\n")
+        self.assertEqual(error.line, 2)
+
+
+class TestStandardLibrary(unittest.TestCase):
+    def test_math_functions(self):
+        source = (
+            "import math\n"
+            "print(math.abs(-4), math.abs(2), math.min(3, 7), math.max(3, 7))\n"
+            'print(math.min("b", "a"), math.max("b", "a"))\n'
+            "print(math.floor(2.9), math.floor(-2.1), math.ceil(2.1), math.ceil(-2.9))\n"
+            "print(math.round(2.4), math.round(2.5), math.round(-2.5))\n"
+            "print(math.sqrt(0), math.sqrt(16), math.sqrt(0.25), math.sqrt(2))\n"
+            "print(math.sqrt(1 / 100000000), math.sqrt(10000000000 * 10000000000 * 10000000000 * 10000000000 * 10000000000))\n"
+            "print(math.power(2, 10), math.power(2, 0), math.power(2, -2), math.power(0.5, 2))\n"
+            "print(math.power(2, 100) == 2 * math.power(2, 99))\n"
+            "print(math.gcd(48, 18), math.gcd(0, 5), math.gcd(-12, 8), math.factorial(0), math.factorial(5))\n"
+            "print(math.clamp(15, 0, 10), math.clamp(-3, 0, 10), math.clamp(5, 0, 10))\n"
+        )
+        expected = (
+            "4 2 3 7\n"
+            "a b\n"
+            "2 -3 3 -2\n"
+            "2 3 -3\n"
+            "0 4 0.5 1.414213562373095\n"
+            "9.999999999999999e-05 1e+25\n"
+            "1024 1 0.25 0.25\n"
+            "true\n"
+            "6 5 4 1 120\n"
+            "10 0 5\n"
+        )
+        self.assertEqual(run_source(source), expected)
+
+    def test_math_errors(self):
+        cases = [
+            ("math.sqrt(-1)", "math.sqrt needs a number that is 0 or more, but got -1."),
+            ('math.abs("x")', "math.abs needs a number, but got string."),
+            ("math.power(2, 1.5)", "math.power needs a whole number exponent, but got 1.5."),
+            ('math.power(2, "x")', "math.power needs a number, but got string."),
+            ("math.gcd(2.5, 5)", "math.gcd needs whole numbers, but got 2.5 and 5."),
+            ('math.gcd("x", 2)', "math.gcd needs a number, but got string."),
+            ("math.factorial(-1)", "math.factorial needs a whole number that is 0 or more, but got -1."),
+            ("math.factorial(2.5)", "math.factorial needs a whole number that is 0 or more, but got 2.5."),
+            ('math.factorial("x")', "math.factorial needs a number, but got string."),
+            ('math.min("a", 1)', "math.min needs two values of the same type, but got string and number."),
+            ("math.max(true, 1)", "math.max needs two numbers or two strings, but got bool and number."),
+            ("math.clamp(5, 10, 0)", "math.clamp needs low <= high, but got 10 and 0."),
+            ("math.power(0, -1)", "Division by zero is not allowed."),
+        ]
+        for call, expected in cases:
+            with self.subTest(call=call):
+                error = run_expecting_error(f"import math\n{call}\n")
+                self.assertIsInstance(error, BiboRuntimeError)
+                self.assertEqual(error.message, expected)
+                self.assertEqual(Path(error.filename or "").name, "math.bibo")
+
+    def test_text_functions(self):
+        source = (
+            "import text\n"
+            'print(text.upper("Hello, Bibo 123!"), "|", text.lower("Hello, Bibo 123!"))\n'
+            'print(text.capitalize("bibo"), "|", text.capitalize(""))\n'
+            'print("[" + text.trim("  hi there \\n\\t") + "]", "[" + text.trim_left("  x  ") + "]", "[" + text.trim_right("  x  ") + "]")\n'
+            'print(text.starts_with("bibo", "bi"), text.starts_with("bibo", "bibo"), text.starts_with("bibo", "x"), text.starts_with("bi", "bibo"), text.starts_with("bibo", ""))\n'
+            'print(text.ends_with("bibo", "bo"), text.ends_with("bibo", "bibo"), text.ends_with("bibo", "x"), text.ends_with("b", "bibo"), text.ends_with("bibo", ""))\n'
+            'print(text.contains("bibo", "ib"), text.contains("bibo", ""), text.contains("bibo", "zz"), text.index_of("bibo", "o"), text.index_of("bibo", "z"))\n'
+            'print(text.replace("a-b-c", "-", " + "), "|", text.replace("aaaa", "aa", "b"), "|", text.replace("abc", "z", "y"))\n'
+            'print(text.split("a,b,c", ","), text.split("a--b--", "--"), text.split("abc", ","), text.split("", ","))\n'
+            'print(text.words("  one   two\\tthree\\n"), text.words("   "))\n'
+            'print(text.join(["a", "b", "c"], "-"), "|", text.join([], "-"), "|", text.join([1, 2, 3], ", "))\n'
+            'print(text.reverse("bibo"), "|", text.reverse(""))\n'
+        )
+        expected = (
+            "HELLO, BIBO 123! | hello, bibo 123!\n"
+            "Bibo | \n"
+            "[hi there] [x  ] [  x]\n"
+            "true true false false true\n"
+            "true true false false true\n"
+            "true true false 3 -1\n"
+            "a + b + c | bb | abc\n"
+            '["a", "b", "c"] ["a", "b", ""] ["abc"] [""]\n'
+            '["one", "two", "three"] []\n'
+            'a-b-c |  | 1, 2, 3\n'
+            "obib | \n"
+        )
+        self.assertEqual(run_source(source), expected)
+
+    def test_text_errors(self):
+        cases = [
+            (
+                'text.replace("abc", "", "x")',
+                "text.replace needs a piece of text to replace, but got an empty string.",
+            ),
+            (
+                'text.split("abc", "")',
+                "text.split needs a separator, but got an empty string.",
+            ),
+            ("text.upper(5)", "text.upper needs a string, but got number."),
+            ('text.starts_with("a", 1)', "text.starts_with needs a string, but got number."),
+            ('text.join("abc", ",")', "text.join needs a list, but got string."),
+            ('text.join([], 5)', "text.join needs a string, but got number."),
+        ]
+        for call, expected in cases:
+            with self.subTest(call=call):
+                error = run_expecting_error(f"import text\n{call}\n")
+                self.assertEqual(error.message, expected)
+                self.assertEqual(Path(error.filename or "").name, "text.bibo")
+
+    def test_lists_functions(self):
+        source = (
+            "import lists\n"
+            "numbers = [3, 1, 2]\n"
+            "print(lists.sum([]), lists.sum(numbers), lists.min(numbers), lists.max(numbers))\n"
+            'print(lists.sum(["a", "b"]), lists.sum([[1], [2, 3]]), lists.min(["b", "a"]), lists.max(["b", "a"]))\n'
+            "print(lists.contains(numbers, 2), lists.contains(numbers, 9))\n"
+            "print(lists.index_of(numbers, 3), lists.index_of(numbers, 9))\n"
+            "print(lists.reverse(numbers), lists.slice(numbers, 1, 3), lists.slice(numbers, -2, 3), lists.slice(numbers, 0, 10), lists.slice(numbers, 5, 9), lists.slice(numbers, -9, 1))\n"
+            'print(lists.sort(numbers), lists.sort(["b", "a", "c"]), lists.sort([]), lists.unique([1, 2, 1, 3, 2]), lists.unique([]))\n'
+            "print(numbers)\n"
+        )
+        expected = (
+            "0 6 1 3\n"
+            "ab [1, 2, 3] a b\n"
+            "true false\n"
+            "0 -1\n"
+            "[2, 1, 3] [1, 2] [1, 2] [3, 1, 2] [] [3]\n"
+            '[1, 2, 3] ["a", "b", "c"] [] [1, 2, 3] []\n'
+            "[3, 1, 2]\n"
+        )
+        self.assertEqual(run_source(source), expected)
+
+    def test_lists_errors(self):
+        cases = [
+            ("lists.min([])", "lists.min needs a list with at least one item."),
+            ("lists.max([])", "lists.max needs a list with at least one item."),
+            ("lists.sum(5)", "lists.sum needs a list, but got number."),
+            ('lists.sort("cba")', "lists.sort needs a list, but got string."),
+            ('lists.contains("abc", "a")', "lists.contains needs a list, but got string."),
+        ]
+        for call, expected in cases:
+            with self.subTest(call=call):
+                error = run_expecting_error(f"import lists\n{call}\n")
+                self.assertEqual(error.message, expected)
+                self.assertEqual(Path(error.filename or "").name, "lists.bibo")
+        error = run_expecting_error('import lists\nlists.sort([1, "a"])\n')
+        self.assertIn("'>' needs two numbers or two strings to compare", error.message)
+
+    def test_random_is_deterministic_after_seed(self):
+        source = (
+            "import random\n"
+            "random.seed(42)\n"
+            'print(random.random(), random.randint(1, 6), random.randint(1, 6), random.choice(["a", "b", "c"]))\n'
+            "random.seed(42)\n"
+            "print(random.random())\n"
+            "random.seed(1)\n"
+            "items = [1, 2, 3, 4]\n"
+            "print(random.shuffle(items))\n"
+            "random.seed(0)\n"
+            "print(random.random(), random.randint(5, 8), random.randint(5, 8))\n"
+            "random.seed(7)\n"
+            "print(random.randint(1, 100000))\n"
+        )
+        expected = (
+            "0.2523451747838408 3 4 b\n"
+            "0.2523451747838408\n"
+            "[2, 4, 3, 1]\n"
+            "0.23606797284446657 5 7\n"
+            "67195\n"
+        )
+        self.assertEqual(run_source(source), expected)
+
+    def test_random_values_stay_in_range(self):
+        source = (
+            "import random\n"
+            "random.seed(123)\n"
+            "ok = true\n"
+            "high = false\n"
+            "i = 0\n"
+            "while i < 100 {\n"
+            "    value = random.random()\n"
+            "    if value < 0 or value >= 1 { ok = false }\n"
+            "    number = random.randint(3, 6)\n"
+            "    if number < 3 or number > 6 or number != number - number % 1 { ok = false }\n"
+            "    big = random.randint(1, 100000)\n"
+            "    if big < 1 or big > 100000 or big != big - big % 1 { ok = false }\n"
+            "    if big > 65536 { high = true }\n"
+            "    i = i + 1\n"
+            "}\n"
+            "print(ok, high)\n"
+        )
+        self.assertEqual(run_source(source), "true true\n")
+
+    def test_random_errors(self):
+        cases = [
+            ('random.seed("x")', "random.seed needs a number, but got string."),
+            ("random.seed(1.5)", "random.seed needs a whole number, but got 1.5."),
+            ("random.randint(1.5, 3)", "random.randint needs whole numbers, but got 1.5."),
+            ("random.randint(5, 1)", "random.randint needs low <= high, but got 5 and 1."),
+            ("random.choice([])", "random.choice needs a list with at least one item."),
+            ('random.choice("abc")', "random.choice needs a list, but got string."),
+            ('random.shuffle("abc")', "random.shuffle needs a list, but got string."),
+        ]
+        for call, expected in cases:
+            with self.subTest(call=call):
+                error = run_expecting_error(f"import random\n{call}\n")
+                self.assertEqual(error.message, expected)
+                self.assertEqual(Path(error.filename or "").name, "random.bibo")
+
+    def test_random_state_is_private(self):
+        error = run_expecting_error("import random\nprint(random._state)\n")
+        self.assertIn("has no member '_state'.", error.message)
+
+    def test_every_standard_library_file_is_importable(self):
+        lib_dir = PROJECT_ROOT / "bibo" / "lib"
+        modules = sorted(path.stem for path in lib_dir.glob("*.bibo"))
+        self.assertEqual(modules, ["lists", "math", "random", "text"])
+        for module in modules:
+            with self.subTest(module=module):
+                self.assertEqual(run_source(f"import {module}\nprint(type({module}))"), "module\n")
+
+
+# ---------------------------------------------------------------------------
 # Examples
 # ---------------------------------------------------------------------------
 
@@ -2264,6 +2785,42 @@ class TestExamples(unittest.TestCase):
         )
         self.assertEqual(run_source(self.load("repeat_and_join.bibo")), expected)
 
+    def test_modules(self):
+        expected = (
+            "sqrt(144) = 12\n"
+            "2^10 = 1024\n"
+            "gcd(84, 30) = 6\n"
+            "BIBO MAKES PROGRAMMING FRIENDLY\n"
+            "Bibo | makes | programming | friendly\n"
+            "sum: 24\n"
+            "sorted: [2, 2, 4, 7, 9]\n"
+            "unique: [7, 2, 9, 4]\n"
+            "max: 9\n"
+            "dice: 4, 6\n"
+            "pick: lists\n"
+        )
+        self.assertEqual(run_source(self.load("modules.bibo")), expected)
+
+    def test_word_stats(self):
+        expected = (
+            "Sentence: Bibo is a small language for learning to code\n"
+            "Words: 9\n"
+            "Longest word: language (8 letters)\n"
+            "Reversed: edoc ot gninrael rof egaugnal llams a si obiB\n"
+            "Upper: BIBO IS A SMALL LANGUAGE FOR LEARNING TO CODE\n"
+        )
+        self.assertEqual(run_source(self.load("word_stats.bibo")), expected)
+
+    def test_guess_number(self):
+        expected = (
+            "I picked a number from 1 to 100. Can you guess it?\n"
+            "Your guess: Too high.\n"
+            "Your guess: Too low.\n"
+            "Your guess: Too low.\n"
+            "Your guess: Correct! You needed 4 tries.\n"
+        )
+        self.assertEqual(run_source(self.load("guess_number.bibo"), "99\n40\n70\n95\n"), expected)
+
     def test_all_examples_are_covered(self):
         files = {path.name for path in EXAMPLES_DIR.glob("*.bibo")}
         self.assertEqual(
@@ -2286,6 +2843,9 @@ class TestExamples(unittest.TestCase):
                 "string_loop.bibo",
                 "flexible_syntax.bibo",
                 "repeat_and_join.bibo",
+                "modules.bibo",
+                "word_stats.bibo",
+                "guess_number.bibo",
             },
         )
 
@@ -2327,13 +2887,14 @@ class TestCommandLine(unittest.TestCase):
     def test_version(self):
         result = run_cli("--version")
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout, "Bibo 0.4.0\n")
+        self.assertEqual(result.stdout, "Bibo 0.5.0\n")
 
     def test_help(self):
         result = run_cli("--help")
         self.assertEqual(result.returncode, 0)
         self.assertIn("Usage:", result.stdout)
-        self.assertIn("python -m bibo <file.bibo>", result.stdout)
+        self.assertIn("bibo <file.bibo>", result.stdout)
+        self.assertIn("python -m bibo", result.stdout)
 
     def test_missing_file(self):
         result = run_cli("does_not_exist.bibo")
@@ -2368,6 +2929,25 @@ class TestCommandLine(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("RuntimeError: Division by zero is not allowed.", result.stderr)
         self.assertIn("line 1", result.stderr)
+
+    def test_runtime_error_inside_a_local_module_shows_module_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            helper = root / "helper.bibo"
+            helper.write_text("fn boom() {\n    return 1 / 0\n}\n", encoding="utf-8")
+            main = root / "main.bibo"
+            main.write_text("import helper\nprint(helper.boom())\n", encoding="utf-8")
+            result = run_cli(str(main))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("RuntimeError: Division by zero is not allowed.", result.stderr)
+        self.assertIn("helper.bibo", result.stderr)
+        self.assertIn("return 1 / 0", result.stderr)
+
+    def test_run_module_example(self):
+        result = run_cli("examples/modules.bibo")
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertIn("sqrt(144) = 12\n", result.stdout)
+        self.assertIn("dice: 4, 6\n", result.stdout)
 
     def test_repl_without_arguments(self):
         result = run_cli(stdin="2 + 2\n")

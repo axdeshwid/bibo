@@ -82,10 +82,22 @@ class UnaryOp(Node):
 
 @dataclass
 class Call(Node):
-    """Function call: ``print("Hello")``."""
+    """Function call: ``print("Hello")`` or ``math.sqrt(16)``.
 
-    name: str
+    callee is usually a Var (a plain name) or an Attribute (module.member),
+    but any expression can be called, for example ``make_adder(5)(3)``.
+    """
+
+    callee: Node
     args: list[Node]
+
+
+@dataclass
+class Attribute(Node):
+    """Reading a member of a module: ``math.pi`` or ``text.trim``."""
+
+    obj: Node
+    name: str
 
 
 @dataclass
@@ -181,3 +193,24 @@ class Break(Node):
 @dataclass
 class Continue(Node):
     """``continue``: jump to the next iteration of the innermost loop."""
+
+
+@dataclass
+class Import(Node):
+    """``import math`` or ``import math as m``.
+
+    names holds (module_name, alias_or_None) pairs.
+    """
+
+    names: list[tuple[str, str | None]]
+
+
+@dataclass
+class ImportFrom(Node):
+    """``from math import sqrt, pi as circle_ratio``.
+
+    names holds (member_name, alias_or_None) pairs.
+    """
+
+    module: str
+    names: list[tuple[str, str | None]]

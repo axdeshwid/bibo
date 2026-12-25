@@ -1,0 +1,160 @@
+# lists: helpers for lists.
+#
+#   import lists
+#   print(lists.sum([1, 2, 3]))   # 6
+#   print(lists.sort([3, 1, 2]))  # [1, 2, 3]
+
+
+fn _list(value, where) {
+    if type(value) != "list" {
+        error("lists." + where + " needs a list, but got " + type(value) + ".")
+    }
+    return value
+}
+
+
+fn sum(items) {
+    # Add all items. An empty list has sum 0.
+    items = _list(items, "sum")
+    if len(items) == 0 {
+        return 0
+    }
+    total = items[0]
+    i = 1
+    while i < len(items) {
+        total = total + items[i]
+        i = i + 1
+    }
+    return total
+}
+
+
+fn min(items) {
+    items = _list(items, "min")
+    if len(items) == 0 {
+        error("lists.min needs a list with at least one item.")
+    }
+    best = items[0]
+    for item in items {
+        if item < best {
+            best = item
+        }
+    }
+    return best
+}
+
+
+fn max(items) {
+    items = _list(items, "max")
+    if len(items) == 0 {
+        error("lists.max needs a list with at least one item.")
+    }
+    best = items[0]
+    for item in items {
+        if item > best {
+            best = item
+        }
+    }
+    return best
+}
+
+
+fn contains(items, value) {
+    items = _list(items, "contains")
+    for item in items {
+        if item == value {
+            return true
+        }
+    }
+    return false
+}
+
+
+fn index_of(items, value) {
+    # Position of the first value, or -1 when it is not in the list.
+    items = _list(items, "index_of")
+    i = 0
+    while i < len(items) {
+        if items[i] == value {
+            return i
+        }
+        i = i + 1
+    }
+    return -1
+}
+
+
+fn reverse(items) {
+    # A new list with the items in the opposite order.
+    items = _list(items, "reverse")
+    result = []
+    i = len(items) - 1
+    while i >= 0 {
+        append(result, items[i])
+        i = i - 1
+    }
+    return result
+}
+
+
+fn slice(items, start, end) {
+    # A new list with the items from start up to (not including) end.
+    # Negative positions count from the end: slice(items, -2, len(items)).
+    items = _list(items, "slice")
+    length = len(items)
+    if start < 0 {
+        start = length + start
+    }
+    if end < 0 {
+        end = length + end
+    }
+    if start < 0 {
+        start = 0
+    }
+    if end > length {
+        end = length
+    }
+    result = []
+    i = start
+    while i < end {
+        append(result, items[i])
+        i = i + 1
+    }
+    return result
+}
+
+
+fn sort(items) {
+    # A new list in ascending order. The original list is not changed.
+    # Works on all numbers or all strings; mixed lists give an error.
+    items = _list(items, "sort")
+    result = []
+    for item in items {
+        append(result, item)
+    }
+    i = 1
+    while i < len(result) {
+        current = result[i]
+        j = i - 1
+        while j >= 0 and result[j] > current {
+            result[j + 1] = result[j]
+            j = j - 1
+        }
+        result[j + 1] = current
+        i = i + 1
+    }
+    return result
+}
+
+
+fn unique(items) {
+    # A new list with each value only once, in the original order.
+    items = _list(items, "unique")
+    result = []
+    for item in items {
+        if not contains(result, item) {
+            append(result, item)
+        }
+    }
+    return result
+}

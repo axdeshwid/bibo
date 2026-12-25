@@ -6,26 +6,33 @@
 
 Bibo is a small programming language written from scratch in Python. I started it to learn how programming languages work, and I am growing it in public one version at a time.
 
-The implementation is about 2,890 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a stack virtual machine, a REPL and 344 tests.
+The implementation is about 3,300 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a stack virtual machine, a REPL and a module loader. The standard library is about 720 lines of Bibo in four modules (`math`, `text`, `lists`, `random`), and the test suite has 390 tests.
 
-**Current version: v0.4.0** (flexible syntax, friendlier operators and a bytecode VM). Changes for each release are listed in [CHANGELOG.md](CHANGELOG.md).
+**Current version: v0.5.0** (modules, a standard library written in Bibo and a Windows installer). Changes for each release are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## About this project
 
 I am building Bibo to learn how languages are made, so the code is kept small enough to read from start to finish. A few choices follow from that goal:
 
 - The implementation is eleven small Python files with plain code and no parser generator.
+- The standard library is written in Bibo itself (`bibo/lib/`), so it uses the same compiler and VM as your programs and doubles as reading material.
 - Blocks use `{ }` only, so indentation does not matter. A line can continue on the next line after an operator or inside `( )` / `[ ]`.
 - Bibo is less strict than Python in small ways: any value can be a condition (`0`, `""`, `[]` and `null` count as false), `+` joins text with numbers, and `*` repeats text and lists.
-- Errors show the file, line, column, the source line and the exact character.
+- Errors show the file, line, column, the source line and the exact character. When the error is inside an imported module, the file shown is that module.
 - Every release includes tests, examples and a benchmark, and the numbers in the docs are the ones that were measured.
 
-Bibo is still slower than CPython (about 9 to 18 times on the benchmarks below) and it does not introduce a new programming paradigm. If you need speed or a large ecosystem today, Python, JavaScript or Rust are better tools. Bibo is meant for learning, small scripts and anyone curious about how a compiler and a virtual machine work.
+Bibo is still slower than CPython (about 9 to 19 times on the benchmarks below) and it does not introduce a new programming paradigm. If you need speed or a large ecosystem today, Python, JavaScript or Rust are better tools. Bibo is meant for learning, small scripts and anyone curious about how a compiler and a virtual machine work.
 
-## What is in v0.4.0
+## What is in v0.5.0
 
-- Variables; comments with `#` or `//`
-- Numbers, strings, booleans (`true`, `false`, `True`, `False`) and null (`null`, `None`)
+- Modules: `import math`, `import text as t`, `import lists, random`, `from math import sqrt, pi as circle`, and `module.member` access
+- A standard library written in Bibo in `bibo/lib/`: `math`, `text`, `lists` and `random`
+- Module rules: a module runs once per program, keeps its own global names, and exports every name that does not start with `_`. The standard library is searched before the program folder
+- `error("message")` stops the program with a readable message; errors inside a module show that module's file and line
+- Calling the result of a call: `make_adder(5)(3)`
+- Windows installer `BiboSetup.exe` (Start Menu shortcut, a `bibo` command on PATH, uninstall from Windows Settings) and `pip install .` for a `bibo` command
+- `bibo.cmd` in the project folder now works from any folder and finds Python through `py -3` or `python`
+- Variables; comments with `#` or `//`; numbers, strings, booleans (`true`, `false`, `True`, `False`) and null (`null`, `None`)
 - Lists: `[1, 2, 3]`, indexing (`items[0]`, `items[-1]`), index assignment (`items[0] = 5`) and `+` for joining lists
 - Strings with indexing (`"hello"[0]`), escape sequences and repetition (`"ab" * 3`)
 - Operators: `+ - * / %`, comparisons (`== != < <= > >=`), `and`, `or`, `not`
@@ -35,13 +42,34 @@ Bibo is still slower than CPython (about 9 to 18 times on the benchmarks below) 
 - `while` loops and `for x in list { ... }` loops (lists and strings), both with `break` and `continue`
 - Functions: `fn name(a, b) { ... return ... }`, first-class values, recursion up to 1,000 nested calls, closures, local scopes
 - A bytecode compiler and a stack virtual machine with fused instructions for common patterns
-- Built-in functions: `print`, `input`, `len`, `type`, `str`, `num`, `append`, `pop`, `range`
-- An interactive shell (REPL) that continues lines after a trailing operator or keyword
+- Built-in functions: `print`, `input`, `len`, `type`, `str`, `num`, `append`, `pop`, `range`, `error`
+- An interactive shell (REPL) that continues lines after a trailing operator or keyword and accepts imports
 - Error messages with file, line, column and a `^` pointer
 
 ## Quick start
 
-Requires Python 3.10 or newer. There is nothing to install with pip.
+Requires Python 3.10 or newer.
+
+### On Windows: the installer
+
+Download `BiboSetup.exe` from the [latest release](https://github.com/axdeshwid/bibo/releases/latest) and double-click it. The installer:
+
+- checks whether Python 3.10 or newer is available (`py -3` or `python`) and offers a button to open python.org if it is missing;
+- extracts Bibo to `%LOCALAPPDATA%\Programs\Bibo`, including the standard library, examples, Turkish guides and this README;
+- adds that folder to your user PATH, so `bibo` works in a new terminal window;
+- creates a "Bibo" shortcut in the Start Menu and registers an uninstaller in Windows Settings -> Apps.
+
+Open a **new** terminal after installing, then run:
+
+```powershell
+bibo --version
+bibo examples\hello.bibo
+bibo
+```
+
+The installer also takes `/S` (silent), `/D=<folder>` (install somewhere else), `/NOPATH`, `/NOSTARTMENU` and `/NOREG` (skip PATH, shortcut or registry). To remove it silently, run `"%LOCALAPPDATA%\Programs\Bibo\uninstall.exe" /UNINSTALL /S`. If a silent install fails, it writes `%TEMP%\BiboSetup-error.log` and exits with code 1.
+
+### From the source folder
 
 ```bash
 git clone https://github.com/axdeshwid/bibo.git
@@ -53,6 +81,9 @@ python -m bibo examples/hello.bibo
 # Start the interactive shell
 python -m bibo
 
+# The same through the Windows launcher (works from any folder)
+bibo.cmd examples\hello.bibo
+
 # Run the test suite
 python -m unittest
 
@@ -60,7 +91,25 @@ python -m unittest
 python benchmarks/run_benchmarks.py
 ```
 
-On Windows, if `python` is not on your PATH, try `py -m bibo ...`.
+On Windows, if `python` is not on your PATH, try `py -m bibo ...`. In the source folder `bibo.cmd` runs Bibo for you, so `bibo.cmd examples\hello.bibo` works even before installing anything.
+
+### With pip
+
+```bash
+pip install .
+bibo --version
+bibo examples/hello.bibo
+```
+
+This installs the `bibo-lang` package, the standard library files and a `bibo` command from a clone of this repository. Remove it with `pip uninstall bibo-lang`. The package is not published on PyPI.
+
+### Building the installer yourself
+
+```bash
+python tools/build_installer.py
+```
+
+This needs the C# compiler that comes with .NET Framework 4.x (`csc.exe` on Windows). It writes `dist/BiboSetup.exe`; nothing extra is downloaded.
 
 ### Hello, Bibo!
 
@@ -80,7 +129,7 @@ if age >= 18 {
 }
 ```
 
-Save it as `hello.bibo` and run `python -m bibo hello.bibo`.
+Save it as `hello.bibo` and run `bibo hello.bibo` (or `python -m bibo hello.bibo` from the source folder).
 
 ### Functions
 
@@ -117,6 +166,7 @@ print("Hello")  # comments can follow code
 | Null | `null` (also `None`) | `"null"` |
 | List | `[1, 2, 3]`, `[]` | `"list"` |
 | Function | `fn add(a, b) { ... }`, `print` | `"function"` |
+| Module | `import math`, then `math` | `"module"` |
 
 ```bibo
 name = "Bibo"
@@ -138,7 +188,7 @@ From highest precedence to lowest:
 
 | Precedence | Operators | Meaning |
 |---|---|---|
-| 1 | `( ... )`, `name(...)`, `value[index]` | grouping, function calls, indexing |
+| 1 | `( ... )`, `name(...)`, `value[index]`, `module.member` | grouping, function calls, indexing, member access |
 | 2 | `-x` | unary minus |
 | 3 | `*`, `/`, `%` | multiplication, division, modulo |
 | 4 | `+`, `-` | addition, subtraction (`+` also joins text and lists) |
@@ -446,6 +496,137 @@ print(add_ten(3))    # 13
 
 Each call to `make_adder` creates its own `amount`, so `add_five` and `add_ten` stay independent. A closure can read an outer local after that local has been assigned; reading it before the assignment gives the same "not defined yet" error. There is no `global` or `nonlocal` keyword yet.
 
+### Modules and the standard library
+
+A module is a `.bibo` file with its own global names. Load one with `import`:
+
+```bibo
+import math
+import text as t
+from lists import sort
+import random
+
+print(math.sqrt(144))        # 12
+print(math.power(2, 10))     # 1024
+print(t.upper("bibo"))       # BIBO
+print(sort([3, 1, 2]))       # [1, 2, 3]
+print(math.pi)               # 3.141592653589793
+```
+
+- `import name` loads a module and binds it to `name`.
+- `import name as alias` uses another name. `import a, b` loads several modules in one line.
+- `from name import member` copies one public member into a variable. `from name import member as alias` renames it. `from name import *` is not supported.
+- `module.member` reads a member, which can be a function or a value such as `math.pi`. Only modules have members: `x.y` on a number is a runtime error. Assigning to a member (`math.pi = 3`) is a syntax error.
+- A module is a value with type `"module"`. `print(math)` shows `<module math>`. Importing the same module again returns the same module and does not run the file a second time, so names and lists inside the module keep their values.
+- Names that start with `_` are private. `text._lowercase` and `from text import _lowercase` give an error. This applies to the standard library too.
+- Bibo looks in the standard library (`bibo/lib/`) first, then for `name.bibo` in the same folder as the program you are running. Standard library names (`lists`, `math`, `random`, `text`) are reserved, so a local `math.bibo` cannot replace the real `math`. If a module is missing, the error lists the standard library names.
+- Modules can import other modules. Circular imports are not allowed: if `a` imports `b` and `b` imports `a`, the program stops with `Circular import: a -> b -> a.`
+- An `import` inside a function is local to that function call, like any other assignment. The name is not visible outside, and reading it before the `import` line gives `Variable '...' is not defined yet.`
+- When code inside a module fails, the error shows the module's own file, line and source line.
+- Module names are plain names: there are no packages or dotted names like `import a.b` yet.
+
+The standard library has four modules:
+
+| Module | What it has |
+|---|---|
+| `math` | `pi`, `e`, `abs`, `min`, `max`, `floor`, `ceil`, `round`, `sqrt`, `power`, `gcd`, `factorial`, `clamp` |
+| `text` | `upper`, `lower`, `capitalize`, `trim_left`, `trim_right`, `trim`, `starts_with`, `ends_with`, `contains`, `index_of`, `replace`, `split`, `words`, `join`, `reverse` |
+| `lists` | `sum`, `min`, `max`, `contains`, `index_of`, `reverse`, `slice`, `sort`, `unique` |
+| `random` | `seed`, `random`, `randint`, `choice`, `shuffle` |
+
+#### math
+
+| Member | What it does |
+|---|---|
+| `pi`, `e` | Constants: 3.141592653589793 and 2.718281828459045 |
+| `abs(x)` | Absolute value |
+| `min(a, b)`, `max(a, b)` | Smaller or larger of two numbers, or of two strings |
+| `floor(x)`, `ceil(x)` | Round down or up to a whole number |
+| `round(x)` | Nearest whole number; halves go away from zero (`2.5` -> `3`, `-2.5` -> `-3`) |
+| `sqrt(x)` | Square root of a number that is 0 or more |
+| `power(base, exp)` | `base` to a whole-number power; a negative exponent gives `1 / ...` |
+| `gcd(a, b)` | Greatest common divisor of two whole numbers |
+| `factorial(n)` | `n!` for a whole number `n` that is 0 or more (`factorial(0)` is 1) |
+| `clamp(x, low, high)` | `x` limited to the range `low` to `high` |
+
+```bibo
+import math
+print(math.sqrt(2))          # 1.414213562373095
+print(math.round(2.5))       # 3
+print(math.factorial(5))     # 120
+print(math.clamp(15, 0, 10)) # 10
+```
+
+#### text
+
+All functions take strings unless noted, and return a new string (or a list) without changing the input.
+
+| Function | What it does |
+|---|---|
+| `upper(s)`, `lower(s)` | Change ASCII letters (`a-z`, `A-Z`); other characters stay as they are |
+| `capitalize(s)` | First letter to upper case, the rest stays as it is |
+| `trim_left(s)`, `trim_right(s)`, `trim(s)` | Remove spaces, tabs and newlines from the left, the right or both ends |
+| `starts_with(s, prefix)`, `ends_with(s, suffix)`, `contains(s, part)` | `true` or `false` |
+| `index_of(s, part)` | Position of the first `part` inside `s`, or `-1` when it is not there |
+| `replace(s, old, new)` | Replace every `old` with `new`; `old` cannot be empty |
+| `split(s, sep)` | List of pieces between separators: `split("a,b,c", ",")` -> `["a", "b", "c"]`; `sep` cannot be empty |
+| `words(s)` | List of words, split at spaces, tabs and newlines; empty pieces are skipped |
+| `join(items, sep)` | Join list items with `sep` between them: `join(["a", "b"], "-")` -> `"a-b"` |
+| `reverse(s)` | The string backwards |
+
+```bibo
+import text
+print(text.upper("Bibo"))                # BIBO
+print(text.trim("  hi  "))               # hi
+print(text.split("a,b,c", ","))          # ["a", "b", "c"]
+print(text.join(["a", "b", "c"], " | ")) # a | b | c
+```
+
+#### lists
+
+| Function | What it does |
+|---|---|
+| `sum(items)` | Add all items; an empty list gives `0` |
+| `min(items)`, `max(items)` | Smallest or largest item; an empty list gives an error |
+| `contains(items, value)` | `true` when `value` is in the list |
+| `index_of(items, value)` | Position of the first `value`, or `-1` when it is not in the list |
+| `reverse(items)` | A new list with the items in the opposite order |
+| `slice(items, start, end)` | A new list from `start` up to (not including) `end`; negative positions count from the end |
+| `sort(items)` | A new list in ascending order; the original list is not changed. Works on all numbers or all strings |
+| `unique(items)` | A new list with each value once, in the order of first appearance |
+
+```bibo
+import lists
+numbers = [7, 2, 9, 2, 4]
+print(lists.sum(numbers))          # 24
+print(lists.sort(numbers))         # [2, 2, 4, 7, 9]
+print(lists.unique(numbers))       # [7, 2, 9, 4]
+print(lists.slice(numbers, 1, 3))  # [2, 9]
+print(lists.slice(numbers, -2, len(numbers)))  # [2, 4]
+print(numbers)                     # [7, 2, 9, 2, 4]
+```
+
+#### random
+
+`random` is a small pseudo-random number generator for games and tests. It starts from the same fixed state every time a program runs, and `seed(n)` sets that state again, so calling `seed` with the same whole number gives the same sequence. The numbers are not safe for passwords or anything that needs real randomness.
+
+| Function | What it does |
+|---|---|
+| `seed(n)` | Reset the generator with a whole number `n` |
+| `random()` | A number from 0 up to (but not including) 1 |
+| `randint(low, high)` | A whole number from `low` to `high`, including both ends |
+| `choice(items)` | One item from a list, picked by chance; an empty list gives an error |
+| `shuffle(items)` | Mix a list in place and return it |
+
+```bibo
+import random
+random.seed(99)
+print(random.randint(1, 6))                     # 4
+print(random.choice(["math", "text", "lists"])) # lists
+```
+
+The standard library checks its arguments and uses the `error()` built-in to explain mistakes in plain words: `math.sqrt("x")` gives `math.sqrt needs a number, but got string.`
+
 ### Built-in functions
 
 | Function | What it does | Example |
@@ -453,21 +634,24 @@ Each call to `make_adder` creates its own `amount`, so `add_five` and `add_ten` 
 | `print(...)` | Prints values separated by spaces, then a newline | `print("x =", 5)` |
 | `input(prompt?)` | Reads one line from the user and returns it as a string | `name = input("Name: ")` |
 | `len(text_or_list)` | Number of characters in a string, or items in a list | `len("Bibo")` -> `4`, `len([1, 2])` -> `2` |
-| `type(value)` | Type name: `"number"`, `"string"`, `"bool"`, `"null"`, `"list"`, `"function"` | `type(3)` -> `"number"` |
+| `type(value)` | Type name: `"number"`, `"string"`, `"bool"`, `"null"`, `"list"`, `"function"`, `"module"` | `type(3)` -> `"number"` |
 | `str(value)` | Converts a value to a string | `str(42)` -> `"42"` |
 | `num(value)` | Converts a string (or number) to a number | `num("3.14")` -> `3.14` |
 | `append(list, value)` | Adds a value to the end of a list (changes the list) | `append(items, 4)` |
 | `pop(list)` | Removes and returns the last item of a list | `last = pop(items)` |
 | `range(stop)` / `range(start, stop)` / `range(start, stop, step)` | Returns a list of numbers for loops | `range(1, 4)` -> `[1, 2, 3]` |
+| `error(message)` | Stops the program and shows `message` as a runtime error | `error("Not allowed")` |
+
+`error(message)` is how the standard library reports bad arguments. You can call it in your own functions too; for example `if age < 0 { error("Age cannot be negative.") }` stops the program with that sentence, the file, the line and a `^` pointer.
 
 ### The interactive shell (REPL)
 
-Run `python -m bibo` with no arguments to open the REPL. It runs each line as you type it and prints expression results:
+Run `bibo` (or `python -m bibo` in the source folder) with no arguments to open the REPL. It runs each line as you type it and prints expression results:
 
 ```text
-Bibo 0.4.0 - interactive shell
+Bibo 0.5.0 - interactive shell
 Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit.
-Try: print("Hello!")   or   2 + 3 * 4
+Try: print("Hello!")   or   2 + 3 * 4   or   import math
 Tip: blocks use { }, indentation is free, and a line ending in an
      operator such as + or = continues on the next line.
 bibo> numbers = [3, 1, 2]
@@ -491,6 +675,9 @@ bibo> fn add(a, b) {
   ... }
 bibo> add(3, "!")   # + joins text when either side is a string
 "3!"
+bibo> import math
+bibo> math.floor(2.9)
+2
 bibo>
 ```
 
@@ -528,20 +715,34 @@ RuntimeError: '+' cannot combine a list and a number. Use two numbers, two lists
     |           ^
 ```
 
-### Limitations (v0.4.0)
+```text
+RuntimeError: Module 'nope' was not found. Use a standard library module (lists, math, random, text) or put nope.bibo in the program folder. (example.bibo, line 1, column 1)
+  1 | import nope
+    | ^
+```
+
+When the error happens inside an imported module, the file, line and source line are the module's own:
+
+```text
+RuntimeError: math.sqrt needs a number that is 0 or more, but got -1. (...\bibo\lib\math.bibo, line 90, column 9)
+  90 |         error("math.sqrt needs a number that is 0 or more, but got " + x + ".")
+     |         ^
+```
+
+### Limitations (v0.5.0)
 
 - No maps/dictionaries, sets or tuples yet.
-- No list slicing (`items[1:3]`) and no methods. Use the built-in functions `append`, `pop`, `len` and `range`.
+- No list slicing syntax (`items[1:3]`) and no methods. Use `lists.slice` from the standard library, or the built-in functions `append`, `pop`, `len` and `range`.
 - `range` returns a real list, so very large ranges use memory.
 - No default parameters, keyword arguments or anonymous functions.
-- Calling the result of a call directly (`make_adder(5)(3)`) is not supported. Assign it to a variable first.
 - No `global` or `nonlocal`: a function cannot assign to an outer variable. Return the new value instead. A name assigned inside a function is local for the whole call, so read a local only after assigning it.
-- No modules, `import` or standard library yet.
+- No packages, dotted module names (`import a.b`) or `from x import *`. Circular imports are not allowed.
+- Standard library names (`lists`, `math`, `random`, `text`) are reserved and cannot be replaced by a local file with the same name.
+- Imported module files are searched only in the standard library and in the folder of the program being run.
 - Strings cannot span multiple lines.
 - Assignment is a statement, so `x = y = 1` does not work and `=` cannot appear inside an expression.
 - Numbers use a dot as the decimal separator: `3.14`, not `3,14`.
 - Recursion is limited to 1,000 nested calls.
-- A program is a single file.
 
 ## Examples
 
@@ -564,21 +765,24 @@ RuntimeError: '+' cannot combine a list and a number. Use two numbers, two lists
 | [`examples/string_loop.bibo`](examples/string_loop.bibo) | Looping over a string and string indexing |
 | [`examples/flexible_syntax.bibo`](examples/flexible_syntax.bibo) | `#` comments, free indentation, `elif`, line continuation and truthiness |
 | [`examples/repeat_and_join.bibo`](examples/repeat_and_join.bibo) | Repeating text and lists with `*`, joining values with `+` |
+| [`examples/modules.bibo`](examples/modules.bibo) | Using the standard library modules `math`, `text`, `lists` and `random` |
+| [`examples/word_stats.bibo`](examples/word_stats.bibo) | Counting words, the longest word and reversed text with `text` |
+| [`examples/guess_number.bibo`](examples/guess_number.bibo) | A number guessing game with `random`, `input` and `while` |
 
 ```bash
-python -m bibo examples/lists.bibo
+bibo examples/lists.bibo
 ```
 
 ## Performance
 
 The script [`benchmarks/run_benchmarks.py`](benchmarks/run_benchmarks.py) runs the same two programs in Bibo and in CPython. Results below are from a Windows machine with Python 3.11.6, best of 3 runs, process startup included:
 
-| Benchmark | Bibo v0.3.0 | Bibo v0.4.0 | CPython 3.11 | Ratio (v0.4.0) |
+| Benchmark | Bibo v0.4.0 | Bibo v0.5.0 | CPython 3.11 | Ratio (v0.5.0) |
 |---|---|---|---|---|
-| Recursive `fib(25)` (242,785 calls) | 3.796 s | 1.405 s | 0.078 s | ~18x slower |
-| `while` loop, 200,000 iterations | 2.012 s | 0.768 s | 0.088 s | ~9x slower |
+| Recursive `fib(25)` (242,785 calls) | 1.405 s | 1.431 s | 0.075 s | ~19x slower |
+| `while` loop, 200,000 iterations | 0.768 s | 0.758 s | 0.086 s | ~9x slower |
 
-Bibo v0.4 compiles programs to its own bytecode and runs them on a stack VM written in Python. The compiler fuses common instruction patterns (such as `total = total + i` and `i = i + 1`) into single superinstructions, and function calls use an explicit call stack instead of Python recursion. These changes made the two benchmarks about 2.7x and 2.6x faster than v0.3.0's tree-walking interpreter, so the gap to CPython dropped from roughly 48x and 22x to 18x and 9x.
+v0.5.0 uses the same bytecode compiler and stack VM as v0.4.0, and the measured times are about the same. The compiler fuses common instruction patterns (such as `total = total + i` and `i = i + 1`) into single superinstructions, and function calls use an explicit call stack instead of Python recursion.
 
 Each Bibo instruction is still executed by Python code, while CPython runs bytecode compiled to C, so Bibo stays slower on pure computation. The numbers in [`benchmarks/README.md`](benchmarks/README.md) are re-measured after each release.
 
@@ -589,48 +793,58 @@ Bibo is fine for learning and small scripts that spend most of their time waitin
 ```text
 Bibo/
 ├── bibo/
-│   ├── __init__.py      # package entry point and run() helper
-│   ├── __main__.py      # command line: python -m bibo
+│   ├── __init__.py      # package entry point, run() helper and version
+│   ├── __main__.py      # command line: bibo / python -m bibo
 │   ├── tokens.py        # token types
 │   ├── lexer.py         # source code -> tokens
 │   ├── ast_nodes.py     # AST node classes
 │   ├── parser.py        # tokens -> AST
 │   ├── bytecode.py      # opcodes and Code objects
 │   ├── compiler.py      # AST -> bytecode, local slots, peephole optimizer
-│   ├── vm.py            # stack VM, runtime values, built-in functions
+│   ├── vm.py            # stack VM, runtime values, modules, built-in functions
 │   ├── repl.py          # interactive shell
-│   └── errors.py        # error classes and error formatting
+│   ├── errors.py        # error classes and error formatting
+│   └── lib/             # standard library written in Bibo
+│       ├── math.bibo
+│       ├── text.bibo
+│       ├── lists.bibo
+│       └── random.bibo
+├── installer/
+│   └── BiboSetup.cs     # Windows installer source (C#, .NET Framework 4)
 ├── examples/            # sample Bibo programs
 ├── benchmarks/          # speed comparisons against CPython
 ├── tests/               # automated tests (unittest)
 ├── tools/
-│   └── self_check.py    # one-command check
+│   ├── self_check.py    # one-command check
+│   └── build_installer.py # builds dist/BiboSetup.exe
 ├── docs/
 │   ├── github/          # drafts for repository settings, releases and posts
 │   └── tr/              # Turkish guides (getting started, testing, posting)
 ├── first_program.bibo   # starter file for new learners
-├── bibo.cmd             # Windows launcher for the REPL
+├── bibo.cmd             # Windows launcher (works from any folder)
+├── pyproject.toml       # pip packaging and the bibo command
 ├── CHANGELOG.md         # what changed in each version
 ├── README.md            # this file (English)
 ├── README.tr.md         # Turkish translation
 ├── LICENSE              # MIT
-└── .gitignore
+└── .gitignore           # ignores build output, including dist/
 ```
 
 ## How Bibo works
 
-Source code passes through four stages:
+Source code passes through these stages:
 
 ```text
 file.bibo -> [Lexer] -> tokens -> [Parser] -> AST -> [Compiler] -> bytecode -> [VM] -> output
 ```
 
 1. The lexer (`lexer.py`) splits the text into tokens: numbers, strings, names, operators, keywords and newlines. `age = 18` becomes `IDENT("age")`, `OP("=")`, `NUMBER(18)`, `NEWLINE`. It treats `#` and `//` as comments and skips newlines inside `( )` and `[ ]`.
-2. The parser (`parser.py`) builds a tree called the AST from the tokens, using the grammar at the top of the file. Each node represents one action, such as assigning a value, defining a function or running a loop.
-3. The compiler (`compiler.py`) turns the AST into `Code` objects (`bytecode.py`): a flat list of `(opcode, argument)` instructions with a source line and column for each one. It decides at compile time which names are local to a function, gives locals slot numbers, and stores captured outer locals in cells for closures. A peephole pass replaces common instruction patterns, such as `total = total + i` inside a loop, with fused superinstructions.
-4. The VM (`vm.py`) runs the bytecode with an operand stack. It has a Python function for each opcode, keeps Bibo's call stack in a Python list (so Bibo recursion does not use Python recursion), and uses plain Python lists for Bibo lists. Lists are shared by reference, so `append` and index assignment change the same list object. Built-in functions such as `print`, `len` and `range` live in the same file.
+2. The parser (`parser.py`) builds a tree called the AST from the tokens, using the grammar at the top of the file. Each node represents one action, such as assigning a value, defining a function, running a loop, importing a module or reading a member with `.`.
+3. The compiler (`compiler.py`) turns the AST into `Code` objects (`bytecode.py`): a flat list of `(opcode, argument)` instructions with a source line and column for each one. It decides at compile time which names are local to a function, gives locals slot numbers, and stores captured outer locals in cells for closures. A peephole pass replaces common instruction patterns, such as `total = total + i` inside a loop, with fused superinstructions. Imports compile to import instructions, and `name.member` compiles to a member lookup.
+4. The VM (`vm.py`) runs the bytecode with an operand stack. It has a Python function for each opcode, keeps Bibo's call stack in a Python list (so Bibo recursion does not use Python recursion), and uses plain Python lists for Bibo lists. Lists are shared by reference, so `append` and index assignment change the same list object. Built-in functions such as `print`, `len`, `range` and `error` live in the same file.
+5. Modules are loaded by the VM on the first `import`. It looks in `bibo/lib/` first and then next to the program file, compiles the module, runs it once in its own globals, and keeps a `Module` object in a cache on the VM, so a second import returns the same object. Module functions keep a link to the module's globals, which is how `random` remembers its state between calls. The standard library files in `bibo/lib/` are written in Bibo and run on the same VM as your own code.
 
-When something goes wrong, the lexer, parser or VM raises a `BiboSyntaxError` or `BiboRuntimeError`. `errors.py` formats it with the file, line, column, source line and a `^` under the offending character.
+When something goes wrong, the lexer, parser or VM raises a `BiboSyntaxError` or `BiboRuntimeError`. `errors.py` formats it with the file, line, column, source line and a `^` under the offending character. Errors raised while running an imported module carry that module's file name and source text, so the message points at the module line that failed.
 
 ## Testing
 
@@ -638,15 +852,17 @@ From the project root:
 
 ```bash
 python tools/self_check.py                                 # one-command check
-python -m unittest                                         # all 344 tests, about 3-4 seconds
-python -m unittest tests.test_bibo.TestFlexibleSyntax -v   # flexible syntax tests
+python -m unittest                                         # all 390 tests, about 5 seconds
+python -m unittest tests.test_bibo.TestModules -v          # modules and import tests
+python -m unittest tests.test_bibo.TestStandardLibrary -v  # standard library tests
 python -m unittest tests.test_bibo.TestBytecodeFusion -v   # fused bytecode instructions
-python -m bibo examples/lists.bibo                         # run one example
+python -m bibo examples/modules.bibo                       # run one example
 python -m bibo                                             # start the REPL
 python benchmarks/run_benchmarks.py                        # compare speed with CPython
+python tools/build_installer.py                            # build dist/BiboSetup.exe
 ```
 
-The tests check arithmetic, strings, variables, logic, `if` / `else if`, `while`, functions, closures, scopes, `break` / `continue`, lists, indexing, `for` loops, list built-ins, syntax errors, runtime errors, the REPL, every example file, the benchmark outputs and the command line. The v0.4 tests also cover `#` comments, `elif`, line continuation, truthiness, mixed `+` and `*`, all fused opcodes, static locals and REPL continuation.
+The tests check arithmetic, strings, variables, logic, `if` / `else if`, `while`, functions, closures, scopes, `break` / `continue`, lists, indexing, `for` loops, list built-ins, syntax errors, runtime errors, the REPL, every example file, the benchmark outputs and the command line. The v0.5 tests cover imports and aliases, `from ... import`, module caching and private names, missing modules and members, circular imports, error locations inside modules, each standard library module, the `error()` built-in, calling the result of a call and the new examples.
 
 Turkish guides: [`docs/tr/getting-started.md`](docs/tr/getting-started.md) (step by step from zero) and [`docs/tr/testing-guide.md`](docs/tr/testing-guide.md) (testing and small exercises).
 
@@ -658,8 +874,8 @@ Turkish guides: [`docs/tr/getting-started.md`](docs/tr/getting-started.md) (step
 | **v0.2.0** | Functions and control flow: `fn`, `return`, local scopes, closures, recursion, `break`, `continue` | Done |
 | **v0.3.0** | Lists and iteration: `[1, 2, 3]`, indexing, `for x in list { ... }`, `append`, `pop`, `range`, string indexing | Done |
 | **v0.4.0** | Flexible syntax, friendlier operators, bytecode compiler and stack VM | Done |
-| **v0.5.0** | Data and modules: maps, more string functions, `import`, standard library | Next |
-| **v0.6.0** | Tooling: packaging (`pip install`), a `bibo` command, editor syntax highlighting, web playground | Planned |
+| **v0.5.0** | Modules (`import`), standard library written in Bibo (`math`, `text`, `lists`, `random`), `bibo` command and Windows installer | Done |
+| **v0.6.0** | Maps and sets, more list and string helpers, editor syntax highlighting, web playground | Next |
 | **v1.0.0** | Stable language and complete documentation | Long-term goal |
 
 ## Contributing

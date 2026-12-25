@@ -74,6 +74,11 @@ GLOBAL_GLOBAL_UPDATE = 43  # global[target] = global[target] OP global[other]
 #   kind 4: one global variable argument    data = global name
 CALL_GLOBAL = 44
 
+# Modules (v0.5)
+LOAD_ATTR = 45    # pop an object (a module), push its member: arg = member name
+IMPORT = 46       # load a module and push it: arg = module name
+IMPORT_FROM = 47  # load a module member and push it: arg = (module name, member name)
+
 
 @dataclass
 class Code:
@@ -88,3 +93,7 @@ class Code:
     consts: list[Any] = field(default_factory=list)
     functions: list["Code"] = field(default_factory=list)
     is_global: bool = False
+    # Set for code that came from an imported module, so runtime errors can
+    # show that module's file name and source line.
+    filename: str | None = None
+    source: str | None = None

@@ -9,6 +9,7 @@ Turkish guides and the Turkish announcement are in [`docs/tr/`](../tr/).
 | File | What it is for |
 |---|---|
 | `repo-about.md` | Repository "About" description and topics |
+| `release-v0.5.0.md` | Release notes for v0.5.0 (also upload `dist/BiboSetup.exe` as an asset) |
 | `release-v0.4.0.md` | Release notes for v0.4.0 |
 | `release-v0.3.0.md` | Release notes for v0.3.0 |
 | `release-v0.2.0.md` | Release notes for v0.2.0 |
@@ -21,7 +22,9 @@ Turkish guides and the Turkish announcement are in [`docs/tr/`](../tr/).
 2. For a new release: commit and tag locally, then push with
    `git push -u origin main --follow-tags`.
 3. Releases -> "Draft a new release": choose the tag, paste the title and the
-   notes from the matching `release-vX.Y.Z.md` file and publish.
+   notes from the matching `release-vX.Y.Z.md` file and publish. Starting with
+   v0.5.0, also attach `dist/BiboSetup.exe` (built with
+   `python tools/build_installer.py`) to the release before publishing.
 4. For an announcement: Discussions -> New discussion -> Announcements, then
    paste `announcement.md` (English) or `docs/tr/announcement.md` (Turkish).
 5. Before posting anything, go through the checklist in

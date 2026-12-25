@@ -18,6 +18,15 @@ from . import ast_nodes as ast
 from . import bytecode as bc
 from .bytecode import Code
 
+def _callee_label(node: ast.Node) -> str | None:
+    """Short name of a called expression, used in runtime error messages."""
+    if isinstance(node, ast.Var):
+        return node.name
+    if isinstance(node, ast.Attribute):
+        return node.name
+    return None
+
+
 _OP_CODES = {
     "+": bc.ADD,
     "-": bc.SUB,
@@ -202,6 +211,12 @@ class Compiler:
                     self.collect_locals(stmt.else_branch)
             elif isinstance(stmt, ast.While):
                 self.collect_locals(stmt.body)
+            elif isinstance(stmt, ast.Import):
+                for module_name, alias in stmt.names:
+                    self.declare(alias or module_name)
+            elif isinstance(stmt, ast.ImportFrom):
+                for member_name, alias in stmt.names:
+                    self.declare(alias or member_name)
 
     def resolve(self, name: str) -> tuple[str, object]:
         """Return ('local', slot), ('free', (hops, slot, name)) or ('global', name)."""
@@ -357,6 +372,16 @@ class Compiler:
         elif isinstance(node, ast.Continue):
             loop = self.loops[-1]
             self.emit(bc.JUMP, loop.start, (node.line, node.col))
+        elif isinstance(node, ast.Import):
+            pos = (node.line, node.col)
+            for module_name, alias in node.names:
+                self.emit(bc.IMPORT, module_name, pos)
+                self.compile_store(alias or module_name, pos)
+        elif isinstance(node, ast.ImportFrom):
+            pos = (node.line, node.col)
+            for member_name, alias in node.names:
+                self.emit(bc.IMPORT_FROM, (node.module, member_name), pos)
+                self.compile_store(alias or member_name, pos)
         else:
             raise AssertionError(f"Unknown statement node: {type(node).__name__}")
 
@@ -381,6 +406,9 @@ class Compiler:
             self.compile_expr(node.obj)
             self.compile_expr(node.index)
             self.emit(bc.LOAD_INDEX, None, pos)
+        elif isinstance(node, ast.Attribute):
+            self.compile_expr(node.obj)
+            self.emit(bc.LOAD_ATTR, node.name, pos)
         elif isinstance(node, ast.BinOp):
             op = node.op
             if op == "and":
@@ -403,16 +431,22 @@ class Compiler:
             self.compile_expr(node.operand)
             self.emit(bc.NEG if node.op == "-" else bc.NOT, None, pos)
         elif isinstance(node, ast.Call):
-            kind, value = self.resolve(node.name)
-            if kind == "global":
-                self.emit(bc.LOAD_GLOBAL_CALL, node.name, pos)
-            elif kind == "local":
-                self.emit(bc.LOAD_LOCAL, value, pos)
+            call_name: str | None
+            if isinstance(node.callee, ast.Var):
+                call_name = node.callee.name
+                kind, value = self.resolve(call_name)
+                if kind == "global":
+                    self.emit(bc.LOAD_GLOBAL_CALL, call_name, pos)
+                elif kind == "local":
+                    self.emit(bc.LOAD_LOCAL, value, pos)
+                else:
+                    self.emit(bc.LOAD_FREE, value, pos)
             else:
-                self.emit(bc.LOAD_FREE, value, pos)
+                self.compile_expr(node.callee)
+                call_name = _callee_label(node.callee)
             for arg in node.args:
                 self.compile_expr(arg)
-            self.emit(bc.CALL, (len(node.args), node.name), pos)
+            self.emit(bc.CALL, (len(node.args), call_name), pos)
         else:
             raise AssertionError(f"Unknown expression node: {type(node).__name__}")
 

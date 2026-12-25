@@ -1,0 +1,186 @@
+# math: numbers and simple calculations.
+#
+#   import math
+#   print(math.sqrt(16))   # 4
+#
+# Names that start with '_' are private and are not exported.
+
+pi = 3.141592653589793
+e = 2.718281828459045
+
+
+fn _number(value, where) {
+    if type(value) != "number" {
+        error("math." + where + " needs a number, but got " + type(value) + ".")
+    }
+    return value
+}
+
+
+fn _comparable(a, b, where) {
+    kind = type(a)
+    if kind != "number" and kind != "string" {
+        error("math." + where + " needs two numbers or two strings, but got " + kind + " and " + type(b) + ".")
+    }
+    if kind != type(b) {
+        error("math." + where + " needs two values of the same type, but got " + kind + " and " + type(b) + ".")
+    }
+}
+
+
+fn abs(x) {
+    x = _number(x, "abs")
+    if x < 0 {
+        return -x
+    }
+    return x
+}
+
+
+fn min(a, b) {
+    # The smaller of two numbers or two strings.
+    _comparable(a, b, "min")
+    if a < b {
+        return a
+    }
+    return b
+}
+
+
+fn max(a, b) {
+    # The larger of two numbers or two strings.
+    _comparable(a, b, "max")
+    if a > b {
+        return a
+    }
+    return b
+}
+
+
+fn floor(x) {
+    # The largest whole number that is not greater than x.
+    x = _number(x, "floor")
+    return x - x % 1
+}
+
+
+fn ceil(x) {
+    # The smallest whole number that is not less than x.
+    x = _number(x, "ceil")
+    return -floor(-x)
+}
+
+
+fn round(x) {
+    # Nearest whole number. Halves go away from zero: 2.5 -> 3, -2.5 -> -3.
+    x = _number(x, "round")
+    if x < 0 {
+        return -floor(-x + 0.5)
+    }
+    return floor(x + 0.5)
+}
+
+
+fn sqrt(x) {
+    # Square root by Newton's method. The number is first scaled into the
+    # range 1 to 4, so the method also works for very small or very large
+    # numbers.
+    x = _number(x, "sqrt")
+    if x < 0 {
+        error("math.sqrt needs a number that is 0 or more, but got " + x + ".")
+    }
+    if x == 0 {
+        return 0
+    }
+    scaled = x
+    factor = 1
+    while scaled >= 4 {
+        scaled = scaled / 4
+        factor = factor * 2
+    }
+    while scaled < 1 {
+        scaled = scaled * 4
+        factor = factor / 2
+    }
+    guess = scaled
+    i = 0
+    while i < 30 {
+        guess = (guess + scaled / guess) / 2
+        i = i + 1
+    }
+    return guess * factor
+}
+
+
+fn power(base, exp) {
+    # base raised to a whole-number power. Squaring keeps large exponents fast.
+    base = _number(base, "power")
+    exp = _number(exp, "power")
+    if exp != floor(exp) {
+        error("math.power needs a whole number exponent, but got " + exp + ".")
+    }
+    if exp < 0 {
+        return 1 / power(base, -exp)
+    }
+    result = 1
+    while exp > 0 {
+        if exp % 2 == 1 {
+            result = result * base
+        }
+        base = base * base
+        exp = floor(exp / 2)
+    }
+    return result
+}
+
+
+fn gcd(a, b) {
+    # Greatest common divisor of two whole numbers.
+    a = _number(a, "gcd")
+    b = _number(b, "gcd")
+    if a != floor(a) or b != floor(b) {
+        error("math.gcd needs whole numbers, but got " + a + " and " + b + ".")
+    }
+    a = abs(a)
+    b = abs(b)
+    while b != 0 {
+        rest = a % b
+        a = b
+        b = rest
+    }
+    return a
+}
+
+
+fn factorial(n) {
+    # n! = 1 * 2 * ... * n, with 0! = 1.
+    n = _number(n, "factorial")
+    if n < 0 or n != floor(n) {
+        error("math.factorial needs a whole number that is 0 or more, but got " + n + ".")
+    }
+    result = 1
+    i = 2
+    while i <= n {
+        result = result * i
+        i = i + 1
+    }
+    return result
+}
+
+
+fn clamp(x, low, high) {
+    # Keep x inside the range low..high.
+    x = _number(x, "clamp")
+    low = _number(low, "clamp")
+    high = _number(high, "clamp")
+    if low > high {
+        error("math.clamp needs low <= high, but got " + low + " and " + high + ".")
+    }
+    if x < low {
+        return low
+    }
+    if x > high {
+        return high
+    }
+    return x
+}

@@ -13,6 +13,11 @@ class BiboError(Exception):
         self.message = message
         self.line = line
         self.col = col
+        # Set when an error comes from an imported module, so the command line
+        # can show that module's file name and source line instead of the
+        # main program's.
+        self.filename: str | None = None
+        self.source: str | None = None
 
 
 class BiboSyntaxError(BiboError):

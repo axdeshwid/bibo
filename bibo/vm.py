@@ -1,10 +1,16 @@
 """Bibo virtual machine: executes the bytecode produced by compiler.py.
 
 The VM is a stack machine. Values are plain Python objects (numbers, strings,
-booleans, None, lists and function objects). Each function call gets a frame
-with a list of local slots; nested functions keep a link to the frame where
-they were created, which is how closures work. Calls are handled inside one
-loop with an explicit call stack, so the Python stack is not used up.
+booleans, None, lists, function objects and modules). Each function call gets a
+frame with a list of local slots; nested functions keep a link to the frame
+where they were created, which is how closures work. Calls are handled inside
+one loop with an explicit call stack, so the Python stack is not used up.
+
+Modules are .bibo files loaded once per VM. Importing looks in the standard
+library (bibo/lib) first and then next to the program file. Each module runs in
+its own globals and exports the names that do not start with '_'. Module
+functions keep that globals dict, so they can still read and change the
+module's own state after the import has finished.
 
 Bibo's operators are friendly rather than strict:
 - '+' adds numbers, joins lists, and turns the other side into text when
@@ -18,6 +24,7 @@ from __future__ import annotations
 
 import sys
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Callable, TextIO
 
 from . import ast_nodes as ast
@@ -39,10 +46,13 @@ from .bytecode import (
     GT,
     GE,
     HALT,
+    IMPORT,
+    IMPORT_FROM,
     JUMP,
     JUMP_IF_FALSE,
     JUMP_IF_TRUE,
     LE,
+    LOAD_ATTR,
     LOAD_CONST,
     LOAD_FREE,
     LOAD_GLOBAL_CALL,
@@ -70,7 +80,9 @@ from .bytecode import (
     Code,
 )
 from .compiler import compile_program
-from .errors import BiboRuntimeError
+from .errors import BiboError, BiboRuntimeError
+from .lexer import Lexer
+from .parser import Parser
 
 UNBOUND = object()  # marks a local slot that has not been assigned yet
 MAX_CALL_DEPTH = 1000  # Bibo function calls can be nested this many times
@@ -98,13 +110,35 @@ class Frame:
 class Function:
     """A function defined with 'fn' in Bibo code."""
 
-    __slots__ = ("name", "params", "code", "closure")
+    __slots__ = ("name", "params", "code", "closure", "globals")
 
-    def __init__(self, code: Code, closure: "Frame | None") -> None:
+    def __init__(self, code: Code, closure: "Frame | None", globals_: dict[str, Any]) -> None:
         self.name = code.name
         self.params = code.params
         self.code = code
         self.closure = closure
+        # The global names of the module where this function was defined.
+        self.globals = globals_
+
+
+class Module:
+    """A loaded Bibo module: its public top-level names and its file."""
+
+    __slots__ = ("name", "members", "path")
+
+    def __init__(self, name: str, members: dict[str, Any], path: Path) -> None:
+        self.name = name
+        self.members = members
+        self.path = path
+
+    def get_member(self, name: str, line: int, col: int) -> Any:
+        if name in self.members:
+            return self.members[name]
+        available = ", ".join(sorted(self.members))
+        hint = f" Available: {available}." if available else ""
+        if name.startswith("_"):
+            hint = " Names starting with '_' are private to the module."
+        raise BiboRuntimeError(f"Module '{self.name}' has no member '{name}'.{hint}", line, col)
 
 
 @dataclass
@@ -129,6 +163,8 @@ def type_label(value: Any) -> str:
         return "a list"
     if isinstance(value, (BuiltinFunction, Function)):
         return "a function"
+    if isinstance(value, Module):
+        return "a module"
     return "an unknown value"
 
 
@@ -157,6 +193,8 @@ def format_value(value: Any) -> str:
         return f"<function {value.name}>"
     if isinstance(value, Function):
         return f"<function {value.name}({', '.join(value.params)})>"
+    if isinstance(value, Module):
+        return f"<module {value.name}>"
     return str(value)
 
 
@@ -203,7 +241,9 @@ def values_equal(a: Any, b: Any) -> bool:
         if len(a) != len(b):
             return False
         return all(values_equal(x, y) for x, y in zip(a, b))
-    if isinstance(a, (BuiltinFunction, Function)) or isinstance(b, (BuiltinFunction, Function)):
+    if isinstance(a, (BuiltinFunction, Function, Module)) or isinstance(
+        b, (BuiltinFunction, Function, Module)
+    ):
         return a is b
     return False
 
@@ -486,6 +526,8 @@ def builtin_type(vm: "VM", args: list[Any], line: int, col: int, name: str) -> A
         return "list"
     if isinstance(value, (BuiltinFunction, Function)):
         return "function"
+    if isinstance(value, Module):
+        return "module"
     return "unknown"
 
 
@@ -570,6 +612,12 @@ def builtin_range(vm: "VM", args: list[Any], line: int, col: int, name: str) -> 
     return list(range(start, stop, step))
 
 
+def builtin_error(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    """error(message) -> stop the program with a RuntimeError that shows message."""
+    _check_argc(name, args, line, col, 1)
+    raise BiboRuntimeError(format_value(args[0]), line, col)
+
+
 BUILTINS: dict[str, Callable[["VM", list[Any], int, int, str], Any]] = {
     "print": builtin_print,
     "input": builtin_input,
@@ -580,6 +628,7 @@ BUILTINS: dict[str, Callable[["VM", list[Any], int, int, str], Any]] = {
     "append": builtin_append,
     "pop": builtin_pop,
     "range": builtin_range,
+    "error": builtin_error,
 }
 
 
@@ -593,13 +642,25 @@ class VM:
         stdout: TextIO | None = None,
         stdin: TextIO | None = None,
         echo: bool = False,
+        base_dir: str | Path | None = None,
     ) -> None:
         self.stdout = stdout if stdout is not None else sys.stdout
         self.stdin = stdin if stdin is not None else sys.stdin
         self.echo = echo
-        self.globals: dict[str, Any] = {}
-        for name, func in BUILTINS.items():
-            self.globals[name] = BuiltinFunction(name, func)
+        # Where local modules are looked for. The command line passes the
+        # folder of the running program; the REPL uses the current folder.
+        self.base_dir = Path(base_dir) if base_dir is not None else Path.cwd()
+        self.stdlib_dir = Path(__file__).resolve().parent / "lib"
+        self.builtins: dict[str, Any] = {
+            name: BuiltinFunction(name, func) for name, func in BUILTINS.items()
+        }
+        self.globals: dict[str, Any] = dict(self.builtins)
+        # Imported modules are cached by file path, so each module runs once.
+        self.modules: dict[Path, Module] = {}
+        self.loading: list[tuple[Path, str]] = []
+        # The Code object that is running right now, used to report the right
+        # file when an error comes from an imported module.
+        self._active_code: Code | None = None
 
     # --- output helpers -----------------------------------------------------
     def write(self, text: str) -> None:
@@ -607,6 +668,106 @@ class VM:
 
     def flush(self) -> None:
         self.stdout.flush()
+
+    # --- modules --------------------------------------------------------------
+    def find_module(self, name: str, line: int, col: int) -> Path:
+        """Find name.bibo in the standard library first, then in the program folder.
+
+        Standard library names are reserved: a local file called math.bibo does
+        not replace the built-in math module.
+        """
+        candidates = [self.stdlib_dir / f"{name}.bibo", self.base_dir / f"{name}.bibo"]
+        seen: set[Path] = set()
+        for candidate in candidates:
+            resolved = candidate.resolve()
+            if resolved in seen:
+                continue
+            seen.add(resolved)
+            if resolved.is_file():
+                return resolved
+        available = sorted(path.stem for path in self.stdlib_dir.glob("*.bibo"))
+        listing = ", ".join(available) if available else "none"
+        raise BiboRuntimeError(
+            f"Module '{name}' was not found. Use a standard library module ({listing}) "
+            f"or put {name}.bibo in the program folder.",
+            line,
+            col,
+        )
+
+    @staticmethod
+    def _attach_module_source(error: BiboError, path: Path, source: str) -> None:
+        if error.filename is None:
+            error.filename = str(path)
+            error.source = source
+
+    @staticmethod
+    def _set_code_source(code: Code, filename: str, source: str) -> None:
+        """Remember the module file on the module's code and all its functions."""
+        code.filename = filename
+        code.source = source
+        for child in code.functions:
+            VM._set_code_source(child, filename, source)
+
+    def load_module(self, name: str, line: int, col: int) -> Module:
+        """Load a module once, run its top-level code, and return its public names."""
+        path = self.find_module(name, line, col)
+        cached = self.modules.get(path)
+        if cached is not None:
+            return cached
+        for index, (loading_path, _) in enumerate(self.loading):
+            if loading_path == path:
+                chain = " -> ".join([loaded for _, loaded in self.loading[index:]] + [name])
+                raise BiboRuntimeError(f"Circular import: {chain}.", line, col)
+
+        try:
+            source = path.read_text(encoding="utf-8-sig")
+        except UnicodeDecodeError:
+            raise BiboRuntimeError(
+                f"Module file '{path}' is not valid UTF-8. Save it with UTF-8 encoding.", line, col
+            ) from None
+        except OSError as error:
+            raise BiboRuntimeError(f"Could not read module '{path}': {error}", line, col) from None
+
+        self.loading.append((path, name))
+        try:
+            try:
+                program = Parser(Lexer(source).tokenize()).parse()
+            except BiboError as error:
+                self._attach_module_source(error, path, source)
+                raise
+
+            # A module has its own global names. Built-ins are copied in so its
+            # functions can call print, len, and so on.
+            module_globals: dict[str, Any] = dict(self.builtins)
+            code = compile_program(program, echo=False)
+            self._set_code_source(code, str(path), source)
+            try:
+                self.run_code(code, None, module_globals)
+            except BiboError as error:
+                self._attach_module_source(error, path, source)
+                raise
+        finally:
+            self.loading.pop()
+
+        # Top-level names are public unless they start with '_' (or are built-ins).
+        members = {
+            key: value
+            for key, value in module_globals.items()
+            if key not in BUILTINS and not key.startswith("_")
+        }
+        module = Module(name, members, path)
+        self.modules[path] = module
+        return module
+
+    def read_member(self, target: Any, name: str, line: int, col: int) -> Any:
+        """Read target.name; for now only modules have members."""
+        if isinstance(target, Module):
+            return target.get_member(name, line, col)
+        raise BiboRuntimeError(
+            f"Cannot read member '{name}' from {type_label(target)}. Only modules have members.",
+            line,
+            col,
+        )
 
     # --- running code ---------------------------------------------------------
     def run(self, program: ast.Program) -> Any:
@@ -627,15 +788,34 @@ class VM:
         local_values: list[Any] = [UNBOUND] * code.nlocals
         local_values[: len(args)] = args
         frame = Frame(local_values, func.closure)
-        return self.run_code(code, frame)
+        return self.run_code(code, frame, func.globals)
 
-    def run_code(self, code: Code, frame: Frame | None) -> Any:
+    def run_code(
+        self, code: Code, frame: Frame | None, globals_dict: dict[str, Any] | None = None
+    ) -> Any:
+        """Run code and remember which module's file it came from if it fails."""
+        previous_code = self._active_code
+        self._active_code = code
+        try:
+            return self._run_loop(code, frame, globals_dict)
+        except BiboError as error:
+            active = self._active_code
+            if error.filename is None and active is not None and active.filename is not None:
+                error.filename = active.filename
+                error.source = active.source
+            raise
+        finally:
+            self._active_code = previous_code
+
+    def _run_loop(
+        self, code: Code, frame: Frame | None, globals_dict: dict[str, Any] | None = None
+    ) -> Any:
         ops = code.ops
         positions = code.positions
         consts = code.consts
         functions = code.functions
         local_names = code.local_names
-        global_values = self.globals
+        global_values = self.globals if globals_dict is None else globals_dict
         if frame is None:
             local_values: list[Any] = []
             parent_frame: Frame | None = None
@@ -804,7 +984,8 @@ class VM:
                     stack_base = len(stack)
                     call_stack.append(
                         (ops, positions, consts, functions, local_names, local_values,
-                         frame, parent_frame, ip, total, stack_base)
+                         frame, parent_frame, ip, total, stack_base, global_values,
+                         self._active_code)
                     )
                     frame = Frame(new_locals, callee.closure)
                     parent_frame = callee.closure
@@ -814,13 +995,16 @@ class VM:
                     positions = callee_code.positions
                     consts = callee_code.consts
                     functions = callee_code.functions
+                    global_values = callee.globals
+                    self._active_code = callee_code
                     total = len(ops)
                     ip = 0
                 elif isinstance(callee, BuiltinFunction):
-                    append(callee.func(self, args, line, col, call_name))
+                    append(callee.func(self, args, line, col, call_name or callee.name))
                 else:
+                    target = f"'{call_name}'" if call_name else "This value"
                     raise BiboRuntimeError(
-                        f"'{call_name}' is not a function (it is {type_label(callee)}). "
+                        f"{target} is not a function (it is {type_label(callee)}). "
                         "Only functions can be called.",
                         line,
                         col,
@@ -831,7 +1015,8 @@ class VM:
                     return result
                 (
                     ops, positions, consts, functions, local_names, local_values,
-                    frame, parent_frame, ip, total, stack_base,
+                    frame, parent_frame, ip, total, stack_base, global_values,
+                    self._active_code,
                 ) = call_stack.pop()
                 if len(stack) > stack_base:
                     del stack[stack_base:]
@@ -1060,7 +1245,17 @@ class VM:
                     pop()
                     ip = arg
             elif op == MAKE_FUNCTION:
-                append(Function(functions[arg], frame))
+                append(Function(functions[arg], frame, global_values))
+            elif op == LOAD_ATTR:
+                target = pop()
+                append(self.read_member(target, arg, *positions[ip - 1]))
+            elif op == IMPORT:
+                append(self.load_module(arg, *positions[ip - 1]))
+            elif op == IMPORT_FROM:
+                module_name, member_name = arg
+                line, col = positions[ip - 1]
+                loaded = self.load_module(module_name, line, col)
+                append(loaded.get_member(member_name, line, col))
             elif op == HALT:
                 return pop() if stack else None
             else:

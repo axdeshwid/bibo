@@ -3,6 +3,65 @@
 Notable changes to Bibo are recorded in this file. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-25
+
+### Added
+
+- Modules: `import name`, `import name as alias`, `import a, b`,
+  `from name import member, member as alias` and `name.member` access.
+  Importing the same module twice returns the same module and runs its file
+  once per VM.
+- Module rules: every name that does not start with `_` is public and `_`
+  names are private. Modules keep their own globals, so module functions can
+  read and change the module's state. Circular imports stop with
+  `Circular import: a -> b -> a.`
+- Module lookup: the standard library (`bibo/lib/`) is searched first, then
+  `name.bibo` next to the program file. Standard library names (`lists`,
+  `math`, `random`, `text`) are reserved and cannot be replaced by a local
+  file.
+- A standard library written in Bibo: `math` (`pi`, `e`, `abs`, `min`, `max`,
+  `floor`, `ceil`, `round`, `sqrt`, `power`, `gcd`, `factorial`, `clamp`),
+  `text` (`upper`, `lower`, `capitalize`, `trim_left`, `trim_right`, `trim`,
+  `starts_with`, `ends_with`, `contains`, `index_of`, `replace`, `split`,
+  `words`, `join`, `reverse`), `lists` (`sum`, `min`, `max`, `contains`,
+  `index_of`, `reverse`, `slice`, `sort`, `unique`) and `random` (`seed`,
+  `random`, `randint`, `choice`, `shuffle`; a small deterministic generator
+  that is not meant for passwords).
+- `error(message)` built-in: stops the program with a runtime error showing
+  the message. The standard library uses it to report wrong argument types
+  and values in plain words.
+- `type()` returns `"module"` for modules, and modules print as
+  `<module name>`.
+- Calling the result of a call directly, for example `make_adder(5)(3)`.
+- Windows installer `BiboSetup.exe`, built from `installer/BiboSetup.cs` by
+  `tools/build_installer.py`. It checks for Python 3.10+, extracts Bibo to
+  `%LOCALAPPDATA%\Programs\Bibo`, adds that folder to the user PATH, creates
+  a Start Menu shortcut and registers an uninstaller. Options: `/S`,
+  `/D=<folder>`, `/NOPATH`, `/NOSTARTMENU`, `/NOREG` and `/UNINSTALL`.
+- `pyproject.toml` for `pip install .`, which installs the `bibo-lang`
+  package with its standard library and a `bibo` command.
+- New examples: `examples/modules.bibo`, `examples/word_stats.bibo` and
+  `examples/guess_number.bibo`.
+- Tests for modules, the standard library, `error()`, calling call results
+  and the new examples. The suite now has 390 tests.
+
+### Changed
+
+- `bibo.cmd` now sets `PYTHONPATH` from its own folder instead of changing
+  the current directory, picks `py -3` or `python` after checking for Python
+  3.10+, and works from any folder.
+- `python -m bibo --help` shows `bibo` in its usage text and notes that
+  `python -m bibo` works from the source folder without installing.
+- The REPL banner suggests `import math`, and imports work in the REPL.
+- Errors raised inside an imported module show that module's file, line,
+  column and source line.
+- The parser now accepts `.` member access and calls in any postfix position,
+  and `import`, `from` and `as` are keywords.
+- Benchmarks were re-measured on the same machine: `fib(25)` took 1.431 s
+  (CPython 0.075 s, about 19x) and the 200,000-iteration loop 0.758 s
+  (CPython 0.086 s, about 9x). Speed is about the same as v0.4.0; the small
+  differences are run-to-run variation.
+
 ## [0.4.0] - 2026-12-25
 
 ### Added

@@ -10,10 +10,10 @@ Bu rehber Bibo'yu kendi bilgisayarında adım adım denemen için yazıldı. Ter
 python tools/self_check.py
 ```
 
-Bu script sırayla Python sürümünü, 344 otomatik testi, dilin özelliklerini (v0.4.0 dahil), örnek dosyaları ve REPL'i kontrol eder. Her satırın başında `[OK]` görürsen iş tamamdır:
+Bu script sırayla Python sürümünü, 390 otomatik testi, dilin özelliklerini (v0.5.0 dahil: modüller, standart kütüphane, `error()`), örnek dosyaları ve REPL'i kontrol eder. Her satırın başında `[OK]` görürsen iş tamamdır:
 
 ```text
-Bibo 0.4.0 - self check
+Bibo 0.5.0 - self check
 ========================================
 
 1) Python version
@@ -30,15 +30,18 @@ Bir satırda `[FAIL]` görürsen ayrıntı için `python -m unittest` çalışt�
 python -m unittest
 ```
 
-Son satırlarda `Ran 344 tests in ...` ve `OK` görmelisin. Tek bir grubu görmek istersen:
+Son satırlarda `Ran 390 tests in ...` ve `OK` görmelisin. Tek bir grubu görmek istersen:
 
 ```powershell
-python -m unittest tests.test_bibo.TestLists -v          # liste testleri
-python -m unittest tests.test_bibo.TestForLoops -v       # for döngüsü testleri
-python -m unittest tests.test_bibo.TestFunctions -v      # fonksiyon testleri
-python -m unittest tests.test_bibo.TestFlexibleSyntax -v # esnek sözdizimi testleri
-python -m unittest tests.test_bibo.TestTruthiness -v     # koşul ve mantık testleri
-python -m unittest tests.test_bibo.TestMixedOperators -v # metin birleştirme ve tekrar
+python -m unittest tests.test_bibo.TestLists -v           # liste testleri
+python -m unittest tests.test_bibo.TestForLoops -v        # for döngüsü testleri
+python -m unittest tests.test_bibo.TestFunctions -v       # fonksiyon testleri
+python -m unittest tests.test_bibo.TestFlexibleSyntax -v  # esnek sözdizimi testleri
+python -m unittest tests.test_bibo.TestTruthiness -v      # koşul ve mantık testleri
+python -m unittest tests.test_bibo.TestMixedOperators -v  # metin birleştirme ve tekrar
+python -m unittest tests.test_bibo.TestModules -v         # modüller ve import
+python -m unittest tests.test_bibo.TestStandardLibrary -v # standart kütüphane
+python -m unittest tests.test_bibo.TestErrorBuiltin -v    # error() hazır fonksiyonu
 ```
 
 Testler `tests/test_bibo.py` dosyasında. Kendi testini eklemek için dosyanın sonundaki `if __name__ == "__main__":` satırının üstüne şunu ekle:
@@ -64,9 +67,63 @@ python -m unittest tests.test_bibo.TestMyExtras -v
 
 Beklenen sonuç: `test_sum_of_squares ... ok` ve `OK`. Testi kasten bozup (`"30\n"` yerine `"31\n"` yazıp) kırmızı bir `FAIL` görmeyi de dene; testlerin nasıl çalıştığını böyle anlarsın.
 
-## 3. Yeni örnekleri çalıştır (v0.4.0)
+## 3. Yeni örnekleri çalıştır (v0.5.0)
 
-Önce serbest sözdizimini ve yeni işlemleri gösteren iki örneği dene:
+Önce standart kütüphaneyi gösteren örneği dene:
+
+```powershell
+python -m bibo examples/modules.bibo
+```
+
+Beklenen çıktı:
+
+```text
+sqrt(144) = 12
+2^10 = 1024
+gcd(84, 30) = 6
+BIBO MAKES PROGRAMMING FRIENDLY
+Bibo | makes | programming | friendly
+sum: 24
+sorted: [2, 2, 4, 7, 9]
+unique: [7, 2, 9, 4]
+max: 9
+dice: 4, 6
+pick: lists
+```
+
+`text` modülüyle kelime sayan örnek:
+
+```powershell
+python -m bibo examples/word_stats.bibo
+```
+
+```text
+Sentence: Bibo is a small language for learning to code
+Words: 9
+Longest word: language (8 letters)
+Reversed: edoc ot gninrael rof egaugnal llams a si obiB
+Upper: BIBO IS A SMALL LANGUAGE FOR LEARNING TO CODE
+```
+
+Ve klavyeden tahmin aldığı için `input` bekleyen küçük oyun:
+
+```powershell
+python -m bibo examples/guess_number.bibo
+```
+
+Sırayla `99`, `40`, `70`, `95` yaz (her birinden sonra Enter). Göreceğin çıktı:
+
+```text
+I picked a number from 1 to 100. Can you guess it?
+Your guess: Too high.
+Your guess: Too low.
+Your guess: Too low.
+Your guess: Correct! You needed 4 tries.
+```
+
+Oyun gizli sayıyı `random.seed(7)` ile seçiyor; bu yüzden her çalıştırmada aynı sayı gelir. `guess_number.bibo` dosyasındaki 7'yi değiştirip farklı bir sayıyla oynayabilirsin.
+
+Önceki sürümlerden gelen örnekler de çalışmaya devam ediyor. Önce serbest sözdizimini ve işlemleri gösteren iki örnek:
 
 ```powershell
 python -m bibo examples/flexible_syntax.bibo
@@ -181,7 +238,21 @@ bibo> # bu bir yorum, bir şey yazmaz
 bibo>
 ```
 
-`1 +` satırı işlemle bittiği için REPL `...` ile devam satırı ister. `elif` ya da `else` kısmını `}` ile aynı satıra yazmayı unutma. Çıkmak için Ctrl+D (Windows'ta Ctrl+Z, sonra Enter).
+v0.5 ile modülleri de REPL'de dene:
+
+```text
+bibo> import math
+bibo> math.floor(2.9)
+2
+bibo> from text import upper
+bibo> upper("bibo")
+"BIBO"
+bibo> import lists
+bibo> lists.sum([1, 2, 3])
+6
+```
+
+`import` satırı bir şey yazdırmaz; sonraki satırda modülün üyelerini kullanırsın. `1 +` satırı işlemle bittiği için REPL `...` ile devam satırı ister. `elif` ya da `else` kısmını `}` ile aynı satıra yazmayı unutma. Çıkmak için Ctrl+D (Windows'ta Ctrl+Z, sonra Enter).
 
 ## 5. Kendi programını yaz
 
@@ -224,10 +295,17 @@ Hata mesajlarının nasıl göründüğünü görmek için bunları dene. Her bi
 | `print("a" * 1.5)` | `RuntimeError: '*' cannot repeat a value 1.5 times. Use a whole number.` |
 | `fn f() { print(x) \n x = 1 }` / `f()` | `RuntimeError: Variable 'x' is not defined yet. Assign it before reading it.` |
 | `print("abc" - 1)` | `RuntimeError: '-' needs two numbers, but got a string and a number.` |
+| `import nope` | `RuntimeError: Module 'nope' was not found. Use a standard library module (lists, math, random, text) or put nope.bibo in the program folder.` |
+| `import math` / `math.nope` | `RuntimeError: Module 'math' has no member 'nope'. Available: abs, ceil, clamp, e, factorial, floor, gcd, max, min, pi, power, round, sqrt.` |
+| `import math` / `math.sqrt(-1)` | `RuntimeError: math.sqrt needs a number that is 0 or more, but got -1.` (dosya olarak `bibo\lib\math.bibo` görünür) |
+| `import math` / `math.sqrt("x")` | `RuntimeError: math.sqrt needs a number, but got string.` |
+| `import text` / `text._lowercase` | `RuntimeError: Module 'text' has no member '_lowercase'. Names starting with '_' are private to the module.` |
+| `error("stop")` | `RuntimeError: stop` |
+| `import math` / `math.pi = 3` | `SyntaxError: You can only assign to a variable or a list element.` |
 
 ## 7. Küçük alıştırmalar
 
-Önce kendin çözmeyi dene, sonra çözüme bak.
+Önce kendin çözmeyi dene, sonra çözüme bak. 9-13 numaralı alıştırmalar modüller ve standart kütüphaneyle ilgili.
 
 1. `range(1, 6)` ile 1'den 5'e kadar sayıların karelerini topla. Beklenen çıktı: `55`.
 2. `[4, 9, 2, 7]` listesindeki en büyük sayıyı `for` ile bul. Beklenen çıktı: `9`.
@@ -237,6 +315,11 @@ Hata mesajlarının nasıl göründüğünü görmek için bunları dene. Her bi
 6. Bir liste alıp elemanlarının toplamını döndüren `toplam(items)` fonksiyonunu yaz. `print(toplam([10, 20, 30]))` → `60`.
 7. `*` ile tekrar kullanarak tek satırda `abababcdcd` yazdır. (İpucu: `"ab" * 3` ve `"cd" * 2`.)
 8. `nota(score)` fonksiyonu `elif` kullanarak 90 ve üzeri için `"A"`, 70 ve üzeri için `"B"`, altı için `"C"` döndürsün. `print(nota(85), nota(95), nota(40))` → `B A C`.
+9. `import math` kullanarak `math.factorial(6)` ve `math.gcd(84, 30)` sonuçlarını yazdır. Beklenen çıktı: `720 6`.
+10. `text.words` ile `"Bibo is fun to learn"` cümlesindeki kelime sayısını bul. Beklenen çıktı: `5`.
+11. `lists.sort` ve `lists.unique` ile `[3, 1, 2, 3, 1]` listesinin sıralı ve benzersiz hallerini yazdır. Beklenen çıktı: `[1, 1, 2, 3, 3]` ve `[3, 1, 2]`.
+12. `random.seed(7)` çağırıp `random.randint(1, 6)` ile üç zar at. Beklenen çıktı: `5 1 5`.
+13. Kendi modülünü yaz: `kendi.bibo` dosyasına `fn kare(x) { return x * x }` koy; başka bir dosyada `import kendi` deyip `print(kendi.kare(5))` yazdır. Beklenen çıktı: `25`.
 
 <details>
 <summary>1. alıştırmanın çözümü</summary>
@@ -356,9 +439,100 @@ print(nota(85), nota(95), nota(40))
 ```
 </details>
 
-## 8. Bir şey ters giderse
+<details>
+<summary>9. alıştırmanın çözümü</summary>
+
+```bibo
+import math
+print(math.factorial(6), math.gcd(84, 30))
+```
+</details>
+
+<details>
+<summary>10. alıştırmanın çözümü</summary>
+
+```bibo
+import text
+print(len(text.words("Bibo is fun to learn")))
+```
+</details>
+
+<details>
+<summary>11. alıştırmanın çözümü</summary>
+
+```bibo
+import lists
+numbers = [3, 1, 2, 3, 1]
+print(lists.sort(numbers))
+print(lists.unique(numbers))
+```
+</details>
+
+<details>
+<summary>12. alıştırmanın çözümü</summary>
+
+```bibo
+import random
+random.seed(7)
+print(random.randint(1, 6), random.randint(1, 6), random.randint(1, 6))
+```
+</details>
+
+<details>
+<summary>13. alıştırmanın çözümü</summary>
+
+`kendi.bibo`:
+
+```bibo
+fn kare(x) {
+    return x * x
+}
+```
+
+`deneme.bibo` (aynı klasörde):
+
+```bibo
+import kendi
+print(kendi.kare(5))
+```
+</details>
+
+## 8. Kurulum dosyasını dene (isteğe bağlı)
+
+Kurulum dosyasını kendin oluşturmak için:
+
+```powershell
+python tools/build_installer.py
+```
+
+`dist\BiboSetup.exe` dosyası oluşur. Denemek için:
+
+1. `dist\BiboSetup.exe` dosyasına çift tıkla. Kurulum Python 3.10 veya üzerinin kurulu olup olmadığını kontrol eder, Bibo'yu `%LOCALAPPDATA%\Programs\Bibo` klasörüne kurar, PATH'e ekler ve Başlat menüsüne kısayol koyar.
+2. **Yeni** bir terminal aç (eski terminal PATH değişikliğini görmez) ve şunları dene:
+
+```powershell
+bibo --version
+bibo examples\hello.bibo
+bibo
+```
+
+3. Kaldırmak için Windows Ayarlar → Uygulamalar → Bibo → Kaldır yolunu kullan ya da `%LOCALAPPDATA%\Programs\Bibo\uninstall.exe` dosyasını çalıştır.
+
+Sessiz kurulumu başka bir klasöre, PATH ve kayıt defterine dokunmadan da deneyebilirsin:
+
+```powershell
+$test = Join-Path $env:TEMP "bibo-install-test"
+Start-Process "dist\BiboSetup.exe" -ArgumentList "/S", "/D=$test", "/NOPATH", "/NOSTARTMENU", "/NOREG" -Wait
+& "$test\bibo.cmd" --version
+Start-Process "$test\uninstall.exe" -ArgumentList "/UNINSTALL", "/S", "/D=$test" -Wait
+```
+
+İlk komut kurulumun bitmesini bekler; `bibo.cmd --version` `Bibo 0.5.0` yazmalı. Son komut kaldırıcıyı çalıştırır ve birkaç saniye içinde test klasörü silinir. Kurulumu `/NOREG` ile yaptığımız için kayıt defterinde kayıtlı bir klasör yok; bu yüzden kaldırıcıya klasörü `/D=$test` ile tekrar söylüyoruz. Sessiz kurulum başarısız olursa hata `%TEMP%\BiboSetup-error.log` dosyasına yazılır.
+
+## 9. Bir şey ters giderse
 
 - `python` komutu tanınmıyorsa `py` dene: `py -m bibo`, `py -m unittest`.
+- `bibo` komutu tanınmıyorsa kurulumdan sonra yeni bir terminal açtığından emin ol; kurulum yapmadıysan `python -m bibo` ya da `bibo.cmd` kullan.
 - Komutları `Bibo` klasörünün içinde çalıştırdığından emin ol.
-- Hata mesajının tamamını okumadan geçme; satır ve sütun numarası sorunun tam yerini gösterir.
+- Hata mesajının tamamını okumadan geçme; satır ve sütun numarası sorunun tam yerini gösterir. Hata bir modülün içindeyse dosya adı o modülü gösterir.
 - `python -m unittest` kırmızıysa hangi testin kırıldığını görmek için `-v` ekle ve son satırları oku.

@@ -6,7 +6,7 @@ Paste these into the GitHub web interface. On the repository page, open the
 ## Description (About)
 
 ```text
-A small programming language written from scratch in Python: lexer, parser, bytecode compiler, stack VM, REPL and tests. No dependencies. Currently at v0.4.0 with flexible syntax, friendly operators and a bytecode VM.
+A small programming language written from scratch in Python: lexer, parser, bytecode compiler, stack VM, modules, a standard library written in Bibo, REPL and tests. No dependencies. Currently at v0.5.0 with modules, four standard library modules and a Windows installer.
 ```
 
 ## Website
@@ -27,6 +27,10 @@ from-scratch
 lexer
 parser
 repl
+modules
+standard-library
+windows-installer
+packaging
 ```
 
 GitHub allows up to 20 topics and recommends lowercase names with hyphens.
@@ -35,4 +39,4 @@ GitHub allows up to 20 topics and recommends lowercase names with hyphens.
 
 Optional: upload a screenshot of the REPL or of `examples/recursion.bibo`
 output (Settings -> General -> Social preview). A real terminal screenshot is
-fine; there is no need to design a logo for v0.4.0.
+fine; there is no need to design a logo for v0.5.0.

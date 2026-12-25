@@ -1,0 +1,23 @@
+# Standard library modules: math, text, lists and random.
+import math
+import text
+import lists
+import random
+
+print("sqrt(144) = " + math.sqrt(144))
+print("2^10 = " + math.power(2, 10))
+print("gcd(84, 30) = " + math.gcd(84, 30))
+
+sentence = "  Bibo makes programming friendly  "
+print(text.upper(text.trim(sentence)))
+print(text.join(text.words(sentence), " | "))
+
+numbers = [7, 2, 9, 2, 4]
+print("sum: " + lists.sum(numbers))
+print("sorted: " + lists.sort(numbers))
+print("unique: " + lists.unique(numbers))
+print("max: " + lists.max(numbers))
+
+random.seed(99)
+print("dice: " + random.randint(1, 6) + ", " + random.randint(1, 6))
+print("pick: " + random.choice(["math", "text", "lists", "random"]))

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 
 from . import __version__
 from .errors import BiboError, BiboSyntaxError, format_error
@@ -14,7 +15,7 @@ from .vm import VM
 BANNER = (
     f"Bibo {__version__} - interactive shell\n"
     "Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit.\n"
-    'Try: print("Hello!")   or   2 + 3 * 4\n'
+    'Try: print("Hello!")   or   2 + 3 * 4   or   import math\n'
     "Tip: blocks use { }, indentation is free, and a line ending in an\n"
     "     operator such as + or = continues on the next line.\n"
 )
@@ -59,7 +60,7 @@ def _needs_more(tokens: list[Token]) -> bool:
 def run_repl(stdin=None, stdout=None) -> int:
     stdin = stdin if stdin is not None else sys.stdin
     stdout = stdout if stdout is not None else sys.stdout
-    machine = VM(stdout=stdout, stdin=stdin, echo=True)
+    machine = VM(stdout=stdout, stdin=stdin, echo=True, base_dir=Path.cwd())
 
     stdout.write(BANNER)
     buffer: list[str] = []
@@ -93,7 +94,9 @@ def run_repl(stdin=None, stdout=None) -> int:
             program = Parser(tokens).parse()
             machine.run(program)
         except BiboError as error:
-            stdout.write(format_error(error, source, "<stdin>") + "\n")
+            error_source = error.source if error.source is not None else source
+            error_file = error.filename if error.filename is not None else "<stdin>"
+            stdout.write(format_error(error, error_source, error_file) + "\n")
         except KeyboardInterrupt:
             stdout.write("\nStopped (Ctrl+C).\n")
         buffer.clear()

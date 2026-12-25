@@ -1,0 +1,176 @@
+"""Build the Windows installer (dist/BiboSetup.exe).
+
+Usage (from the project root):
+
+    python tools/build_installer.py
+
+What it does:
+  1. Reads the version from bibo/__init__.py.
+  2. Packs the files people need (the bibo package with its standard library,
+     examples, Turkish guides, READMEs, CHANGELOG, LICENSE, bibo.cmd,
+     first_program.bibo) into bibo_payload.zip.
+  3. Fills in the version in installer/BiboSetup.cs.
+  4. Compiles it with the C# compiler that comes with .NET Framework 4.x and
+     embeds the zip as a resource. The result is one file: dist/BiboSetup.exe.
+
+No third-party tools are needed. dist/ is ignored by git; the exe is uploaded
+to the GitHub release instead.
+"""
+
+from __future__ import annotations
+
+import re
+import shutil
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BUILD_DIR = ROOT / "build" / "installer"
+DIST_DIR = ROOT / "dist"
+PAYLOAD_NAME = "bibo_payload.zip"
+RESOURCE_NAME = "bibo_payload.zip"
+CSC_CANDIDATES = (
+    Path(r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"),
+    Path(r"C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe"),
+)
+
+TOP_LEVEL_FILES = (
+    "bibo.cmd",
+    "README.md",
+    "README.tr.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "first_program.bibo",
+)
+
+TOP_LEVEL_FOLDERS = (
+    "bibo",
+    "examples",
+    "docs/tr",
+)
+
+SKIP_NAMES = {"__pycache__", ".DS_Store", "Thumbs.db", "desktop.ini"}
+SKIP_SUFFIXES = (".pyc", ".pyo")
+
+# A fixed timestamp keeps the zip identical when the files do not change.
+ZIP_DATE = (2026, 1, 1, 0, 0, 0)
+
+
+def read_version() -> str:
+    text = (ROOT / "bibo" / "__init__.py").read_text(encoding="utf-8")
+    match = re.search(r'^__version__\s*=\s*"([^"]+)"', text, re.MULTILINE)
+    if match is None:
+        raise SystemExit("Could not read __version__ from bibo/__init__.py")
+    return match.group(1)
+
+
+def collect_payload_files() -> list[Path]:
+    files: list[Path] = []
+    for name in TOP_LEVEL_FILES:
+        path = ROOT / name
+        if not path.is_file():
+            raise SystemExit(f"Missing file for the installer payload: {name}")
+        files.append(path)
+    for folder in TOP_LEVEL_FOLDERS:
+        base = ROOT / folder
+        if not base.is_dir():
+            raise SystemExit(f"Missing folder for the installer payload: {folder}")
+        for path in sorted(base.rglob("*")):
+            if not path.is_file():
+                continue
+            relative_parts = path.relative_to(ROOT).parts
+            if any(part in SKIP_NAMES for part in relative_parts):
+                continue
+            if path.name.endswith(SKIP_SUFFIXES):
+                continue
+            files.append(path)
+    # Sort by the path stored inside the zip so builds are repeatable.
+    return sorted(files, key=lambda path: path.relative_to(ROOT).as_posix())
+
+
+def build_payload(zip_path: Path) -> list[tuple[str, int]]:
+    entries: list[tuple[str, int]] = []
+    zip_path.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for path in collect_payload_files():
+            arcname = path.relative_to(ROOT).as_posix()
+            data = path.read_bytes()
+            info = zipfile.ZipInfo(arcname, date_time=ZIP_DATE)
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0
+            archive.writestr(info, data)
+            entries.append((arcname, len(data)))
+    return entries
+
+
+def find_csc() -> Path:
+    override = None
+    for index, arg in enumerate(sys.argv[1:]):
+        if arg == "--csc" and index + 2 < len(sys.argv):
+            override = Path(sys.argv[index + 2])
+    candidates = [override] if override else list(CSC_CANDIDATES)
+    for candidate in candidates:
+        if candidate and candidate.is_file():
+            return candidate
+    raise SystemExit(
+        "Could not find csc.exe. This script builds a Windows installer and "
+        "needs the C# compiler from .NET Framework 4.x."
+    )
+
+
+def compile_installer(source: Path, zip_path: Path, exe_path: Path) -> None:
+    csc = find_csc()
+    if exe_path.exists():
+        exe_path.unlink()
+    command = [
+        str(csc),
+        "/nologo",
+        "/target:winexe",
+        "/optimize+",
+        f"/out:{exe_path}",
+        f"/resource:{zip_path},{RESOURCE_NAME}",
+        "/r:System.Windows.Forms.dll",
+        "/r:System.Drawing.dll",
+        "/r:System.IO.Compression.dll",
+        "/r:System.IO.Compression.FileSystem.dll",
+        str(source),
+    ]
+    result = subprocess.run(command, cwd=str(ROOT), capture_output=True, text=True, errors="replace")
+    if result.stdout.strip():
+        print(result.stdout.strip())
+    if result.stderr.strip():
+        print(result.stderr.strip(), file=sys.stderr)
+    if result.returncode != 0 or not exe_path.is_file():
+        raise SystemExit(f"csc.exe failed with exit code {result.returncode}")
+
+
+def main() -> int:
+    version = read_version()
+    print(f"Building Bibo {version} installer...")
+
+    if BUILD_DIR.exists():
+        shutil.rmtree(BUILD_DIR)
+    BUILD_DIR.mkdir(parents=True)
+    DIST_DIR.mkdir(parents=True, exist_ok=True)
+
+    zip_path = BUILD_DIR / PAYLOAD_NAME
+    entries = build_payload(zip_path)
+    total = sum(size for _, size in entries)
+    print(f"Payload: {len(entries)} files, {total / 1024:.1f} KB before zip, {zip_path.stat().st_size / 1024:.1f} KB zipped")
+
+    template = (ROOT / "installer" / "BiboSetup.cs").read_text(encoding="utf-8")
+    if "@@VERSION@@" not in template:
+        raise SystemExit("installer/BiboSetup.cs does not contain @@VERSION@@")
+    source = BUILD_DIR / "BiboSetup.cs"
+    source.write_text(template.replace("@@VERSION@@", version), encoding="utf-8")
+
+    exe_path = DIST_DIR / "BiboSetup.exe"
+    compile_installer(source, zip_path, exe_path)
+    print(f"Built: {exe_path} ({exe_path.stat().st_size / 1024:.1f} KB)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

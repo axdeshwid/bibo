@@ -6,26 +6,33 @@
 
 Bibo, Python ile sıfırdan yazdığım küçük bir programlama dili. Bir dilin nasıl çalıştığını öğrenmek için başladım ve her sürümde biraz daha büyütüyorum.
 
-Uygulama, Python 3.10+ ile yazılmış yaklaşık 2.890 satır: lexer, parser, bytecode derleyici, yığın sanal makinesi, REPL ve 344 test. Harici bağımlılık yok.
+Uygulama, harici bağımlılık olmadan Python 3.10+ ile yazılmış yaklaşık 3.300 satır: lexer, parser, bytecode derleyici, yığın sanal makinesi, REPL ve modül yükleyici. Standart kütüphane `bibo/lib/` içinde Bibo ile yazılmış dört modülden (`math`, `text`, `lists`, `random`) ve yaklaşık 720 satırdan oluşuyor; test sayısı 390.
 
-**Güncel sürüm: v0.4.0** (esnek sözdizimi, daha rahat işlemler ve bytecode sanal makinesi). Sürümlerde ne değiştiğini [CHANGELOG.md](CHANGELOG.md) dosyasında bulabilirsin.
+**Güncel sürüm: v0.5.0** (modüller, Bibo ile yazılmış standart kütüphane ve Windows kurulum dosyası). Sürümlerde ne değiştiğini [CHANGELOG.md](CHANGELOG.md) dosyasında bulabilirsin.
 
 ## Bu proje hakkında
 
 Bibo'yu dillerin nasıl yapıldığını öğrenmek için geliştiriyorum; bu yüzden kodu baştan sona okunabilecek kadar küçük tutuyorum. Bazı tercihler bu hedeften geliyor:
 
 - Uygulama on bir küçük Python dosyasından oluşuyor; sade kod var, parser üreteci yok.
+- Standart kütüphane Bibo'nun kendisiyle (`bibo/lib/`) yazıldı; programlarınla aynı derleyici ve sanal makinede çalışır, aynı zamanda okuma malzemesi olur.
 - Bloklar yalnızca `{ }` ile yazılır, girinti önemli değildir. Bir satır işlemden sonra ya da `( )` / `[ ]` içinde alt satıra devam edebilir.
 - Bibo küçük konularda Python'dan daha rahattır: her değer koşul olabilir (`0`, `""`, `[]` ve `null` yanlış sayılır), `+` metinle sayıyı birleştirir, `*` metni ve listeyi tekrarlar.
-- Hatalar dosyayı, satırı, sütunu, ilgili kaynak satırını ve tam karakteri gösterir.
+- Hatalar dosyayı, satırı, sütunu, ilgili kaynak satırını ve tam karakteri gösterir. Hata içe aktarılan bir modülün içindeyse gösterilen dosya o modülün dosyasıdır.
 - Her sürümde testler, örnekler ve bir benchmark var; dokümanlardaki sayılar gerçekten ölçülen sayılar.
 
-Bibo hâlâ CPython'dan yavaş (aşağıdaki benchmark'larda yaklaşık 9 ile 18 kat) ve yeni bir programlama yaklaşımı getirmiyor. Bugün hız ya da geniş bir ekosistem gerekiyorsa Python, JavaScript veya Rust daha iyi birer araç. Bibo öğrenmek, küçük script'ler yazmak ve bir derleyici ile sanal makinenin nasıl çalıştığını merak edenler için.
+Bibo hâlâ CPython'dan yavaş (aşağıdaki benchmark'larda yaklaşık 9 ile 19 kat) ve yeni bir programlama yaklaşımı getirmiyor. Bugün hız ya da geniş bir ekosistem gerekiyorsa Python, JavaScript veya Rust daha iyi birer araç. Bibo öğrenmek, küçük script'ler yazmak ve bir derleyici ile sanal makinenin nasıl çalıştığını merak edenler için.
 
-## v0.4.0'da neler var?
+## v0.5.0'da neler var?
 
-- Değişkenler; `#` ya da `//` ile yorumlar
-- Sayılar, metinler, mantıksal değerler (`true`, `false`, `True`, `False`) ve boş değer (`null`, `None`)
+- Modüller: `import math`, `import text as t`, `import lists, random`, `from math import sqrt, pi as circle` ve `modül.üye` erişimi
+- `bibo/lib/` içinde Bibo ile yazılmış standart kütüphane: `math`, `text`, `lists` ve `random`
+- Modül kuralları: bir modül program başına bir kez çalışır, kendi genel isimlerini tutar ve `_` ile başlamayan her ismi dışarı açar. Önce standart kütüphaneye, sonra programın klasörüne bakılır
+- `error("mesaj")` programı okunaklı bir mesajla durdurur; bir modülün içindeki hata o modülün dosyasını ve satırını gösterir
+- Çağrı sonucunu doğrudan çağırma: `make_adder(5)(3)`
+- Windows kurulum dosyası `BiboSetup.exe` (Başlat menüsü kısayolu, PATH'e eklenen `bibo` komutu, Windows Ayarlar'dan kaldırma) ve `bibo` komutu için `pip install .`
+- Proje klasöründeki `bibo.cmd` artık her klasörden çalışıyor ve Python'u `py -3` ya da `python` ile buluyor
+- Değişkenler; `#` ya da `//` ile yorumlar; sayılar, metinler, mantıksal değerler (`true`, `false`, `True`, `False`) ve boş değer (`null`, `None`)
 - Listeler: `[1, 2, 3]`, indeksleme (`items[0]`, `items[-1]`), indekse atama (`items[0] = 5`) ve listeleri birleştiren `+`
 - Metinlerde indeksleme (`"hello"[0]`), kaçış dizileri ve tekrar (`"ab" * 3`)
 - İşlemler: `+ - * / %`, karşılaştırmalar (`== != < <= > >=`), `and`, `or`, `not`
@@ -35,13 +42,34 @@ Bibo hâlâ CPython'dan yavaş (aşağıdaki benchmark'larda yaklaşık 9 ile 18
 - `break` ve `continue` destekli `while` döngüleri ve `for x in liste { ... }` döngüleri (listeler ve metinler)
 - Fonksiyonlar: `fn ad(a, b) { ... return ... }`, değer olarak kullanılabilen fonksiyonlar, 1.000 çağrıya kadar özyineleme, closure'lar, yerel kapsamlar
 - Bytecode derleyici ve sık kullanılan kalıpları birleştiren komutlara sahip yığın sanal makinesi
-- Hazır fonksiyonlar: `print`, `input`, `len`, `type`, `str`, `num`, `append`, `pop`, `range`
-- Satır sonundaki işlem ya da anahtar kelimeden sonra devam eden etkileşimli kabuk (REPL)
+- Hazır fonksiyonlar: `print`, `input`, `len`, `type`, `str`, `num`, `append`, `pop`, `range`, `error`
+- Satır sonundaki işlem ya da anahtar kelimeden sonra devam eden ve `import` kabul eden etkileşimli kabuk (REPL)
 - Dosya, satır, sütun ve `^` işaretçisi gösteren hata mesajları
 
 ## Hızlı Başlangıç
 
-Python 3.10 veya üzeri gerekir. pip ile kurulacak bir şey yok.
+Python 3.10 veya üzeri gerekir.
+
+### Windows'ta: kurulum dosyası
+
+[Bir son sürümden](https://github.com/axdeshwid/bibo/releases/latest) `BiboSetup.exe` dosyasını indir ve çift tıkla. Kurulum şunları yapar:
+
+- Python 3.10 veya üzerinin kurulu olup olmadığını kontrol eder (`py -3` ya da `python`); yoksa python.org'u açan bir düğme gösterir;
+- Bibo'yu standart kütüphane, örnekler, Türkçe rehberler ve bu README ile birlikte `%LOCALAPPDATA%\Programs\Bibo` klasörüne çıkarır;
+- Bu klasörü kullanıcı PATH'ine ekler, böylece yeni bir terminalde `bibo` komutu çalışır;
+- Başlat menüsüne "Bibo" kısayolu koyar ve Windows Ayarlar → Uygulamalar listesine kaldırıcıyı kaydeder.
+
+Kurduktan sonra **yeni** bir terminal aç ve şunları çalıştır:
+
+```powershell
+bibo --version
+bibo examples\hello.bibo
+bibo
+```
+
+Kurulum ayrıca `/S` (sessiz), `/D=<klasör>` (başka bir klasöre kur), `/NOPATH`, `/NOSTARTMENU` ve `/NOREG` (PATH, kısayol ya da kayıt defterini atla) seçeneklerini kabul eder. Sessizce kaldırmak için `"%LOCALAPPDATA%\Programs\Bibo\uninstall.exe" /UNINSTALL /S` komutunu çalıştır. Sessiz kurulum başarısız olursa `%TEMP%\BiboSetup-error.log` dosyasına hata yazar ve 1 koduyla çıkar.
+
+### Kaynak klasöründen
 
 ```bash
 git clone https://github.com/axdeshwid/bibo.git
@@ -53,6 +81,9 @@ python -m bibo examples/hello.bibo
 # Etkileşimli kabuğu aç
 python -m bibo
 
+# Aynısını Windows başlatıcısıyla yap (her klasörden çalışır)
+bibo.cmd examples\hello.bibo
+
 # Testleri çalıştır
 python -m unittest
 
@@ -60,7 +91,25 @@ python -m unittest
 python benchmarks/run_benchmarks.py
 ```
 
-Windows'ta `python` komutu tanınmıyorsa `py -m bibo ...` deneyebilirsin.
+Windows'ta `python` komutu tanınmıyorsa `py -m bibo ...` deneyebilirsin. Kaynak klasörde `bibo.cmd` senin yerine `bibo` paketini çağırır; yani hiçbir şey kurmadan `bibo.cmd examples\hello.bibo` çalışır.
+
+### pip ile
+
+```bash
+pip install .
+bibo --version
+bibo examples/hello.bibo
+```
+
+Bu komut, bu depoyu klonladığın klasörden `bibo-lang` paketini, standart kütüphane dosyalarını ve `bibo` komutunu kurar. Kaldırmak için `pip uninstall bibo-lang` yaz. Paket PyPI'da yayınlanmadı.
+
+### Kurulum dosyasını kendin oluşturmak
+
+```bash
+python tools/build_installer.py
+```
+
+Bu komut .NET Framework 4.x ile gelen C# derleyicisini (`csc.exe`, Windows'ta) kullanır. `dist/BiboSetup.exe` dosyasını üretir; dışarıdan hiçbir şey indirmez.
 
 ### Merhaba, Bibo!
 
@@ -80,7 +129,7 @@ if age >= 18 {
 }
 ```
 
-Dosyayı `hello.bibo` adıyla kaydet ve `python -m bibo hello.bibo` ile çalıştır.
+Dosyayı `hello.bibo` adıyla kaydet ve `bibo hello.bibo` (ya da kaynak klasörde `python -m bibo hello.bibo`) ile çalıştır.
 
 ### Fonksiyonlar
 
@@ -117,6 +166,7 @@ print("Hello")  # yorumlar kodun sağına da yazılabilir
 | Boş değer | `null` (ayrıca `None`) | `"null"` |
 | Liste | `[1, 2, 3]`, `[]` | `"list"` |
 | Fonksiyon | `fn add(a, b) { ... }`, `print` | `"function"` |
+| Modül | `import math`, ardından `math` | `"module"` |
 
 ```bibo
 name = "Bibo"
@@ -138,7 +188,7 @@ Hazır fonksiyonlar ve `fn` ile tanımladığın fonksiyonlar sıradan birer de�
 
 | Öncelik | İşlemler | Anlamı |
 |---|---|---|
-| 1 | `( ... )`, `ad(...)`, `deger[indeks]` | parantez, fonksiyon çağrısı, indeksleme |
+| 1 | `( ... )`, `ad(...)`, `deger[indeks]`, `modül.üye` | parantez, fonksiyon çağrısı, indeksleme, üye erişimi |
 | 2 | `-x` | tekli eksi |
 | 3 | `*`, `/`, `%` | çarpma, bölme, mod |
 | 4 | `+`, `-` | toplama, çıkarma (`+` metni ve listeyi de birleştirir) |
@@ -446,6 +496,137 @@ print(add_ten(3))    # 13
 
 `make_adder`'ın her çağrısı kendi `amount` değerini oluşturur; bu yüzden `add_five` ve `add_ten` birbirinden bağımsızdır. Bir closure, dıştaki yerel değişkeni o değişkene atama yapıldıktan sonra okuyabilir; atamadan önce okumak aynı "not defined yet" hatasını verir. Henüz `global` ya da `nonlocal` anahtar kelimesi yok.
 
+### Modüller ve standart kütüphane
+
+Modül, kendi genel isimlerine sahip bir `.bibo` dosyasıdır. `import` ile yüklenir:
+
+```bibo
+import math
+import text as t
+from lists import sort
+import random
+
+print(math.sqrt(144))        # 12
+print(math.power(2, 10))     # 1024
+print(t.upper("bibo"))       # BIBO
+print(sort([3, 1, 2]))       # [1, 2, 3]
+print(math.pi)               # 3.141592653589793
+```
+
+- `import ad` bir modülü yükler ve `ad` değişkenine bağlar.
+- `import ad as takma` başka bir isim kullanır. `import a, b` tek satırda birkaç modül yükler.
+- `from ad import üye` tek bir açık üyeyi değişkene kopyalar. `from ad import üye as takma` ismini değiştirir. `from ad import *` desteklenmiyor.
+- `modül.üye` bir üyeyi okur; bu bir fonksiyon ya da `math.pi` gibi bir değer olabilir. Yalnızca modüllerin üyeleri vardır: sayı üzerinde `x.y` çalışma zamanı hatası verir. Üyeye atama yapmak (`math.pi = 3`) sözdizimi hatasıdır.
+- Modül bir değerdir ve türü `"module"`dür. `print(math)` ekrana `<module math>` yazar. Aynı modülü tekrar içe aktarmak aynı modülü döndürür ve dosya ikinci kez çalışmaz; böylece modülün içindeki isimler ve listeler değerlerini korur.
+- `_` ile başlayan isimler özeldir. `text._lowercase` ve `from text import _lowercase` hata verir. Bu kural standart kütüphane için de geçerlidir.
+- Bibo önce standart kütüphaneye (`bibo/lib/`), sonra çalıştırdığın programın klasöründe `ad.bibo` dosyasına bakar. Standart kütüphane isimleri (`lists`, `math`, `random`, `text`) ayrılmıştır; bu yüzden klasördeki bir `math.bibo` gerçek `math` modülünün yerini alamaz. Bir modül bulunamazsa hata mesajı standart kütüphane isimlerini sıralar.
+- Modüller başka modülleri içe aktarabilir. Döngüsel içe aktarma yasaktır: `a`, `b`'yi içe aktarırken `b` de `a`'yı içe aktarırsa program `Circular import: a -> b -> a.` mesajıyla durur.
+- Bir fonksiyonun içindeki `import`, diğer atamalar gibi o fonksiyon çağrısına özeldir. İsim dışarıda görünmez; `import` satırından önce okumak `Variable '...' is not defined yet.` hatası verir.
+- Bir modülün içindeki kod hata verirse hata mesajı o modülün kendi dosyasını, satırını ve kaynak satırını gösterir.
+- Modül isimleri düz isimlerdir: henüz paket ya da `import a.b` gibi noktalı isimler yoktur.
+
+Standart kütüphanede dört modül var:
+
+| Modül | İçindekiler |
+|---|---|
+| `math` | `pi`, `e`, `abs`, `min`, `max`, `floor`, `ceil`, `round`, `sqrt`, `power`, `gcd`, `factorial`, `clamp` |
+| `text` | `upper`, `lower`, `capitalize`, `trim_left`, `trim_right`, `trim`, `starts_with`, `ends_with`, `contains`, `index_of`, `replace`, `split`, `words`, `join`, `reverse` |
+| `lists` | `sum`, `min`, `max`, `contains`, `index_of`, `reverse`, `slice`, `sort`, `unique` |
+| `random` | `seed`, `random`, `randint`, `choice`, `shuffle` |
+
+#### math
+
+| Üye | Görevi |
+|---|---|
+| `pi`, `e` | Sabitler: 3.141592653589793 ve 2.718281828459045 |
+| `abs(x)` | Mutlak değer |
+| `min(a, b)`, `max(a, b)` | İki sayıdan ya da iki metinden küçük veya büyük olanı |
+| `floor(x)`, `ceil(x)` | Aşağı ya da yukarı tam sayıya yuvarlar |
+| `round(x)` | En yakın tam sayı; yarım kalanlar sıfırdan uzağa gider (`2.5` -> `3`, `-2.5` -> `-3`) |
+| `sqrt(x)` | 0 ya da daha büyük bir sayının karekökü |
+| `power(base, exp)` | `base` üssü tam sayı `exp`; negatif üs `1 / ...` verir |
+| `gcd(a, b)` | İki tam sayının en büyük ortak böleni |
+| `factorial(n)` | 0 ya da daha büyük tam sayı `n` için `n!` (`factorial(0)` = 1) |
+| `clamp(x, low, high)` | `x` değerini `low` ile `high` aralığında tutar |
+
+```bibo
+import math
+print(math.sqrt(2))          # 1.414213562373095
+print(math.round(2.5))       # 3
+print(math.factorial(5))     # 120
+print(math.clamp(15, 0, 10)) # 10
+```
+
+#### text
+
+Tüm fonksiyonlar (aksi yazmadıkça) metin alır ve metni (ya da listeyi) değiştirmeden yeni bir metin (ya da liste) döndürür.
+
+| Fonksiyon | Görevi |
+|---|---|
+| `upper(s)`, `lower(s)` | ASCII harfleri (`a-z`, `A-Z`) değiştirir; diğer karakterler olduğu gibi kalır |
+| `capitalize(s)` | İlk harfi büyük yapar, gerisi olduğu gibi kalır |
+| `trim_left(s)`, `trim_right(s)`, `trim(s)` | Boşluk, sekme ve satır sonlarını soldan, sağdan ya da iki taraftan siler |
+| `starts_with(s, önek)`, `ends_with(s, sonek)`, `contains(s, parça)` | `true` ya da `false` |
+| `index_of(s, parça)` | `parça`nın `s` içindeki ilk konumu, yoksa `-1` |
+| `replace(s, eski, yeni)` | Her `eski`yi `yeni` ile değiştirir; `eski` boş olamaz |
+| `split(s, ayırıcı)` | Ayırıcılar arasındaki parçaların listesi: `split("a,b,c", ",")` -> `["a", "b", "c"]`; ayırıcı boş olamaz |
+| `words(s)` | Boşluk, sekme ve satır sonlarından bölünmüş kelimelerin listesi; boş parçalar atlanır |
+| `join(liste, ayırıcı)` | Liste elemanlarını aralarına ayırıcı koyarak birleştirir: `join(["a", "b"], "-")` -> `"a-b"` |
+| `reverse(s)` | Metnin tersten yazılışı |
+
+```bibo
+import text
+print(text.upper("Bibo"))                # BIBO
+print(text.trim("  hi  "))               # hi
+print(text.split("a,b,c", ","))          # ["a", "b", "c"]
+print(text.join(["a", "b", "c"], " | ")) # a | b | c
+```
+
+#### lists
+
+| Fonksiyon | Görevi |
+|---|---|
+| `sum(liste)` | Tüm elemanları toplar; boş liste `0` verir |
+| `min(liste)`, `max(liste)` | En küçük ya da en büyük eleman; boş liste hata verir |
+| `contains(liste, deger)` | `deger` listede varsa `true` |
+| `index_of(liste, deger)` | İlk `deger`in konumu, listede yoksa `-1` |
+| `reverse(liste)` | Elemanları ters sırada olan yeni bir liste |
+| `slice(liste, bas, son)` | `bas`tan başlayıp `son`a kadar (son dahil değil) yeni bir liste; negatif konumlar sondan sayar |
+| `sort(liste)` | Küçükten büyüğe sıralı yeni bir liste; asıl liste değişmez. Tüm elemanlar sayı ya da tümü metin olmalı |
+| `unique(liste)` | Her değerden bir kez, ilk görüldüğü sırayla yeni bir liste |
+
+```bibo
+import lists
+numbers = [7, 2, 9, 2, 4]
+print(lists.sum(numbers))          # 24
+print(lists.sort(numbers))         # [2, 2, 4, 7, 9]
+print(lists.unique(numbers))       # [7, 2, 9, 4]
+print(lists.slice(numbers, 1, 3))  # [2, 9]
+print(lists.slice(numbers, -2, len(numbers)))  # [2, 4]
+print(numbers)                     # [7, 2, 9, 2, 4]
+```
+
+#### random
+
+`random`, oyunlar ve testler için küçük bir sözde rastgele sayı üreticisidir. Program her çalıştığında aynı sabit durumdan başlar; `seed(n)` bu durumu yeniden kurar, yani aynı tam sayıyla `seed` çağırmak aynı diziyi verir. Bu sayılar şifreler ya da gerçek rastgelelik gerektiren şeyler için güvenli değildir.
+
+| Fonksiyon | Görevi |
+|---|---|
+| `seed(n)` | Üreticiyi tam sayı `n` ile baştan başlatır |
+| `random()` | 0'dan başlayıp 1'den küçük bir sayı |
+| `randint(low, high)` | `low` ile `high` arasında, iki uç dahil, tam sayı |
+| `choice(liste)` | Listedeki bir elemanı şansla seçer; boş liste hata verir |
+| `shuffle(liste)` | Listeyi yerinde karıştırır ve döndürür |
+
+```bibo
+import random
+random.seed(99)
+print(random.randint(1, 6))                     # 4
+print(random.choice(["math", "text", "lists"])) # lists
+```
+
+Standart kütüphane argümanlarını kontrol eder ve hataları sade bir dille anlatmak için `error()` hazır fonksiyonunu kullanır: `math.sqrt("x")` çağrısı `math.sqrt needs a number, but got string.` mesajını verir.
+
 ### Hazır fonksiyonlar
 
 | Fonksiyon | Görevi | Örnek |
@@ -453,21 +634,24 @@ print(add_ten(3))    # 13
 | `print(...)` | Değerleri aralarında boşlukla yazdırır, sonra satır sonuna geçer | `print("x =", 5)` |
 | `input(prompt?)` | Kullanıcıdan bir satır okur, metin olarak döndürür | `name = input("Name: ")` |
 | `len(metin_veya_liste)` | Metnin karakter sayısı ya da listenin eleman sayısı | `len("Bibo")` -> `4`, `len([1, 2])` -> `2` |
-| `type(value)` | Tür adı: `"number"`, `"string"`, `"bool"`, `"null"`, `"list"`, `"function"` | `type(3)` -> `"number"` |
+| `type(value)` | Tür adı: `"number"`, `"string"`, `"bool"`, `"null"`, `"list"`, `"function"`, `"module"` | `type(3)` -> `"number"` |
 | `str(value)` | Değeri metne çevirir | `str(42)` -> `"42"` |
 | `num(value)` | Metni (ya da sayıyı) sayıya çevirir | `num("3.14")` -> `3.14` |
 | `append(liste, deger)` | Listenin sonuna değer ekler (listeyi değiştirir) | `append(items, 4)` |
 | `pop(liste)` | Listenin son elemanını çıkarır ve döndürür | `last = pop(items)` |
 | `range(stop)` / `range(start, stop)` / `range(start, stop, step)` | Döngüler için sayı listesi döndürür | `range(1, 4)` -> `[1, 2, 3]` |
+| `error(mesaj)` | Programı durdurur ve `mesaj`ı çalışma zamanı hatası olarak gösterir | `error("Not allowed")` |
+
+`error(mesaj)` standart kütüphanenin hatalı argümanları bildirme şeklidir. Kendi fonksiyonlarında da çağırabilirsin; örneğin `if age < 0 { error("Age cannot be negative.") }` programı bu cümleyle, dosya, satır ve `^` işaretçisiyle durdurur.
 
 ### Etkileşimli kabuk (REPL)
 
-`python -m bibo` komutunu argümansız çalıştırınca REPL açılır. Yazdığın her satırı hemen çalıştırır ve ifadelerin sonucunu ekrana yazar:
+`bibo` komutunu (ya da kaynak klasörde `python -m bibo` komutunu) argümansız çalıştırınca REPL açılır. Yazdığın her satırı hemen çalıştırır ve ifadelerin sonucunu ekrana yazar:
 
 ```text
-Bibo 0.4.0 - interactive shell
+Bibo 0.5.0 - interactive shell
 Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit.
-Try: print("Hello!")   or   2 + 3 * 4
+Try: print("Hello!")   or   2 + 3 * 4   or   import math
 Tip: blocks use { }, indentation is free, and a line ending in an
      operator such as + or = continues on the next line.
 bibo> numbers = [3, 1, 2]
@@ -491,6 +675,9 @@ bibo> fn add(a, b) {
   ... }
 bibo> add(3, "!")   # + joins text when either side is a string
 "3!"
+bibo> import math
+bibo> math.floor(2.9)
+2
 bibo>
 ```
 
@@ -528,22 +715,36 @@ RuntimeError: '+' cannot combine a list and a number. Use two numbers, two lists
     |           ^
 ```
 
+```text
+RuntimeError: Module 'nope' was not found. Use a standard library module (lists, math, random, text) or put nope.bibo in the program folder. (example.bibo, line 1, column 1)
+  1 | import nope
+    | ^
+```
+
+Hata içe aktarılan bir modülün içinde olursa dosya, satır ve kaynak satırı o modüle ait olur:
+
+```text
+RuntimeError: math.sqrt needs a number that is 0 or more, but got -1. (...\bibo\lib\math.bibo, line 90, column 9)
+  90 |         error("math.sqrt needs a number that is 0 or more, but got " + x + ".")
+     |         ^
+```
+
 Hata mesajları dilin hedef kitlesi uluslararası olduğu için İngilizcedir.
 
-### Bilinen sınırlar (v0.4.0)
+### Bilinen sınırlar (v0.5.0)
 
 - Henüz sözlük (map), küme ya da demet (tuple) yok.
-- Liste dilimleme (`items[1:3]`) ve metotlar yok. `append`, `pop`, `len` ve `range` hazır fonksiyonlarını kullan.
+- Liste dilimleme sözdizimi (`items[1:3]`) ve metotlar yok. Standart kütüphanedeki `lists.slice` fonksiyonunu ya da `append`, `pop`, `len` ve `range` hazır fonksiyonlarını kullan.
 - `range` gerçek bir liste döndürür; çok büyük aralıklar bellek kullanır.
 - Varsayılan parametre, anahtar kelimeli argüman ya da isimsiz fonksiyon yok.
-- Bir çağrının sonucunu doğrudan çağırmak (`make_adder(5)(3)`) desteklenmiyor. Önce değişkene ata, sonra çağır.
 - `global` veya `nonlocal` yok: bir fonksiyon dıştaki değişkene atama yapamaz. Yeni değeri `return` ile döndür. Fonksiyon içinde atanan bir isim tüm çağrı boyunca yereldir; bu yüzden yerel değişkeni atadıktan sonra oku.
-- Modül, `import` ya da standart kütüphane yok.
+- Paket, noktalı modül adı (`import a.b`) ya da `from x import *` yok. Döngüsel içe aktarma yasak.
+- Standart kütüphane isimleri (`lists`, `math`, `random`, `text`) ayrılmıştır; aynı adlı bir yerel dosya bunların yerini alamaz.
+- İçe aktarılan modül dosyaları yalnızca standart kütüphanede ve çalışan programın klasöründe aranır.
 - Metinler birden fazla satıra yayılamaz.
 - Atama bir deyimdir: `x = y = 1` çalışmaz ve `=` ifade içinde kullanılamaz.
 - Sayılarda ondalık ayırıcı noktadır: `3,14` değil `3.14`.
 - Özyineleme 1.000 iç içe çağrıyla sınırlıdır.
-- Bir program tek dosyadan oluşur.
 
 ## Örnekler
 
@@ -566,21 +767,24 @@ Hata mesajları dilin hedef kitlesi uluslararası olduğu için İngilizcedir.
 | [`examples/string_loop.bibo`](examples/string_loop.bibo) | Metin üzerinde döngü ve metin indeksleme |
 | [`examples/flexible_syntax.bibo`](examples/flexible_syntax.bibo) | `#` yorumları, serbest girinti, `elif`, satır devamı ve doğruluk değerleri |
 | [`examples/repeat_and_join.bibo`](examples/repeat_and_join.bibo) | `*` ile metin ve liste tekrarı, `+` ile değer birleştirme |
+| [`examples/modules.bibo`](examples/modules.bibo) | `math`, `text`, `lists` ve `random` standart kütüphane modüllerini kullanma |
+| [`examples/word_stats.bibo`](examples/word_stats.bibo) | `text` ile kelime sayma, en uzun kelimeyi bulma ve metni ters çevirme |
+| [`examples/guess_number.bibo`](examples/guess_number.bibo) | `random`, `input` ve `while` ile sayı tahmin oyunu |
 
 ```bash
-python -m bibo examples/lists.bibo
+bibo examples/lists.bibo
 ```
 
 ## Performans
 
 [`benchmarks/run_benchmarks.py`](benchmarks/run_benchmarks.py) aynı iki programı Bibo ve CPython ile çalıştırır. Aşağıdaki sonuçlar Windows'ta Python 3.11.6 ile alındı (3 çalıştırmanın en iyisi, süreç başlangıcı dahil):
 
-| Benchmark | Bibo v0.3.0 | Bibo v0.4.0 | CPython 3.11 | Oran (v0.4.0) |
+| Benchmark | Bibo v0.4.0 | Bibo v0.5.0 | CPython 3.11 | Oran (v0.5.0) |
 |---|---|---|---|---|
-| Özyinelemeli `fib(25)` (242.785 çağrı) | 3,796 sn | 1,405 sn | 0,078 sn | ~18 kat yavaş |
-| `while` döngüsü, 200.000 tur | 2,012 sn | 0,768 sn | 0,088 sn | ~9 kat yavaş |
+| Özyinelemeli `fib(25)` (242.785 çağrı) | 1,405 sn | 1,431 sn | 0,075 sn | ~19 kat yavaş |
+| `while` döngüsü, 200.000 tur | 0,768 sn | 0,758 sn | 0,086 sn | ~9 kat yavaş |
 
-Bibo v0.4 programları kendi bytecode'una derler ve Python ile yazılmış bir yığın sanal makinesinde çalıştırır. Derleyici sık kullanılan komut kalıplarını (`total = total + i`, `i = i + 1` gibi) tek birleşik komuta çevirir; fonksiyon çağrıları Python özyinelemesi yerine açık bir çağrı yığını kullanır. Bu değişiklikler iki benchmark'ı v0.3.0'ın ağaç-gezen yorumlayıcısına göre yaklaşık 2,7 ve 2,6 kat hızlandırdı; CPython ile aradaki fark yaklaşık 48 ve 22 kattan 18 ve 9 kata indi.
+v0.5.0, v0.4.0 ile aynı bytecode derleyicisini ve yığın sanal makinesini kullanıyor; ölçülen süreler hemen hemen aynı. Derleyici sık kullanılan komut kalıplarını (`total = total + i`, `i = i + 1` gibi) tek birleşik komuta çevirir; fonksiyon çağrıları Python özyinelemesi yerine açık bir çağrı yığını kullanır.
 
 Her Bibo komutu hâlâ Python koduyla çalıştırılır; CPython ise C ile derlenmiş bytecode çalıştırır. Bu yüzden saf hesaplamada Bibo hâlâ daha yavaş. [`benchmarks/README.md`](benchmarks/README.md) içindeki sayılar her sürümden sonra yeniden ölçülür.
 
@@ -591,48 +795,58 @@ Bibo öğrenmek ve zamanının çoğunu girdi bekleyerek geçiren küçük scrip
 ```text
 Bibo/
 ├── bibo/
-│   ├── __init__.py      # paket giriş noktası ve run() kolaylığı
-│   ├── __main__.py      # komut satırı: python -m bibo
+│   ├── __init__.py      # paket giriş noktası, run() kolaylığı ve sürüm
+│   ├── __main__.py      # komut satırı: bibo / python -m bibo
 │   ├── tokens.py        # token türleri
 │   ├── lexer.py         # kaynak kod -> token'lar
 │   ├── ast_nodes.py     # AST düğüm sınıfları
 │   ├── parser.py        # token'lar -> AST
 │   ├── bytecode.py      # komut kodları ve Code nesneleri
 │   ├── compiler.py      # AST -> bytecode, yerel yuvalar, peephole iyileştirici
-│   ├── vm.py            # yığın sanal makinesi, değerler, hazır fonksiyonlar
+│   ├── vm.py            # yığın sanal makinesi, değerler, modüller, hazır fonksiyonlar
 │   ├── repl.py          # etkileşimli kabuk
-│   └── errors.py        # hata sınıfları ve hata biçimlendirme
+│   ├── errors.py        # hata sınıfları ve hata biçimlendirme
+│   └── lib/             # Bibo ile yazılmış standart kütüphane
+│       ├── math.bibo
+│       ├── text.bibo
+│       ├── lists.bibo
+│       └── random.bibo
+├── installer/
+│   └── BiboSetup.cs     # Windows kurulum kaynağı (C#, .NET Framework 4)
 ├── examples/            # örnek Bibo programları
 ├── benchmarks/          # CPython ile hız karşılaştırmaları
 ├── tests/               # otomatik testler (unittest)
 ├── tools/
-│   └── self_check.py    # tek komutla kontrol aracı
+│   ├── self_check.py    # tek komutla kontrol aracı
+│   └── build_installer.py # dist/BiboSetup.exe dosyasını üretir
 ├── docs/
 │   ├── github/          # repo ayarları, sürüm notları ve gönderi taslakları (İngilizce)
 │   └── tr/              # Türkçe anlatımlar (başlangıç, test, paylaşım rehberi)
 ├── first_program.bibo   # yeni başlayanlar için ilk program
-├── bibo.cmd             # Windows başlatıcı (REPL)
+├── bibo.cmd             # Windows başlatıcı (her klasörden çalışır)
+├── pyproject.toml       # pip paketleme ve bibo komutu
 ├── CHANGELOG.md         # sürümlerde nelerin değiştiği
 ├── README.md            # İngilizce dokümantasyon
 ├── README.tr.md         # bu dosya (Türkçe)
 ├── LICENSE              # MIT
-└── .gitignore
+└── .gitignore           # derleme çıktılarını, dist/ dahil, yok sayar
 ```
 
 ## Bibo nasıl çalışır?
 
-Kaynak kod dört aşamadan geçer:
+Kaynak kod şu aşamalardan geçer:
 
 ```text
 dosya.bibo -> [Lexer] -> token'lar -> [Parser] -> AST -> [Compiler] -> bytecode -> [VM] -> çıktı
 ```
 
 1. Lexer (`lexer.py`) metni token'lara böler: sayılar, metinler, isimler, işleçler, anahtar kelimeler ve satır sonları. `age = 18` → `IDENT("age")`, `OP("=")`, `NUMBER(18)`, `NEWLINE`. `#` ve `//` işaretlerini yorum sayar; `( )` ve `[ ]` içindeki satır sonlarını atlar.
-2. Parser (`parser.py`) token'lardan bir ağaç (AST) kurar; dilin grameri dosyanın en başında yazılı. Her düğüm bir işi temsil eder: değer atamak, fonksiyon tanımlamak, döngü çalıştırmak gibi.
-3. Derleyici (`compiler.py`) AST'yi `Code` nesnelerine (`bytecode.py`) çevirir: her komut için `(opcode, argüman)` çiftlerinden oluşan düz bir liste ve her komutun kaynak satırı ile sütunu. Hangi isimlerin bir fonksiyonda yerel olduğuna derleme sırasında karar verir, yerellere yuva numarası verir ve closure'lar için dıştaki yerelleri hücrelerde saklar. Bir peephole (göz dikizleme) adımı, `total = total + i` gibi sık kalıpları birleşik komutlarla değiştirir.
-4. VM (`vm.py`) bytecode'u bir operand yığınıyla çalıştırır. Her komut için bir Python fonksiyonu vardır; Bibo'nun çağrı yığınını bir Python listesinde tutar (böylece Bibo özyinelemesi Python özyinelemesini kullanmaz) ve Bibo listeleri için sıradan Python listelerini kullanır. Listeler referansla paylaşılır; `append` ve indeks ataması aynı liste nesnesini değiştirir. `print`, `len`, `range` gibi hazır fonksiyonlar da aynı dosyadadır.
+2. Parser (`parser.py`) token'lardan bir ağaç (AST) kurar; dilin grameri dosyanın en başında yazılı. Her düğüm bir işi temsil eder: değer atamak, fonksiyon tanımlamak, döngü çalıştırmak, modül içe aktarmak ya da `.` ile üye okumak gibi.
+3. Derleyici (`compiler.py`) AST'yi `Code` nesnelerine (`bytecode.py`) çevirir: her komut için `(opcode, argüman)` çiftlerinden oluşan düz bir liste ve her komutun kaynak satırı ile sütunu. Hangi isimlerin bir fonksiyonda yerel olduğuna derleme sırasında karar verir, yerellere yuva numarası verir ve closure'lar için dıştaki yerelleri hücrelerde saklar. Bir peephole (göz dikizleme) adımı, `total = total + i` gibi sık kalıpları birleşik komutlarla değiştirir. `import` ve `from ... import` içe aktarma komutlarına, `ad.üye` ise üye okuma komutuna derlenir.
+4. VM (`vm.py`) bytecode'u bir operand yığınıyla çalıştırır. Her komut için bir Python fonksiyonu vardır; Bibo'nun çağrı yığınını bir Python listesinde tutar (böylece Bibo özyinelemesi Python özyinelemesini kullanmaz) ve Bibo listeleri için sıradan Python listelerini kullanır. Listeler referansla paylaşılır; `append` ve indeks ataması aynı liste nesnesini değiştirir. `print`, `len`, `range` ve `error` gibi hazır fonksiyonlar da aynı dosyadadır.
+5. Modüller VM tarafından ilk `import` sırasında yüklenir. VM önce `bibo/lib/` klasörüne, sonra program dosyasının yanına bakar; modülü derler, kendi genel isimlerinde bir kez çalıştırır ve `Module` nesnesini VM'deki bir önbellekte tutar. Böylece ikinci `import` aynı nesneyi döndürür. Modül fonksiyonları modülün genel isimlerine bağlı kalır; `random` modülünün çağrılar arasında durumunu hatırlaması böyle olur. `bibo/lib/` içindeki standart kütüphane dosyaları Bibo ile yazılmıştır ve senin kodunla aynı VM'de çalışır.
 
-Bir şey ters giderse lexer, parser ya da VM bir `BiboSyntaxError` veya `BiboRuntimeError` fırlatır. `errors.py` bunu dosya, satır, sütun, kaynak satırı ve hatalı karakterin altındaki bir `^` ile biçimlendirir.
+Bir şey ters giderse lexer, parser ya da VM bir `BiboSyntaxError` veya `BiboRuntimeError` fırlatır. `errors.py` bunu dosya, satır, sütun, kaynak satırı ve hatalı karakterin altındaki bir `^` ile biçimlendirir. İçe aktarılan bir modül çalışırken oluşan hatalar o modülün dosya adını ve kaynak metnini taşır; böylece mesaj hata veren modül satırını gösterir.
 
 ## Test Etme
 
@@ -640,15 +854,17 @@ Proje klasöründe:
 
 ```bash
 python tools/self_check.py                                 # tek komutla kontrol
-python -m unittest                                         # 344 testin hepsi, ~3-4 saniye
-python -m unittest tests.test_bibo.TestFlexibleSyntax -v   # esnek sözdizimi testleri
+python -m unittest                                         # 390 testin hepsi, ~5 saniye
+python -m unittest tests.test_bibo.TestModules -v          # modül ve import testleri
+python -m unittest tests.test_bibo.TestStandardLibrary -v  # standart kütüphane testleri
 python -m unittest tests.test_bibo.TestBytecodeFusion -v   # birleşik bytecode komutları
-python -m bibo examples/lists.bibo                         # tek bir örneği çalıştır
+python -m bibo examples/modules.bibo                       # tek bir örneği çalıştır
 python -m bibo                                             # REPL'i aç
 python benchmarks/run_benchmarks.py                        # CPython ile hızı karşılaştır
+python tools/build_installer.py                            # dist/BiboSetup.exe oluştur
 ```
 
-Testler aritmetiği, metinleri, değişkenleri, mantığı, `if` / `else if`, `while`, fonksiyonları, closure'ları, kapsamları, `break` / `continue`'yu, listeleri, indekslemeyi, `for` döngülerini, liste fonksiyonlarını, sözdizimi ve çalışma zamanı hatalarını, REPL'i, tüm örnek dosyaları, benchmark çıktılarını ve komut satırını denetler. v0.4 testleri ayrıca `#` yorumlarını, `elif`'i, satır devamını, doğruluk değerlerini, karışık `+` ve `*` işlemlerini, bütün birleşik komutları, yerel değişken kuralını ve REPL devamını kapsar.
+Testler aritmetiği, metinleri, değişkenleri, mantığı, `if` / `else if`, `while`, fonksiyonları, closure'ları, kapsamları, `break` / `continue`'yu, listeleri, indekslemeyi, `for` döngülerini, liste fonksiyonlarını, sözdizimi ve çalışma zamanı hatalarını, REPL'i, tüm örnek dosyaları, benchmark çıktılarını ve komut satırını denetler. v0.5 testleri ayrıca import ve takma adları, `from ... import`, modül önbelleği ve özel isimleri, eksik modül ve üyeleri, döngüsel importları, modül içindeki hata konumlarını, her standart kütüphane modülünü, `error()` hazır fonksiyonunu, çağrı sonucunu çağırmayı ve yeni örnekleri kapsar.
 
 Türkçe anlatımlar: [`docs/tr/getting-started.md`](docs/tr/getting-started.md) (sıfırdan başlangıç) ve [`docs/tr/testing-guide.md`](docs/tr/testing-guide.md) (test etme + küçük alıştırmalar).
 
@@ -660,8 +876,8 @@ Türkçe anlatımlar: [`docs/tr/getting-started.md`](docs/tr/getting-started.md)
 | **v0.2.0** | Fonksiyonlar ve akış kontrolü: `fn`, `return`, yerel kapsamlar, closure'lar, özyineleme, `break`, `continue` | Bitti |
 | **v0.3.0** | Listeler ve döngüler: `[1, 2, 3]`, indeksleme, `for x in list { ... }`, `append`, `pop`, `range`, metin indeksleme | Bitti |
 | **v0.4.0** | Esnek sözdizimi, daha rahat işlemler, bytecode derleyici ve yığın sanal makinesi | Bitti |
-| **v0.5.0** | Veri ve modüller: sözlükler, daha fazla metin fonksiyonu, `import`, standart kütüphane | Sırada |
-| **v0.6.0** | Araçlar: paketleme (`pip install`), `bibo` komutu, editör sözdizimi desteği, web oyun alanı | Planlandı |
+| **v0.5.0** | Modüller (`import`), Bibo ile yazılmış standart kütüphane (`math`, `text`, `lists`, `random`), `bibo` komutu ve Windows kurulum dosyası | Bitti |
+| **v0.6.0** | Sözlükler ve kümeler, daha fazla liste ve metin fonksiyonu, editör sözdizimi desteği, web oyun alanı | Sırada |
 | **v1.0.0** | Kararlı dil ve eksiksiz dokümantasyon | Uzun vadeli hedef |
 
 ## Katkı

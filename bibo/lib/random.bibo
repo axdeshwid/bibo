@@ -1,0 +1,99 @@
+# random: a small pseudo-random number generator for games and tests.
+#
+#   import random
+#   random.seed(42)
+#   print(random.randint(1, 6))
+#
+# The numbers come from a simple formula (a linear congruential generator).
+# They look random enough for games, but they are not safe for passwords.
+# Calling seed(n) with the same n gives the same sequence again.
+
+_state = [123456789]
+_modulus = 4294967296
+
+
+fn seed(number) {
+    if type(number) != "number" {
+        error("random.seed needs a number, but got " + type(number) + ".")
+    }
+    if number != number - number % 1 {
+        error("random.seed needs a whole number, but got " + number + ".")
+    }
+    _state[0] = number % _modulus
+    if _state[0] < 0 {
+        _state[0] = _state[0] + _modulus
+    }
+}
+
+
+fn _next() {
+    # The next whole number between 0 and 4294967295.
+    _state[0] = (_state[0] * 1664525 + 1013904223) % _modulus
+    return _state[0]
+}
+
+
+fn random() {
+    # A number from 0 up to (but not including) 1.
+    return _next() / _modulus
+}
+
+
+fn _whole(value, where) {
+    if type(value) != "number" or value != value - value % 1 {
+        error("random." + where + " needs whole numbers, but got " + value + ".")
+    }
+    return value
+}
+
+
+fn _below(limit) {
+    # A whole number from 0 up to limit - 1. Two steps are combined from the
+    # higher bits, because the lowest bits of this kind of generator repeat
+    # quickly.
+    first = _next()
+    second = _next()
+    high = (first - first % 65536) / 65536
+    low = (second - second % 65536) / 65536
+    return (high * 65536 + low) % limit
+}
+
+
+fn randint(low, high) {
+    # A whole number from low to high, including both ends.
+    low = _whole(low, "randint")
+    high = _whole(high, "randint")
+    if low > high {
+        error("random.randint needs low <= high, but got " + low + " and " + high + ".")
+    }
+    return low + _below(high - low + 1)
+}
+
+
+fn choice(items) {
+    # One item from a list, picked by chance.
+    if type(items) != "list" {
+        error("random.choice needs a list, but got " + type(items) + ".")
+    }
+    if len(items) == 0 {
+        error("random.choice needs a list with at least one item.")
+    }
+    return items[_below(len(items))]
+}
+
+
+fn shuffle(items) {
+    # Mix a list in place and return it.
+    if type(items) != "list" {
+        error("random.shuffle needs a list, but got " + type(items) + ".")
+    }
+    i = len(items) - 1
+    while i > 0 {
+        j = _below(i + 1)
+        temp = items[i]
+        items[i] = items[j]
+        items[j] = temp
+        i = i - 1
+    }
+    return items
+}
