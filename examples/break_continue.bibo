@@ -1,0 +1,14 @@
+// break: leave the loop early.   continue: skip to the next iteration.
+// Prints the odd numbers below 10, but stops before 9.
+
+number = 0
+while number < 10 {
+    number = number + 1
+    if number % 2 == 0 {
+        continue
+    }
+    if number > 7 {
+        break
+    }
+    print(number)
+}

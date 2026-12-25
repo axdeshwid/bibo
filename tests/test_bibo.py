@@ -1,4 +1,4 @@
-"""Bibo v0.1.0 test suite.
+"""Bibo v0.2.0 test suite.
 
 Run from the project root with:
 
@@ -536,6 +536,295 @@ class TestBuiltins(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
+# Functions
+# ---------------------------------------------------------------------------
+
+class TestFunctions(unittest.TestCase):
+    def test_simple_function(self):
+        source = 'fn greet(name) {\n    return "Hello, " + name + "!"\n}\nprint(greet("Bibo"))'
+        self.assertEqual(run_source(source), "Hello, Bibo!\n")
+
+    def test_one_line_function(self):
+        self.assertEqual(run_source("fn square(x) { return x * x }\nprint(square(7))"), "49\n")
+
+    def test_function_without_return_gives_null(self):
+        self.assertEqual(run_source("fn noop() {}\nprint(noop())"), "null\n")
+        self.assertEqual(run_source("fn noop() {\n    x = 1\n}\nprint(noop())"), "null\n")
+
+    def test_bare_return_gives_null(self):
+        self.assertEqual(run_source("fn f() {\n    return\n}\nprint(f())"), "null\n")
+
+    def test_locals_and_parameters(self):
+        source = "fn add(a, b) {\n    result = a + b\n    return result\n}\nprint(add(2, 3))"
+        self.assertEqual(run_source(source), "5\n")
+
+    def test_no_parameters_call(self):
+        self.assertEqual(run_source("fn answer() { return 42 }\nprint(answer())"), "42\n")
+
+    def test_trailing_comma_in_parameters(self):
+        self.assertEqual(run_source("fn add(a, b,) { return a + b }\nprint(add(1, 2))"), "3\n")
+
+    def test_return_stops_the_function(self):
+        source = 'fn check(n) {\n    if n < 0 { return "negative" }\n    return "ok"\n}\nprint(check(-1), check(5))'
+        self.assertEqual(run_source(source), "negative ok\n")
+
+    def test_return_from_inside_a_loop(self):
+        source = (
+            "fn first_square_over(limit) {\n"
+            "    n = 1\n"
+            "    while true {\n"
+            "        if n * n > limit {\n"
+            "            return n\n"
+            "        }\n"
+            "        n = n + 1\n"
+            "    }\n"
+            "}\n"
+            "print(first_square_over(20))\n"
+        )
+        self.assertEqual(run_source(source), "5\n")
+
+    def test_recursive_factorial(self):
+        source = (
+            "fn factorial(n) {\n"
+            "    if n <= 1 {\n"
+            "        return 1\n"
+            "    }\n"
+            "    return n * factorial(n - 1)\n"
+            "}\n"
+            "print(factorial(5), factorial(10))\n"
+        )
+        self.assertEqual(run_source(source), "120 3628800\n")
+
+    def test_recursive_fibonacci(self):
+        source = "fn fib(n) {\n    if n < 2 { return n }\n    return fib(n - 1) + fib(n - 2)\n}\nprint(fib(10))"
+        self.assertEqual(run_source(source), "55\n")
+
+    def test_mutual_recursion(self):
+        source = (
+            "fn is_even(n) {\n"
+            "    if n == 0 { return true }\n"
+            "    return is_odd(n - 1)\n"
+            "}\n"
+            "fn is_odd(n) {\n"
+            "    if n == 0 { return false }\n"
+            "    return is_even(n - 1)\n"
+            "}\n"
+            "print(is_even(10), is_odd(7), is_even(7))\n"
+        )
+        self.assertEqual(run_source(source), "true true false\n")
+
+    def test_moderate_recursion_depth(self):
+        source = "fn down(n) {\n    if n == 0 { return 0 }\n    return down(n - 1)\n}\nprint(down(50))"
+        self.assertEqual(run_source(source), "0\n")
+
+    def test_infinite_recursion_gives_a_clean_error(self):
+        source = "fn down(n) {\n    if n == 0 { return 0 }\n    return down(n - 1)\n}\ndown(100000)"
+        error = run_expecting_error(source)
+        self.assertIsInstance(error, BiboRuntimeError)
+        self.assertIn("Maximum recursion depth exceeded", error.message)
+        self.assertEqual(error.line, 3)
+
+    def test_wrong_argument_count(self):
+        error = run_expecting_error("fn add(a, b) { return a + b }\nadd(1)")
+        self.assertIsInstance(error, BiboRuntimeError)
+        self.assertIn("Function 'add' expects 2 arguments, but got 1.", error.message)
+        self.assertEqual(error.line, 2)
+
+    def test_wrong_argument_count_singular(self):
+        error = run_expecting_error("fn square(x) { return x * x }\nsquare()")
+        self.assertIn("Function 'square' expects 1 argument, but got 0.", error.message)
+
+    def test_arguments_are_evaluated_once_before_the_call(self):
+        source = 'fn show(x) {\n    print("got", x)\n    return x\n}\nprint(show(1 + 2))'
+        self.assertEqual(run_source(source), "got 3\n3\n")
+
+    def test_functions_are_values(self):
+        source = "fn add(a, b) { return a + b }\nplus = add\nprint(plus(2, 3), type(add), add)"
+        self.assertEqual(run_source(source), "5 function <function add(a, b)>\n")
+
+    def test_function_as_argument(self):
+        source = (
+            "fn apply(f, x) {\n"
+            "    return f(x)\n"
+            "}\n"
+            "fn double(n) { return n * 2 }\n"
+            "print(apply(double, 21))\n"
+        )
+        self.assertEqual(run_source(source), "42\n")
+
+    def test_builtin_as_argument(self):
+        source = 'fn apply(f, x) {\n    return f(x)\n}\nprint(apply(len, "Bibo"))'
+        self.assertEqual(run_source(source), "4\n")
+
+    def test_function_equality(self):
+        source = "fn f() { return 1 }\ng = f\nprint(f == g, f == print, f != g)"
+        self.assertEqual(run_source(source), "true false false\n")
+
+    def test_function_can_shadow_a_builtin(self):
+        source = "fn len(x) { return x + 1 }\nprint(len(41))"
+        self.assertEqual(run_source(source), "42\n")
+
+
+# ---------------------------------------------------------------------------
+# Scopes and closures
+# ---------------------------------------------------------------------------
+
+class TestScopesAndClosures(unittest.TestCase):
+    def test_function_can_read_outer_variable(self):
+        source = "x = 10\nfn show() { print(x) }\nshow()"
+        self.assertEqual(run_source(source), "10\n")
+
+    def test_assignment_inside_function_creates_a_local(self):
+        source = "x = 1\nfn change() {\n    x = 2\n}\nchange()\nprint(x)"
+        self.assertEqual(run_source(source), "1\n")
+
+    def test_local_variable_can_be_printed_inside_the_function(self):
+        source = "x = 1\nfn change() {\n    x = 2\n    print(x)\n}\nchange()\nprint(x)"
+        self.assertEqual(run_source(source), "2\n1\n")
+
+    def test_new_variable_inside_function_does_not_leak(self):
+        error = run_expecting_error("fn f() {\n    secret = 42\n}\nf()\nprint(secret)")
+        self.assertIsInstance(error, BiboRuntimeError)
+        self.assertIn("Variable 'secret' is not defined", error.message)
+        self.assertEqual(error.line, 5)
+
+    def test_parameter_does_not_leak(self):
+        error = run_expecting_error("fn f(a) { return a }\nf(5)\nprint(a)")
+        self.assertIn("Variable 'a' is not defined", error.message)
+
+    def test_return_value_must_be_assigned_to_change_outer_variable(self):
+        source = "count = 1\nfn increased(n) {\n    return n + 1\n}\ncount = increased(count)\nprint(count)"
+        self.assertEqual(run_source(source), "2\n")
+
+    def test_recursion_uses_fresh_locals_each_call(self):
+        source = (
+            'result = "global"\n'
+            "fn factorial(n) {\n"
+            "    result = 1\n"
+            "    if n <= 1 { return 1 }\n"
+            "    return n * factorial(n - 1)\n"
+            "}\n"
+            "print(factorial(5))\n"
+            "print(result)\n"
+        )
+        self.assertEqual(run_source(source), "120\nglobal\n")
+
+    def test_loop_and_if_do_not_create_new_scopes(self):
+        source = "if true {\n    x = 1\n}\nwhile x < 3 {\n    x = x + 1\n}\nprint(x)"
+        self.assertEqual(run_source(source), "3\n")
+
+    def test_closure_remembers_outer_variable(self):
+        source = (
+            "fn make_adder(amount) {\n"
+            "    fn add(number) {\n"
+            "        return number + amount\n"
+            "    }\n"
+            "    return add\n"
+            "}\n"
+            "add5 = make_adder(5)\n"
+            "add10 = make_adder(10)\n"
+            "print(add5(3), add10(3))\n"
+        )
+        self.assertEqual(run_source(source), "8 13\n")
+
+    def test_separate_closures_are_independent(self):
+        source = (
+            "fn make_adder(amount) {\n"
+            "    fn add(number) { return number + amount }\n"
+            "    return add\n"
+            "}\n"
+            "add1 = make_adder(1)\n"
+            "add2 = make_adder(100)\n"
+            "print(add1(5), add2(5), add1(0))\n"
+        )
+        self.assertEqual(run_source(source), "6 105 1\n")
+
+    def test_nested_closures(self):
+        source = (
+            "fn a(x) {\n"
+            "    fn b(y) {\n"
+            "        fn c(z) {\n"
+            "            return x + y + z\n"
+            "        }\n"
+            "        return c\n"
+            "    }\n"
+            "    return b\n"
+            "}\n"
+            "ab = a(1)\n"
+            "abc = ab(2)\n"
+            "print(abc(3))\n"
+        )
+        self.assertEqual(run_source(source), "6\n")
+
+
+# ---------------------------------------------------------------------------
+# break / continue
+# ---------------------------------------------------------------------------
+
+class TestBreakAndContinue(unittest.TestCase):
+    def test_break_leaves_the_loop(self):
+        source = "n = 0\nwhile true {\n    n = n + 1\n    if n == 3 { break }\n}\nprint(n)"
+        self.assertEqual(run_source(source), "3\n")
+
+    def test_continue_skips_to_the_next_iteration(self):
+        source = (
+            "n = 0\n"
+            "total = 0\n"
+            "while n < 10 {\n"
+            "    n = n + 1\n"
+            "    if n % 2 == 0 { continue }\n"
+            "    total = total + n\n"
+            "}\n"
+            "print(total)\n"
+        )
+        self.assertEqual(run_source(source), "25\n")
+
+    def test_break_only_exits_the_innermost_loop(self):
+        source = (
+            "row = 0\n"
+            "while row < 3 {\n"
+            "    row = row + 1\n"
+            "    col = 0\n"
+            "    while true {\n"
+            "        col = col + 1\n"
+            "        if col == 2 { break }\n"
+            "    }\n"
+            "    print(row, col)\n"
+            "}\n"
+        )
+        self.assertEqual(run_source(source), "1 2\n2 2\n3 2\n")
+
+    def test_continue_in_outer_loop(self):
+        source = (
+            "row = 0\n"
+            "while row < 5 {\n"
+            "    row = row + 1\n"
+            "    if row % 2 == 0 { continue }\n"
+            "    print(row)\n"
+            "}\n"
+        )
+        self.assertEqual(run_source(source), "1\n3\n5\n")
+
+    def test_break_and_continue_inside_a_function(self):
+        source = (
+            "fn sum_until_over(limit) {\n"
+            "    total = 0\n"
+            "    n = 0\n"
+            "    while true {\n"
+            "        n = n + 1\n"
+            "        if n % 2 == 0 { continue }\n"
+            "        if total + n > limit { break }\n"
+            "        total = total + n\n"
+            "    }\n"
+            "    return total\n"
+            "}\n"
+            "print(sum_until_over(10))\n"
+        )
+        # 1 + 3 + 5 = 9; adding 7 would exceed 10, so the loop breaks.
+        self.assertEqual(run_source(source), "9\n")
+
+
+# ---------------------------------------------------------------------------
 # Syntax errors
 # ---------------------------------------------------------------------------
 
@@ -614,6 +903,74 @@ class TestSyntaxErrors(unittest.TestCase):
         self.assertIsInstance(error, BiboSyntaxError)
         self.assertIn("Unexpected character: '#'", error.message)
 
+    def test_return_outside_function(self):
+        error = run_expecting_error("return 5")
+        self.assertIsInstance(error, BiboSyntaxError)
+        self.assertIn("'return' can only be used inside a function", error.message)
+        self.assertEqual(error.line, 1)
+
+    def test_break_outside_loop(self):
+        error = run_expecting_error("break")
+        self.assertIsInstance(error, BiboSyntaxError)
+        self.assertIn("'break' can only be used inside a while loop", error.message)
+
+    def test_continue_outside_loop(self):
+        error = run_expecting_error("continue")
+        self.assertIsInstance(error, BiboSyntaxError)
+        self.assertIn("'continue' can only be used inside a while loop", error.message)
+
+    def test_break_inside_function_inside_loop_is_rejected(self):
+        source = "while true {\n    fn f() {\n        break\n    }\n}\n"
+        error = run_expecting_error(source)
+        self.assertIsInstance(error, BiboSyntaxError)
+        self.assertIn("'break' can only be used inside a while loop", error.message)
+        self.assertEqual(error.line, 3)
+
+    def test_return_inside_if_inside_function_is_allowed(self):
+        self.assertEqual(run_source("fn f() {\n    if true { return 1 }\n}\nprint(f())"), "1\n")
+
+    def test_keyword_as_function_name(self):
+        error = run_expecting_error("fn if() { }")
+        self.assertIn("'if' is a keyword and cannot be used as a function name", error.message)
+
+    def test_missing_function_name(self):
+        error = run_expecting_error("fn 123() { }")
+        self.assertIn("Expected a function name after 'fn', but found number (123)", error.message)
+
+    def test_keyword_as_parameter_name(self):
+        error = run_expecting_error("fn f(if) { }")
+        self.assertIn("'if' is a keyword and cannot be used as a parameter name", error.message)
+
+    def test_non_identifier_parameter(self):
+        error = run_expecting_error("fn f(1) { }")
+        self.assertIn("Expected a parameter name, but found number (1)", error.message)
+
+    def test_duplicate_parameter_name(self):
+        error = run_expecting_error("fn f(a, a) { return a }")
+        self.assertIn("Duplicate parameter name 'a' in function 'f'", error.message)
+
+    def test_unclosed_parameter_list(self):
+        error = run_expecting_error("fn f(a { }")
+        self.assertIn("Expected ')' to close the parameter list of 'f'", error.message)
+
+    def test_missing_open_paren_after_function_name(self):
+        error = run_expecting_error("fn f { }")
+        self.assertIn("Expected '(' after the function name 'f'", error.message)
+
+    def test_missing_function_body(self):
+        error = run_expecting_error("fn f() print(1)")
+        self.assertIn("Expected '{' to start the body of 'f', but found 'print'", error.message)
+
+    def test_unclosed_function_body(self):
+        error = run_expecting_error("fn f() {\n    return 1\n")
+        self.assertIsInstance(error, BiboSyntaxError)
+        self.assertIn("never closed: expected '}'", error.message)
+        self.assertEqual(error.line, 1)
+
+    def test_fn_keyword_cannot_be_variable(self):
+        error = run_expecting_error("fn = 5")
+        self.assertIn("'fn' is a keyword and cannot be used as a variable name", error.message)
+
     def test_format_error_shows_location_and_caret(self):
         source = 'if age = 18 {\n    print("ok")\n}\n'
         error = run_expecting_error(source)
@@ -680,6 +1037,25 @@ class TestRepl(unittest.TestCase):
         self.assertIn("Unterminated string", output)
         self.assertIn("2\n", output)
 
+    def test_define_and_call_function(self):
+        output = run_repl_text(["fn add(a, b) { return a + b }\n", "add(2, 3)\n"])
+        self.assertIn("5\n", output)
+
+    def test_multiline_function_definition(self):
+        lines = ["fn square(x) {\n", "    return x * x\n", "}\n", "square(7)\n"]
+        output = run_repl_text(lines)
+        self.assertIn("49\n", output)
+
+    def test_function_error_then_continue(self):
+        output = run_repl_text(["fn add(a, b) { return a + b }\n", "add(1)\n", "add(1, 2)\n"])
+        self.assertIn("RuntimeError: Function 'add' expects 2 arguments, but got 1.", output)
+        self.assertIn("3\n", output)
+
+    def test_return_outside_function_in_repl(self):
+        output = run_repl_text(["return 5\n", "1 + 1\n"])
+        self.assertIn("SyntaxError: 'return' can only be used inside a function.", output)
+        self.assertIn("2\n", output)
+
     def test_eof_exits_cleanly(self):
         output = run_repl_text([])
         self.assertIn("interactive shell", output)
@@ -717,6 +1093,20 @@ class TestExamples(unittest.TestCase):
         expected = "1\n2\nFizz\n4\nBuzz\nFizz\n7\n8\nFizz\nBuzz\n11\nFizz\n13\n14\nFizzBuzz\n"
         self.assertEqual(run_source(self.load("fizzbuzz.bibo")), expected)
 
+    def test_functions(self):
+        expected = "Hello, Bibo!\nHello, world!\n2 + 3 = 5\ndouble twice: 20\n"
+        self.assertEqual(run_source(self.load("functions.bibo")), expected)
+
+    def test_recursion(self):
+        expected = "5! = 120\n10! = 3628800\nfib(10) = 55\n"
+        self.assertEqual(run_source(self.load("recursion.bibo")), expected)
+
+    def test_closures(self):
+        self.assertEqual(run_source(self.load("closures.bibo")), "3 + 5 = 8\n3 + 10 = 13\n")
+
+    def test_break_continue(self):
+        self.assertEqual(run_source(self.load("break_continue.bibo")), "1\n3\n5\n7\n")
+
     def test_all_examples_are_covered(self):
         files = {path.name for path in EXAMPLES_DIR.glob("*.bibo")}
         self.assertEqual(
@@ -728,8 +1118,22 @@ class TestExamples(unittest.TestCase):
                 "star_triangle.bibo",
                 "sum_1_to_10.bibo",
                 "fizzbuzz.bibo",
+                "functions.bibo",
+                "recursion.bibo",
+                "closures.bibo",
+                "break_continue.bibo",
             },
         )
+
+
+class TestBenchmarks(unittest.TestCase):
+    def test_fib_benchmark_result(self):
+        source = (PROJECT_ROOT / "benchmarks" / "fib.bibo").read_text(encoding="utf-8")
+        self.assertEqual(run_source(source), "75025\n")
+
+    def test_loop_benchmark_result(self):
+        source = (PROJECT_ROOT / "benchmarks" / "loop.bibo").read_text(encoding="utf-8")
+        self.assertEqual(run_source(source), "20000100000\n")
 
 
 # ---------------------------------------------------------------------------
@@ -751,10 +1155,15 @@ class TestCommandLine(unittest.TestCase):
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertEqual(result.stdout, "Enter a number: 4 is even.\n")
 
+    def test_run_recursion_example(self):
+        result = run_cli("examples/recursion.bibo")
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(result.stdout, "5! = 120\n10! = 3628800\nfib(10) = 55\n")
+
     def test_version(self):
         result = run_cli("--version")
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout, "Bibo 0.1.0\n")
+        self.assertEqual(result.stdout, "Bibo 0.2.0\n")
 
     def test_help(self):
         result = run_cli("--help")

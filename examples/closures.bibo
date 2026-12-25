@@ -1,0 +1,15 @@
+// Closures: an inner function remembers the variables around it.
+// make_adder returns a new function that adds `amount` to its argument.
+
+fn make_adder(amount) {
+    fn add(number) {
+        return number + amount
+    }
+    return add
+}
+
+add_five = make_adder(5)
+add_ten = make_adder(10)
+
+print("3 + 5 =", add_five(3))
+print("3 + 10 =", add_ten(3))

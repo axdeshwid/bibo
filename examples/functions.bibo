@@ -1,0 +1,23 @@
+// Functions: define once, call many times.
+// Shows parameters, return values and passing a function to another function.
+
+fn greet(name) {
+    return "Hello, " + name + "!"
+}
+
+fn add(a, b) {
+    return a + b
+}
+
+fn double(n) {
+    return n * 2
+}
+
+fn apply_twice(f, value) {
+    return f(f(value))
+}
+
+print(greet("Bibo"))
+print(greet("world"))
+print("2 + 3 =", add(2, 3))
+print("double twice:", apply_twice(double, 5))

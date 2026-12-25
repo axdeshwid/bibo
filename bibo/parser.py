@@ -4,9 +4,15 @@ Grammar summary (v0.1):
 
     program      := separator* statement* EOF
     separator    := NEWLINE | ";"
-    statement    := if_stmt | while_stmt | simple_stmt
+    statement    := if_stmt | while_stmt | fn_stmt | return_stmt
+                  | break_stmt | continue_stmt | simple_stmt
     if_stmt      := "if" expr block ("else" "if" if_stmt | "else" block)?
     while_stmt   := "while" expr block
+    fn_stmt      := "fn" IDENT "(" params? ")" block
+    params       := IDENT ("," IDENT)* ","?
+    return_stmt  := "return" expr? stmt_end
+    break_stmt   := "break" stmt_end
+    continue_stmt := "continue" stmt_end
     block        := "{" separator* (statement separator*)* "}"
     simple_stmt  := IDENT "=" expr stmt_end
                   | expr stmt_end
@@ -54,6 +60,10 @@ class Parser:
     def __init__(self, tokens: list[Token]) -> None:
         self.tokens = tokens
         self.pos = 0
+        # Used to reject 'return' outside functions and 'break'/'continue'
+        # outside loops while parsing (so these are syntax errors).
+        self.function_depth = 0
+        self.loop_depth = 0
 
     # --- token stream helpers -------------------------------------------------
     def current(self) -> Token:
@@ -122,6 +132,14 @@ class Parser:
                 return self.if_statement()
             if tok.value == "while":
                 return self.while_statement()
+            if tok.value == "fn":
+                return self.fn_statement()
+            if tok.value == "return":
+                return self.return_statement()
+            if tok.value == "break":
+                return self.break_statement()
+            if tok.value == "continue":
+                return self.continue_statement()
             if tok.value == "else":
                 raise BiboSyntaxError("Unexpected 'else': there is no matching 'if'.", tok.line, tok.col)
         if self.at_op("}"):
@@ -157,8 +175,111 @@ class Parser:
         self.skip_newlines()
         brace_tok = self.current()
         self.expect_op("{", "Expected '{' after the 'while' condition")
-        body = self.block(brace_tok)
+        self.loop_depth += 1
+        try:
+            body = self.block(brace_tok)
+        finally:
+            self.loop_depth -= 1
         return ast.While(condition, body, line=while_tok.line, col=while_tok.col)
+
+    def fn_statement(self) -> ast.FunctionDef:
+        fn_tok = self.advance()  # 'fn'
+        name_tok = self.current()
+        if name_tok.type == TokenType.KEYWORD:
+            raise BiboSyntaxError(
+                f"'{name_tok.value}' is a keyword and cannot be used as a function name.",
+                name_tok.line,
+                name_tok.col,
+            )
+        if name_tok.type != TokenType.IDENT:
+            raise BiboSyntaxError(
+                f"Expected a function name after 'fn', but found {describe_token(name_tok)}.",
+                name_tok.line,
+                name_tok.col,
+            )
+        self.advance()  # the function name
+
+        self.expect_op("(", f"Expected '(' after the function name '{name_tok.value}'")
+        params: list[str] = []
+        if not self.at_op(")"):
+            while True:
+                param = self.current()
+                if param.type == TokenType.KEYWORD:
+                    raise BiboSyntaxError(
+                        f"'{param.value}' is a keyword and cannot be used as a parameter name.",
+                        param.line,
+                        param.col,
+                    )
+                if param.type != TokenType.IDENT:
+                    raise BiboSyntaxError(
+                        f"Expected a parameter name, but found {describe_token(param)}.",
+                        param.line,
+                        param.col,
+                    )
+                if param.value in params:
+                    raise BiboSyntaxError(
+                        f"Duplicate parameter name '{param.value}' in function '{name_tok.value}'.",
+                        param.line,
+                        param.col,
+                    )
+                params.append(str(param.value))
+                self.advance()
+                if self.at_op(","):
+                    self.advance()
+                    if self.at_op(")"):
+                        break  # trailing comma is fine
+                    continue
+                break
+        if not self.at_op(")"):
+            raise BiboSyntaxError(
+                f"Expected ')' to close the parameter list of '{name_tok.value}'.",
+                name_tok.line,
+                name_tok.col,
+            )
+        self.advance()  # ')'
+
+        self.skip_newlines()
+        brace_tok = self.current()
+        self.expect_op("{", f"Expected '{{' to start the body of '{name_tok.value}'")
+
+        # Inside a function 'return' is allowed; 'break' and 'continue' are
+        # only allowed in loops that belong to this function.
+        saved_function_depth = self.function_depth
+        saved_loop_depth = self.loop_depth
+        self.function_depth += 1
+        self.loop_depth = 0
+        try:
+            body = self.block(brace_tok)
+        finally:
+            self.function_depth = saved_function_depth
+            self.loop_depth = saved_loop_depth
+
+        return ast.FunctionDef(str(name_tok.value), params, body, line=fn_tok.line, col=fn_tok.col)
+
+    def return_statement(self) -> ast.Return:
+        tok = self.advance()  # 'return'
+        if self.function_depth == 0:
+            raise BiboSyntaxError("'return' can only be used inside a function.", tok.line, tok.col)
+        if self.current().type in (TokenType.NEWLINE, TokenType.EOF) or self.at_op(";") or self.at_op("}"):
+            self.end_of_statement()
+            return ast.Return(None, line=tok.line, col=tok.col)
+        value = self.expression()
+        self.end_of_statement()
+        return ast.Return(value, line=tok.line, col=tok.col)
+
+    def break_statement(self) -> ast.Break:
+        tok = self.advance()  # 'break'
+        if self.loop_depth == 0:
+            raise BiboSyntaxError("'break' can only be used inside a while loop.", tok.line, tok.col)
+        self.end_of_statement()
+        return ast.Break(line=tok.line, col=tok.col)
+
+    def continue_statement(self) -> ast.Continue:
+        tok = self.advance()  # 'continue'
+        if self.loop_depth == 0:
+            raise BiboSyntaxError("'continue' can only be used inside a while loop.", tok.line, tok.col)
+        self.end_of_statement()
+        return ast.Continue(line=tok.line, col=tok.col)
 
     def block(self, brace_tok: Token) -> list[ast.Node]:
         """Parse statements after the opening '{' up to and including its '}'."""

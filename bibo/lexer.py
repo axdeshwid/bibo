@@ -12,7 +12,21 @@ from __future__ import annotations
 from .errors import BiboSyntaxError
 from .tokens import Token, TokenType
 
-KEYWORDS = {"if", "else", "while", "true", "false", "null", "and", "or", "not"}
+KEYWORDS = {
+    "if",
+    "else",
+    "while",
+    "fn",
+    "return",
+    "break",
+    "continue",
+    "true",
+    "false",
+    "null",
+    "and",
+    "or",
+    "not",
+}
 
 SINGLE_CHAR_OPS = set("+-*/%=<>(),{};")
 TWO_CHAR_OPS = ("==", "!=", "<=", ">=")

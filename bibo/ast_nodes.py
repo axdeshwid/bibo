@@ -122,3 +122,29 @@ class While(Node):
 
     condition: Node
     body: list[Node]
+
+
+@dataclass
+class FunctionDef(Node):
+    """Function definition: ``fn add(a, b) { ... }``"""
+
+    name: str
+    params: list[str]
+    body: list[Node]
+
+
+@dataclass
+class Return(Node):
+    """``return value`` or plain ``return`` (value is None, meaning null)."""
+
+    value: Node | None
+
+
+@dataclass
+class Break(Node):
+    """``break``: leave the innermost while loop."""
+
+
+@dataclass
+class Continue(Node):
+    """``continue``: jump to the next iteration of the innermost while loop."""

@@ -1,0 +1,11 @@
+// Benchmark: naive recursive Fibonacci.
+// Run it with:  python -m bibo benchmarks/fib.bibo
+
+fn fib(n) {
+    if n < 2 {
+        return n
+    }
+    return fib(n - 1) + fib(n - 2)
+}
+
+print(fib(25))

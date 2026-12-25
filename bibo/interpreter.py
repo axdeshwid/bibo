@@ -14,7 +14,45 @@ from .errors import BiboRuntimeError
 #   string   -> str
 #   boolean  -> bool  (true / false)
 #   null     -> None  (null)
-#   function -> BuiltinFunction
+#   function -> BuiltinFunction (written in Python) or Function (written in Bibo)
+
+
+@dataclass
+class BuiltinFunction:
+    """A function built into the language (print, input, ...)."""
+
+    name: str
+    func: Callable[["Interpreter", list[Any], ast.Call], Any]
+
+
+@dataclass
+class Function:
+    """A function defined with 'fn' in Bibo code.
+
+    closure: the scope where the function was defined. When the function is
+    called, its local scope's parent is this closure, which is what makes
+    reading outer variables and closures work.
+    """
+
+    name: str
+    params: list[str]
+    body: list[ast.Node]
+    closure: "Environment"
+
+
+# Internal signals used to implement return / break / continue.
+# They are control flow, not errors, so they never reach the user.
+class _ReturnSignal(Exception):
+    def __init__(self, value: Any) -> None:
+        self.value = value
+
+
+class _BreakSignal(Exception):
+    pass
+
+
+class _ContinueSignal(Exception):
+    pass
 
 
 def is_number(value: Any) -> bool:
@@ -32,7 +70,7 @@ def type_label(value: Any) -> str:
         return "a number"
     if isinstance(value, str):
         return "a string"
-    if isinstance(value, BuiltinFunction):
+    if isinstance(value, (BuiltinFunction, Function)):
         return "a function"
     return "an unknown value"
 
@@ -58,6 +96,8 @@ def format_value(value: Any) -> str:
         return value
     if isinstance(value, BuiltinFunction):
         return f"<function {value.name}>"
+    if isinstance(value, Function):
+        return f"<function {value.name}({', '.join(value.params)})>"
     return str(value)
 
 
@@ -89,15 +129,10 @@ def values_equal(a: Any, b: Any) -> bool:
         return a == b
     if isinstance(a, str) and isinstance(b, str):
         return a == b
+    if isinstance(a, (BuiltinFunction, Function)) or isinstance(b, (BuiltinFunction, Function)):
+        # Functions are equal only when they are the very same function.
+        return a is b
     return False
-
-
-@dataclass
-class BuiltinFunction:
-    """A function built into the language (print, input, ...)."""
-
-    name: str
-    func: Callable[["Interpreter", list[Any], ast.Call], Any]
 
 
 # ---------------------------------------------------------------------------
@@ -166,7 +201,7 @@ def builtin_type(interp: "Interpreter", args: list[Any], node: ast.Call) -> Any:
         return "number"
     if isinstance(value, str):
         return "string"
-    if isinstance(value, BuiltinFunction):
+    if isinstance(value, (BuiltinFunction, Function)):
         return "function"
     return "unknown"
 
@@ -214,26 +249,51 @@ BUILTINS: dict[str, Callable[["Interpreter", list[Any], ast.Call], Any]] = {
 
 
 # ---------------------------------------------------------------------------
-# Environment and interpreter
+# Scopes and interpreter
 # ---------------------------------------------------------------------------
 
 class Environment:
-    """Where variables live. v0.1 has a single global scope."""
+    """A scope: variable names plus a link to the enclosing scope.
 
-    def __init__(self) -> None:
+    There are two kinds of scopes:
+      - the global scope (parent is None),
+      - one local scope per function call, whose parent is the scope where the
+        function was defined (its closure).
+
+    Blocks (if / while) do not create new scopes; they share the scope of the
+    function (or the global scope) they appear in.
+
+    Assignment always writes to the *current* scope. That means a function can
+    read variables from outer scopes, but 'x = ...' inside a function creates
+    or updates a local variable of that call and never changes an outer 'x'.
+    """
+
+    def __init__(self, parent: "Environment | None" = None) -> None:
         self.values: dict[str, Any] = {}
+        self.parent = parent
 
     def define(self, name: str, value: Any) -> None:
+        """Create or update a variable in this scope."""
         self.values[name] = value
 
+    def find(self, name: str) -> "Environment | None":
+        """Return the nearest scope that contains 'name', or None."""
+        env: Environment | None = self
+        while env is not None:
+            if name in env.values:
+                return env
+            env = env.parent
+        return None
+
     def get(self, name: str, line: int, col: int) -> Any:
-        if name not in self.values:
+        env = self.find(name)
+        if env is None:
             raise BiboRuntimeError(
                 f"Variable '{name}' is not defined. Create it first with '{name} = ...'.",
                 line,
                 col,
             )
-        return self.values[name]
+        return env.values[name]
 
 
 class Interpreter:
@@ -246,9 +306,10 @@ class Interpreter:
         self.stdout = stdout if stdout is not None else sys.stdout
         self.stdin = stdin if stdin is not None else sys.stdin
         self.echo = echo
-        self.env = Environment()
+        self.global_env = Environment()
+        self.env = self.global_env
         for name, func in BUILTINS.items():
-            self.env.define(name, BuiltinFunction(name, func))
+            self.global_env.define(name, BuiltinFunction(name, func))
 
     # --- output helpers -----------------------------------------------------
     def write(self, text: str) -> None:
@@ -277,7 +338,22 @@ class Interpreter:
                     self.execute_block(node.else_branch)
             case ast.While():
                 while self.check_condition(node.condition, "while"):
-                    self.execute_block(node.body)
+                    try:
+                        self.execute_block(node.body)
+                    except _BreakSignal:
+                        break
+                    except _ContinueSignal:
+                        continue
+            case ast.FunctionDef():
+                function = Function(node.name, node.params, node.body, self.env)
+                self.env.define(node.name, function)
+            case ast.Return():
+                value = self.evaluate(node.value) if node.value is not None else None
+                raise _ReturnSignal(value)
+            case ast.Break():
+                raise _BreakSignal()
+            case ast.Continue():
+                raise _ContinueSignal()
             case _:
                 raise BiboRuntimeError(f"Unknown statement: {type(node).__name__}", node.line, node.col)
 
@@ -429,18 +505,59 @@ class Interpreter:
         raise BiboRuntimeError(f"Unknown operator: {node.op}", node.line, node.col)
 
     def eval_call(self, node: ast.Call) -> Any:
-        if node.name not in self.env.values:
+        scope = self.env.find(node.name)
+        if scope is None:
             raise BiboRuntimeError(
                 f"Function '{node.name}' is not defined. Built-in functions: {', '.join(BUILTINS)}",
                 node.line,
                 node.col,
             )
-        callee = self.env.values[node.name]
-        if not isinstance(callee, BuiltinFunction):
+        callee = scope.values[node.name]
+
+        if isinstance(callee, BuiltinFunction):
+            args = [self.evaluate(arg) for arg in node.args]
+            return callee.func(self, args, node)
+
+        if isinstance(callee, Function):
+            args = [self.evaluate(arg) for arg in node.args]
+            try:
+                return self.call_function(callee, args, node)
+            except RecursionError:
+                raise BiboRuntimeError(
+                    "Maximum recursion depth exceeded. Check that your function has a base case "
+                    "that stops the recursion.",
+                    node.line,
+                    node.col,
+                ) from None
+
+        raise BiboRuntimeError(
+            f"'{node.name}' is not a function (it is {type_label(callee)}). Only functions can be called.",
+            node.line,
+            node.col,
+        )
+
+    def call_function(self, func: Function, args: list[Any], node: ast.Call) -> Any:
+        """Call a user-defined function with already evaluated arguments."""
+        if len(args) != len(func.params):
+            plural = "" if len(func.params) == 1 else "s"
             raise BiboRuntimeError(
-                f"'{node.name}' is not a function (it is {type_label(callee)}). Only functions can be called.",
+                f"Function '{func.name}' expects {len(func.params)} argument{plural}, but got {len(args)}.",
                 node.line,
                 node.col,
             )
-        args = [self.evaluate(arg) for arg in node.args]
-        return callee.func(self, args, node)
+
+        # A fresh local scope for this call. Its parent is the closure, so the
+        # body can read variables that existed where the function was defined.
+        call_env = Environment(parent=func.closure)
+        for name, value in zip(func.params, args):
+            call_env.define(name, value)
+
+        previous_env = self.env
+        self.env = call_env
+        try:
+            self.execute_block(func.body)
+        except _ReturnSignal as signal:
+            return signal.value
+        finally:
+            self.env = previous_env
+        return None  # Falling off the end of a function returns null.
