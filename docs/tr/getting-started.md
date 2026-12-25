@@ -6,8 +6,8 @@ Bu rehber hiç kod yazmamış biri için hazırlandı. Sonunda Bibo'yu kendi bil
 
 ## En kısa cevap
 
-- Bibo bilgisayarında şu klasörde duruyor: `C:\Bibo`
-- Bibo'yu ayrıca kurman gerekmiyor. Python bilgisayarında zaten kurulu ve Bibo onunla çalışıyor.
+- Bibo, indirdiğin ya da klonladığın Bibo klasöründe duruyor. Aşağıdaki komutları hep o klasörün içinde çalıştıracaksın.
+- Bibo'yu ayrıca kurman gerekmiyor. Python 3.10 veya üzeri kuruluysa Bibo onunla çalışıyor.
 - Üç şey yapacaksın: **klasörde terminal açmak**, **`.bibo` dosyasına kod yazmak**, **`python -m bibo dosya.bibo` (ya da `bibo.cmd dosya.bibo`) komutuyla çalıştırmak**.
 - İstersen `BiboSetup.exe` kurulum dosyasıyla Bibo'yu Windows'a kurabilirsin: `bibo` komutu her terminalde çalışır, Başlat menüsüne kısayol gelir ve VS Code kuruluysa Bibo eklentisi VS Code'a eklenir (renklendirme ve oynat düğmesi). Bu adım isteğe bağlı; kurmadan da çalışır (9. bölümün sonunda anlatılıyor).
 
@@ -16,8 +16,8 @@ Bu rehber hiç kod yazmamış biri için hazırlandı. Sonunda Bibo'yu kendi bil
 Terminal, komut yazdığın siyah penceredir. Üç yoldan birini seç:
 
 - **En kolayı:** Bu klasördeki `bibo.cmd` dosyasına çift tıkla. Doğrudan Bibo'nun etkileşimli kabuğu (REPL) açılır. Kapatmak için pencereyi kapat ya da Ctrl+Z yazıp Enter'a bas.
-- **PowerShell ile:** Masaüstündeki `Bibo` klasörünü aç. Üstteki adres çubuğuna tıkla, `powershell` yaz ve Enter'a bas. Terminal o klasörde açılır.
-- **VS Code ile:** Bibo klasörünü VS Code'da aç (VS Code bilgisayarında kurulu). Üst menüden Terminal → New Terminal de.
+- **PowerShell ile:** Bibo klasörünü Dosya Gezgini'nde aç. Üstteki adres çubuğuna tıkla, `powershell` yaz ve Enter'a bas. Terminal o klasörde açılır.
+- **VS Code ile:** Bibo klasörünü VS Code'da aç (VS Code kuruluysa). Üst menüden Terminal → New Terminal de.
 
 Doğru yerde olduğunu anlamak için terminale `dir` yazıp Enter'a bas. Listede `bibo`, `examples`, `first_program.bibo`, `bibo.cmd` gibi isimleri görüyorsan tamam.
 
@@ -40,7 +40,7 @@ I'm Axdesh and I'm building this language in the open.
 
 Tebrikler, ilk Bibo programını çalıştırdın. Bu komut şu anlama geliyor: "Python'u çalıştır, `bibo` paketini kullan ve `examples\hello.bibo` dosyasını çalıştır." Bundan sonra hep bu kalıbı kullanacaksın: `python -m bibo <dosya>`.
 
-İstersen `bibo.cmd` ile de aynısını yapabilirsin: `.\bibo.cmd examples\hello.bibo`. `bibo.cmd` artık her klasörden çalışır; başka bir klasördeyken programın tam yolunu verirsin: `C:\Bibo\bibo.cmd C:\Bibo\examples\hello.bibo`. Bibo'yu `BiboSetup.exe` ile kurduysan aynı komut `bibo examples\hello.bibo` olur.
+İstersen `bibo.cmd` ile de aynısını yapabilirsin: `.\bibo.cmd examples\hello.bibo`. `bibo.cmd` artık her klasörden çalışır; başka bir klasördeyken programın tam yolunu verirsin: `C:\Bibo\bibo.cmd C:\Bibo\examples\hello.bibo` (Bibo `C:\Bibo` klasöründeyse). Bibo'yu `BiboSetup.exe` ile kurduysan aynı komut `bibo examples\hello.bibo` olur.
 
 ## 3. Kendi programını değiştir ve çalıştır
 
