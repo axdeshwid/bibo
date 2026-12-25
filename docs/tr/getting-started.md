@@ -96,7 +96,9 @@ Dosyayı değiştirip tekrar çalıştırdığında çıktının da değiştiği
 
 VS Code'da Bibo eklentisi kuruluysa (BiboSetup.exe VS Code'u bulursa otomatik kurar, bkz. 9. bölümün sonu) `.bibo` dosyaları renklenir ve düzenleyici başlığında bir oynat düğmesi çıkar. Bu düğme dosyayı kaydedip yeni bir terminalde çalıştırır. Yani `first_program.bibo` dosyasını değiştirdikten sonra terminale komut yazmak yerine oynat düğmesine basabilirsin (`input()` kullanan programlarda cevabı yine terminale yazarsın). Komut paletinden (Ctrl+Shift+P) **Bibo: Open Bibo REPL** ile etkileşimli kabuğu da açabilirsin.
 
-Code Runner eklentisinin **Run Code** düğmesi `.bibo` dosyalarını tanımaz ("Code language not supported or defined."). Onu değil, Bibo'nun oynat düğmesini kullan.
+Code Runner eklentisi de kuruluysa **Run Code** düğmesi de `.bibo` dosyalarını çalıştırır: bir `.bibo` dosyası açtığında Bibo eklentisi, kullanıcı ayarlarındaki `code-runner.executorMapByFileExtension` ayarına `".bibo": "bibo"` girdisini kendisi ekler (sen daha önce kendi `.bibo` girdini yazmadıysan). Code Runner komutu varsayılan olarak Output panelinde çalıştırdığı için `input()` orada çalışmaz; girdi okuyan programlarda Bibo'nun oynat düğmesini kullan ya da Code Runner ayarlarında `code-runner.runInTerminal` seçeneğini aç.
+
+Bibo'nun kendisi hiç kurulu değilse (örneğin yalnızca eklentiyi kurduysan) oynat düğmesi ve **Bibo: Open Bibo REPL** komutu, indirme bağlantısını gösteren bir uyarı ve **Open download page** düğmesi çıkarır. `BiboSetup.exe` dosyasını kurup tekrar dene.
 
 ## 4. Yeni bir dosya nasıl oluşturulur?
 
@@ -337,7 +339,8 @@ Daha fazlası için: `README.tr.md` → "Dil Kılavuzu" ve `examples/` klasörü
 | `SyntaxError: You can only assign to a variable or a list element.` | Modül üyesine değer verilmiş (`math.pi = 3`) | Modül üyeleri değiştirilemez; kendi değişkenini kullan |
 | REPL'de `...` çıkıyor, komut çalışmıyor | Kapanmamış `(`, `[`, `{` var ya da satır işlemle bitmiş | Devamını yaz; iptal etmek için Ctrl+C |
 | Notepad'de yazdığım Türkçe karakterler bozuk | Dosya yanlış kodlamayla kaydedilmiş | Notepad'de Kaydet → Kodlama: UTF-8. VS Code zaten UTF-8 kaydeder |
-| VS Code'da Code Runner "Code language not supported or defined." diyor | Code Runner `.bibo` dosyalarını tanımıyor | Code Runner'ın **Run Code** düğmesi yerine Bibo'nun oynat düğmesini kullan |
+| VS Code'da Code Runner "Code language not supported or defined." diyor | Code Runner'ın `.bibo` için çalıştırıcısı yok | `.bibo` dosyasını açınca Bibo eklentisi ayarı kendisi ekler; VS Code'u yeniden yükle (ya da **Developer: Reload Window**). Yine olmazsa Bibo'nun oynat düğmesini kullan |
+| Bibo'nun oynat düğmesi "Bibo is not installed..." uyarısı veriyor | Bibo bu bilgisayarda kurulu değil (yalnızca VS Code eklentisi var) | Uyarıdaki **Open download page** düğmesine bas ya da `BiboSetup.exe` dosyasını indirip kur; sonra tekrar dene |
 | VS Code'da `.bibo` dosyası renklenmiyor, oynat düğmesi yok | Eklenti kurulu değil ya da VS Code yeniden yüklenmemiş | VS Code'u kapatıp aç (ya da **Developer: Reload Window**). Olmazsa `code --list-extensions` çıktısında `axdeshwid.bibo` var mı bak; yoksa 9. bölümün sonundaki gibi kur |
 
 Hata mesajının tamamını oku: içinde dosya adı, satır (`line`) ve sütun (`column`) numarası, sorunlu satır ve tam karakteri gösteren bir `^` işareti vardır. Hata içe aktarılan bir modülün içindeyse dosya adı olarak modülün dosyası görünür (örneğin `...\bibo\lib\math.bibo`).
@@ -353,7 +356,7 @@ Bibo/
 ├── installer/
 │   └── BiboSetup.cs         ← Windows kurulum dosyasının kaynağı
 ├── vscode/                  ← VS Code eklentisinin kaynağı (renklendirme, oynat düğmesi)
-├── dist/                    ← üretince burada: BiboSetup.exe ve bibo-0.1.0.vsix
+├── dist/                    ← üretince burada: BiboSetup.exe ve bibo-0.2.0.vsix
 ├── examples/                ← hazır örnek programlar
 ├── docs/
 │   └── tr/                  ← Türkçe anlatımlar
@@ -367,7 +370,7 @@ Bibo/
 ├── tests/                   ← otomatik testler (390 test)
 ├── tools/
 │   ├── self_check.py        ← tek komutla kontrol aracı
-│   ├── build_vscode_extension.py ← dist/bibo-0.1.0.vsix dosyasını üretir
+│   ├── build_vscode_extension.py ← dist/bibo-0.2.0.vsix dosyasını üretir
 │   ├── build_installer.py   ← dist/BiboSetup.exe dosyasını (ve vsix'i) üretir
 │   └── test_vscode_extension.js  ← eklenti kontrolleri (Node.js)
 └── benchmarks/              ← hız karşılaştırmaları
@@ -407,13 +410,13 @@ Kurulum dosyasını kendin oluşturmak için:
 python tools\build_installer.py
 ```
 
-`dist\BiboSetup.exe` ve `dist\bibo-0.1.0.vsix` oluşur. `BiboSetup.exe` dosyasına çift tıkla; kurulum Python 3.10 veya üzerinin kurulu olup olmadığını kontrol eder ve Bibo'yu `%LOCALAPPDATA%\Programs\Bibo` klasörüne kurar. VS Code bulursa, kurulum penceresindeki "Install the Bibo extension for VS Code" onay kutusu işaretliyse eklentiyi de VS Code'a ekler. Sonra **yeni** bir terminal açıp `bibo --version` ve `bibo examples\hello.bibo` yazabilirsin. VS Code'u açıksa yeniden başlat (ya da **Developer: Reload Window**); `.bibo` dosyaları renklenir ve oynat düğmesiyle çalışır. Aynı dosyalar GitHub sürümlerinde de var. Kaldırmak için Windows Ayarlar → Uygulamalar → Bibo → Kaldır yolunu kullanabilirsin; kaldırıcı eklentiyi de siler.
+`dist\BiboSetup.exe` ve `dist\bibo-0.2.0.vsix` oluşur. `BiboSetup.exe` dosyasına çift tıkla; kurulum Python 3.10 veya üzerinin kurulu olup olmadığını kontrol eder ve Bibo'yu `%LOCALAPPDATA%\Programs\Bibo` klasörüne kurar. VS Code bulursa, kurulum penceresindeki "Install the Bibo extension for VS Code" onay kutusu işaretliyse eklentiyi de VS Code'a ekler. Sonra **yeni** bir terminal açıp `bibo --version` ve `bibo examples\hello.bibo` yazabilirsin. VS Code'u açıksa yeniden başlat (ya da **Developer: Reload Window**); `.bibo` dosyaları renklenir ve oynat düğmesiyle çalışır. Code Runner da kuruluysa **Run Code** düğmesi de `.bibo` dosyalarını çalıştırır. Aynı dosyalar GitHub sürümlerinde de var. Kaldırmak için Windows Ayarlar → Uygulamalar → Bibo → Kaldır yolunu kullanabilirsin; kaldırıcı eklentiyi de siler.
 
 Eklentiyi elle kurmak istersen (örneğin VS Code'u sonradan kurduysan):
 
 ```powershell
 python tools\build_vscode_extension.py
-code --install-extension dist\bibo-0.1.0.vsix
+code --install-extension dist\bibo-0.2.0.vsix
 ```
 
-VS Code içinde **Extensions: Install from VSIX...** komutuyla `dist\bibo-0.1.0.vsix` dosyasını seçmek de olur. Kaldırmak için `code --uninstall-extension axdeshwid.bibo` yeterlidir. GitHub'dan indirdiğin sürümü kurduysan derlemen gerekmez; `BiboSetup.exe` VS Code'u bulamadıysa sürümün ekindeki `bibo-0.1.0.vsix` dosyasını `code --install-extension bibo-0.1.0.vsix` ile kurabilirsin.
+VS Code içinde **Extensions: Install from VSIX...** komutuyla `dist\bibo-0.2.0.vsix` dosyasını seçmek de olur. Kaldırmak için `code --uninstall-extension axdeshwid.bibo` yeterlidir. GitHub'dan indirdiğin sürümü kurduysan derlemen gerekmez; `BiboSetup.exe` VS Code'u bulamadıysa sürümün ekindeki `bibo-0.2.0.vsix` dosyasını `code --install-extension bibo-0.2.0.vsix` ile kurabilirsin.

@@ -1,50 +1,60 @@
-# Release post for v0.5.1 (GitHub Discussions -> Announcements)
+# Release post for v0.5.2 (GitHub Discussions -> Announcements)
 
 Create it at: repository -> Discussions -> New discussion -> Announcements.
 If the Discussions tab is missing, enable it in Settings -> Features.
 
-**Title:** Bibo v0.5.1: a VS Code extension, installed by BiboSetup.exe
+**Title:** Bibo v0.5.2: Code Runner support in VS Code and a download hint when Bibo is missing
 
 ---
 
 Hi, I'm Axdesh. I'm learning how programming languages work by building one
-from scratch in Python. The latest release is v0.5.1.
+from scratch in Python. The latest release is v0.5.2, and it is a small one
+for the VS Code extension (version 0.2.0).
 
-Bibo now has a VS Code extension. `.bibo` files get syntax highlighting, and a
-play button in the editor title saves the file and runs it in a terminal, so
-programs that use `input()` work. There is also a **Bibo: Open Bibo REPL**
-command in the Command Palette. The extension lives in `vscode/` in the
-repository and is built without npm or vsce: `tools/build_vscode_extension.py`
-packs `dist/bibo-0.1.0.vsix` with only Python.
+Pressing Code Runner's **Run Code** button on a `.bibo` file used to show
+"Code language not supported or defined." That text is inside Code Runner, so
+our extension cannot rewrite it. Instead, the Bibo extension now makes Code
+Runner work with `.bibo` files: when Code Runner is installed and you open a
+`.bibo` file, it adds `".bibo": "bibo"` to `code-runner.executorMapByFileExtension`
+in your user settings, unless you already set a `.bibo` entry. Code Runner's
+other defaults are kept. Its **Run Code** button then runs the file. Code
+Runner uses its Output panel by default, where `input()` does not work, so for
+programs that read input either set `code-runner.runInTerminal` to `true` or
+use the Bibo play button.
 
-On Windows, the new `BiboSetup.exe` installs the extension for you when it
-finds VS Code (stable or Insiders). The setup window has a tick box for it,
-silent installs accept `/NOVSCODE` to skip it, and the uninstaller removes the
-extension again. If VS Code is not found, or you do not use the installer, the
-`bibo-0.1.0.vsix` file attached to this release installs with
-`code --install-extension bibo-0.1.0.vsix`.
+The second change is the "Bibo is not installed" case. If you installed only
+the VS Code extension and not Bibo itself, the Bibo play button and **Bibo:
+Open Bibo REPL** now show:
 
-One thing to know: the separate Code Runner extension still does not recognise
-`.bibo` files, so its **Run Code** button shows "Code language not supported or
-defined." Use Bibo's own play button instead.
+```text
+Bibo is not installed. Download BiboSetup.exe from
+https://github.com/axdeshwid/bibo/releases/latest, run it, then try again.
+```
 
-The language, compiler, VM and standard library are the same as in v0.5.0. The
-Python test suite still has 390 tests, and the extension has 7 checks of its
-own in `tools/test_vscode_extension.js` (launcher detection and argument
-quoting). Speed is unchanged: on recursive `fib(25)` Bibo takes 1.431 seconds
-against 0.075 seconds for CPython 3.11, about 19 times slower, and the
-200,000-iteration while loop takes 0.758 seconds against 0.086 seconds, about 9
-times slower.
+with an **Open download page** button. Before, they opened a terminal that
+just said `bibo` was not found.
 
-I'd like two kinds of feedback:
+The Python tests still number 390 and pass. The extension checks in
+`tools/test_vscode_extension.js` went from 7 to 11 (PATH lookup, detection of
+an existing Code Runner entry, and a check that Code Runner's default
+configuration is not overridden). I also tested the Code Runner setup inside
+VS Code with a temporary profile: a `.bibo` file got the `.bibo` executor, and
+Code Runner's own 36 other file-extension mappings stayed in place.
 
-1. If you tried the VS Code extension, did the play button run your file? Which
-   VS Code version and operating system did you use?
-2. What should come next: maps and sets, more list and string helpers, or a web
-   playground?
+The language, compiler, VM and standard library did not change. Speed numbers
+from v0.5.0 still apply: recursive `fib(25)` takes 1.431 seconds against 0.075
+seconds for CPython 3.11, and the 200,000-iteration while loop takes 0.758
+seconds against 0.086 seconds.
+
+If you try it, I'd like to know:
+
+1. Did Code Runner's **Run Code** button run your `.bibo` file after you opened
+   it in VS Code? Which Code Runner version and VS Code version do you use?
+2. If you skipped BiboSetup.exe and only installed the extension, did the
+   download hint appear on the Bibo play button?
 
 Repo: https://github.com/axdeshwid/bibo
-Release: https://github.com/axdeshwid/bibo/releases/tag/v0.5.1
+Release: https://github.com/axdeshwid/bibo/releases/tag/v0.5.2
 
 ---
 

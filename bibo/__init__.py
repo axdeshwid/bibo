@@ -8,7 +8,7 @@ Example:
     run('print("Hello, Bibo!")')
 """
 
-__version__ = "0.5.1"
+__version__ = "0.5.2"
 
 from .errors import BiboError, BiboRuntimeError, BiboSyntaxError, format_error
 from .lexer import Lexer

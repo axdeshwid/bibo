@@ -13,7 +13,7 @@ python tools/self_check.py
 Bu script sırayla Python sürümünü, 390 otomatik testi, dilin özelliklerini (v0.5.0'dan gelen modüller, standart kütüphane ve `error()` dahil), örnek dosyaları ve REPL'i kontrol eder. Her satırın başında `[OK]` görürsen iş tamamdır:
 
 ```text
-Bibo 0.5.1 - self check
+Bibo 0.5.2 - self check
 ========================================
 
 1) Python version
@@ -30,7 +30,7 @@ VS Code eklentisinin yardımcı fonksiyonlarının ayrı kontrolleri de var. Nod
 node tools/test_vscode_extension.js
 ```
 
-Yedi `ok` satırı ve `All 7 extension checks passed.` görmelisin. Bu kontroller başlatıcıyı (`bibo.cmd`) bulmayı ve boşluk ya da kesme işareti olan yolları tırnaklamayı dener; VS Code'un açık olmasına gerek yoktur.
+On bir `ok` satırı ve `All 11 extension checks passed.` görmelisin. Bu kontroller başlatıcıyı (`bibo.cmd`) bulmayı, PATH'te `bibo` aramayı, boşluk ya da kesme işareti olan yolları tırnaklamayı ve Code Runner ayarının varlığını dener; VS Code'un açık olmasına gerek yoktur.
 
 ## 2. Otomatik testleri kendin çalıştır
 
@@ -513,7 +513,7 @@ Kurulum dosyasını kendin oluşturmak için:
 python tools/build_installer.py
 ```
 
-Bu komut iki dosya oluşturur: `dist\BiboSetup.exe` ve içine gömülen VS Code eklentisi `dist\bibo-0.1.0.vsix`. Sadece eklentiyi yeniden derlemek için `python tools/build_vscode_extension.py` yeterlidir.
+Bu komut iki dosya oluşturur: `dist\BiboSetup.exe` ve içine gömülen VS Code eklentisi `dist\bibo-0.2.0.vsix`. Sadece eklentiyi yeniden derlemek için `python tools/build_vscode_extension.py` yeterlidir.
 
 Denemek için:
 
@@ -537,15 +537,17 @@ Kurulumdan sonra VS Code açıksa kapatıp yeniden aç (ya da Ctrl+Shift+P → *
 - Ctrl+Shift+P ile komut paletini açıp **Bibo: Open Bibo REPL** komutunu çalıştırırsan `Bibo REPL` adlı terminalde etkileşimli kabuk açılır.
 - Gezgin'de bir `.bibo` dosyasına sağ tıklayıp **Run Bibo File** ile de çalıştırabilirsin.
 
-Önemli: Ayrı bir eklenti olan Code Runner'ın **Run Code** düğmesi `.bibo` dosyalarını tanımaz ve "Code language not supported or defined." hatası verir. Code Runner'ı Bibo için ayarlamana gerek yok; Bibo'nun kendi oynat düğmesini kullan.
+Code Runner kuruluysa `.bibo` dosyası açtığında Bibo eklentisi, kullanıcı ayarlarına `code-runner.executorMapByFileExtension` içinde `".bibo": "bibo"` girdisini ekler ve bir bilgi mesajı gösterir. Bundan sonra Code Runner'ın **Run Code** düğmesi de dosyayı çalıştırır. Denemek için: VS Code'u yeniden yükle, bir `.bibo` dosyası aç, Ctrl+Shift+P → **Preferences: Open User Settings (JSON)** ile `"code-runner.executorMapByFileExtension"` içinde `".bibo": "bibo"` satırını gör ve Code Runner'ın **Run Code** düğmesine bas. Code Runner varsayılan olarak Output panelinde çalıştırdığı için `input()` orada çalışmaz; `guess_number.bibo` gibi programlarda Bibo'nun oynat düğmesini kullan ya da Code Runner ayarlarında `code-runner.runInTerminal` seçeneğini aç. Kendi `.bibo` girdisini önceden yazdıysan eklenti ona dokunmaz.
+
+Bibo hiç kurulu değilse (yalnızca VS Code eklentisi kuruluysa) oynat düğmesi ve **Bibo: Open Bibo REPL** komutu, indirme bağlantısını yazan bir uyarı ve **Open download page** düğmesi gösterir.
 
 Eklentiyi elle de kurabilirsin:
 
 ```powershell
-code --install-extension dist\bibo-0.1.0.vsix
+code --install-extension dist\bibo-0.2.0.vsix
 ```
 
-VS Code içinde **Extensions: Install from VSIX...** komutuyla `dist\bibo-0.1.0.vsix` dosyasını seçmek de olur. Kaldırmak için `code --uninstall-extension axdeshwid.bibo` ya da Extensions listesinden kaldırma yeterlidir.
+VS Code içinde **Extensions: Install from VSIX...** komutuyla `dist\bibo-0.2.0.vsix` dosyasını seçmek de olur. Kaldırmak için `code --uninstall-extension axdeshwid.bibo` ya da Extensions listesinden kaldırma yeterlidir.
 
 Sessiz kurulumu başka bir klasöre, PATH ve kayıt defterine dokunmadan da deneyebilirsin. `/NOVSCODE` eklentiyi kurmaz, böylece kendi VS Code'un değişmez:
 
@@ -556,9 +558,9 @@ Start-Process "dist\BiboSetup.exe" -ArgumentList "/S", "/D=$test", "/NOPATH", "/
 Start-Process "$test\uninstall.exe" -ArgumentList "/UNINSTALL", "/S", "/D=$test", "/NOVSCODE" -Wait
 ```
 
-İlk komut kurulumun bitmesini bekler; `bibo.cmd --version` `Bibo 0.5.1` yazmalı. Son komut kaldırıcıyı çalıştırır ve birkaç saniye içinde test klasörü silinir. Kurulumu `/NOREG` ile yaptığımız için kayıt defterinde kayıtlı bir klasör yok; bu yüzden kaldırıcıya klasörü `/D=$test` ile tekrar söylüyoruz. Sessiz kurulum başarısız olursa hata `%TEMP%\BiboSetup-error.log` dosyasına yazılır.
+İlk komut kurulumun bitmesini bekler; `bibo.cmd --version` `Bibo 0.5.2` yazmalı. Son komut kaldırıcıyı çalıştırır ve birkaç saniye içinde test klasörü silinir. Kurulumu `/NOREG` ile yaptığımız için kayıt defterinde kayıtlı bir klasör yok; bu yüzden kaldırıcıya klasörü `/D=$test` ile tekrar söylüyoruz. Sessiz kurulum başarısız olursa hata `%TEMP%\BiboSetup-error.log` dosyasına yazılır.
 
-Eklentinin otomatik kurulumunu da denemek istersen aynı komutlardan `/NOVSCODE` seçeneğini çıkar. Kurulumdan sonra `code --list-extensions --show-versions` çıktısında `axdeshwid.bibo@0.1.0` görünür; kaldırıcı çalıştıktan sonra bu satır kaybolur. Bu deneme eklentiyi kendi VS Code'una kurup kaldırır.
+Eklentinin otomatik kurulumunu da denemek istersen aynı komutlardan `/NOVSCODE` seçeneğini çıkar. Kurulumdan sonra `code --list-extensions --show-versions` çıktısında `axdeshwid.bibo@0.2.0` görünür; kaldırıcı çalıştıktan sonra bu satır kaybolur. Bu deneme eklentiyi kendi VS Code'una kurup kaldırır.
 
 ## 9. Bir şey ters giderse
 

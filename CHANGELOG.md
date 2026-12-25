@@ -3,6 +3,38 @@
 Notable changes to Bibo are recorded in this file. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.5.2] - 2026-12-26
+
+### Added
+
+- VS Code extension 0.2.0: Code Runner support. When Code Runner is installed
+  and a `.bibo` file is opened, the extension adds `".bibo": "bibo"` to
+  `code-runner.executorMapByFileExtension` in the user's settings, so Code
+  Runner's own **Run Code** button runs the file too. Code Runner's other
+  defaults are kept, and an existing `.bibo` entry in user, workspace or
+  folder settings is left alone. A one-time message explains that programs
+  using `input()` should use the Bibo play button (or Code Runner's
+  `code-runner.runInTerminal` setting).
+- When Bibo is not installed at all (for example when only the VS Code
+  extension was installed), the Bibo play button and **Bibo: Open Bibo REPL**
+  now show a warning with the download link
+  (`https://github.com/axdeshwid/bibo/releases/latest`) and an **Open download
+  page** button, instead of opening a terminal that fails.
+
+### Changed
+
+- The VS Code extension is now version 0.2.0 and the installer embeds it as
+  `bibo-0.2.0.vsix`.
+- `tools/test_vscode_extension.js` has 11 checks (was 7): PATH lookup for
+  `bibo`, detection of an existing Code Runner entry, and a check that the
+  extension does not override Code Runner's default configuration.
+- README, README.tr.md and the Turkish guides explain the Code Runner setup
+  and the missing-Bibo warning. The Turkish guides use a generic `C:\Bibo`
+  example folder instead of a machine-specific path.
+- Version bumped to 0.5.2. The language, compiler, VM and standard library
+  are unchanged from v0.5.0, the Python test suite still has 390 tests, and
+  the v0.5.0 benchmark numbers still apply.
+
 ## [0.5.1] - 2026-12-25
 
 ### Added

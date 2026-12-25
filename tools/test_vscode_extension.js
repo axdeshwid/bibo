@@ -10,6 +10,7 @@
 const assert = require("assert");
 const path = require("path");
 const ext = require("../vscode/extension.js");
+const pkg = require("../vscode/package.json");
 
 function fakeExists(files) {
     const wanted = new Set(files.map(function (file) { return path.normalize(file).toLowerCase(); }));
@@ -84,6 +85,37 @@ test("quotes PowerShell paths, spaces and apostrophes", function () {
 test("quotes POSIX paths, spaces and apostrophes", function () {
     assert.strictEqual(ext.quotePosix("it's here"), "'it'\\''s here'");
     assert.strictEqual(ext.buildPosixLine("bibo", ["/home/me/my file.bibo"]), "'bibo' '/home/me/my file.bibo'");
+});
+
+test("finds bibo on PATH", function () {
+    const exists = fakeExists([
+        "C:\\Windows\\System32\\bibo.exe",
+        "C:\\Tools\\bibo\\bibo.cmd"
+    ]);
+    const options = {
+        platform: "win32",
+        env: { PATH: "\"C:\\Windows\\System32\";C:\\Tools\\bibo" },
+        exists: exists
+    };
+    assert.strictEqual(ext.findOnPath("bibo", options), true);
+});
+
+test("reports that bibo is missing from PATH", function () {
+    const exists = fakeExists(["C:\\Tools\\other\\other.cmd"]);
+    const options = { platform: "win32", env: { PATH: "C:\\Windows\\System32;C:\\Tools\\other" }, exists: exists };
+    assert.strictEqual(ext.findOnPath("bibo", options), false);
+});
+
+test("detects an existing .bibo Code Runner entry", function () {
+    assert.strictEqual(ext.hasBiboExecutor({ ".vb": "cscript", ".bibo": "bibo" }), true);
+    assert.strictEqual(ext.hasBiboExecutor({ ".vb": "cscript" }), false);
+    assert.strictEqual(ext.hasBiboExecutor({}), false);
+    assert.strictEqual(ext.hasBiboExecutor(null), false);
+});
+
+test("activates on .bibo files and does not override Code Runner defaults", function () {
+    assert.ok(pkg.activationEvents.indexOf("onLanguage:bibo") >= 0);
+    assert.strictEqual(pkg.contributes.configurationDefaults, undefined);
 });
 
 console.log("All " + passed + " extension checks passed.");

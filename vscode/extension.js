@@ -13,11 +13,18 @@
 //   3. bibo.cmd in the BiboSetup.exe install folder (%LOCALAPPDATA%\Programs\Bibo)
 //   4. "bibo" from PATH
 //
+// If Code Runner is installed, the extension also adds ".bibo": "bibo" to
+// Code Runner's executorMapByFileExtension setting (only when the user has not
+// set a .bibo entry yet), so Code Runner's own Run Code button works too.
+//
 // The helper functions are exported so tools/test_vscode_extension.js can test
 // them with plain Node.js.
 
 const fs = require("fs");
 const path = require("path");
+
+const RELEASES_URL = "https://github.com/axdeshwid/bibo/releases/latest";
+const CODE_RUNNER_ID = "formulahendry.code-runner";
 
 let vscode = null;
 try {
@@ -78,6 +85,92 @@ function resolveLauncher(filePath, configured, options) {
     }
 
     return { command: "bibo", cwd: cwd, source: "path" };
+}
+
+// Look for the launcher on PATH. Used to show a download hint when Bibo has
+// not been installed yet (for example when only the VS Code extension is
+// installed).
+function findOnPath(command, options) {
+    options = options || {};
+    const platform = options.platform || process.platform;
+    const env = options.env || process.env;
+    const exists = options.exists || fileExists;
+    const pathValue = env.PATH || env.Path || env.path || "";
+    const separator = platform === "win32" ? ";" : ":";
+    const names = platform === "win32"
+        ? [command + ".cmd", command + ".exe", command + ".bat", command]
+        : [command];
+
+    for (const rawDir of pathValue.split(separator)) {
+        const dir = rawDir.trim().replace(/^"(.*)"$/, "$1");
+        if (!dir) {
+            continue;
+        }
+        for (const name of names) {
+            if (exists(path.join(dir, name))) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+async function showNotInstalledMessage() {
+    const choice = await vscode.window.showWarningMessage(
+        "Bibo is not installed. Download BiboSetup.exe from " + RELEASES_URL + ", run it, then try again.",
+        "Open download page"
+    );
+    if (choice === "Open download page") {
+        await vscode.env.openExternal(vscode.Uri.parse(RELEASES_URL));
+    }
+}
+
+function hasBiboExecutor(value) {
+    return !!value && typeof value === "object" && Object.prototype.hasOwnProperty.call(value, ".bibo");
+}
+
+// Give Code Runner an executor for .bibo files. Code Runner's own defaults are
+// kept: the entry is added to the user's setting, which VS Code merges with
+// Code Runner's defaults. If the user already configured .bibo (in user,
+// workspace or folder settings), nothing is changed.
+async function configureCodeRunner() {
+    if (!vscode.extensions.getExtension(CODE_RUNNER_ID)) {
+        return false;
+    }
+    const config = vscode.workspace.getConfiguration("code-runner");
+    const inspected = config.inspect("executorMapByFileExtension");
+    if (!inspected) {
+        return false;
+    }
+    if (hasBiboExecutor(inspected.globalValue) ||
+        hasBiboExecutor(inspected.workspaceValue) ||
+        hasBiboExecutor(inspected.workspaceFolderValue)) {
+        return false;
+    }
+    const globalValue = inspected.globalValue && typeof inspected.globalValue === "object"
+        ? inspected.globalValue
+        : {};
+    const updated = Object.assign({}, globalValue, { ".bibo": "bibo" });
+    try {
+        await config.update("executorMapByFileExtension", updated, vscode.ConfigurationTarget.Global);
+    } catch (error) {
+        return false;
+    }
+    return true;
+}
+
+async function announceCodeRunnerSetup() {
+    let added = false;
+    try {
+        added = await configureCodeRunner();
+    } catch (error) {
+        added = false;
+    }
+    if (added) {
+        vscode.window.showInformationMessage(
+            "Bibo added Code Runner support for .bibo files. For programs that read input, use the Bibo play button."
+        );
+    }
 }
 
 function quotePowerShell(value) {
@@ -168,10 +261,14 @@ async function runFile(uri) {
 
     const configured = vscode.workspace.getConfiguration("bibo").get("executable", "");
     const resolved = resolveLauncher(filePath, configured);
+    if (resolved.source === "path" && !findOnPath("bibo")) {
+        await showNotInstalledMessage();
+        return;
+    }
     launch(resolved, [filePath], "Bibo: " + path.basename(filePath));
 }
 
-function openRepl() {
+async function openRepl() {
     const folders = (vscode.workspace.workspaceFolders || []).filter(function (folder) {
         return folder.uri && folder.uri.scheme === "file";
     });
@@ -182,6 +279,10 @@ function openRepl() {
     const configured = vscode.workspace.getConfiguration("bibo").get("executable", "");
     const resolved = resolveLauncher(anchor, configured, { env: process.env });
     resolved.cwd = cwd;
+    if (resolved.source === "path" && !findOnPath("bibo")) {
+        await showNotInstalledMessage();
+        return;
+    }
     launch(resolved, [], "Bibo REPL");
 }
 
@@ -194,14 +295,20 @@ function activate(context) {
                 vscode.window.showErrorMessage("Could not run the Bibo file: " + error.message);
             }
         }),
-        vscode.commands.registerCommand("bibo.openRepl", function () {
+        vscode.commands.registerCommand("bibo.openRepl", async function () {
             try {
-                openRepl();
+                await openRepl();
             } catch (error) {
                 vscode.window.showErrorMessage("Could not open the Bibo REPL: " + error.message);
             }
         })
     );
+    if (vscode.extensions && typeof vscode.extensions.onDidChange === "function") {
+        context.subscriptions.push(vscode.extensions.onDidChange(function () {
+            announceCodeRunnerSetup();
+        }));
+    }
+    return announceCodeRunnerSetup();
 }
 
 function deactivate() {
@@ -211,6 +318,8 @@ module.exports = {
     activate: activate,
     deactivate: deactivate,
     resolveLauncher: resolveLauncher,
+    findOnPath: findOnPath,
+    hasBiboExecutor: hasBiboExecutor,
     quotePowerShell: quotePowerShell,
     quotePosix: quotePosix,
     buildPowerShellLine: buildPowerShellLine,

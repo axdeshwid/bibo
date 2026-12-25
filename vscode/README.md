@@ -6,6 +6,7 @@ Language support for the Bibo programming language (`.bibo` files).
 - A play button in the editor title that saves and runs the current `.bibo` file in a terminal. Programs that read keyboard input with `input()` work.
 - **Bibo: Open Bibo REPL** command in the Command Palette to start the interactive shell.
 - Right-click a `.bibo` file in the Explorer and choose **Run Bibo File**.
+- Code Runner support: Code Runner's **Run Code** button runs `.bibo` files too.
 
 ## Requirements
 
@@ -21,9 +22,11 @@ The extension looks for the launcher automatically. To use a different one, set 
 "bibo.executable": "C:\\path\\to\\bibo.cmd"
 ```
 
+If Bibo is not installed at all, the play button and **Bibo: Open Bibo REPL** show a warning with the download link and an **Open download page** button.
+
 ## Installing
 
-`BiboSetup.exe` adds this extension automatically when VS Code is found. Without the installer, download `bibo-0.1.0.vsix` from the [latest release](https://github.com/axdeshwid/bibo/releases/latest) and run `code --install-extension bibo-0.1.0.vsix`, or use **Extensions: Install from VSIX...** in VS Code. If the play button does not appear after installing, close and reopen VS Code or run **Developer: Reload Window**.
+`BiboSetup.exe` adds this extension automatically when VS Code is found. Without the installer, download `bibo-0.2.0.vsix` from the [latest release](https://github.com/axdeshwid/bibo/releases/latest) and run `code --install-extension bibo-0.2.0.vsix`, or use **Extensions: Install from VSIX...** in VS Code. If the play button does not appear after installing, close and reopen VS Code or run **Developer: Reload Window**.
 
 ## Running a file
 
@@ -35,7 +38,11 @@ To run from the keyboard without clicking, you can add your own shortcut in **Fi
 
 ## Code Runner users
 
-The separate Code Runner extension does not know `.bibo` files. Its own play button shows "Code language not supported or defined." Use the Bibo play button instead. If you added a `.bibo` entry to Code Runner's settings, you can remove it. Installing this extension gives `.bibo` files their own language, highlighting and run button, so Code Runner is not needed for Bibo.
+When Code Runner is installed, opening a `.bibo` file makes this extension add `".bibo": "bibo"` to `code-runner.executorMapByFileExtension` in your user settings, unless you already have a `.bibo` entry in user, workspace or folder settings. Code Runner's other defaults stay as they are, so its **Run Code** button runs `bibo` on the file instead of showing "Code language not supported or defined."
+
+Code Runner needs `bibo` on PATH for this. `BiboSetup.exe` adds it to PATH; if you use the project source folder without installing, the Bibo play button also finds `bibo.cmd` in the project, while Code Runner needs its executor entry changed to your `bibo.cmd` path.
+
+Code Runner runs commands in its Output panel by default, where `input()` does not work. For programs that read input, set `code-runner.runInTerminal` to `true` or use the Bibo play button, which always opens a terminal.
 
 ## License
 
