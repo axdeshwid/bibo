@@ -1,0 +1,124 @@
+"""Abstract syntax tree (AST) nodes for Bibo.
+
+The pipeline looks like this:
+
+    source code --(Lexer)--> tokens --(Parser)--> AST --(Interpreter)--> result
+
+For example, ``x = 1 + 2`` becomes an Assign node whose value is
+BinOp("+", NumberLit(1), NumberLit(2)). The interpreter walks this tree and
+decides what each node does.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+
+@dataclass
+class Node:
+    """Common base of all nodes.
+
+    line/col: 1-based position in the source code. Kept so that error
+    messages can say where something went wrong.
+    """
+
+    line: int = field(default=1, kw_only=True)
+    col: int = field(default=1, kw_only=True)
+
+
+@dataclass
+class Program(Node):
+    """An ordered list of statements to execute."""
+
+    statements: list[Node]
+
+
+# --- Values (expressions) ----------------------------------------------------
+
+@dataclass
+class NumberLit(Node):
+    value: int | float
+
+
+@dataclass
+class StringLit(Node):
+    value: str
+
+
+@dataclass
+class BoolLit(Node):
+    value: bool
+
+
+@dataclass
+class NullLit(Node):
+    """The 'null' value."""
+
+
+@dataclass
+class Var(Node):
+    """Reading a variable: ``age``."""
+
+    name: str
+
+
+@dataclass
+class BinOp(Node):
+    """Binary operation: ``a + b``, ``x < 5``, ``true and false``."""
+
+    op: str
+    left: Node
+    right: Node
+
+
+@dataclass
+class UnaryOp(Node):
+    """Unary operation: ``-x`` or ``not x``."""
+
+    op: str
+    operand: Node
+
+
+@dataclass
+class Call(Node):
+    """Function call: ``print("Hello")``."""
+
+    name: str
+    args: list[Node]
+
+
+# --- Statements (things that get executed) -----------------------------------
+
+@dataclass
+class Assign(Node):
+    """Assign a value to a variable: ``age = 18``."""
+
+    name: str
+    value: Node
+
+
+@dataclass
+class ExprStmt(Node):
+    """An expression whose value is not used, usually a function call: ``print(1)``."""
+
+    expr: Node
+
+
+@dataclass
+class If(Node):
+    """``if condition { ... } else if ... { ... } else { ... }``
+
+    An 'else if' chain is stored as a single If statement inside else_branch.
+    """
+
+    condition: Node
+    then_branch: list[Node]
+    else_branch: list[Node] | None
+
+
+@dataclass
+class While(Node):
+    """``while condition { ... }``"""
+
+    condition: Node
+    body: list[Node]

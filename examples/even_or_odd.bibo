@@ -1,0 +1,10 @@
+// Asks for a number and tells whether it is even or odd.
+// Shows input, num(), if/else and the % operator.
+
+number = num(input("Enter a number: "))
+
+if number % 2 == 0 {
+    print(number, "is even.")
+} else {
+    print(number, "is odd.")
+}

@@ -1,0 +1,13 @@
+// Computes 5! = 5 * 4 * 3 * 2 * 1 = 120
+// Shows variables, a while loop and multiplication.
+
+number = 5
+result = 1
+counter = 2
+
+while counter <= number {
+    result = result * counter
+    counter = counter + 1
+}
+
+print(number, "factorial =", result)

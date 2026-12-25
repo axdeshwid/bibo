@@ -1,0 +1,16 @@
+// Nested loops: draws a triangle made of stars.
+// Shows building a string step by step and a loop inside a loop.
+
+row = 1
+height = 5
+
+while row <= height {
+    stars = ""
+    count = 1
+    while count <= row {
+        stars = stars + "*"
+        count = count + 1
+    }
+    print(stars)
+    row = row + 1
+}

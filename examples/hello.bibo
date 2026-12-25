@@ -1,0 +1,7 @@
+// Hello from Bibo!
+// Run it with:  python -m bibo examples/hello.bibo
+
+print("Hello, Bibo!")
+
+name = "Axdesh"
+print("I'm " + name + " and I'm building this language in the open.")

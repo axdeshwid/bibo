@@ -1,0 +1,4 @@
+# Keep line endings consistent for everyone, on every OS.
+* text=auto
+*.py text eol=lf
+*.bibo text eol=lf
