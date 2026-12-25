@@ -1,7 +1,8 @@
 # Repository settings
 
-Paste these into the GitHub web interface. On the repository page, open the
-"About" section (gear icon) to edit the description, website and topics.
+These are the current repository settings. To change them, open the "About"
+section (gear icon) on the repository page and edit the description, website
+and topics. Update this file at the same time so it stays in sync.
 
 ## Description (About)
 

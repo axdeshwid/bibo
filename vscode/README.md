@@ -21,6 +21,10 @@ The extension looks for the launcher automatically. To use a different one, set 
 "bibo.executable": "C:\\path\\to\\bibo.cmd"
 ```
 
+## Installing
+
+`BiboSetup.exe` adds this extension automatically when VS Code is found. Without the installer, download `bibo-0.1.0.vsix` from the [latest release](https://github.com/axdeshwid/bibo/releases/latest) and run `code --install-extension bibo-0.1.0.vsix`, or use **Extensions: Install from VSIX...** in VS Code. If the play button does not appear after installing, close and reopen VS Code or run **Developer: Reload Window**.
+
 ## Running a file
 
 1. Open a `.bibo` file.

@@ -1,6 +1,7 @@
 # GitHub posting kit
 
-Drafts for repository settings, releases and posts. Everything here is a
+Drafts for repository settings, releases and posts. The repository's About
+description and topics come from `repo-about.md`. Everything else here is a
 draft: read it and rewrite anything that does not sound like you before
 posting.
 
@@ -15,19 +16,20 @@ Turkish guides and the Turkish announcement are in [`docs/tr/`](../tr/).
 | `release-v0.3.0.md` | Release notes for v0.3.0 |
 | `release-v0.2.0.md` | Release notes for v0.2.0 |
 | `release-v0.1.0.md` | Release notes for v0.1.0 |
-| `announcement.md` | First announcement post (English) |
+| `announcement.md` | Release post for v0.5.1 (English) |
 
 ## Order of operations
 
-1. The repository, description, topics and Discussions are already set up.
+1. The repository and Discussions are already set up. The About description
+   and topics live in `repo-about.md`; paste them into the repository's
+   "About" panel whenever the version or features there change.
 2. For a new release: commit and tag locally, then push with
    `git push -u origin main --follow-tags`.
 3. Releases -> "Draft a new release": choose the tag, paste the title and the
    notes from the matching `release-vX.Y.Z.md` file and publish. Starting with
-   v0.5.0, also attach `dist/BiboSetup.exe` (built with
-   `python tools/build_installer.py`) to the release before publishing. For
-   v0.5.1, attach `dist/bibo-0.1.0.vsix` as well (the same build script
-   produces it).
+   v0.5.0, attach `dist/BiboSetup.exe` to the release. Releases that include
+   the VS Code extension also attach `dist/bibo-<extension version>.vsix`.
+   Both files are built by `python tools/build_installer.py`.
 4. For an announcement: Discussions -> New discussion -> Announcements, then
    paste `announcement.md` (English) or `docs/tr/announcement.md` (Turkish).
 5. Before posting anything, go through the checklist in

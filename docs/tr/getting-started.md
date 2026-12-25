@@ -416,4 +416,4 @@ python tools\build_vscode_extension.py
 code --install-extension dist\bibo-0.1.0.vsix
 ```
 
-VS Code içinde **Extensions: Install from VSIX...** komutuyla `dist\bibo-0.1.0.vsix` dosyasını seçmek de olur. Kaldırmak için `code --uninstall-extension axdeshwid.bibo` yeterlidir.
+VS Code içinde **Extensions: Install from VSIX...** komutuyla `dist\bibo-0.1.0.vsix` dosyasını seçmek de olur. Kaldırmak için `code --uninstall-extension axdeshwid.bibo` yeterlidir. GitHub'dan indirdiğin sürümü kurduysan derlemen gerekmez; `BiboSetup.exe` VS Code'u bulamadıysa sürümün ekindeki `bibo-0.1.0.vsix` dosyasını `code --install-extension bibo-0.1.0.vsix` ile kurabilirsin.

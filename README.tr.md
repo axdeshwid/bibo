@@ -1,5 +1,7 @@
 # Bibo
 
+[![CI](https://github.com/axdeshwid/bibo/actions/workflows/ci.yml/badge.svg)](https://github.com/axdeshwid/bibo/actions/workflows/ci.yml)
+
 [English](README.md) | **Türkçe**
 
 > **Bibo'yu ilk kez kullanacaksan:** sıfırdan adım adım anlatan [docs/tr/getting-started.md](docs/tr/getting-started.md) rehberinden başla (Türkçe). İçinde hazır bir `first_program.bibo` dosyası ve çift tıklamalık `bibo.cmd` başlatıcısı da var.
@@ -28,7 +30,7 @@ Bibo hâlâ CPython'dan yavaş (aşağıdaki benchmark'larda yaklaşık 9 ile 19
 - `vscode/` klasöründeki `axdeshwid.bibo` VS Code eklentisi: `.bibo` dosyaları için sözdizimi renklendirme ve düzenleyici başlığındaki oynat düğmesiyle dosyayı kaydedip terminalde çalıştırma
 - VS Code komut paletinde **Bibo: Open Bibo REPL** komutu ve başlatıcı seçmek için `bibo.executable` ayarı
 - `BiboSetup.exe` VS Code'u (stable ya da Insiders) bulursa eklentiyi otomatik kurar; kurulum penceresinde onay kutusu ve atlamak için `/NOVSCODE` seçeneği var. Kaldırıcı eklentiyi de kaldırır
-- `dist/bibo-0.1.0.vsix` dosyası elle `code --install-extension dist/bibo-0.1.0.vsix` komutuyla ya da VS Code'da **Extensions: Install from VSIX...** ile kurulabilir
+- `bibo-0.1.0.vsix` sürüme ekleniyor (`python tools/build_vscode_extension.py` ile `dist/` içine derlenir) ve elle `code --install-extension bibo-0.1.0.vsix` komutuyla ya da VS Code'da **Extensions: Install from VSIX...** ile kurulabilir
 - Modüller: `import math`, `import text as t`, `import lists, random`, `from math import sqrt, pi as circle` ve `modül.üye` erişimi
 - `bibo/lib/` içinde Bibo ile yazılmış standart kütüphane: `math`, `text`, `lists` ve `random`
 - Modül kuralları: bir modül program başına bir kez çalışır, kendi genel isimlerini tutar ve `_` ile başlamayan her ismi dışarı açar. Önce standart kütüphaneye, sonra programın klasörüne bakılır
@@ -56,7 +58,7 @@ Python 3.10 veya üzeri gerekir.
 
 ### Windows'ta: kurulum dosyası
 
-[Bir son sürümden](https://github.com/axdeshwid/bibo/releases/latest) `BiboSetup.exe` dosyasını indir ve çift tıkla. Kurulum şunları yapar:
+[En son sürümden](https://github.com/axdeshwid/bibo/releases/latest) `BiboSetup.exe` dosyasını indir ve çift tıkla. Kurulum şunları yapar:
 
 - Python 3.10 veya üzerinin kurulu olup olmadığını kontrol eder (`py -3` ya da `python`); yoksa python.org'u açan bir düğme gösterir;
 - Bibo'yu standart kütüphane, örnekler, Türkçe rehberler ve bu README ile birlikte `%LOCALAPPDATA%\Programs\Bibo` klasörüne çıkarır;
@@ -78,14 +80,20 @@ Kurulum ayrıca `/S` (sessiz), `/D=<klasör>` (başka bir klasöre kur), `/NOPAT
 
 Kurulum VS Code'u bulursa Bibo eklentisini kurar. VS Code'u yeniden aç (zaten açıksa **Developer: Reload Window** komutunu çalıştır), sonra herhangi bir `.bibo` dosyasını aç. Dosya renklenir ve düzenleyici başlığında bir oynat düğmesi çıkar; bu düğme dosyayı kaydedip terminalde çalıştırır, yani `input()` kullanan programlar da çalışır. Komut paletinden **Bibo: Open Bibo REPL** komutuyla etkileşimli kabuğu açabilirsin. Ayrı bir eklenti olan Code Runner `.bibo` dosyalarını hâlâ tanımaz; Code Runner'ın **Run Code** düğmesi yerine Bibo'nun oynat düğmesini kullan.
 
-VS Code kurulum sırasında bulunamadıysa eklentiyi elle derleyip kurabilirsin:
+Kurulum VS Code'u bulamadıysa ya da eklentiyi atladıysan [en son sürümden](https://github.com/axdeshwid/bibo/releases/latest) `bibo-0.1.0.vsix` dosyasını indir ve şu komutla kur:
+
+```bash
+code --install-extension bibo-0.1.0.vsix
+```
+
+VS Code içinde **Extensions: Install from VSIX...** komutuyla indirdiğin dosyayı seçmek de olur. Eklentiyi kaldırmak için `code --uninstall-extension axdeshwid.bibo` yazabilirsin.
+
+Kaynak klasöründen kendin derlemek istersen:
 
 ```bash
 python tools/build_vscode_extension.py
 code --install-extension dist/bibo-0.1.0.vsix
 ```
-
-VS Code içinde **Extensions: Install from VSIX...** komutuyla `dist/bibo-0.1.0.vsix` dosyasını seçmek de olur.
 
 ### Kaynak klasöründen
 
@@ -805,7 +813,7 @@ bibo examples/lists.bibo
 
 v0.5.0, v0.4.0 ile aynı bytecode derleyicisini ve yığın sanal makinesini kullanıyor; ölçülen süreler hemen hemen aynı. v0.5.1 derleyiciyi, sanal makineyi ve standart kütüphaneyi değiştirmiyor; bu yüzden v0.5.0 süreleri hâlâ geçerli. Derleyici sık kullanılan komut kalıplarını (`total = total + i`, `i = i + 1` gibi) tek birleşik komuta çevirir; fonksiyon çağrıları Python özyinelemesi yerine açık bir çağrı yığını kullanır.
 
-Her Bibo komutu hâlâ Python koduyla çalıştırılır; CPython ise C ile derlenmiş bytecode çalıştırır. Bu yüzden saf hesaplamada Bibo hâlâ daha yavaş. [`benchmarks/README.md`](benchmarks/README.md) içindeki sayılar her sürümden sonra yeniden ölçülür.
+Her Bibo komutu hâlâ Python koduyla çalıştırılır; CPython ise C ile derlenmiş bytecode çalıştırır. Bu yüzden saf hesaplamada Bibo hâlâ daha yavaş. [`benchmarks/README.md`](benchmarks/README.md) içindeki sayılar derleyici, sanal makine ya da standart kütüphane değiştiğinde yeniden ölçülür.
 
 Bibo öğrenmek ve zamanının çoğunu girdi bekleyerek geçiren küçük script'ler için yeterli. Ağır sayısal hesaplar için henüz uygun değil.
 

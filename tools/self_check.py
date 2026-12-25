@@ -184,7 +184,23 @@ def main() -> int:
     print("\n4) Example files")
     examples = [
         ("examples/hello.bibo", "", "Hello, Bibo!\nI'm Axdesh and I'm building this language in the open.\n"),
+        ("examples/factorial.bibo", "", "5 factorial = 120\n"),
+        ("examples/even_or_odd.bibo", "14\n", "Enter a number: 14 is even.\n"),
+        ("examples/star_triangle.bibo", "", "*\n**\n***\n****\n*****\n"),
+        ("examples/sum_1_to_10.bibo", "", "The sum of numbers from 1 to 10 is 55\n"),
+        (
+            "examples/fizzbuzz.bibo",
+            "",
+            "1\n2\nFizz\n4\nBuzz\nFizz\n7\n8\nFizz\nBuzz\n11\nFizz\n13\n14\nFizzBuzz\n",
+        ),
+        (
+            "examples/functions.bibo",
+            "",
+            "Hello, Bibo!\nHello, world!\n2 + 3 = 5\ndouble twice: 20\n",
+        ),
         ("examples/recursion.bibo", "", "5! = 120\n10! = 3628800\nfib(10) = 55\n"),
+        ("examples/closures.bibo", "", "3 + 5 = 8\n3 + 10 = 13\n"),
+        ("examples/break_continue.bibo", "", "1\n3\n5\n7\n"),
         (
             "examples/lists.bibo",
             "",
@@ -192,9 +208,8 @@ def main() -> int:
         ),
         ("examples/for_loop.bibo", "", "sum: 8\n"),
         ("examples/times_table.bibo", "", "".join(f"7 x {n} = {7 * n}\n" for n in range(1, 11))),
-        ("examples/string_loop.bibo", "", "programming has 3 vowels\nfirst letter: p | last letter: g\n"),
         ("examples/todo_list.bibo", "buy milk\nlist\ndone\n", "> Added: buy milk\n> - buy milk\n> TODO: buy milk\n"),
-        ("examples/even_or_odd.bibo", "14\n", "Enter a number: 14 is even.\n"),
+        ("examples/string_loop.bibo", "", "programming has 3 vowels\nfirst letter: p | last letter: g\n"),
         (
             "examples/flexible_syntax.bibo",
             "",
@@ -236,6 +251,13 @@ def main() -> int:
             passed &= check(filename, run_source(source, stdin) == expected)
         except Exception as error:  # noqa: BLE001
             passed &= check(filename, False, f"-> {type(error).__name__}: {error}")
+    listed = {filename for filename, _, _ in examples}
+    present = {f"examples/{path.name}" for path in (ROOT / "examples").glob("*.bibo")}
+    passed &= check(
+        "Every example file is covered",
+        listed == present,
+        f"missing: {sorted(present - listed)} extra: {sorted(listed - present)}",
+    )
 
     print("\n5) REPL (interactive shell)")
     repl_output = run_repl_text(

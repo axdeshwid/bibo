@@ -1,5 +1,7 @@
 # Bibo
 
+[![CI](https://github.com/axdeshwid/bibo/actions/workflows/ci.yml/badge.svg)](https://github.com/axdeshwid/bibo/actions/workflows/ci.yml)
+
 **English** | [Türkçe](README.tr.md)
 
 > New to Bibo and speak Turkish? [`docs/tr/getting-started.md`](docs/tr/getting-started.md) is a step-by-step beginner guide (in Turkish), with a ready-to-edit `first_program.bibo` and a double-clickable `bibo.cmd` launcher.
@@ -28,7 +30,7 @@ Bibo is still slower than CPython (about 9 to 19 times on the benchmarks below) 
 - VS Code extension `axdeshwid.bibo` in `vscode/`: syntax highlighting for `.bibo` files and a play button in the editor title that saves and runs the current file in a terminal
 - **Bibo: Open Bibo REPL** command in the VS Code Command Palette and a `bibo.executable` setting for choosing a launcher
 - `BiboSetup.exe` installs the extension automatically when VS Code is found (stable or Insiders), with a tick box in the setup window and a `/NOVSCODE` option to skip it; the uninstaller removes the extension again
-- `dist/bibo-0.1.0.vsix` can be installed by hand with `code --install-extension dist/bibo-0.1.0.vsix` or **Extensions: Install from VSIX...** in VS Code
+- `bibo-0.1.0.vsix` is attached to the release (built into `dist/` by `python tools/build_vscode_extension.py`) and can be installed by hand with `code --install-extension bibo-0.1.0.vsix` or **Extensions: Install from VSIX...** in VS Code
 - Modules: `import math`, `import text as t`, `import lists, random`, `from math import sqrt, pi as circle`, and `module.member` access
 - A standard library written in Bibo in `bibo/lib/`: `math`, `text`, `lists` and `random`
 - Module rules: a module runs once per program, keeps its own global names, and exports every name that does not start with `_`. The standard library is searched before the program folder
@@ -78,14 +80,20 @@ The installer also takes `/S` (silent), `/D=<folder>` (install somewhere else), 
 
 When the installer finds VS Code, it adds the Bibo extension. Open VS Code again (or run **Developer: Reload Window** if it was already open), then open any `.bibo` file. You get syntax highlighting and a play button in the editor title; it saves the file and runs it in a terminal, so programs using `input()` work. **Bibo: Open Bibo REPL** from the Command Palette opens the interactive shell. The separate Code Runner extension still does not understand `.bibo` files, so use the Bibo play button instead of Code Runner's **Run Code** button.
 
-If VS Code was not found during setup, build the extension and install it by hand:
+If the installer did not find VS Code or you skipped the extension, download `bibo-0.1.0.vsix` from the [latest release](https://github.com/axdeshwid/bibo/releases/latest) and install it with:
+
+```bash
+code --install-extension bibo-0.1.0.vsix
+```
+
+In VS Code you can also use **Extensions: Install from VSIX...** and pick the downloaded file. To remove the extension later, run `code --uninstall-extension axdeshwid.bibo`.
+
+To build the extension from the source folder instead:
 
 ```bash
 python tools/build_vscode_extension.py
 code --install-extension dist/bibo-0.1.0.vsix
 ```
-
-In VS Code you can also use **Extensions: Install from VSIX...** and pick `dist/bibo-0.1.0.vsix`.
 
 ### From the source folder
 
@@ -803,7 +811,7 @@ The script [`benchmarks/run_benchmarks.py`](benchmarks/run_benchmarks.py) runs t
 
 v0.5.0 uses the same bytecode compiler and stack VM as v0.4.0, and the measured times are about the same. v0.5.1 does not change the compiler, the VM or the standard library, so the v0.5.0 timings still apply. The compiler fuses common instruction patterns (such as `total = total + i` and `i = i + 1`) into single superinstructions, and function calls use an explicit call stack instead of Python recursion.
 
-Each Bibo instruction is still executed by Python code, while CPython runs bytecode compiled to C, so Bibo stays slower on pure computation. The numbers in [`benchmarks/README.md`](benchmarks/README.md) are re-measured after each release.
+Each Bibo instruction is still executed by Python code, while CPython runs bytecode compiled to C, so Bibo stays slower on pure computation. The numbers in [`benchmarks/README.md`](benchmarks/README.md) are re-measured when the compiler, VM or standard library changes.
 
 Bibo is fine for learning and small scripts that spend most of their time waiting for input. It is not suitable for heavy number crunching yet.
 
