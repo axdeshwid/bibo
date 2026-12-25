@@ -1,4 +1,4 @@
-"""Bibo v0.5.2 test suite.
+"""Bibo v0.6.0 test suite.
 
 Run from the project root with:
 
@@ -517,7 +517,7 @@ class TestBuiltins(unittest.TestCase):
 
     def test_len_rejects_numbers(self):
         error = run_expecting_error("len(5)")
-        self.assertIn("'len' expects a string or a list, but got a number", error.message)
+        self.assertIn("'len' expects a string, a list or a map, but got a number", error.message)
 
     def test_len_argument_count(self):
         self.assertIn("expects exactly 1 argument", run_expecting_error("len()").message)
@@ -631,7 +631,7 @@ class TestLists(unittest.TestCase):
 
     def test_cannot_index_a_number(self):
         error = run_expecting_error("x = 5\nprint(x[0])")
-        self.assertIn("Cannot index a number. Only lists and strings can be indexed.", error.message)
+        self.assertIn("Cannot index a number. Only lists, strings and maps can be indexed.", error.message)
         self.assertEqual(error.line, 2)
 
     def test_index_assignment(self):
@@ -654,7 +654,7 @@ class TestLists(unittest.TestCase):
 
     def test_cannot_assign_to_index_of_number(self):
         error = run_expecting_error("x = 5\nx[0] = 1")
-        self.assertIn("Only lists support index assignment", error.message)
+        self.assertIn("Only lists and maps support index assignment", error.message)
 
     def test_lists_are_shared_through_variables(self):
         source = "a = [1, 2]\nb = a\nb[0] = 99\nprint(a[0], b[0], a == b)"
@@ -686,7 +686,7 @@ class TestLists(unittest.TestCase):
 
     def test_len_message_for_numbers(self):
         error = run_expecting_error("len(5)")
-        self.assertIn("'len' expects a string or a list, but got a number.", error.message)
+        self.assertIn("'len' expects a string, a list or a map, but got a number.", error.message)
 
     def test_str_of_list(self):
         self.assertEqual(run_source('print(str(["a", 1]))'), '["a", 1]\n')
@@ -853,12 +853,12 @@ class TestForLoops(unittest.TestCase):
     def test_for_over_non_iterable(self):
         error = run_expecting_error("for x in 5 {\n    print(x)\n}")
         self.assertIsInstance(error, BiboRuntimeError)
-        self.assertIn("'for' can only loop over a list or a string, but got a number.", error.message)
+        self.assertIn("'for' can only loop over a list, a string or a map, but got a number.", error.message)
         self.assertEqual(error.line, 1)
 
     def test_for_over_null(self):
         error = run_expecting_error("for x in null { }")
-        self.assertIn("'for' can only loop over a list or a string, but got null.", error.message)
+        self.assertIn("'for' can only loop over a list, a string or a map, but got null.", error.message)
 
     def test_missing_in(self):
         error = run_expecting_error("for x [1, 2] { }")
@@ -1348,12 +1348,12 @@ class TestSyntaxErrors(unittest.TestCase):
     def test_invalid_assignment_target(self):
         error = run_expecting_error("5 = x")
         self.assertIsInstance(error, BiboSyntaxError)
-        self.assertIn("You can only assign to a variable or a list element.", error.message)
+        self.assertIn("You can only assign to a variable, a list element or a map entry.", error.message)
 
     def test_expression_cannot_be_an_assignment_target(self):
         error = run_expecting_error("x = 1\ny = 2\nx + y = 3")
         self.assertIsInstance(error, BiboSyntaxError)
-        self.assertIn("You can only assign to a variable or a list element.", error.message)
+        self.assertIn("You can only assign to a variable, a list element or a map entry.", error.message)
         self.assertEqual(error.line, 3)
 
     def test_chained_assignment_is_rejected(self):
@@ -2442,7 +2442,7 @@ class TestModules(unittest.TestCase):
     def test_module_members_cannot_be_assigned(self):
         error = run_expecting_error("import math\nmath.pi = 3\n")
         self.assertIsInstance(error, BiboSyntaxError)
-        self.assertIn("You can only assign to a variable or a list element.", error.message)
+        self.assertIn("You can only assign to a variable, a list element or a map entry.", error.message)
 
     def test_import_syntax_errors(self):
         cases = [
@@ -2689,7 +2689,7 @@ class TestStandardLibrary(unittest.TestCase):
     def test_every_standard_library_file_is_importable(self):
         lib_dir = PROJECT_ROOT / "bibo" / "lib"
         modules = sorted(path.stem for path in lib_dir.glob("*.bibo"))
-        self.assertEqual(modules, ["lists", "math", "random", "text"])
+        self.assertEqual(modules, ["files", "lists", "maps", "math", "random", "text"])
         for module in modules:
             with self.subTest(module=module):
                 self.assertEqual(run_source(f"import {module}\nprint(type({module}))"), "module\n")
@@ -2821,6 +2821,25 @@ class TestExamples(unittest.TestCase):
         )
         self.assertEqual(run_source(self.load("guess_number.bibo"), "99\n40\n70\n95\n"), expected)
 
+    def test_maps(self):
+        expected = (
+            "Ada: 90\n"
+            "Sam: 80\n"
+            "Lee: 84\n"
+            "Kai: 88\n"
+            'names: ["Ada", "Sam", "Lee", "Kai"]\n'
+            "average: 85.5\n"
+        )
+        self.assertEqual(run_source(self.load("maps.bibo")), expected)
+
+    def test_word_frequency(self):
+        expected = "and: 2\nbird: 1\ncat: 1\ndog: 1\nthe: 3\n"
+        self.assertEqual(run_source(self.load("word_frequency.bibo")), expected)
+
+    def test_try_catch(self):
+        expected = "5\nCannot divide: Division by zero is not allowed.\nnull\n"
+        self.assertEqual(run_source(self.load("try_catch.bibo")), expected)
+
     def test_all_examples_are_covered(self):
         files = {path.name for path in EXAMPLES_DIR.glob("*.bibo")}
         self.assertEqual(
@@ -2846,6 +2865,9 @@ class TestExamples(unittest.TestCase):
                 "modules.bibo",
                 "word_stats.bibo",
                 "guess_number.bibo",
+                "maps.bibo",
+                "word_frequency.bibo",
+                "try_catch.bibo",
             },
         )
 
@@ -2887,7 +2909,7 @@ class TestCommandLine(unittest.TestCase):
     def test_version(self):
         result = run_cli("--version")
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout, "Bibo 0.5.2\n")
+        self.assertEqual(result.stdout, "Bibo 0.6.0\n")
 
     def test_help(self):
         result = run_cli("--help")
@@ -2906,10 +2928,13 @@ class TestCommandLine(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("unknown option", result.stderr)
 
-    def test_two_files(self):
-        result = run_cli("examples/hello.bibo", "examples/factorial.bibo")
-        self.assertEqual(result.returncode, 2)
-        self.assertIn("only one file", result.stderr)
+    def test_script_arguments(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "show_args.bibo"
+            path.write_text("print(args)\n", encoding="utf-8")
+            result = run_cli(str(path), "alpha", "beta gamma", "3")
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(result.stdout, '["alpha", "beta gamma", "3"]\n')
 
     def test_syntax_error_report(self):
         with tempfile.TemporaryDirectory() as folder:

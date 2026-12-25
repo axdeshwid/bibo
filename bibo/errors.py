@@ -18,6 +18,16 @@ class BiboError(Exception):
         # main program's.
         self.filename: str | None = None
         self.source: str | None = None
+        # Call sites from the innermost caller outwards: (function name, line, col).
+        self.trace: list[tuple[str, int, int]] = []
+
+
+class BiboExit(Exception):
+    """Raised by exit(code); not a BiboError, so try/catch does not stop it."""
+
+    def __init__(self, code: int = 0) -> None:
+        super().__init__(code)
+        self.code = code
 
 
 class BiboSyntaxError(BiboError):
@@ -63,5 +73,8 @@ def format_error(error: BiboError, source: str | None = None, filename: str | No
             if error.col is not None and error.col >= 1:
                 prefix = raw_line[: error.col - 1].replace("\t", "    ")
                 output.append(f"  {' ' * len(str(error.line))} | {' ' * len(prefix)}^")
+
+    for function_name, line, _col in getattr(error, "trace", []):
+        output.append(f"  called from line {line}, in {function_name}")
 
     return "\n".join(output)

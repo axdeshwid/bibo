@@ -1,60 +1,83 @@
-# Release post for v0.5.2 (GitHub Discussions -> Announcements)
+# Release post for v0.6.0 (GitHub Discussions -> Announcements)
 
 Create it at: repository -> Discussions -> New discussion -> Announcements.
 If the Discussions tab is missing, enable it in Settings -> Features.
 
-**Title:** Bibo v0.5.2: Code Runner support in VS Code and a download hint when Bibo is missing
+**Title:** Bibo v0.6.0: maps, slicing, try/catch, f-strings and files
 
 ---
 
 Hi, I'm Axdesh. I'm learning how programming languages work by building one
-from scratch in Python. The latest release is v0.5.2, and it is a small one
-for the VS Code extension (version 0.2.0).
+from scratch in Python. The latest release is v0.6.0, the largest language
+update so far.
 
-Pressing Code Runner's **Run Code** button on a `.bibo` file used to show
-"Code language not supported or defined." That text is inside Code Runner, so
-our extension cannot rewrite it. Instead, the Bibo extension now makes Code
-Runner work with `.bibo` files: when Code Runner is installed and you open a
-`.bibo` file, it adds `".bibo": "bibo"` to `code-runner.executorMapByFileExtension`
-in your user settings, unless you already set a `.bibo` entry. Code Runner's
-other defaults are kept. Its **Run Code** button then runs the file. Code
-Runner uses its Output panel by default, where `input()` does not work, so for
-programs that read input either set `code-runner.runInTerminal` to `true` or
-use the Bibo play button.
+When I wrote down what Bibo still lacked, the list was long: maps, slicing,
+`+=`, `in`, `**`, default parameters, unpacking, f-strings, multi-line
+strings, a way to catch errors and a way to read and write files. v0.6.0 has
+all of them.
 
-The second change is the "Bibo is not installed" case. If you installed only
-the VS Code extension and not Bibo itself, the Bibo play button and **Bibo:
-Open Bibo REPL** now show:
+```bibo
+import maps
 
-```text
-Bibo is not installed. Download BiboSetup.exe from
-https://github.com/axdeshwid/bibo/releases/latest, run it, then try again.
+scores = {"Ada": 90, "Sam": 75, "Lee": 84}
+scores["Sam"] = 80
+scores["Kai"] = 88
+
+for name in scores {
+    print(f"{name}: {scores[name]}")
+}
+print("names:", maps.keys(scores))
 ```
 
-with an **Open download page** button. Before, they opened a terminal that
-just said `bibo` was not found.
+Maps use string keys and keep insertion order. `maps` adds `keys`, `values`,
+`items`, `get` and `remove`. Slicing works on lists and strings
+(`items[1:3]`, `text[:2]`, negative positions). `for n in range(...)` now
+iterates lazily and no longer builds a list first.
 
-The Python tests still number 390 and pass. The extension checks in
-`tools/test_vscode_extension.js` went from 7 to 11 (PATH lookup, detection of
-an existing Code Runner entry, and a check that Code Runner's default
-configuration is not overridden). I also tested the Code Runner setup inside
-VS Code with a temporary profile: a `.bibo` file got the `.bibo` executor, and
-Code Runner's own 36 other file-extension mappings stayed in place.
+Errors can be caught:
 
-The language, compiler, VM and standard library did not change. Speed numbers
-from v0.5.0 still apply: recursive `fib(25)` takes 1.431 seconds against 0.075
-seconds for CPython 3.11, and the 200,000-iteration while loop takes 0.758
-seconds against 0.086 seconds.
+```bibo
+try {
+    print(10 / 0)
+} catch err {
+    print("Error:", err)   # Error: Division by zero is not allowed.
+}
+```
+
+Uncaught errors now list the calls that led to them (`called from line 5, in
+run`) and suggest a close name for typos (`Did you mean 'total'?`).
+
+Other additions: default parameters (`fn greet(name, greeting = "Hello")`),
+unpacking (`a, b = [1, 2]`), f-strings (`f"Hello, {name}!"`), triple-quoted
+strings that span lines, a `files` module (`read`, `write`, `append`,
+`exists`), `args` with the command-line arguments after the script name,
+`exit(code)`, and `is_number(value)`. The standard library grew with
+`lists.map/filter/reduce/zip`, `text.slice/count/title/pad_left/pad_right/lines`
+and `math.idiv`.
+
+One conflict I did not work around: Bibo has used `//` for comments since the
+first release, so `7 // 2` stays a comment and floor division is
+`math.idiv(7, 2)`. Slice steps (`items[::2]`) and slice assignment are also
+not in this release. The README lists every remaining limit.
+
+There are now 516 Python tests, 123 of them new in `tests/test_v06.py`. The
+Windows installer includes VS Code extension 0.3.0, which highlights `try`,
+`catch`, `is_number`, `exit`, `**` and `+=` and friends.
+
+Benchmarks on Windows with Python 3.11.6, best of 3 runs with process startup
+included: recursive `fib(25)` takes 1.657 seconds against 0.081 seconds for
+CPython 3.11 (about 20 times slower), and the 200,000-iteration while loop
+takes 0.886 seconds against 0.094 seconds (about 9 times slower). The
+benchmark programs use only `while`, functions and arithmetic; the run
+happened while other programs were open on the same machine.
 
 If you try it, I'd like to know:
 
-1. Did Code Runner's **Run Code** button run your `.bibo` file after you opened
-   it in VS Code? Which Code Runner version and VS Code version do you use?
-2. If you skipped BiboSetup.exe and only installed the extension, did the
-   download hint appear on the Bibo play button?
+1. Which feature made your program shorter or clearer?
+2. What did you miss while writing it?
 
 Repo: https://github.com/axdeshwid/bibo
-Release: https://github.com/axdeshwid/bibo/releases/tag/v0.5.2
+Release: https://github.com/axdeshwid/bibo/releases/tag/v0.6.0
 
 ---
 

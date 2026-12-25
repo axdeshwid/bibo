@@ -8,7 +8,7 @@ Example:
     run('print("Hello, Bibo!")')
 """
 
-__version__ = "0.5.2"
+__version__ = "0.6.0"
 
 from .errors import BiboError, BiboRuntimeError, BiboSyntaxError, format_error
 from .lexer import Lexer
@@ -35,16 +35,17 @@ __all__ = [
 ]
 
 
-def run(source: str, stdout=None, stdin=None, echo: bool = False, base_dir=None) -> VM:
+def run(source: str, stdout=None, stdin=None, echo: bool = False, base_dir=None, argv=None) -> VM:
     """Run Bibo source code from start to finish and return the VM that ran it.
 
     If stdout/stdin are omitted the real terminal is used. Tests pass
     io.StringIO objects here. With echo=True, expression results are printed
     like in the REPL. base_dir is the folder searched for local modules; it
-    defaults to the current working directory.
+    defaults to the current working directory. argv holds the strings for the
+    program's 'args' list.
     """
     tokens = Lexer(source).tokenize()
     program = Parser(tokens).parse()
-    machine = VM(stdout=stdout, stdin=stdin, echo=echo, base_dir=base_dir)
+    machine = VM(stdout=stdout, stdin=stdin, echo=echo, base_dir=base_dir, argv=argv)
     machine.run(program)
     return machine

@@ -79,6 +79,19 @@ LOAD_ATTR = 45    # pop an object (a module), push its member: arg = member name
 IMPORT = 46       # load a module and push it: arg = module name
 IMPORT_FROM = 47  # load a module member and push it: arg = (module name, member name)
 
+# Language features added in v0.6
+POW = 48          # a ** b
+IN = 49           # a in b
+NOT_IN = 50       # a not in b
+BUILD_MAP = 51    # pop 2*arg values (key, value pairs) and push a map
+LOAD_SLICE = 52   # pop end, start, obj and push obj[start:end]
+DUP_TWO = 53      # duplicate the top two stack values: a b -> a b a b
+ROT3 = 54         # rotate the top three values: a b c -> c a b
+UNPACK = 55       # pop a list of arg items and push them so stores get item 0 first
+SETUP_TRY = 56    # push an error handler at arg (an instruction index)
+POP_TRY = 57      # remove the innermost error handler
+GET_RANGE_ITER = 58  # pop 1-3 range arguments and push a lazy iterator over the range
+
 
 @dataclass
 class Code:

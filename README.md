@@ -8,9 +8,9 @@
 
 Bibo is a small programming language written from scratch in Python. I started it to learn how programming languages work, and I am growing it in public one version at a time.
 
-The implementation is about 3,300 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a stack virtual machine, a REPL and a module loader. The standard library is about 720 lines of Bibo in four modules (`math`, `text`, `lists`, `random`), and the test suite has 390 tests. The VS Code extension in `vscode/` has its own 11 Node.js checks.
+The implementation is about 4,400 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a stack virtual machine, a REPL and a module loader. The standard library is about 1,030 lines of Bibo in six modules (`math`, `text`, `lists`, `random`, `maps`, `files`), and the test suite has 516 tests. The VS Code extension in `vscode/` has its own 11 Node.js checks.
 
-**Current version: v0.5.2** (VS Code extension 0.2.0 with Code Runner support and a download hint when Bibo is missing, on top of the modules, standard library and installer from v0.5.0). Changes for each release are listed in [CHANGELOG.md](CHANGELOG.md).
+**Current version: v0.6.0** (maps, slicing, `try` / `catch`, files, `args` and more; VS Code extension 0.3.0 with highlighting for the new keywords). Changes for each release are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## About this project
 
@@ -18,39 +18,49 @@ I am building Bibo to learn how languages are made, so the code is kept small en
 
 - The implementation is eleven small Python files with plain code and no parser generator.
 - The standard library is written in Bibo itself (`bibo/lib/`), so it uses the same compiler and VM as your programs and doubles as reading material.
-- Blocks use `{ }` only, so indentation does not matter. A line can continue on the next line after an operator or inside `( )` / `[ ]`.
-- Bibo is less strict than Python in small ways: any value can be a condition (`0`, `""`, `[]` and `null` count as false), `+` joins text with numbers, and `*` repeats text and lists.
+- Blocks use `{ }` only, so indentation does not matter. A line can continue on the next line after an operator, inside `( )` / `[ ]` or inside a map literal.
+- Bibo is less strict than Python in small ways: any value can be a condition (`0`, `""`, `[]`, `{}` and `null` count as false), `+` joins text with numbers, and `*` repeats text and lists.
 - Errors show the file, line, column, the source line and the exact character. When the error is inside an imported module, the file shown is that module.
 - Every release includes tests, examples and a benchmark, and the numbers in the docs are the ones that were measured.
 
-Bibo is still slower than CPython (about 9 to 19 times on the benchmarks below) and it does not introduce a new programming paradigm. If you need speed or a large ecosystem today, Python, JavaScript or Rust are better tools. Bibo is meant for learning, small scripts and anyone curious about how a compiler and a virtual machine work.
+Bibo is still slower than CPython (about 9 to 20 times on the benchmarks below) and it does not introduce a new programming paradigm. If you need speed or a large ecosystem today, Python, JavaScript or Rust are better tools. Bibo is meant for learning, small scripts and anyone curious about how a compiler and a virtual machine work.
 
-## What is in v0.5.2
+## What is in v0.6.0
 
+- Maps: `{"name": "Sam", "age": 18}`, `user["name"]`, `user["age"] = 19`, `len(user)`, `"name" in user`, `for key in user`, equality and truthiness. Keys are strings. The `maps` module adds `keys`, `values`, `items`, `get` and `remove`
+- Slicing: `items[1:3]`, `items[:2]`, `items[2:]`, negative positions, on lists and strings. Steps like `items[::2]` are not supported yet
+- Operators: `+=`, `-=`, `*=`, `/=`, `%=`, `in` / `not in`, `**` and chained comparisons such as `0 <= x < 10`. Bibo uses `//` for comments, so floor division is `math.idiv(a, b)`
+- `try { ... } catch err { ... }` catches runtime errors and gives the message as a string to `err`. Uncaught errors add `called from line N, in function` lines, and typo hints such as `Did you mean 'total'?`
+- Default parameters (`fn greet(name, greeting = "Hello")`) and unpacking (`a, b = [1, 2]`). Default values are evaluated once, when the function is defined
+- f-strings (`f"Hello, {name}!"`) and triple-quoted strings (`"""..."""`) that can span several lines
+- `for` loops over `range(...)` use a lazy iterator and no longer build the whole list first; `range(...)` used as a value still returns a normal list
+- Standard library: `maps` and `files` modules, `files.read/write/append/exists`, `lists.map/filter/reduce/zip`, `text.slice/count/title/pad_left/pad_right/lines`, `math.idiv`
+- Built-ins: `is_number(value)` and `exit(code?)`; `args` holds the command-line arguments after the script name
+- VS Code extension 0.3.0 highlights `try`, `catch`, `is_number`, `exit`, `**` and the augmented assignment operators
 - Code Runner support in the VS Code extension: when Code Runner is installed and a `.bibo` file is opened, the extension adds `".bibo": "bibo"` to `code-runner.executorMapByFileExtension` in your user settings (only if you have not set a `.bibo` entry yourself), so Code Runner's **Run Code** button runs Bibo files too. Code Runner's other defaults stay as they are
 - A warning with the download link when Bibo is not installed: the Bibo play button and **Bibo: Open Bibo REPL** show where to download `BiboSetup.exe` and offer an **Open download page** button
-- VS Code extension `axdeshwid.bibo` 0.2.0 in `vscode/`: syntax highlighting for `.bibo` files and a play button in the editor title that saves and runs the current file in a terminal
+- VS Code extension `axdeshwid.bibo` 0.3.0 in `vscode/`: syntax highlighting for `.bibo` files and a play button in the editor title that saves and runs the current file in a terminal
 - **Bibo: Open Bibo REPL** command in the VS Code Command Palette and a `bibo.executable` setting for choosing a launcher
 - `BiboSetup.exe` installs the extension automatically when VS Code is found (stable or Insiders), with a tick box in the setup window and a `/NOVSCODE` option to skip it; the uninstaller removes the extension again
-- `bibo-0.2.0.vsix` is attached to the release (built into `dist/` by `python tools/build_vscode_extension.py`) and can be installed by hand with `code --install-extension bibo-0.2.0.vsix` or **Extensions: Install from VSIX...** in VS Code
+- `bibo-0.3.0.vsix` is attached to the release (built into `dist/` by `python tools/build_vscode_extension.py`) and can be installed by hand with `code --install-extension bibo-0.3.0.vsix` or **Extensions: Install from VSIX...** in VS Code
 - Modules: `import math`, `import text as t`, `import lists, random`, `from math import sqrt, pi as circle`, and `module.member` access
-- A standard library written in Bibo in `bibo/lib/`: `math`, `text`, `lists` and `random`
+- A standard library written in Bibo in `bibo/lib/`: `math`, `text`, `lists`, `random`, `maps` and `files`
 - Module rules: a module runs once per program, keeps its own global names, and exports every name that does not start with `_`. The standard library is searched before the program folder
 - `error("message")` stops the program with a readable message; errors inside a module show that module's file and line
 - Calling the result of a call: `make_adder(5)(3)`
 - Windows installer `BiboSetup.exe` (Start Menu shortcut, a `bibo` command on PATH, uninstall from Windows Settings) and `pip install .` for a `bibo` command
 - `bibo.cmd` in the project folder now works from any folder and finds Python through `py -3` or `python`
 - Variables; comments with `#` or `//`; numbers, strings, booleans (`true`, `false`, `True`, `False`) and null (`null`, `None`)
-- Lists: `[1, 2, 3]`, indexing (`items[0]`, `items[-1]`), index assignment (`items[0] = 5`) and `+` for joining lists
-- Strings with indexing (`"hello"[0]`), escape sequences and repetition (`"ab" * 3`)
-- Operators: `+ - * / %`, comparisons (`== != < <= > >=`), `and`, `or`, `not`
-- Truthiness: `if`, `while`, `and`, `or` and `not` accept any value; `0`, `0.0`, `""`, `[]`, `false` and `null` are false
+- Lists: `[1, 2, 3]`, indexing (`items[0]`, `items[-1]`), slicing, index assignment (`items[0] = 5`), unpacking and `+` for joining lists
+- Strings with indexing and slicing, escape sequences, repetition (`"ab" * 3`), f-strings and triple-quoted strings
+- Operators: `+ - * / % **`, comparisons (`== != < <= > >=`, chained), `in` / `not in`, augmented assignment, `and`, `or`, `not`
+- Truthiness: `if`, `while`, `and`, `or` and `not` accept any value; `0`, `0.0`, `""`, `[]`, `{}`, `false` and `null` are false
 - `+` joins values as text when either side is a string; `*` repeats strings and lists with a whole number on either side
 - `if`, `elif`, `else if`, `else` with `{ ... }` blocks; indentation is free and expressions can span lines after an operator or inside brackets
-- `while` loops and `for x in list { ... }` loops (lists and strings), both with `break` and `continue`
-- Functions: `fn name(a, b) { ... return ... }`, first-class values, recursion up to 1,000 nested calls, closures, local scopes
+- `while` loops and `for x in list { ... }` loops (lists, strings and maps), both with `break` and `continue`
+- Functions: `fn name(a, b, c = 1) { ... return ... }`, default parameters, first-class values, recursion up to 1,000 nested calls, closures, local scopes
 - A bytecode compiler and a stack virtual machine with fused instructions for common patterns
-- Built-in functions: `print`, `input`, `len`, `type`, `str`, `num`, `append`, `pop`, `range`, `error`
+- Built-in functions: `print`, `input`, `len`, `type`, `str`, `num`, `is_number`, `append`, `pop`, `range`, `error`, `exit`; `args` holds the script arguments
 - An interactive shell (REPL) that continues lines after a trailing operator or keyword and accepts imports
 - Error messages with file, line, column and a `^` pointer
 
@@ -86,10 +96,10 @@ If Code Runner is also installed, its **Run Code** button works with `.bibo` fil
 
 If Bibo itself is not installed (for example when you installed only the extension), the Bibo play button and **Bibo: Open Bibo REPL** show a warning with the download link and an **Open download page** button.
 
-If the installer did not find VS Code or you skipped the extension, download `bibo-0.2.0.vsix` from the [latest release](https://github.com/axdeshwid/bibo/releases/latest) and install it with:
+If the installer did not find VS Code or you skipped the extension, download `bibo-0.3.0.vsix` from the [latest release](https://github.com/axdeshwid/bibo/releases/latest) and install it with:
 
 ```bash
-code --install-extension bibo-0.2.0.vsix
+code --install-extension bibo-0.3.0.vsix
 ```
 
 In VS Code you can also use **Extensions: Install from VSIX...** and pick the downloaded file. To remove the extension later, run `code --uninstall-extension axdeshwid.bibo`.
@@ -98,7 +108,7 @@ To build the extension from the source folder instead:
 
 ```bash
 python tools/build_vscode_extension.py
-code --install-extension dist/bibo-0.2.0.vsix
+code --install-extension dist/bibo-0.3.0.vsix
 ```
 
 ### From the source folder
@@ -141,7 +151,7 @@ This installs the `bibo-lang` package, the standard library files and a `bibo` c
 python tools/build_installer.py
 ```
 
-This needs the C# compiler that comes with .NET Framework 4.x (`csc.exe` on Windows). It writes `dist/BiboSetup.exe` and rebuilds `dist/bibo-0.2.0.vsix` with `tools/build_vscode_extension.py`, then embeds both in the installer. Nothing extra is downloaded.
+This needs the C# compiler that comes with .NET Framework 4.x (`csc.exe` on Windows). It writes `dist/BiboSetup.exe` and rebuilds `dist/bibo-0.3.0.vsix` with `tools/build_vscode_extension.py`, then embeds both in the installer. Nothing extra is downloaded.
 
 ### Hello, Bibo!
 
@@ -197,6 +207,7 @@ print("Hello")  # comments can follow code
 | Boolean | `true`, `false` (also `True`, `False`) | `"bool"` |
 | Null | `null` (also `None`) | `"null"` |
 | List | `[1, 2, 3]`, `[]` | `"list"` |
+| Map | `{"name": "Sam", "age": 18}`, `{}` | `"map"` |
 | Function | `fn add(a, b) { ... }`, `print` | `"function"` |
 | Module | `import math`, then `math` | `"module"` |
 
@@ -220,26 +231,32 @@ From highest precedence to lowest:
 
 | Precedence | Operators | Meaning |
 |---|---|---|
-| 1 | `( ... )`, `name(...)`, `value[index]`, `module.member` | grouping, function calls, indexing, member access |
-| 2 | `-x` | unary minus |
-| 3 | `*`, `/`, `%` | multiplication, division, modulo |
-| 4 | `+`, `-` | addition, subtraction (`+` also joins text and lists) |
-| 5 | `<`, `<=`, `>`, `>=`, `==`, `!=` | comparison |
-| 6 | `not` | logical not |
-| 7 | `and` | logical and (short-circuits) |
-| 8 | `or` | logical or (short-circuits) |
-| 9 | `=` | assignment (a statement, not an expression) |
+| 1 | `( ... )`, `name(...)`, `value[index]`, `value[start:end]`, `module.member` | grouping, function calls, indexing, slicing, member access |
+| 2 | `**` | power (right-associative: `2 ** 3 ** 2` is `2 ** 9`) |
+| 3 | `-x` | unary minus |
+| 4 | `*`, `/`, `%` | multiplication, division, modulo |
+| 5 | `+`, `-` | addition, subtraction (`+` also joins text and lists) |
+| 6 | `<`, `<=`, `>`, `>=`, `==`, `!=`, `in`, `not in` | comparisons, which can be chained |
+| 7 | `not` | logical not |
+| 8 | `and` | logical and (short-circuits) |
+| 9 | `or` | logical or (short-circuits) |
+| 10 | `=`, `+=`, `-=`, `*=`, `/=`, `%=` | assignment (a statement, not an expression) |
 
 Notes:
 
 - `not x == 5` means `not (x == 5)`, and `x + 1 == 6` means `(x + 1) == 6`.
+- **Power:** `2 ** 10` is `1024`. `**` binds tighter than unary minus, so `-2 ** 2` is `-4` while `(-2) ** 2` is `4`. A negative exponent gives a decimal result (`2 ** -1` is `0.5`). `(-1) ** 0.5` is an error because the result is not a real number.
+- `//` starts a comment in Bibo (`7 // 2` is just a comment line). For whole-number division rounded down, use `math.idiv(7, 2)`.
+- **Chained comparisons:** `0 <= x < 10` means `0 <= x and x < 10`, but `x` is evaluated only once. Later operands are only evaluated while the comparisons so far are true. Any comparison can be chained, including `in` and `not in`: `0 < count in [1, 2, 3]`.
+- **`in` and `not in`:** `2 in [1, 2, 3]` checks list items with the same equality rules as `==`; `"bi" in "bibo"` checks a piece of text (the left side must be a string); `"name" in user` checks map keys. The right side must be a list, a string or a map; other values give an error.
+- **Augmented assignment:** `total += 1` is short for `total = total + 1`. `-=`, `*=`, `/=`, `%=` work the same way, on variables and on list or map elements (`items[0] += 5`, `user["age"] += 1`). For an element, the list or map and the index are evaluated only once. `items += [4]` creates a new list (like `items = items + [4]`), so other variables that point to the old list do not change.
 - `and` and `or` are short-circuiting and return one of their operands, like in Python: `print(0 or 5)` prints `5`, and `print("a" and 2)` prints `2`. The right side is only evaluated when it is needed. `not` always returns `true` or `false`.
-- Any value can be used as a condition. `false`, `null`, `0`, `0.0`, `""` and `[]` are false; every other value is true. So `if items { ... }` runs when the list is not empty.
-- `==` compares values. Values of different types are never equal (`1 == "1"` is `false`, `1 == true` is `false`). Lists are equal when they have the same items in the same order. Functions are equal only when they are the same function.
-- `+` adds two numbers or joins two lists into a new list: `[1, 2] + [3]` is `[1, 2, 3]`. If either side is a string, `+` joins both sides as text: `"age: " + 5` is `"age: 5"`, and `[1, 2] + " end"` is `"[1, 2] end"`. Other combinations are errors that list what works.
+- Any value can be used as a condition. `false`, `null`, `0`, `0.0`, `""`, `[]` and `{}` are false; every other value is true. So `if items { ... }` runs when the list is not empty, and `if user { ... }` runs when the map has keys.
+- `==` compares values. Values of different types are never equal (`1 == "1"` is `false`, `1 == true` is `false`). Lists are equal when they have the same items in the same order. Maps are equal when they have the same keys and equal values, in any order. Functions are equal only when they are the same function.
+- `+` adds two numbers or joins two lists into a new list: `[1, 2] + [3]` is `[1, 2, 3]`. If either side is a string, `+` joins both sides as text: `"age: " + 5` is `"age: 5"`, and `[1, 2] + " end"` is `"[1, 2] end"`. Other combinations are errors that list what works. Maps do not have a `+` operator.
 - `*` multiplies two numbers. It also repeats a string or a list with a whole number on either side: `"ab" * 3` and `3 * "ab"` are `"ababab"`, and `[0] * 3` is `[0, 0, 0]`. `1.5` or `0.5` repetitions are errors, but `2.0` works.
 - `-`, `/` and `%` only work with numbers.
-- Lists can be compared with `==` and `!=`, but not with `<`, `>`, `<=` or `>=`.
+- Lists and maps can be compared with `==` and `!=`, but not with `<`, `>`, `<=` or `>=`.
 - `/` produces a decimal result when needed: `10 / 4` is `2.5`, and `6 / 2` is shown as `3`.
 
 ### Printing and input
@@ -247,6 +264,9 @@ Notes:
 ```bibo
 print("Hello", "Bibo", 3)      # Hello Bibo 3
 print()                        # prints an empty line
+
+name = "Sam"
+print(f"Hello, {name}!")       # Hello, Sam!
 
 name = input("Your name: ")    # asks, returns the answer as a string
 age = num(input("Your age: ")) # converts the answer to a number
@@ -271,8 +291,8 @@ if score >= 90 {
 - `{ }` marks a block and indentation is only for readability. Spaces, tabs or no indentation at all all work.
 - `elif` and `else if` mean the same thing. `elif` and `else` may start on the next line after `}`.
 - A block can be written on one line: `if score > 50 { print("Passed") }`.
-- A line that ends with an operator (`+ - * / % == != < <= > >= =`) or with `and`, `or`, `not`, `else`, `elif` or `if` continues on the next line.
-- Inside `( )` and `[ ]`, newlines are ignored, so calls and lists can be split freely.
+- A line that ends with an operator (`+ - * / % ** == != < <= > >= += -= *= /= %= in`) or with `and`, `or`, `not`, `else`, `elif` or `if` continues on the next line.
+- Inside `( )`, `[ ]` and map literals (`{ ... }` with keys and colons), newlines are ignored, so calls, lists and maps can be split freely.
 - An operator at the start of a new line (with no trailing operator on the line before) is a syntax error. Put the operator at the end of the previous line.
 
 ```bibo
@@ -378,9 +398,64 @@ print(len(numbers))         # 3
 
 `print` shows strings inside a list in quotes: `print(["a", 1])` prints `["a", 1]`. Nested lists are printed the same way: `[[1, 2], [3]]`.
 
+Slices take a part of a list without changing the original:
+
+```bibo
+numbers = [10, 20, 30, 40, 50]
+print(numbers[1:4])     # [20, 30, 40]
+print(numbers[:2])      # [10, 20]
+print(numbers[3:])      # [40, 50]
+print(numbers[-2:])     # [40, 50]
+print(numbers[:])       # a copy of the whole list
+```
+
+A slice is `start:end`; `start` is included and `end` is not. Negative positions count from the end, and positions outside the list are clamped instead of giving an error. A step (`numbers[::2]`) is not supported yet, and you cannot assign to a slice (`numbers[1:2] = [9]` is a syntax error). `lists.slice(numbers, start, end)` returns the same thing as a function call.
+
+`in` checks whether a list contains a value, using the same equality rules as `==`: `2 in [1, 2, 3]` is `true`. If both lengths match, `a, b = [1, 2]` unpacks a list into variables. `items[0] += 5` updates one item, and `items += [4]` is the same as `items = items + [4]`, which creates a new list.
+
+### Maps
+
+A map stores values under string keys. Write one with braces and colons:
+
+```bibo
+user = {"name": "Sam", "age": 18}
+empty = {}
+print(user["name"])           # Sam
+print(len(user), type(user))  # 2 map
+
+user["age"] = 19              # change a value
+user["city"] = "Paris"        # add a new key
+print(user)                   # {"name": "Sam", "age": 19, "city": "Paris"}
+```
+
+- Keys must be strings. `user[1]` and `{1: "one"}` give a runtime error: `Map keys must be strings, but got a number.`
+- Reading a key that is not in the map gives `Key 'city' was not found in the map.` Use `maps.get(map, key, default)` when a missing key is normal.
+- `in` checks keys: `"name" in user` is `true`.
+- `for key in user { ... }` visits the keys in insertion order (the order in which they were first added). Changing a value keeps its position; adding a new key adds it at the end.
+- `print` shows maps with quoted keys: `{"name": "Sam", "age": 19}`. Lists and maps can be nested freely: `user["tags"][0]` works when the value under `"tags"` is a list.
+- Maps are shared by reference, like lists: assigning a map to another variable does not copy it. `==` compares maps by their keys and values, ignoring order; `1` and `true` are still different values.
+- An empty map `{}` counts as false in conditions, just like `[]` and `""`.
+- Map literals can span several lines (`{` then one `"key": value,` per line, then `}`), and a trailing comma is allowed.
+
+The `maps` module has helpers for maps:
+
+```bibo
+import maps
+
+user = {"name": "Sam", "age": 18}
+print(maps.keys(user))                   # ["name", "age"]
+print(maps.values(user))                 # ["Sam", 18]
+print(maps.items(user))                  # [["name", "Sam"], ["age", 18]]
+print(maps.get(user, "city", "unknown")) # unknown
+print(maps.remove(user, "age"))          # 18
+print(user)                              # {"name": "Sam"}
+```
+
+`maps.items` returns a list of `[key, value]` lists, because Bibo has no tuples. `maps.remove` changes the map and returns the removed value; removing a missing key is an error.
+
 ### for loops
 
-`for` runs a block once for every item of a list, or every character of a string:
+`for` runs a block once for every item of a list, every character of a string, or every key of a map:
 
 ```bibo
 for fruit in ["apple", "banana", "cherry"] {
@@ -394,12 +469,18 @@ for letter in "abc" {
 for n in range(1, 6) {      # 1, 2, 3, 4, 5
     print(n * n)
 }
+
+user = {"name": "Sam", "age": 18}
+for key in user {
+    print(key, user[key])   # name Sam / age 18
+}
 ```
 
-- `range(stop)` gives `0` up to but not including `stop`. `range(start, stop)` and `range(start, stop, step)` work like in Python, and return a normal list.
-- `break` and `continue` work the same way as in `while` loops.
+- `range(stop)` gives `0` up to but not including `stop`. `range(start, stop)` and `range(start, stop, step)` work like in Python.
+- In a `for` loop, `range(...)` is lazy: `for n in range(10000000)` iterates over the numbers without building a list first. Used as a value (`numbers = range(3)`), `range` still returns a normal list. If you assign a function of your own to `range`, `for` uses yours.
+- `break` and `continue` work the same way as in `while` loops, also inside `try` blocks.
 - The loop variable is an ordinary variable in the current scope. After the loop it keeps the last value it had.
-- `for` only accepts a list or a string. Other values give a `RuntimeError`.
+- `for` accepts a list, a string or a map. Other values give a `RuntimeError`.
 
 ### Strings
 
@@ -415,7 +496,26 @@ print("ab" * 3)          # ababab
 print("Total: " + 12)    # Total: 12
 ```
 
-Escape sequences inside strings: `\n` (newline), `\t` (tab), `\r`, `\\`, `\"` and `\'`. Strings cannot be changed with index assignment, and they cannot span multiple lines.
+Escape sequences inside strings: `\n` (newline), `\t` (tab), `\r`, `\\`, `\"` and `\'`. Strings can be indexed and sliced like lists: `"bibo"[0]` is `"b"` and `"bibo"[1:3]` is `"ib"`. `in` checks whether a piece of text appears in a string: `"bi" in "bibo"` is `true`. Index assignment does not work on strings.
+
+A string can be written on several lines with triple quotes, `"""..."""` or `'''...'''`. Normal single-quoted and double-quoted strings cannot span lines.
+
+```bibo
+message = """Hello,
+Bibo!"""
+print(message)
+```
+
+An f-string starts with `f` before the quote. Anything inside `{ ... }` is evaluated and inserted as text; `{{` and `}}` produce literal braces:
+
+```bibo
+name = "Sam"
+items = [1, 2, 3]
+print(f"{name} has {len(items)} items: {items[0] + items[1]}")  # Sam has 3 items: 3
+print(f"{{ {name} }}")                                         # { Sam }
+```
+
+The expression inside `{ ... }` can be any expression, including a map lookup: `f"{user['name']}"`. A plain string `"{name}"` without the `f` prefix is not changed. Triple-quoted f-strings (`f"""..."""`) work too.
 
 ### Functions
 
@@ -464,6 +564,29 @@ fn factorial(n) {
 print(factorial(5))   # 120
 ```
 
+- Parameters can have default values. Defaults must be at the end of the parameter list:
+
+```bibo
+fn greet(name, greeting = "Hello") {
+    return greeting + ", " + name
+}
+print(greet("Sam"))          # Hello, Sam
+print(greet("Sam", "Hi"))    # Hi, Sam
+```
+
+  The default expression is evaluated once, when the function is defined (not on every call). Too few or too many arguments give errors such as `Function 'greet' expects at least 1 argument, but got 0.` or `Function 'greet' expects at most 2 arguments, but got 3.`
+- A function returns one value. To return several values, return a list and unpack it:
+
+```bibo
+import lists
+fn min_max(items) {
+    return [lists.min(items), lists.max(items)]
+}
+low, high = min_max([4, 9, 2])
+print(low, high)   # 2 9
+```
+
+  `a, b = list` works with any list that has exactly as many items as there are variables (`a, b, c = [1, 2, 3]`). The right side can be any expression, and `a, b = [b, a]` swaps two variables. Unpacking something that is not a list, or a list of the wrong length, gives a runtime error.
 - Calling a function with the wrong number of arguments is a runtime error: `Function 'add' expects 2 arguments, but got 1.`
 - Recursion is limited to 1,000 nested Bibo calls. Deeper recursion gives `RuntimeError: Maximum recursion depth exceeded. Check that your function has a base case that stops the recursion.` instead of crashing.
 
@@ -551,20 +674,23 @@ print(math.pi)               # 3.141592653589793
 - `module.member` reads a member, which can be a function or a value such as `math.pi`. Only modules have members: `x.y` on a number is a runtime error. Assigning to a member (`math.pi = 3`) is a syntax error.
 - A module is a value with type `"module"`. `print(math)` shows `<module math>`. Importing the same module again returns the same module and does not run the file a second time, so names and lists inside the module keep their values.
 - Names that start with `_` are private. `text._lowercase` and `from text import _lowercase` give an error. This applies to the standard library too.
-- Bibo looks in the standard library (`bibo/lib/`) first, then for `name.bibo` in the same folder as the program you are running. Standard library names (`lists`, `math`, `random`, `text`) are reserved, so a local `math.bibo` cannot replace the real `math`. If a module is missing, the error lists the standard library names.
+- Bibo looks in the standard library (`bibo/lib/`) first, then for `name.bibo` in the same folder as the program you are running. Standard library names (`files`, `lists`, `maps`, `math`, `random`, `text`) are reserved, so a local `math.bibo` cannot replace the real `math`. If a module is missing, the error lists the standard library names.
 - Modules can import other modules. Circular imports are not allowed: if `a` imports `b` and `b` imports `a`, the program stops with `Circular import: a -> b -> a.`
 - An `import` inside a function is local to that function call, like any other assignment. The name is not visible outside, and reading it before the `import` line gives `Variable '...' is not defined yet.`
 - When code inside a module fails, the error shows the module's own file, line and source line.
 - Module names are plain names: there are no packages or dotted names like `import a.b` yet.
+- A local module can define its own function with a built-in name; for example `files` defines `append(path, text)` and `read(path)`.
 
-The standard library has four modules:
+The standard library has six modules:
 
 | Module | What it has |
 |---|---|
-| `math` | `pi`, `e`, `abs`, `min`, `max`, `floor`, `ceil`, `round`, `sqrt`, `power`, `gcd`, `factorial`, `clamp` |
-| `text` | `upper`, `lower`, `capitalize`, `trim_left`, `trim_right`, `trim`, `starts_with`, `ends_with`, `contains`, `index_of`, `replace`, `split`, `words`, `join`, `reverse` |
-| `lists` | `sum`, `min`, `max`, `contains`, `index_of`, `reverse`, `slice`, `sort`, `unique` |
+| `math` | `pi`, `e`, `abs`, `min`, `max`, `floor`, `ceil`, `round`, `sqrt`, `power`, `gcd`, `factorial`, `clamp`, `idiv` |
+| `text` | `upper`, `lower`, `capitalize`, `trim_left`, `trim_right`, `trim`, `starts_with`, `ends_with`, `contains`, `index_of`, `replace`, `split`, `words`, `join`, `reverse`, `slice`, `count`, `title`, `pad_left`, `pad_right`, `lines` |
+| `lists` | `sum`, `min`, `max`, `contains`, `index_of`, `reverse`, `slice`, `sort`, `unique`, `map`, `filter`, `reduce`, `zip` |
 | `random` | `seed`, `random`, `randint`, `choice`, `shuffle` |
+| `maps` | `keys`, `values`, `items`, `get`, `remove` |
+| `files` | `read`, `write`, `append`, `exists` |
 
 #### math
 
@@ -580,6 +706,7 @@ The standard library has four modules:
 | `gcd(a, b)` | Greatest common divisor of two whole numbers |
 | `factorial(n)` | `n!` for a whole number `n` that is 0 or more (`factorial(0)` is 1) |
 | `clamp(x, low, high)` | `x` limited to the range `low` to `high` |
+| `idiv(a, b)` | Whole-number division rounded down: `idiv(7, 2)` is `3`, `idiv(-7, 2)` is `-4`. Use this for floor division because `//` starts a comment |
 
 ```bibo
 import math
@@ -605,6 +732,11 @@ All functions take strings unless noted, and return a new string (or a list) wit
 | `words(s)` | List of words, split at spaces, tabs and newlines; empty pieces are skipped |
 | `join(items, sep)` | Join list items with `sep` between them: `join(["a", "b"], "-")` -> `"a-b"` |
 | `reverse(s)` | The string backwards |
+| `slice(s, start, end)` | The part of `s` from `start` up to (not including) `end`; negative positions count from the end |
+| `count(s, part)` | How many times `part` appears in `s` without overlapping (`count("aaaa", "aa")` is `2`); `part` cannot be empty |
+| `title(s)` | Uppercase the first ASCII letter of every word and lowercase the other ASCII letters; digits stay inside a word |
+| `pad_left(s, width, fill)`, `pad_right(s, width, fill)` | Add `fill` characters (one character) on the left or right until `s` is `width` characters long |
+| `lines(s)` | Split `s` at newlines into a list without the newline characters; a trailing newline does not add an empty last line, and a `\r` before a newline is removed |
 
 ```bibo
 import text
@@ -612,6 +744,10 @@ print(text.upper("Bibo"))                # BIBO
 print(text.trim("  hi  "))               # hi
 print(text.split("a,b,c", ","))          # ["a", "b", "c"]
 print(text.join(["a", "b", "c"], " | ")) # a | b | c
+print(text.count("banana", "an"))         # 2
+print(text.title("hello world"))          # Hello World
+print("[" + text.pad_left("7", 3, "0") + "]")  # [007]
+print(text.lines("a\nb\n"))              # ["a", "b"]
 ```
 
 #### lists
@@ -626,6 +762,10 @@ print(text.join(["a", "b", "c"], " | ")) # a | b | c
 | `slice(items, start, end)` | A new list from `start` up to (not including) `end`; negative positions count from the end |
 | `sort(items)` | A new list in ascending order; the original list is not changed. Works on all numbers or all strings |
 | `unique(items)` | A new list with each value once, in the order of first appearance |
+| `map(items, func)` | A new list with `func(item)` for every item |
+| `filter(items, func)` | A new list with the items for which `func(item)` is true |
+| `reduce(items, func, start)` | Combine the items from left to right with `func(acc, item)`, beginning with `start` |
+| `zip(a, b)` | Pairs from two lists as `[a_item, b_item]` lists, up to the shorter length |
 
 ```bibo
 import lists
@@ -636,6 +776,44 @@ print(lists.unique(numbers))       # [7, 2, 9, 4]
 print(lists.slice(numbers, 1, 3))  # [2, 9]
 print(lists.slice(numbers, -2, len(numbers)))  # [2, 4]
 print(numbers)                     # [7, 2, 9, 2, 4]
+
+fn double(x) { return x * 2 }
+fn add(a, b) { return a + b }
+fn is_even(x) { return x % 2 == 0 }
+print(lists.map([1, 2, 3], double))    # [2, 4, 6]
+print(lists.filter(numbers, is_even))  # [2, 2, 4]
+print(lists.reduce(numbers, add, 0))   # 24
+print(lists.zip([1, 2], ["a", "b"]))   # [[1, "a"], [2, "b"]]
+```
+
+#### maps
+
+| Function | What it does |
+|---|---|
+| `keys(map)` | A list of the keys, in insertion order |
+| `values(map)` | A list of the values, in insertion order |
+| `items(map)` | A list of `[key, value]` lists, in insertion order |
+| `get(map, key, default)` | The value for `key`, or `default` when the key is not in the map |
+| `remove(map, key)` | Remove `key` from the map and return its value; a missing key gives an error |
+
+#### files
+
+`files` reads and writes UTF-8 text. Relative paths are relative to the folder where you started the program.
+
+| Function | What it does |
+|---|---|
+| `read(path)` | The whole file as a string. A missing file gives `File 'notes.txt' was not found.` |
+| `write(path, text)` | Create the file or replace its contents with `text` |
+| `append(path, text)` | Add `text` to the end of the file, creating it when it does not exist |
+| `exists(path)` | `true` when the path exists |
+
+```bibo
+import files
+
+files.write("notes.txt", "hello\n")
+files.append("notes.txt", "world\n")
+print(files.read("notes.txt"))   # hello / world
+print(files.exists("notes.txt")) # true
 ```
 
 #### random
@@ -665,23 +843,27 @@ The standard library checks its arguments and uses the `error()` built-in to exp
 |---|---|---|
 | `print(...)` | Prints values separated by spaces, then a newline | `print("x =", 5)` |
 | `input(prompt?)` | Reads one line from the user and returns it as a string | `name = input("Name: ")` |
-| `len(text_or_list)` | Number of characters in a string, or items in a list | `len("Bibo")` -> `4`, `len([1, 2])` -> `2` |
-| `type(value)` | Type name: `"number"`, `"string"`, `"bool"`, `"null"`, `"list"`, `"function"`, `"module"` | `type(3)` -> `"number"` |
+| `len(text_list_or_map)` | Number of characters in a string, items in a list or keys in a map | `len("Bibo")` -> `4`, `len([1, 2])` -> `2`, `len({"a": 1})` -> `1` |
+| `type(value)` | Type name: `"number"`, `"string"`, `"bool"`, `"null"`, `"list"`, `"map"`, `"function"`, `"module"` | `type(3)` -> `"number"`, `type({})` -> `"map"` |
 | `str(value)` | Converts a value to a string | `str(42)` -> `"42"` |
 | `num(value)` | Converts a string (or number) to a number | `num("3.14")` -> `3.14` |
+| `is_number(value)` | `true` when the value is a number or a string that `num` accepts | `is_number("3.5")` -> `true`, `is_number("abc")` -> `false` |
 | `append(list, value)` | Adds a value to the end of a list (changes the list) | `append(items, 4)` |
 | `pop(list)` | Removes and returns the last item of a list | `last = pop(items)` |
-| `range(stop)` / `range(start, stop)` / `range(start, stop, step)` | Returns a list of numbers for loops | `range(1, 4)` -> `[1, 2, 3]` |
+| `range(stop)` / `range(start, stop)` / `range(start, stop, step)` | Returns a list of numbers. Inside a `for` loop, `range(...)` is iterated lazily | `range(1, 4)` -> `[1, 2, 3]` |
 | `error(message)` | Stops the program and shows `message` as a runtime error | `error("Not allowed")` |
+| `exit(code?)` | Stops the program at once with the given exit code (0 by default). `try` / `catch` does not catch it | `exit(1)` |
 
 `error(message)` is how the standard library reports bad arguments. You can call it in your own functions too; for example `if age < 0 { error("Age cannot be negative.") }` stops the program with that sentence, the file, the line and a `^` pointer.
+
+`args` is a list of strings with the command-line arguments that follow the script name. `bibo greet.bibo Sam 18` gives `args == ["Sam", "18"]`. It is empty when no arguments are passed and in the REPL.
 
 ### The interactive shell (REPL)
 
 Run `bibo` (or `python -m bibo` in the source folder) with no arguments to open the REPL. It runs each line as you type it and prints expression results:
 
 ```text
-Bibo 0.5.2 - interactive shell
+Bibo 0.6.0 - interactive shell
 Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit.
 Try: print("Hello!")   or   2 + 3 * 4   or   import math
 Tip: blocks use { }, indentation is free, and a line ending in an
@@ -713,7 +895,7 @@ bibo> math.floor(2.9)
 bibo>
 ```
 
-The REPL keeps reading with the `... ` prompt while `(`, `[` or `{` is unclosed, and when a line ends with an operator, `=`, `and`, `or`, `not`, `else` or `elif`. A line ending in `elif` can be followed by its condition on the next line. The one thing the REPL cannot do is add `elif` or `else` on a new line after an `if` block has already finished running. Put `} else {` on the closing-brace line or keep the braces open while typing.
+The REPL keeps reading with the `... ` prompt while `(`, `[` or `{` is unclosed, and when a line ends with an operator (`+`, `**`, `+=` and so on), `and`, `or`, `not`, `in`, `else` or `elif`. A line ending in `elif` can be followed by its condition on the next line. The one thing the REPL cannot do is add `elif` or `else` on a new line after an `if` block has already finished running, or start a `catch` on a new line after a finished `try` block. Put `} else {` or `} catch err {` on the closing-brace line or keep the braces open while typing. `exit()` in the REPL closes the shell and returns its exit code.
 
 ### Error messages
 
@@ -748,7 +930,7 @@ RuntimeError: '+' cannot combine a list and a number. Use two numbers, two lists
 ```
 
 ```text
-RuntimeError: Module 'nope' was not found. Use a standard library module (lists, math, random, text) or put nope.bibo in the program folder. (example.bibo, line 1, column 1)
+RuntimeError: Module 'nope' was not found. Use a standard library module (files, lists, maps, math, random, text) or put nope.bibo in the program folder. (example.bibo, line 1, column 1)
   1 | import nope
     | ^
 ```
@@ -761,18 +943,47 @@ RuntimeError: math.sqrt needs a number that is 0 or more, but got -1. (...\bibo\
      |         ^
 ```
 
-### Limitations (v0.5.2)
+When the error happens inside a function, the error also lists the calls that led to it:
+
+```text
+RuntimeError: Division by zero is not allowed. (demo.bibo, line 2, column 12)
+  2 |     return x / 0
+    |            ^
+  called from line 5, in run
+  called from line 7, in main
+```
+
+For a typo in a variable, function or module member name, the message suggests the closest name: `Variable 'totl' is not defined. Create it first with 'totl = ...'. Did you mean 'total'?`
+
+`try` / `catch` catches runtime errors and gives the message to the catch variable as a string:
+
+```bibo
+try {
+    print(10 / 0)
+} catch err {
+    print(err)        # Division by zero is not allowed.
+}
+```
+
+### Limitations (v0.6.0)
 
 - Editor support is a VS Code extension only. Other editors show `.bibo` files as plain text.
-- No maps/dictionaries, sets or tuples yet.
-- No list slicing syntax (`items[1:3]`) and no methods. Use `lists.slice` from the standard library, or the built-in functions `append`, `pop`, `len` and `range`.
-- `range` returns a real list, so very large ranges use memory.
-- No default parameters, keyword arguments or anonymous functions.
+- No sets or tuples. Maps always use string keys. `maps.items` returns `[key, value]` lists instead of tuples.
+- No list or string methods (`"abc".upper()` does not work). Use the standard library functions and modules instead.
+- Slices use `start:end` only. A step (`items[::2]`), slice assignment (`items[1:2] = [9]`) and slicing maps are not supported.
+- Bibo uses `//` for comments, so `7 // 2` is a comment, not floor division. Use `math.idiv(7, 2)`.
+- `**` gives a runtime error for a negative number to a fractional power (`(-1) ** 0.5`); there are no bitwise operators (`&`, `|`, `^`, `<<`, `>>`).
+- `try` / `catch` catches runtime errors only, gives the error as a message string (no error objects or fields), and has no `finally` or `raise` (use `error()` to raise a new error). Syntax errors in the program itself are not caught; a syntax error in an imported module is.
+- `range` is lazy only directly inside a `for` loop. `numbers = range(1000000)` still creates a real list, so very large ranges use memory when stored.
+- No keyword arguments, anonymous functions (`fn(x) { ... }`) or lambdas.
+- Default parameter values are evaluated once at definition time. A list or map used as a default is shared by all calls, like in Python.
 - No `global` or `nonlocal`: a function cannot assign to an outer variable. Return the new value instead. A name assigned inside a function is local for the whole call, so read a local only after assigning it.
+- No classes or objects. Modules are the only values with members, and only lists, strings and maps can be indexed.
 - No packages, dotted module names (`import a.b`) or `from x import *`. Circular imports are not allowed.
-- Standard library names (`lists`, `math`, `random`, `text`) are reserved and cannot be replaced by a local file with the same name.
+- Standard library names (`files`, `lists`, `maps`, `math`, `random`, `text`) are reserved and cannot be replaced by a local file with the same name.
 - Imported module files are searched only in the standard library and in the folder of the program being run.
-- Strings cannot span multiple lines.
+- `files` reads and writes UTF-8 text only, not binary data. Relative paths are relative to the folder where you started the program, not the folder of the script.
+- The REPL cannot add `elif`, `else` or `catch` on a new line after a finished block.
 - Assignment is a statement, so `x = y = 1` does not work and `=` cannot appear inside an expression.
 - Numbers use a dot as the decimal separator: `3.14`, not `3,14`.
 - Recursion is limited to 1,000 nested calls.
@@ -801,6 +1012,9 @@ RuntimeError: math.sqrt needs a number that is 0 or more, but got -1. (...\bibo\
 | [`examples/modules.bibo`](examples/modules.bibo) | Using the standard library modules `math`, `text`, `lists` and `random` |
 | [`examples/word_stats.bibo`](examples/word_stats.bibo) | Counting words, the longest word and reversed text with `text` |
 | [`examples/guess_number.bibo`](examples/guess_number.bibo) | A number guessing game with `random`, `input` and `while` |
+| [`examples/maps.bibo`](examples/maps.bibo) | Maps, `maps.keys/values`, f-strings and sorting keys |
+| [`examples/word_frequency.bibo`](examples/word_frequency.bibo) | Counting words in a map and printing the keys in order |
+| [`examples/try_catch.bibo`](examples/try_catch.bibo) | Catching a division-by-zero error with `try` / `catch` |
 
 ```bash
 bibo examples/lists.bibo
@@ -810,12 +1024,12 @@ bibo examples/lists.bibo
 
 The script [`benchmarks/run_benchmarks.py`](benchmarks/run_benchmarks.py) runs the same two programs in Bibo and in CPython. Results below are from a Windows machine with Python 3.11.6, best of 3 runs, process startup included:
 
-| Benchmark | Bibo v0.4.0 | Bibo v0.5.0 | CPython 3.11 | Ratio (v0.5.0) |
+| Benchmark | Bibo v0.5.0 | Bibo v0.6.0 | CPython 3.11 | Ratio (v0.6.0) |
 |---|---|---|---|---|
-| Recursive `fib(25)` (242,785 calls) | 1.405 s | 1.431 s | 0.075 s | ~19x slower |
-| `while` loop, 200,000 iterations | 0.768 s | 0.758 s | 0.086 s | ~9x slower |
+| Recursive `fib(25)` (242,785 calls) | 1.431 s | 1.657 s | 0.081 s | ~20x slower |
+| `while` loop, 200,000 iterations | 0.758 s | 0.886 s | 0.094 s | ~9x slower |
 
-v0.5.0 uses the same bytecode compiler and stack VM as v0.4.0, and the measured times are about the same. v0.5.1 and v0.5.2 do not change the compiler, the VM or the standard library, so the v0.5.0 timings still apply. The compiler fuses common instruction patterns (such as `total = total + i` and `i = i + 1`) into single superinstructions, and function calls use an explicit call stack instead of Python recursion.
+v0.6.0 adds maps, slicing, `try` / `catch`, file helpers and more, without changing the compiler's fused instructions. The benchmark programs use only `while`, functions and arithmetic. The small differences from v0.5.0 are run-to-run variation; the v0.6.0 numbers above were measured while other programs were open on the same machine. The compiler fuses common instruction patterns (such as `total = total + i` and `i = i + 1`) into single superinstructions, and function calls use an explicit call stack instead of Python recursion.
 
 Each Bibo instruction is still executed by Python code, while CPython runs bytecode compiled to C, so Bibo stays slower on pure computation. The numbers in [`benchmarks/README.md`](benchmarks/README.md) are re-measured when the compiler, VM or standard library changes.
 
@@ -838,10 +1052,12 @@ Bibo/
 │   ├── repl.py          # interactive shell
 │   ├── errors.py        # error classes and error formatting
 │   └── lib/             # standard library written in Bibo
-│       ├── math.bibo
-│       ├── text.bibo
+│       ├── files.bibo
 │       ├── lists.bibo
-│       └── random.bibo
+│       ├── maps.bibo
+│       ├── math.bibo
+│       ├── random.bibo
+│       └── text.bibo
 ├── installer/
 │   └── BiboSetup.cs     # Windows installer source (C#, .NET Framework 4)
 ├── vscode/              # VS Code extension (language, highlighting, Run button, Code Runner setup)
@@ -852,10 +1068,10 @@ Bibo/
 │   └── media/           # play button icons
 ├── examples/            # sample Bibo programs
 ├── benchmarks/          # speed comparisons against CPython
-├── tests/               # automated tests (unittest)
+├── tests/               # automated tests (unittest): test_bibo.py and test_v06.py
 ├── tools/
 │   ├── self_check.py    # one-command check
-│   ├── build_vscode_extension.py # builds dist/bibo-0.2.0.vsix
+│   ├── build_vscode_extension.py # builds dist/bibo-0.3.0.vsix
 │   ├── build_installer.py # builds dist/BiboSetup.exe (and the vsix)
 │   └── test_vscode_extension.js # checks for the extension helpers (Node.js)
 ├── docs/
@@ -895,19 +1111,20 @@ From the project root:
 
 ```bash
 python tools/self_check.py                                 # one-command check
-python -m unittest                                         # all 390 tests, about 5 seconds
+python -m unittest                                         # all 516 tests, about 7 seconds
+python -m unittest tests.test_v06 -v                       # tests for maps, try/catch, f-strings, files ...
 python -m unittest tests.test_bibo.TestModules -v          # modules and import tests
 python -m unittest tests.test_bibo.TestStandardLibrary -v  # standard library tests
 python -m unittest tests.test_bibo.TestBytecodeFusion -v   # fused bytecode instructions
-python -m bibo examples/modules.bibo                       # run one example
+python -m bibo examples/maps.bibo                          # run one example
 python -m bibo                                             # start the REPL
 python benchmarks/run_benchmarks.py                        # compare speed with CPython
 node tools/test_vscode_extension.js                        # 11 checks for the VS Code extension
-python tools/build_vscode_extension.py                     # build dist/bibo-0.2.0.vsix
+python tools/build_vscode_extension.py                     # build dist/bibo-0.3.0.vsix
 python tools/build_installer.py                            # build dist/BiboSetup.exe (and the vsix)
 ```
 
-The tests check arithmetic, strings, variables, logic, `if` / `else if`, `while`, functions, closures, scopes, `break` / `continue`, lists, indexing, `for` loops, list built-ins, syntax errors, runtime errors, the REPL, every example file, the benchmark outputs and the command line. The v0.5 tests cover imports and aliases, `from ... import`, module caching and private names, missing modules and members, circular imports, error locations inside modules, each standard library module, the `error()` built-in, calling the result of a call and the new examples. The VS Code extension has its own 11 checks in `tools/test_vscode_extension.js` (run with Node.js); they cover launcher detection, PATH lookup, argument quoting and the Code Runner setup. The Code Runner setup itself is also tested in VS Code with a temporary profile (a `.bibo` file gets the `.bibo` executor without replacing Code Runner's own mappings).
+The tests check arithmetic, strings, variables, logic, `if` / `else if`, `while`, functions, closures, scopes, `break` / `continue`, lists, indexing, `for` loops, list built-ins, syntax errors, runtime errors, the REPL, every example file, the benchmark outputs and the command line. The v0.5 tests cover imports and aliases, `from ... import`, module caching and private names, missing modules and members, circular imports, error locations inside modules, each standard library module, the `error()` built-in, calling the result of a call and the new examples. The v0.6 tests in `tests/test_v06.py` cover maps and the `maps` module, slicing, augmented assignment, `in` / `not in`, `**`, chained comparisons, `try` / `catch` (including `break`, `continue` and `return` inside `try`), default parameters, unpacking, f-strings, triple-quoted strings, lazy `range` loops, `files`, `args`, `exit`, `is_number`, call-site trace lines, typo hints and the new standard library helpers. The VS Code extension has its own 11 checks in `tools/test_vscode_extension.js` (run with Node.js); they cover launcher detection, PATH lookup, argument quoting and the Code Runner setup. The Code Runner setup itself is also tested in VS Code with a temporary profile (a `.bibo` file gets the `.bibo` executor without replacing Code Runner's own mappings).
 
 The same tests and self check run on GitHub Actions for every push to `main`: Python 3.10 to 3.14 on Ubuntu, and Python 3.13 on Windows together with the extension checks and the extension build (`.github/workflows/ci.yml`).
 
@@ -924,7 +1141,8 @@ Turkish guides: [`docs/tr/getting-started.md`](docs/tr/getting-started.md) (step
 | **v0.5.0** | Modules (`import`), standard library written in Bibo (`math`, `text`, `lists`, `random`), `bibo` command and Windows installer | Done |
 | **v0.5.1** | VS Code extension (syntax highlighting, Run button, REPL command); the Windows installer sets it up automatically | Done |
 | **v0.5.2** | VS Code extension 0.2.0: Code Runner support and a download hint when Bibo is missing | Done |
-| **v0.6.0** | Maps and sets, more list and string helpers, web playground | Next |
+| **v0.6.0** | Maps, slicing, `+=` / `in` / `**`, chained comparisons, `try` / `catch` with call-site traces, default parameters, unpacking, f-strings, triple-quoted strings, lazy `range` loops, `files`, `args`, `exit`, `is_number`, more list and string helpers, VS Code extension 0.3.0 | Done |
+| **v0.7.0** | Web playground, sets and more guides | Next |
 | **v1.0.0** | Stable language and complete documentation | Long-term goal |
 
 ## Contributing

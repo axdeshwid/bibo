@@ -26,6 +26,8 @@ KEYWORDS = {
     "import",
     "from",
     "as",
+    "try",
+    "catch",
     "true",
     "false",
     "null",
@@ -38,20 +40,21 @@ KEYWORDS = {
     "not",
 }
 
-SINGLE_CHAR_OPS = set("+-*/%=<>(),{}[];.")
-TWO_CHAR_OPS = ("==", "!=", "<=", ">=")
+SINGLE_CHAR_OPS = set("+-*/%=<>(),{}[];.:")
+TWO_CHAR_OPS = ("==", "!=", "<=", ">=", "+=", "-=", "*=", "/=", "%=", "**")
 ESCAPE_SEQUENCES = {"n": "\n", "t": "\t", "r": "\r", "\\": "\\", '"': '"', "'": "'"}
 
 
 class Lexer:
-    def __init__(self, source: str) -> None:
+    def __init__(self, source: str, line: int = 1, col: int = 1, bracket_depth: int = 0) -> None:
         self.source = source
         self.pos = 0
-        self.line = 1
-        self.col = 1
+        self.line = line
+        self.col = col
         # Inside ( ) and [ ] a newline is just a space. Only newlines outside
-        # brackets end a statement.
-        self.bracket_depth = 0
+        # brackets end a statement. The parser handles newlines inside map
+        # literals, so '{' is not counted here (it also opens blocks).
+        self.bracket_depth = bracket_depth
 
     def tokenize(self) -> list[Token]:
         """Scan the whole source and return the list of tokens."""
@@ -82,6 +85,8 @@ class Lexer:
                 self.advance()
             elif self.is_ascii_digit(ch):
                 tokens.append(self.number())
+            elif ch in "fF" and self.peek(1) in "\"'":
+                tokens.extend(self.fstring())
             elif ch in "\"'":
                 tokens.append(self.string())
             elif ch.isalpha() or ch == "_":
@@ -154,46 +159,235 @@ class Lexer:
         value: int | float = float(text) if is_float else int(text)
         return Token(TokenType.NUMBER, value, start_line, start_col)
 
+    def escape(self) -> str:
+        """Read an escape sequence; the current character is the backslash."""
+        self.advance()  # the backslash
+        esc = self.peek()
+        if esc in ("", "\n"):
+            raise BiboSyntaxError(
+                r"Expected an escape character after '\'. Supported: \n, \t, \r, \\, \", \'",
+                self.line,
+                self.col,
+            )
+        if esc not in ESCAPE_SEQUENCES:
+            raise BiboSyntaxError(
+                f"Unknown escape sequence: \\{esc}. Supported: \\n, \\t, \\r, \\\\, \\\" and \\'",
+                self.line,
+                self.col,
+            )
+        self.advance()
+        return ESCAPE_SEQUENCES[esc]
+
     def string(self) -> Token:
-        """Read a single- or double-quoted string, handling escape sequences."""
+        """Read a single- or double-quoted string (single-line or triple-quoted)."""
         quote = self.peek()
         start_line, start_col = self.line, self.col
+        triple = self.source.startswith(quote * 3, self.pos)
         self.advance()  # opening quote
+        if triple:
+            self.advance()
+            self.advance()
         chars: list[str] = []
 
         while True:
             ch = self.peek()
-            if ch == "" or ch == "\n":
+            if ch == "":
+                if triple:
+                    raise BiboSyntaxError(
+                        f"Unterminated multi-line string: expected closing {quote * 3}.",
+                        start_line,
+                        start_col,
+                    )
                 raise BiboSyntaxError(
                     "Unterminated string: the line ended before the closing quote.",
                     start_line,
                     start_col,
                 )
-            if ch == quote:
+            if not triple and ch == "\n":
+                raise BiboSyntaxError(
+                    "Unterminated string: the line ended before the closing quote.",
+                    start_line,
+                    start_col,
+                )
+            if triple and self.source.startswith(quote * 3, self.pos):
+                self.advance()
+                self.advance()
+                self.advance()
+                break
+            if not triple and ch == quote:
                 self.advance()
                 break
             if ch == "\\":
-                self.advance()
-                esc = self.peek()
-                if esc in ("", "\n"):
-                    raise BiboSyntaxError(
-                        r"Expected an escape character after '\'. Supported: \n, \t, \r, \\, \", \'",
-                        self.line,
-                        self.col,
-                    )
-                if esc not in ESCAPE_SEQUENCES:
-                    raise BiboSyntaxError(
-                        f"Unknown escape sequence: \\{esc}. Supported: \\n, \\t, \\r, \\\\, \\\" and \\'",
-                        self.line,
-                        self.col,
-                    )
-                chars.append(ESCAPE_SEQUENCES[esc])
-                self.advance()
-            else:
-                chars.append(ch)
-                self.advance()
+                chars.append(self.escape())
+                continue
+            chars.append(ch)
+            self.advance()
 
         return Token(TokenType.STRING, "".join(chars), start_line, start_col)
+
+    def fstring(self) -> list[Token]:
+        """Read an f-string like f"Hello, {name}!" as a string expression.
+
+        The result is the token stream for ``"" + "Hello, " + (name) + "!"``,
+        so the parser and compiler need no special node for f-strings.
+        ``{{`` and ``}}`` produce literal braces.
+        """
+        start_line, start_col = self.line, self.col
+        self.advance()  # 'f' or 'F'
+        quote = self.peek()
+        triple = self.source.startswith(quote * 3, self.pos)
+        self.advance()  # opening quote
+        if triple:
+            self.advance()
+            self.advance()
+
+        parts: list[tuple[str, object, int, int]] = []
+        chars: list[str] = []
+        part_line, part_col = self.line, self.col
+
+        def flush_text() -> None:
+            nonlocal chars
+            if chars:
+                parts.append(("text", "".join(chars), part_line, part_col))
+                chars = []
+
+        while True:
+            ch = self.peek()
+            if ch == "":
+                if triple:
+                    raise BiboSyntaxError(
+                        f"Unterminated multi-line f-string: expected closing {quote * 3}.",
+                        start_line,
+                        start_col,
+                    )
+                raise BiboSyntaxError(
+                    "Unterminated f-string: the line ended before the closing quote.",
+                    start_line,
+                    start_col,
+                )
+            if not triple and ch == "\n":
+                raise BiboSyntaxError(
+                    "Unterminated f-string: the line ended before the closing quote.",
+                    start_line,
+                    start_col,
+                )
+            if triple and self.source.startswith(quote * 3, self.pos):
+                self.advance()
+                self.advance()
+                self.advance()
+                break
+            if not triple and ch == quote:
+                self.advance()
+                break
+            if ch == "\\":
+                chars.append(self.escape())
+                continue
+            if ch == "{":
+                if self.peek(1) == "{":
+                    chars.append("{")
+                    self.advance()
+                    self.advance()
+                    continue
+                flush_text()
+                expr_tokens, expr_line, expr_col = self._fstring_expr(triple, start_line, start_col)
+                parts.append(("expr", expr_tokens, expr_line, expr_col))
+                part_line, part_col = self.line, self.col
+                continue
+            if ch == "}":
+                if self.peek(1) == "}":
+                    chars.append("}")
+                    self.advance()
+                    self.advance()
+                    continue
+                raise BiboSyntaxError(
+                    "A single '}' is not allowed in an f-string. Use '}}' for a literal '}'.",
+                    self.line,
+                    self.col,
+                )
+            chars.append(ch)
+            self.advance()
+        flush_text()
+
+        # Start with an empty string so the whole expression is always a string,
+        # even when the f-string only contains a placeholder: f"{x}" -> "" + (x).
+        tokens: list[Token] = [Token(TokenType.STRING, "", start_line, start_col)]
+        for kind, value, line, col in parts:
+            tokens.append(Token(TokenType.OP, "+", line, col))
+            if kind == "text":
+                tokens.append(Token(TokenType.STRING, str(value), line, col))
+            else:
+                tokens.append(Token(TokenType.OP, "(", line, col))
+                tokens.extend(value)  # type: ignore[arg-type]
+                tokens.append(Token(TokenType.OP, ")", line, col))
+        return tokens
+
+    def _fstring_expr(self, triple: bool, str_line: int, str_col: int) -> tuple[list[Token], int, int]:
+        """Read ``{expression}`` inside an f-string and return its tokens."""
+        self.advance()  # '{'
+        expr_start = self.pos
+        expr_line, expr_col = self.line, self.col
+        depth = 1
+        while True:
+            ch = self.peek()
+            if ch == "":
+                kind = "multi-line f-string" if triple else "f-string"
+                raise BiboSyntaxError(
+                    f"Unterminated {kind}: expected '}}' to close the expression.",
+                    str_line,
+                    str_col,
+                )
+            if ch in "\"'":
+                self._skip_nested_string(ch)
+                continue
+            if ch == "{":
+                depth += 1
+                self.advance()
+                continue
+            if ch == "}":
+                depth -= 1
+                if depth == 0:
+                    text = self.source[expr_start : self.pos]
+                    self.advance()  # '}'
+                    break
+                self.advance()
+                continue
+            self.advance()
+
+        if text.strip() == "":
+            raise BiboSyntaxError("Empty expression in an f-string.", expr_line, expr_col)
+        sub = Lexer(text, line=expr_line, col=expr_col, bracket_depth=1)
+        sub_tokens = sub.tokenize()
+        while sub_tokens and sub_tokens[-1].type in (TokenType.NEWLINE, TokenType.EOF):
+            sub_tokens.pop()
+        return sub_tokens, expr_line, expr_col
+
+    def _skip_nested_string(self, quote: str) -> None:
+        """Skip a string literal inside an f-string placeholder."""
+        triple = self.source.startswith(quote * 3, self.pos)
+        self.advance()
+        if triple:
+            self.advance()
+            self.advance()
+        while True:
+            ch = self.peek()
+            if ch == "":
+                return
+            if ch == "\\":
+                self.advance()
+                if self.peek() != "":
+                    self.advance()
+                continue
+            if triple and self.source.startswith(quote * 3, self.pos):
+                self.advance()
+                self.advance()
+                self.advance()
+                return
+            if not triple and ch == quote:
+                self.advance()
+                return
+            if not triple and ch == "\n":
+                return  # the sub-lexer reports the unterminated string
+            self.advance()
 
     def identifier(self) -> Token:
         """Read a variable name or a keyword. Unicode letters are allowed."""

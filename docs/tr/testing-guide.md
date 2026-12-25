@@ -10,10 +10,10 @@ Bu rehber Bibo'yu kendi bilgisayarında adım adım denemen için yazıldı. Ter
 python tools/self_check.py
 ```
 
-Bu script sırayla Python sürümünü, 390 otomatik testi, dilin özelliklerini (v0.5.0'dan gelen modüller, standart kütüphane ve `error()` dahil), örnek dosyaları ve REPL'i kontrol eder. Her satırın başında `[OK]` görürsen iş tamamdır:
+Bu script sırayla Python sürümünü, 516 otomatik testi, dilin özelliklerini (v0.5'ten modüller ve standart kütüphane, v0.6'dan map'ler, dilimleme, `try` / `catch`, f-string'ler ve dosyalar dahil), örnek dosyaları ve REPL'i kontrol eder. Her satırın başında `[OK]` görürsen iş tamamdır:
 
 ```text
-Bibo 0.5.2 - self check
+Bibo 0.6.0 - self check
 ========================================
 
 1) Python version
@@ -38,7 +38,7 @@ On bir `ok` satırı ve `All 11 extension checks passed.` görmelisin. Bu kontro
 python -m unittest
 ```
 
-Son satırlarda `Ran 390 tests in ...` ve `OK` görmelisin. Tek bir grubu görmek istersen:
+Son satırlarda `Ran 516 tests in ...` ve `OK` görmelisin. Tek bir grubu görmek istersen:
 
 ```powershell
 python -m unittest tests.test_bibo.TestLists -v           # liste testleri
@@ -50,6 +50,7 @@ python -m unittest tests.test_bibo.TestMixedOperators -v  # metin birleştirme v
 python -m unittest tests.test_bibo.TestModules -v         # modüller ve import
 python -m unittest tests.test_bibo.TestStandardLibrary -v # standart kütüphane
 python -m unittest tests.test_bibo.TestErrorBuiltin -v    # error() hazır fonksiyonu
+python -m unittest tests.test_v06 -v                      # v0.6: map, try/catch, f-string, dosya ...
 ```
 
 Testler `tests/test_bibo.py` dosyasında. Kendi testini eklemek için dosyanın sonundaki `if __name__ == "__main__":` satırının üstüne şunu ekle:
@@ -195,6 +196,45 @@ Sırayla `süt al`, `list`, `done` yaz. Göreceğin çıktı:
 > TODO: süt al
 ```
 
+### v0.6.0 örnekleri
+
+```powershell
+python -m bibo examples/maps.bibo
+```
+
+```text
+Ada: 90
+Sam: 80
+Lee: 84
+Kai: 88
+names: ["Ada", "Sam", "Lee", "Kai"]
+average: 85.5
+```
+
+```powershell
+python -m bibo examples/word_frequency.bibo
+```
+
+```text
+and: 2
+bird: 1
+cat: 1
+dog: 1
+the: 3
+```
+
+```powershell
+python -m bibo examples/try_catch.bibo
+```
+
+```text
+5
+Cannot divide: Division by zero is not allowed.
+null
+```
+
+Yeni özellikleri kendin de deneyebilirsin: `try { print(1 / 0) } catch e { print(e) }` yazıp çalıştır ya da `python -m unittest tests.test_v06 -v` ile v0.6 testlerini gör.
+
 ## 4. REPL'de kendin dene
 
 ```powershell
@@ -295,7 +335,7 @@ Hata mesajlarının nasıl göründüğünü görmek için bunları dene. Her bi
 |---|---|
 | `print([1, 2][5])` | `RuntimeError: List index 5 is out of range for a list of length 2.` |
 | `print("abc"[3])` | `RuntimeError: String index 3 is out of range for a string of length 3.` |
-| `for x in 5 { }` | `RuntimeError: 'for' can only loop over a list or a string, but got a number.` |
+| `for x in 5 { }` | `RuntimeError: 'for' can only loop over a list, a string or a map, but got a number.` |
 | `s = "abc"` / `s[0] = "x"` | `RuntimeError: Strings cannot be changed. Index assignment works only on lists.` |
 | `x = y = 1` | `SyntaxError: Chained assignment is not supported. Assign one variable at a time.` |
 | `print([1] + 1)` | `RuntimeError: '+' cannot combine a list and a number. Use two numbers, two lists, or a string to join values as text.` |
@@ -309,7 +349,7 @@ Hata mesajlarının nasıl göründüğünü görmek için bunları dene. Her bi
 | `import math` / `math.sqrt("x")` | `RuntimeError: math.sqrt needs a number, but got string.` |
 | `import text` / `text._lowercase` | `RuntimeError: Module 'text' has no member '_lowercase'. Names starting with '_' are private to the module.` |
 | `error("stop")` | `RuntimeError: stop` |
-| `import math` / `math.pi = 3` | `SyntaxError: You can only assign to a variable or a list element.` |
+| `import math` / `math.pi = 3` | `SyntaxError: You can only assign to a variable, a list element or a map entry.` |
 
 ## 7. Küçük alıştırmalar
 
@@ -513,7 +553,7 @@ Kurulum dosyasını kendin oluşturmak için:
 python tools/build_installer.py
 ```
 
-Bu komut iki dosya oluşturur: `dist\BiboSetup.exe` ve içine gömülen VS Code eklentisi `dist\bibo-0.2.0.vsix`. Sadece eklentiyi yeniden derlemek için `python tools/build_vscode_extension.py` yeterlidir.
+Bu komut iki dosya oluşturur: `dist\BiboSetup.exe` ve içine gömülen VS Code eklentisi `dist\bibo-0.3.0.vsix`. Sadece eklentiyi yeniden derlemek için `python tools/build_vscode_extension.py` yeterlidir.
 
 Denemek için:
 
@@ -544,10 +584,10 @@ Bibo hiç kurulu değilse (yalnızca VS Code eklentisi kuruluysa) oynat düğmes
 Eklentiyi elle de kurabilirsin:
 
 ```powershell
-code --install-extension dist\bibo-0.2.0.vsix
+code --install-extension dist\bibo-0.3.0.vsix
 ```
 
-VS Code içinde **Extensions: Install from VSIX...** komutuyla `dist\bibo-0.2.0.vsix` dosyasını seçmek de olur. Kaldırmak için `code --uninstall-extension axdeshwid.bibo` ya da Extensions listesinden kaldırma yeterlidir.
+VS Code içinde **Extensions: Install from VSIX...** komutuyla `dist\bibo-0.3.0.vsix` dosyasını seçmek de olur. Kaldırmak için `code --uninstall-extension axdeshwid.bibo` ya da Extensions listesinden kaldırma yeterlidir.
 
 Sessiz kurulumu başka bir klasöre, PATH ve kayıt defterine dokunmadan da deneyebilirsin. `/NOVSCODE` eklentiyi kurmaz, böylece kendi VS Code'un değişmez:
 
@@ -558,9 +598,9 @@ Start-Process "dist\BiboSetup.exe" -ArgumentList "/S", "/D=$test", "/NOPATH", "/
 Start-Process "$test\uninstall.exe" -ArgumentList "/UNINSTALL", "/S", "/D=$test", "/NOVSCODE" -Wait
 ```
 
-İlk komut kurulumun bitmesini bekler; `bibo.cmd --version` `Bibo 0.5.2` yazmalı. Son komut kaldırıcıyı çalıştırır ve birkaç saniye içinde test klasörü silinir. Kurulumu `/NOREG` ile yaptığımız için kayıt defterinde kayıtlı bir klasör yok; bu yüzden kaldırıcıya klasörü `/D=$test` ile tekrar söylüyoruz. Sessiz kurulum başarısız olursa hata `%TEMP%\BiboSetup-error.log` dosyasına yazılır.
+İlk komut kurulumun bitmesini bekler; `bibo.cmd --version` `Bibo 0.6.0` yazmalı. Son komut kaldırıcıyı çalıştırır ve birkaç saniye içinde test klasörü silinir. Kurulumu `/NOREG` ile yaptığımız için kayıt defterinde kayıtlı bir klasör yok; bu yüzden kaldırıcıya klasörü `/D=$test` ile tekrar söylüyoruz. Sessiz kurulum başarısız olursa hata `%TEMP%\BiboSetup-error.log` dosyasına yazılır.
 
-Eklentinin otomatik kurulumunu da denemek istersen aynı komutlardan `/NOVSCODE` seçeneğini çıkar. Kurulumdan sonra `code --list-extensions --show-versions` çıktısında `axdeshwid.bibo@0.2.0` görünür; kaldırıcı çalıştıktan sonra bu satır kaybolur. Bu deneme eklentiyi kendi VS Code'una kurup kaldırır.
+Eklentinin otomatik kurulumunu da denemek istersen aynı komutlardan `/NOVSCODE` seçeneğini çıkar. Kurulumdan sonra `code --list-extensions --show-versions` çıktısında `axdeshwid.bibo@0.3.0` görünür; kaldırıcı çalıştıktan sonra bu satır kaybolur. Bu deneme eklentiyi kendi VS Code'una kurup kaldırır.
 
 ## 9. Bir şey ters giderse
 

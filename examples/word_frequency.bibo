@@ -1,0 +1,19 @@
+// word_frequency.bibo - count how often each word appears in a sentence.
+import lists
+import maps
+import text
+
+sentence = "the cat and the dog and the bird"
+counts = {}
+
+for word in text.words(sentence) {
+    if word in counts {
+        counts[word] += 1
+    } else {
+        counts[word] = 1
+    }
+}
+
+for word in lists.sort(maps.keys(counts)) {
+    print(f"{word}: {counts[word]}")
+}

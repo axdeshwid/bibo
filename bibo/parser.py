@@ -1,17 +1,18 @@
 """Bibo parser: turns a list of tokens into an AST.
 
-Grammar summary (v0.5):
+Grammar summary (v0.6):
 
     program      := separator* statement* EOF
     separator    := NEWLINE | ";"
-    statement    := if_stmt | while_stmt | for_stmt | fn_stmt | return_stmt
-                  | break_stmt | continue_stmt | import_stmt | from_stmt
-                  | simple_stmt
+    statement    := if_stmt | while_stmt | for_stmt | fn_stmt | try_stmt
+                  | return_stmt | break_stmt | continue_stmt
+                  | import_stmt | from_stmt | simple_stmt
     if_stmt      := ("if" | "elif") NEWLINE* expr block (elif_stmt | "else" (if_stmt | block))?
     while_stmt   := "while" expr block
     for_stmt     := "for" IDENT "in" expr block
+    try_stmt     := "try" block "catch" IDENT block
     fn_stmt      := "fn" IDENT "(" params? ")" block
-    params       := IDENT ("," IDENT)* ","?
+    params       := IDENT ("=" expr)? ("," IDENT ("=" expr)?)* ","?
     return_stmt  := "return" expr? stmt_end
     break_stmt   := "break" stmt_end
     continue_stmt := "continue" stmt_end
@@ -19,23 +20,26 @@ Grammar summary (v0.5):
     import_item  := IDENT ("as" IDENT)?
     from_stmt    := "from" IDENT "import" import_item ("," import_item)* stmt_end
     block        := "{" separator* (statement separator*)* "}"
-    simple_stmt  := expr "=" expr stmt_end        (target is a variable or index)
+    simple_stmt  := expr "=" expr stmt_end           (target is a variable or index)
+                  | expr AUG_OP expr stmt_end       (+= -= *= /= %=)
+                  | IDENT ("," IDENT)+ "=" expr stmt_end   (unpacking)
                   | expr stmt_end
     stmt_end     := NEWLINE | ";" | "}" (lookahead) | EOF
     expr         := or
     or           := and ("or" NEWLINE* and)*
     and          := not ("and" NEWLINE* not)*
     not          := "not" NEWLINE* not | comparison
-    comparison   := term (OP NEWLINE* term)*
+    comparison   := term ((OP | "in" | "not in") NEWLINE* term)*
     term         := factor (("+" | "-") NEWLINE* factor)*
     factor       := unary (("*" | "/" | "%") NEWLINE* unary)*
-    unary        := "-" NEWLINE* unary | postfix
-    postfix      := primary ( "[" expr "]" | "." IDENT | "(" arguments? ")" )*
-    primary      := NUMBER | STRING | "true" | "True" | "false" | "False"
+    unary        := "-" NEWLINE* unary | power
+    power        := postfix ("**" NEWLINE* unary)?
+    postfix      := primary ( "[" (expr | expr? ":" expr?) "]" | "." IDENT | "(" arguments? ")" )*
+    primary      := NUMBER | STRING | f-string | "true" | "True" | "false" | "False"
                   | "null" | "None"
-                  | IDENT | "(" expr ")"
-                  | list_literal
+                  | IDENT | "(" expr ")" | list_literal | map_literal
     list_literal := "[" (expr ("," expr)* ","?)? "]"
+    map_literal  := "{" (expr ":" expr ("," expr ":" expr)* ","?)? "}"
     arguments    := expr ("," expr)* ","?
 
 Notes:
@@ -44,9 +48,11 @@ Notes:
 - 'import name', 'import name as alias' and 'from name import a, b as c'
   load a .bibo module. 'name.member' reads a module member.
 - Inside ( ) and [ ] the lexer drops newlines, so any expression there can
-  span as many lines as you like. Outside brackets, a line may continue
-  after any operator (including '='), and after 'and', 'or', 'not', 'else',
-  'elif' and the opening keyword of an 'if'.
+  span as many lines as you like. Map literals skip newlines inside { } in the
+  parser. Outside brackets, a line may continue after any operator (including
+  '=', augmented assignments, '**' and 'in'), and after 'and', 'or', 'not',
+  'else', 'elif' and the opening keyword of an 'if'.
+- f-strings are turned into ordinary string concatenations by the lexer.
 """
 
 from __future__ import annotations
@@ -58,8 +64,10 @@ from .tokens import Token, TokenType
 COMPARISON_OPS = ("==", "!=", "<", "<=", ">", ">=")
 ADDITIVE_OPS = ("+", "-")
 MULTIPLICATIVE_OPS = ("*", "/", "%")
+AUGMENTED_OPS = ("+=", "-=", "*=", "/=", "%=")
 
 ASSIGNMENT_HINT = "Single '=' is for assignment. Use '==' to compare values."
+BAD_TARGET = "You can only assign to a variable, a list element or a map entry."
 
 
 def describe_token(tok: Token) -> str:
@@ -178,6 +186,10 @@ class Parser:
                 return self.import_statement()
             if tok.value == "from":
                 return self.from_statement()
+            if tok.value == "try":
+                return self.try_statement()
+            if tok.value == "catch":
+                raise BiboSyntaxError("Unexpected 'catch': there is no matching 'try'.", tok.line, tok.col)
             if tok.value == "else":
                 raise BiboSyntaxError("Unexpected 'else': there is no matching 'if'.", tok.line, tok.col)
         if self.at_op("}"):
@@ -211,6 +223,42 @@ class Parser:
                 else_branch = self.block(else_brace)
 
         return ast.If(condition, then_branch, else_branch, line=if_tok.line, col=if_tok.col)
+
+    def try_statement(self) -> ast.Try:
+        try_tok = self.advance()  # 'try'
+        self.skip_newlines()
+        brace_tok = self.current()
+        self.expect_op("{", "Expected '{' after 'try'")
+        try_branch = self.block(brace_tok)
+        self.skip_separators()
+        if not self.at_keyword("catch"):
+            tok = self.current()
+            raise BiboSyntaxError(
+                f"Expected 'catch' after the 'try' block, but found {describe_token(tok)}.",
+                tok.line,
+                tok.col,
+            )
+        self.advance()  # 'catch'
+        self.skip_newlines()
+        name_tok = self.current()
+        if name_tok.type == TokenType.KEYWORD:
+            raise BiboSyntaxError(
+                f"'{name_tok.value}' is a keyword and cannot be used as an error variable name.",
+                name_tok.line,
+                name_tok.col,
+            )
+        if name_tok.type != TokenType.IDENT:
+            raise BiboSyntaxError(
+                f"Expected a variable name after 'catch', but found {describe_token(name_tok)}.",
+                name_tok.line,
+                name_tok.col,
+            )
+        self.advance()  # catch variable
+        self.skip_newlines()
+        catch_brace = self.current()
+        self.expect_op("{", "Expected '{' after the 'catch' variable")
+        catch_branch = self.block(catch_brace)
+        return ast.Try(try_branch, str(name_tok.value), catch_branch, line=try_tok.line, col=try_tok.col)
 
     def while_statement(self) -> ast.While:
         while_tok = self.advance()  # 'while'
@@ -281,29 +329,42 @@ class Parser:
 
         self.expect_op("(", f"Expected '(' after the function name '{name_tok.value}'")
         params: list[str] = []
+        defaults: list[ast.Node] = []
+        seen_default = False
         if not self.at_op(")"):
             while True:
-                param = self.current()
-                if param.type == TokenType.KEYWORD:
+                par = self.current()
+                if par.type == TokenType.KEYWORD:
                     raise BiboSyntaxError(
-                        f"'{param.value}' is a keyword and cannot be used as a parameter name.",
-                        param.line,
-                        param.col,
+                        f"'{par.value}' is a keyword and cannot be used as a parameter name.",
+                        par.line,
+                        par.col,
                     )
-                if param.type != TokenType.IDENT:
+                if par.type != TokenType.IDENT:
                     raise BiboSyntaxError(
-                        f"Expected a parameter name, but found {describe_token(param)}.",
-                        param.line,
-                        param.col,
+                        f"Expected a parameter name, but found {describe_token(par)}.",
+                        par.line,
+                        par.col,
                     )
-                if param.value in params:
+                if par.value in params:
                     raise BiboSyntaxError(
-                        f"Duplicate parameter name '{param.value}' in function '{name_tok.value}'.",
-                        param.line,
-                        param.col,
+                        f"Duplicate parameter name '{par.value}' in function '{name_tok.value}'.",
+                        par.line,
+                        par.col,
                     )
-                params.append(str(param.value))
+                params.append(str(par.value))
                 self.advance()
+                if self.at_op("="):
+                    self.advance()
+                    self.skip_newlines()
+                    defaults.append(self.expression())
+                    seen_default = True
+                elif seen_default:
+                    raise BiboSyntaxError(
+                        f"Parameter '{par.value}' without a default cannot come after a parameter with a default.",
+                        par.line,
+                        par.col,
+                    )
                 if self.at_op(","):
                     self.advance()
                     if self.at_op(")"):
@@ -334,7 +395,9 @@ class Parser:
             self.function_depth = saved_function_depth
             self.loop_depth = saved_loop_depth
 
-        return ast.FunctionDef(str(name_tok.value), params, body, line=fn_tok.line, col=fn_tok.col)
+        return ast.FunctionDef(
+            str(name_tok.value), params, body, defaults=defaults, line=fn_tok.line, col=fn_tok.col
+        )
 
     def return_statement(self) -> ast.Return:
         tok = self.advance()  # 'return'
@@ -472,6 +535,60 @@ class Parser:
 
     def simple_statement(self) -> ast.Node:
         expr = self.expression()
+        if self.at_op(",") and isinstance(expr, ast.Var):
+            # Unpacking assignment: first, second = pair
+            names = [expr.name]
+            while self.at_op(","):
+                comma = self.advance()
+                self.skip_newlines()
+                name_tok = self.current()
+                if name_tok.type == TokenType.KEYWORD:
+                    raise BiboSyntaxError(
+                        f"'{name_tok.value}' is a keyword and cannot be used as a variable name.",
+                        name_tok.line,
+                        name_tok.col,
+                    )
+                if name_tok.type != TokenType.IDENT:
+                    raise BiboSyntaxError(
+                        f"Expected a variable name after ',', but found {describe_token(name_tok)}.",
+                        name_tok.line,
+                        name_tok.col,
+                    )
+                if name_tok.value in names:
+                    raise BiboSyntaxError(
+                        f"Duplicate variable name '{name_tok.value}' in unpacking assignment.",
+                        name_tok.line,
+                        name_tok.col,
+                    )
+                names.append(str(name_tok.value))
+                self.advance()
+                if not self.at_op(",") and not self.at_op("="):
+                    tok = self.current()
+                    raise BiboSyntaxError(
+                        f"Expected ',' or '=' after the variable name, but found {describe_token(tok)}.",
+                        tok.line,
+                        tok.col,
+                    )
+            if not self.at_op("="):
+                tok = self.current()
+                raise BiboSyntaxError(
+                    f"Expected '=' after the variable names, but found {describe_token(tok)}.",
+                    tok.line,
+                    tok.col,
+                )
+            self.advance()  # '='
+            self.skip_newlines()
+            value = self.expression()
+            self.end_of_statement()
+            return ast.UnpackAssign(names, value, line=expr.line, col=expr.col)
+        if self.current().type == TokenType.OP and self.current().value in AUGMENTED_OPS:
+            op_tok = self.advance()
+            if not isinstance(expr, (ast.Var, ast.Index)):
+                raise BiboSyntaxError(BAD_TARGET, op_tok.line, op_tok.col)
+            self.skip_newlines()
+            value = self.expression()
+            self.end_of_statement()
+            return ast.AugAssign(expr, str(op_tok.value), value, line=expr.line, col=expr.col)
         if self.at_op("="):
             eq_tok = self.advance()  # '='
             if isinstance(expr, ast.Var):
@@ -484,11 +601,7 @@ class Parser:
                 value = self.expression()
                 self.end_of_statement()
                 return ast.IndexAssign(expr, value, line=expr.line, col=expr.col)
-            raise BiboSyntaxError(
-                "You can only assign to a variable or a list element.",
-                eq_tok.line,
-                eq_tok.col,
-            )
+            raise BiboSyntaxError(BAD_TARGET, eq_tok.line, eq_tok.col)
         self.end_of_statement()
         return ast.ExprStmt(expr, line=expr.line, col=expr.col)
 
@@ -542,13 +655,40 @@ class Parser:
         return self.comparison()
 
     def comparison(self) -> ast.Node:
-        expr = self.term()
-        while self.current().type == TokenType.OP and self.current().value in COMPARISON_OPS:
-            op = self.advance()
-            self.skip_newlines()
-            right = self.term()
-            expr = ast.BinOp(str(op.value), expr, right, line=op.line, col=op.col)
-        return expr
+        first = self.term()
+        operands = [first]
+        ops: list[str] = []
+        op_pos: Token | None = None
+        while True:
+            tok = self.current()
+            if tok.type == TokenType.OP and tok.value in COMPARISON_OPS:
+                op = self.advance()
+                self.skip_newlines()
+                ops.append(str(op.value))
+            elif self.at_keyword("in"):
+                op = self.advance()
+                self.skip_newlines()
+                ops.append("in")
+            elif (
+                self.at_keyword("not")
+                and self.peek().type == TokenType.KEYWORD
+                and self.peek().value == "in"
+            ):
+                op = self.advance()
+                self.advance()  # 'in'
+                self.skip_newlines()
+                ops.append("not in")
+            else:
+                break
+            if op_pos is None:
+                op_pos = op
+            operands.append(self.term())
+        if not ops:
+            return first
+        assert op_pos is not None
+        if len(ops) == 1:
+            return ast.BinOp(ops[0], operands[0], operands[1], line=op_pos.line, col=op_pos.col)
+        return ast.Compare(operands, ops, line=op_pos.line, col=op_pos.col)
 
     def term(self) -> ast.Node:
         expr = self.factor()
@@ -575,24 +715,22 @@ class Parser:
             self.skip_newlines()
             operand = self.unary()
             return ast.UnaryOp("-", operand, line=tok.line, col=tok.col)
-        return self.postfix()
+        return self.power()
+
+    def power(self) -> ast.Node:
+        expr = self.postfix()
+        if self.at_op("**"):
+            op = self.advance()
+            self.skip_newlines()
+            exponent = self.unary()  # right-associative, and allows 2 ** -1
+            return ast.BinOp("**", expr, exponent, line=op.line, col=op.col)
+        return expr
 
     def postfix(self) -> ast.Node:
         expr = self.primary()
         while True:
             if self.at_op("["):
-                bracket_tok = self.advance()  # '['
-                self.skip_newlines()
-                index = self.expression()
-                self.skip_newlines()
-                if not self.at_op("]"):
-                    raise BiboSyntaxError(
-                        "Expected ']' to close this index expression.",
-                        bracket_tok.line,
-                        bracket_tok.col,
-                    )
-                self.advance()  # ']'
-                expr = ast.Index(expr, index, line=bracket_tok.line, col=bracket_tok.col)
+                expr = self.finish_index(expr)
             elif self.at_op("."):
                 self.advance()  # '.'
                 name_tok = self.current()
@@ -649,11 +787,97 @@ class Parser:
             return expr
         if self.at_op("["):
             return self.list_literal()
+        if self.at_op("{"):
+            return self.map_literal()
         raise BiboSyntaxError(
             f"Expected an expression, but found {describe_token(tok)}.",
             tok.line,
             tok.col,
         )
+
+    def finish_index(self, obj: ast.Node) -> ast.Node:
+        """Parse '[index]' or '[start:end]' after an expression."""
+        bracket_tok = self.advance()  # '['
+        self.skip_newlines()
+        start: ast.Node | None = None
+        if not self.at_op(":"):
+            start = self.expression()
+            self.skip_newlines()
+            if not self.at_op(":"):
+                if not self.at_op("]"):
+                    raise BiboSyntaxError(
+                        "Expected ']' to close this index expression.",
+                        bracket_tok.line,
+                        bracket_tok.col,
+                    )
+                self.advance()  # ']'
+                return ast.Index(obj, start, line=bracket_tok.line, col=bracket_tok.col)
+        # From here on it is a slice: obj[start:end]
+        self.advance()  # ':'
+        self.skip_newlines()
+        if self.at_op(":"):
+            raise BiboSyntaxError(
+                "Slices with a step (like a[1:5:2]) are not supported yet.",
+                bracket_tok.line,
+                bracket_tok.col,
+            )
+        end: ast.Node | None = None
+        if not self.at_op("]"):
+            end = self.expression()
+            self.skip_newlines()
+        if self.at_op(":"):
+            raise BiboSyntaxError(
+                "Slices with a step (like a[1:5:2]) are not supported yet.",
+                bracket_tok.line,
+                bracket_tok.col,
+            )
+        if not self.at_op("]"):
+            raise BiboSyntaxError(
+                "Expected ']' to close this slice expression.",
+                bracket_tok.line,
+                bracket_tok.col,
+            )
+        self.advance()  # ']'
+        return ast.Slice(obj, start, end, line=bracket_tok.line, col=bracket_tok.col)
+
+    def map_literal(self) -> ast.MapLit:
+        open_tok = self.advance()  # '{'
+        entries: list[tuple[ast.Node, ast.Node]] = []
+        self.skip_newlines()
+        if not self.at_op("}"):
+            while True:
+                key = self.expression()
+                self.skip_newlines()
+                if not self.at_op(":"):
+                    tok = self.current()
+                    raise BiboSyntaxError(
+                        f"Expected ':' after the key in a map literal, but found {describe_token(tok)}.",
+                        tok.line,
+                        tok.col,
+                    )
+                self.advance()  # ':'
+                self.skip_newlines()
+                value = self.expression()
+                self.skip_newlines()
+                entries.append((key, value))
+                if self.at_op(","):
+                    self.advance()
+                    self.skip_newlines()
+                    if self.at_op("}"):
+                        break  # trailing comma is fine
+                    continue
+                break
+        if not self.at_op("}"):
+            tok = self.current()
+            if tok.type == TokenType.EOF:
+                raise BiboSyntaxError("Expected '}' to close this map.", open_tok.line, open_tok.col)
+            raise BiboSyntaxError(
+                f"Expected ',' or '}}' in the map, but found {describe_token(tok)}.",
+                tok.line,
+                tok.col,
+            )
+        self.advance()  # '}'
+        return ast.MapLit(entries, line=open_tok.line, col=open_tok.col)
 
     def list_literal(self) -> ast.ListLit:
         open_tok = self.advance()  # '['

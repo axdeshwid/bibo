@@ -1,59 +1,78 @@
-# Sürüm duyurusu: v0.5.2 (Türkçe)
+# Sürüm duyurusu: v0.6.0 (Türkçe)
 
 GitHub Discussions -> Announcements kategorisine yapıştırabilirsin. İngilizcesi: [docs/github/announcement.md](../github/announcement.md)
 
-**Başlık:** Bibo v0.5.2: VS Code'da Code Runner desteği ve Bibo eksikse indirme uyarısı
+**Başlık:** Bibo v0.6.0: map'ler, dilimleme, try/catch, f-string'ler ve dosyalar
 
 ---
 
 Merhaba, ben Axdesh. Programlama dillerinin nasıl çalıştığını öğrenmek için
-Python ile sıfırdan bir dil yazıyorum. Son sürüm v0.5.2; bu sürüm VS Code
-eklentisi için küçük bir güncelleme (eklenti sürümü 0.2.0).
+Python ile sıfırdan bir dil yazıyorum. Son sürüm v0.6.0; şimdiye kadarki en
+büyük dil güncellemesi.
 
-Code Runner'ın **Run Code** düğmesine bir `.bibo` dosyasında basınca "Code
-language not supported or defined." yazısı çıkıyordu. Bu metin Code Runner'ın
-içinde olduğu için başka bir eklenti onu değiştiremiyor. Bunun yerine Bibo
-eklentisi Code Runner'ı `.bibo` dosyalarıyla çalışır hale getiriyor: Code
-Runner kuruluysa ve bir `.bibo` dosyası açarsan eklenti, kullanıcı
-ayarlarındaki `code-runner.executorMapByFileExtension` ayarına
-`".bibo": "bibo"` girdisini ekliyor (kullanıcı daha önce kendi `.bibo`
-girdisini yazmadıysa). Code Runner'ın diğer varsayılanları korunuyor.
-Böylece **Run Code** düğmesi dosyayı çalıştırıyor. Code Runner varsayılan
-olarak Output panelinde çalıştırdığı için `input()` orada çalışmıyor; girdi
-okuyan programlarda `code-runner.runInTerminal` ayarını `true` yapabilir ya da
-Bibo'nun oynat düğmesini kullanabilirsin.
+Bibo'nun hâlâ nesi eksik diye yazınca liste uzundu: map'ler, dilimleme,
+`+=`, `in`, `**`, varsayılan parametreler, liste ayırma, f-string'ler, çok
+satırlı metinler, hata yakalama ve dosya okuma/yazma. v0.6.0 hepsini içeriyor.
 
-İkinci değişiklik "Bibo kurulu değil" durumu. Yalnızca VS Code eklentisini
-kurduysan ve Bibo'nun kendisi kurulu değilse, Bibo'nun oynat düğmesi ve
-**Bibo: Open Bibo REPL** komutu artık şöyle bir uyarı gösteriyor:
+```bibo
+import maps
 
-```text
-Bibo is not installed. Download BiboSetup.exe from
-https://github.com/axdeshwid/bibo/releases/latest, run it, then try again.
+scores = {"Ada": 90, "Sam": 75, "Lee": 84}
+scores["Sam"] = 80
+scores["Kai"] = 88
+
+for name in scores {
+    print(f"{name}: {scores[name]}")
+}
+print("names:", maps.keys(scores))
 ```
 
-Yanında da **Open download page** düğmesi var. Önceden bu komutlar `bibo`
-bulunamadı diyen bir terminal açıyordu.
+Map'ler metin anahtarı kullanır ve eklenme sırasını korur. `maps` modülü
+`keys`, `values`, `items`, `get` ve `remove` ekler. Dilimleme listelerde ve
+metinlerde çalışır (`items[1:3]`, `text[:2]`, negatif konumlar).
+`for n in range(...)` artık tembel gezer, önce liste oluşturmaz.
 
-Python testleri hâlâ 390 tane ve hepsi geçiyor. `tools/test_vscode_extension.js`
-içindeki eklenti kontrolleri 7'den 11'e çıktı (PATH araması, var olan Code
-Runner girdisini fark etme ve Code Runner'ın varsayılan ayarlarını
-değiştirmediğini kontrol etme). Code Runner kurulumunu VS Code içinde geçici
-bir profille de test ettim: bir `.bibo` dosyası `.bibo` çalıştırıcısını aldı
-ve Code Runner'ın diğer 36 dosya uzantısı eşlemesi yerinde kaldı.
+Hatalar yakalanabilir:
 
-Dil, derleyici, sanal makine ve standart kütüphane değişmedi. Hız için v0.5.0
-sayıları geçerli: özyinelemeli `fib(25)` Bibo'da 1,431 saniye, CPython 3.11'de
-0,075 saniye; 200.000 turluk `while` döngüsü Bibo'da 0,758 saniye, CPython'da
-0,086 saniye.
+```bibo
+try {
+    print(10 / 0)
+} catch err {
+    print("Error:", err)   # Error: Division by zero is not allowed.
+}
+```
+
+Yakalanmayan hatalar artık oraya gelen çağrıları (`called from line 5, in
+run`) ve yazım hatalarında yakın bir adı (`Did you mean 'total'?`) gösteriyor.
+
+Diğer yenilikler: varsayılan parametreler (`fn greet(name, greeting =
+"Hello")`), liste ayırma (`a, b = [1, 2]`), f-string'ler (`f"Hello,
+{name}!"`), satırlara yayılan üç tırnaklı metinler, `files` modülü (`read`,
+`write`, `append`, `exists`), betik adından sonraki argümanları tutan `args`,
+`exit(code)` ve `is_number(value)`. Standart kütüphane
+`lists.map/filter/reduce/zip`, `text.slice/count/title/pad_left/pad_right/lines`
+ve `math.idiv` ile büyüdü.
+
+Etrafından dolaşmadığım bir çakışma var: Bibo ilk sürümden beri `//` işaretini
+yorum için kullanıyor; bu yüzden `7 // 2` bir yorum olarak kalıyor ve taban
+bölme `math.idiv(7, 2)` ile yapılıyor. Dilim adımı (`items[::2]`) ve dilime
+atama da bu sürümde yok. Kalan bütün sınırları README.tr.md listeliyor.
+
+Artık 516 Python testi var; 123'ü `tests/test_v06.py` içinde yeni. Windows
+kurulum dosyası VS Code eklentisi 0.3.0'ı içeriyor; eklenti `try`, `catch`,
+`is_number`, `exit`, `**` ve `+=` gibi işlemleri renklendiriyor.
+
+Windows'ta Python 3.11.6 ile benchmark'lar (3 çalıştırmanın en iyisi, süreç
+başlangıcı dahil): özyinelemeli `fib(25)` Bibo'da 1,657 saniye, CPython
+3.11'de 0,081 saniye (yaklaşık 20 kat yavaş); 200.000 turluk `while` döngüsü
+Bibo'da 0,886 saniye, CPython'da 0,094 saniye (yaklaşık 9 kat yavaş).
+Benchmark programları yalnızca `while`, fonksiyon ve aritmetik kullanıyor;
+ölçüm aynı makinede başka programlar açıkken yapıldı.
 
 Denersen şunları merak ediyorum:
 
-1. `.bibo` dosyasını VS Code'da açtıktan sonra Code Runner'ın **Run Code**
-   düğmesi dosyanı çalıştırdı mı? Hangi Code Runner ve VS Code sürümünü
-   kullanıyorsun?
-2. `BiboSetup.exe` kurmadan yalnızca eklentiyi kurduysan Bibo'nun oynat
-   düğmesinde indirme uyarısı çıktı mı?
+1. Hangi özellik programını daha kısa ya da daha anlaşılır yaptı?
+2. Yazarken neyin eksikliğini hissettin?
 
 Repo: https://github.com/axdeshwid/bibo
-Sürüm: https://github.com/axdeshwid/bibo/releases/tag/v0.5.2
+Sürüm: https://github.com/axdeshwid/bibo/releases/tag/v0.6.0

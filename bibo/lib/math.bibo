@@ -184,3 +184,15 @@ fn clamp(x, low, high) {
     }
     return x
 }
+
+
+fn idiv(a, b) {
+    # Whole-number division rounded down, like 7 // 2 = 3.
+    # Bibo uses // for comments, so floor division is a function here.
+    a = _number(a, "idiv")
+    b = _number(b, "idiv")
+    if b == 0 {
+        error("math.idiv cannot divide by zero.")
+    }
+    return floor(a / b)
+}

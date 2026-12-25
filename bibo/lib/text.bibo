@@ -275,3 +275,116 @@ fn reverse(s) {
     }
     return result
 }
+
+
+fn slice(s, start, end) {
+    # The part of s from start up to (not including) end. Negative positions count from the end.
+    s = _string(s, "slice")
+    return s[start:end]
+}
+
+
+fn count(s, part) {
+    # How many times part appears in s. Overlapping pieces are not counted twice.
+    s = _string(s, "count")
+    part = _string(part, "count")
+    if part == "" {
+        error("text.count needs a piece of text to count, but got an empty string.")
+    }
+    total = 0
+    i = 0
+    while i <= len(s) - len(part) {
+        if _matches_at(s, part, i) {
+            total = total + 1
+            i = i + len(part)
+        } else {
+            i = i + 1
+        }
+    }
+    return total
+}
+
+
+fn title(s) {
+    # Uppercase the first ASCII letter of every word and lowercase the other ASCII letters.
+    s = _string(s, "title")
+    result = ""
+    at_word_start = true
+    for ch in s {
+        if _letter_index(_lowercase, ch) >= 0 or _letter_index(_uppercase, ch) >= 0 {
+            if at_word_start {
+                result = result + upper(ch)
+                at_word_start = false
+            } else {
+                result = result + lower(ch)
+            }
+        } else {
+            result = result + ch
+            at_word_start = _letter_index("0123456789", ch) < 0
+        }
+    }
+    return result
+}
+
+
+fn pad_left(s, width, fill) {
+    # Add fill characters on the left until s is width characters long.
+    s = _string(s, "pad_left")
+    fill = _string(fill, "pad_left")
+    if type(width) != "number" or width != width - width % 1 {
+        error("text.pad_left needs a whole number width, but got " + width + ".")
+    }
+    if len(fill) != 1 {
+        error("text.pad_left needs a fill of exactly one character, but got " + len(fill) + ".")
+    }
+    result = ""
+    i = len(s)
+    while i < width {
+        result = result + fill
+        i = i + 1
+    }
+    return result + s
+}
+
+
+fn pad_right(s, width, fill) {
+    # Add fill characters on the right until s is width characters long.
+    s = _string(s, "pad_right")
+    fill = _string(fill, "pad_right")
+    if type(width) != "number" or width != width - width % 1 {
+        error("text.pad_right needs a whole number width, but got " + width + ".")
+    }
+    if len(fill) != 1 {
+        error("text.pad_right needs a fill of exactly one character, but got " + len(fill) + ".")
+    }
+    result = s
+    i = len(s)
+    while i < width {
+        result = result + fill
+        i = i + 1
+    }
+    return result
+}
+
+
+fn lines(s) {
+    # Split s at newlines. A trailing newline does not add an empty last line,
+    # and a carriage return before the newline (Windows files) is removed.
+    s = _string(s, "lines")
+    if s == "" {
+        return []
+    }
+    parts = split(s, "\n")
+    if len(parts) > 0 and parts[len(parts) - 1] == "" {
+        parts = parts[: len(parts) - 1]
+    }
+    i = 0
+    while i < len(parts) {
+        line = parts[i]
+        if len(line) > 0 and line[len(line) - 1] == "\r" {
+            parts[i] = line[: len(line) - 1]
+        }
+        i = i + 1
+    }
+    return parts
+}

@@ -1,0 +1,14 @@
+// maps.bibo - maps (dictionaries) and the maps module.
+import lists
+import maps
+
+scores = {"Ada": 90, "Sam": 75, "Lee": 84}
+scores["Sam"] = 80
+scores["Kai"] = 88
+
+for name in scores {
+    print(f"{name}: {scores[name]}")
+}
+
+print("names:", maps.keys(scores))
+print("average:", lists.sum(maps.values(scores)) / len(scores))

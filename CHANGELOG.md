@@ -3,6 +3,74 @@
 Notable changes to Bibo are recorded in this file. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] - 2026-12-26
+
+### Added
+
+- Maps: `{"name": "Sam", "age": 18}` literals, `map[key]` read and write,
+  `len`, `type(...)` -> `"map"`, `in`, `for key in map` (insertion order),
+  equality (order does not matter), truthiness (an empty `{}` is false) and
+  nested maps and lists. Keys must be strings. New `maps` module: `keys`,
+  `values`, `items`, `get`, `remove`.
+- Slicing for lists and strings: `items[1:3]`, `items[:2]`, `items[2:]`,
+  negative positions and out-of-range clamping. Steps like `items[::2]` and
+  slice assignment are rejected with clear messages.
+- Operators: `+=`, `-=`, `*=`, `/=`, `%=` on variables and on list or map
+  elements (the element and its index are evaluated once); `in` / `not in`
+  for lists, strings and maps; `**` power (right-associative, negative
+  exponents give decimals); chained comparisons such as `0 <= x < 10` with
+  each operand evaluated once and short-circuit evaluation.
+- `try { ... } catch err { ... }`: catches runtime errors and gives the
+  message to `err` as a string. `exit()` and syntax errors in the main
+  program are not caught. `break`, `continue` and `return` inside `try` work.
+- Uncaught errors include call-site lines (`called from line 5, in run`) and
+  typo hints (`Did you mean 'total'?`) for undefined variables, functions and
+  module members.
+- Default parameters (`fn greet(name, greeting = "Hello")`), evaluated once
+  when the function is defined. Arity errors for functions with defaults say
+  "at least" or "at most".
+- Unpacking assignment: `a, b = [1, 2]`, for any list with matching length.
+- f-strings (`f"Hello, {name}!"`, with `{{` / `}}` for literal braces and any
+  expression inside `{ ... }`) and triple-quoted strings (`"""..."""`,
+  `'''...'''`) that can span several lines.
+- `for n in range(...)` uses a lazy iterator and builds no list. `range(...)`
+  outside a `for` loop still returns a normal list; a user-defined `range`
+  function is respected.
+- `files` module: `read`, `write`, `append`, `exists` (UTF-8 text; missing
+  files and invalid UTF-8 give clear errors).
+- `args` (list of command-line arguments after the script name), `exit(code?)`
+  and `is_number(value)`.
+- Standard library: `lists.map/filter/reduce/zip`,
+  `text.slice/count/title/pad_left/pad_right/lines`, `math.idiv`.
+- Examples: `examples/maps.bibo`, `examples/word_frequency.bibo` and
+  `examples/try_catch.bibo`.
+- 123 new tests in `tests/test_v06.py` and 3 new example tests in
+  `tests/test_bibo.py`; the suite now has 516 tests.
+- VS Code extension 0.3.0 highlights `try`, `catch`, `is_number`, `exit`,
+  `**` and the augmented assignment operators.
+
+### Changed
+
+- Error messages for `len`, indexing, index assignment, `for` loops and
+  assignment targets now mention maps too (`You can only assign to a variable,
+  a list element or a map entry.`).
+- `tools/self_check.py` checks maps, slicing, the new operators, `try` /
+  `catch`, f-strings, default parameters and unpacking, and covers all 23
+  examples.
+- Documentation rewritten for the new features (README.md, README.tr.md, the
+  Turkish guides and benchmarks/README.md).
+- Benchmarks re-measured on v0.6.0: `fib(25)` takes 1.657 s against 0.081 s
+  for CPython 3.11 (about 20 times slower), and the 200,000-iteration `while`
+  loop takes 0.886 s against 0.094 s (about 9 times slower).
+- Version bumped to 0.6.0; the installer embeds VS Code extension 0.3.0
+  (`bibo-0.3.0.vsix`).
+
+### Fixed
+
+- A module can export a function whose name matches a built-in (for example
+  `files.append`); built-ins that the module did not replace stay private to
+  it.
+
 ## [0.5.2] - 2026-12-26
 
 ### Added

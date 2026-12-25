@@ -48,7 +48,7 @@ Wikipedia sayfası insan yazımının işaretleri olarak şunları listeliyor; b
 - Somut sayılar ve ölçümler: "Windows'ta Python 3.11.6 ile 3.125 saniye."
 - Ölçülü ifadeler: "about", "roughly", "on my machine".
 - Birinci tekil şahıs ve kendi gözlemin: "I ran this on Windows and got..."
-- Dürüst sınırlar: "henüz harita yok", "CPython'dan 9-19 kat yavaş".
+- Dürüst sınırlar: "henüz küme yok", "CPython'dan 9-20 kat yavaş".
 - Yorumlarını açıklayabilmek: "Bunu neden böyle yazdın?" sorusuna cevabın varsa yaz.
 
 ## 5. GitHub'a özel kısa kurallar

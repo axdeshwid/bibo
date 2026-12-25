@@ -317,6 +317,67 @@ Anahtar kelimeler İngilizcedir, hata mesajları da İngilizcedir; çünkü dil 
 
 Daha fazlası için: `README.tr.md` → "Dil Kılavuzu" ve `examples/` klasörü.
 
+### v0.6.0 ile gelenler (kısa bakış)
+
+Bibo artık daha fazlasını yapabiliyor. Ayrıntılar `README.tr.md` dosyasında; burada en sık kullanacakların var.
+
+**Map'ler (anahtar -> değer):**
+
+```bibo
+user = {"name": "Sam", "age": 18}
+print(user["name"])          # Sam
+user["age"] = 19
+print("age" in user)         # true
+for key in user {
+    print(key, user[key])
+}
+```
+
+**Dilimleme:** `items[1:3]`, `items[:2]`, `items[2:]`; metinlerde de `"bibo"[1:3]` -> `"ib"`. Adım (`items[::2]`) henüz yok.
+
+**Yeni işlemler:** `total += 1`, `2 in [1, 2, 3]`, `"bi" in "bibo"`, `2 ** 10`, `0 <= x < 10`.
+
+**Hata yakalama:**
+
+```bibo
+try {
+    print(10 / 0)
+} catch err {
+    print("Error:", err)     # Error: Division by zero is not allowed.
+}
+```
+
+**f-string ve üç tırnaklı metin:**
+
+```bibo
+name = "Sam"
+print(f"Hello, {name}!")     # Hello, Sam!
+message = """line one
+line two"""
+```
+
+**Varsayılan parametre ve liste ayırma:**
+
+```bibo
+fn greet(name, greeting = "Hello") {
+    return greeting + ", " + name
+}
+print(greet("Sam"))          # Hello, Sam
+
+import lists
+fn min_max(items) {
+    return [lists.min(items), lists.max(items)]
+}
+low, high = min_max([4, 9, 2])
+print(low, high)             # 2 9
+```
+
+**Dosyalar:** `import files` ile `files.write("notes.txt", "hello\n")`, `files.read("notes.txt")`, `files.append(...)`, `files.exists(...)`.
+
+**Komut satırı:** `python -m bibo say.bibo Sam 18` çalıştırınca programda `args` listesi `["Sam", "18"]` olur. `is_number("3.5")` -> `true`; `exit(1)` programı 1 koduyla durdurur.
+
+**Hız:** `for n in range(10000000)` artık önce listeyi oluşturmaz.
+
 ## 7. Sık takıldığın yerler ve çözümleri
 
 | Ne görüyorsun? | Sebebi | Çözümü |
@@ -336,7 +397,7 @@ Daha fazlası için: `README.tr.md` → "Dil Kılavuzu" ve `examples/` klasörü
 | `RuntimeError: math.sqrt needs a number that is 0 or more, but got -1.` | `sqrt` negatif sayı kabul etmez | 0 ya da daha büyük bir sayı ver. Hata, modülün dosyasını ve satırını (`bibo\lib\math.bibo`) gösterir |
 | `RuntimeError: math.sqrt needs a number, but got string.` | Standart kütüphane fonksiyonuna yanlış türde değer verilmiş | Fonksiyonun istediği türden değer ver (burada sayı) |
 | `RuntimeError: stop` (kendi mesajın) | `error("stop")` çağrılmış | Bu bilerek yapılan bir durdurma; mesajı ve satırı kontrol et |
-| `SyntaxError: You can only assign to a variable or a list element.` | Modül üyesine değer verilmiş (`math.pi = 3`) | Modül üyeleri değiştirilemez; kendi değişkenini kullan |
+| `SyntaxError: You can only assign to a variable, a list element or a map entry.` | Modül üyesine değer verilmiş (`math.pi = 3`) | Modül üyeleri değiştirilemez; kendi değişkenini kullan |
 | REPL'de `...` çıkıyor, komut çalışmıyor | Kapanmamış `(`, `[`, `{` var ya da satır işlemle bitmiş | Devamını yaz; iptal etmek için Ctrl+C |
 | Notepad'de yazdığım Türkçe karakterler bozuk | Dosya yanlış kodlamayla kaydedilmiş | Notepad'de Kaydet → Kodlama: UTF-8. VS Code zaten UTF-8 kaydeder |
 | VS Code'da Code Runner "Code language not supported or defined." diyor | Code Runner'ın `.bibo` için çalıştırıcısı yok | `.bibo` dosyasını açınca Bibo eklentisi ayarı kendisi ekler; VS Code'u yeniden yükle (ya da **Developer: Reload Window**). Yine olmazsa Bibo'nun oynat düğmesini kullan |
@@ -356,7 +417,7 @@ Bibo/
 ├── installer/
 │   └── BiboSetup.cs         ← Windows kurulum dosyasının kaynağı
 ├── vscode/                  ← VS Code eklentisinin kaynağı (renklendirme, oynat düğmesi)
-├── dist/                    ← üretince burada: BiboSetup.exe ve bibo-0.2.0.vsix
+├── dist/                    ← üretince burada: BiboSetup.exe ve bibo-0.3.0.vsix
 ├── examples/                ← hazır örnek programlar
 ├── docs/
 │   └── tr/                  ← Türkçe anlatımlar
@@ -367,10 +428,10 @@ Bibo/
 ├── README.tr.md             ← dilin tam dokümantasyonu (Türkçe)
 ├── README.md                ← İngilizce dokümantasyon
 ├── pyproject.toml           ← pip ile kurulum ve bibo komutu
-├── tests/                   ← otomatik testler (390 test)
+├── tests/                   ← otomatik testler (516 test: test_bibo.py ve test_v06.py)
 ├── tools/
 │   ├── self_check.py        ← tek komutla kontrol aracı
-│   ├── build_vscode_extension.py ← dist/bibo-0.2.0.vsix dosyasını üretir
+│   ├── build_vscode_extension.py ← dist/bibo-0.3.0.vsix dosyasını üretir
 │   ├── build_installer.py   ← dist/BiboSetup.exe dosyasını (ve vsix'i) üretir
 │   └── test_vscode_extension.js  ← eklenti kontrolleri (Node.js)
 └── benchmarks/              ← hız karşılaştırmaları
@@ -410,13 +471,13 @@ Kurulum dosyasını kendin oluşturmak için:
 python tools\build_installer.py
 ```
 
-`dist\BiboSetup.exe` ve `dist\bibo-0.2.0.vsix` oluşur. `BiboSetup.exe` dosyasına çift tıkla; kurulum Python 3.10 veya üzerinin kurulu olup olmadığını kontrol eder ve Bibo'yu `%LOCALAPPDATA%\Programs\Bibo` klasörüne kurar. VS Code bulursa, kurulum penceresindeki "Install the Bibo extension for VS Code" onay kutusu işaretliyse eklentiyi de VS Code'a ekler. Sonra **yeni** bir terminal açıp `bibo --version` ve `bibo examples\hello.bibo` yazabilirsin. VS Code'u açıksa yeniden başlat (ya da **Developer: Reload Window**); `.bibo` dosyaları renklenir ve oynat düğmesiyle çalışır. Code Runner da kuruluysa **Run Code** düğmesi de `.bibo` dosyalarını çalıştırır. Aynı dosyalar GitHub sürümlerinde de var. Kaldırmak için Windows Ayarlar → Uygulamalar → Bibo → Kaldır yolunu kullanabilirsin; kaldırıcı eklentiyi de siler.
+`dist\BiboSetup.exe` ve `dist\bibo-0.3.0.vsix` oluşur. `BiboSetup.exe` dosyasına çift tıkla; kurulum Python 3.10 veya üzerinin kurulu olup olmadığını kontrol eder ve Bibo'yu `%LOCALAPPDATA%\Programs\Bibo` klasörüne kurar. VS Code bulursa, kurulum penceresindeki "Install the Bibo extension for VS Code" onay kutusu işaretliyse eklentiyi de VS Code'a ekler. Sonra **yeni** bir terminal açıp `bibo --version` ve `bibo examples\hello.bibo` yazabilirsin. VS Code'u açıksa yeniden başlat (ya da **Developer: Reload Window**); `.bibo` dosyaları renklenir ve oynat düğmesiyle çalışır. Code Runner da kuruluysa **Run Code** düğmesi de `.bibo` dosyalarını çalıştırır. Aynı dosyalar GitHub sürümlerinde de var. Kaldırmak için Windows Ayarlar → Uygulamalar → Bibo → Kaldır yolunu kullanabilirsin; kaldırıcı eklentiyi de siler.
 
 Eklentiyi elle kurmak istersen (örneğin VS Code'u sonradan kurduysan):
 
 ```powershell
 python tools\build_vscode_extension.py
-code --install-extension dist\bibo-0.2.0.vsix
+code --install-extension dist\bibo-0.3.0.vsix
 ```
 
-VS Code içinde **Extensions: Install from VSIX...** komutuyla `dist\bibo-0.2.0.vsix` dosyasını seçmek de olur. Kaldırmak için `code --uninstall-extension axdeshwid.bibo` yeterlidir. GitHub'dan indirdiğin sürümü kurduysan derlemen gerekmez; `BiboSetup.exe` VS Code'u bulamadıysa sürümün ekindeki `bibo-0.2.0.vsix` dosyasını `code --install-extension bibo-0.2.0.vsix` ile kurabilirsin.
+VS Code içinde **Extensions: Install from VSIX...** komutuyla `dist\bibo-0.3.0.vsix` dosyasını seçmek de olur. Kaldırmak için `code --uninstall-extension axdeshwid.bibo` yeterlidir. GitHub'dan indirdiğin sürümü kurduysan derlemen gerekmez; `BiboSetup.exe` VS Code'u bulamadıysa sürümün ekindeki `bibo-0.3.0.vsix` dosyasını `code --install-extension bibo-0.3.0.vsix` ile kurabilirsin.

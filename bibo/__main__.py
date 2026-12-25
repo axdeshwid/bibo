@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .errors import BiboError, format_error
+from .errors import BiboError, BiboExit, format_error
 from .lexer import Lexer
 from .parser import Parser
 from .repl import run_repl
@@ -21,10 +21,10 @@ from .vm import VM
 USAGE = f"""Bibo {__version__} - a small, beginner-friendly programming language
 
 Usage:
-  bibo <file.bibo>            Run a Bibo program
-  bibo                        Start the interactive shell (REPL)
-  bibo --version              Show the version
-  bibo --help                 Show this help message
+  bibo <file.bibo> [arguments...]   Run a Bibo program ('args' holds the arguments)
+  bibo                              Start the interactive shell (REPL)
+  bibo --version                    Show the version
+  bibo --help                       Show this help message
 
 From the source folder without installing, use 'python -m bibo' instead of 'bibo'.
 
@@ -63,10 +63,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Error: unknown option: {first}\n", file=sys.stderr)
         print(USAGE, file=sys.stderr)
         return 2
-    if len(args) > 1:
-        print("Error: only one file can be run at a time.", file=sys.stderr)
-        return 2
 
+    script_args = args[1:]
     path = Path(first)
     if not path.is_file():
         print(f"Error: file not found: {first}", file=sys.stderr)
@@ -84,7 +82,9 @@ def main(argv: list[str] | None = None) -> int:
         tokens = Lexer(source).tokenize()
         program = Parser(tokens).parse()
         # Local modules are looked for next to the program file.
-        VM(base_dir=path.parent).run(program)
+        VM(base_dir=path.parent, argv=script_args).run(program)
+    except BiboExit as stop:
+        return stop.code
     except BiboError as error:
         # Errors inside an imported module carry that module's file and source.
         error_source = error.source if error.source is not None else source

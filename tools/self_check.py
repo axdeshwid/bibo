@@ -171,6 +171,38 @@ def main() -> int:
             == "12 OK 6\n4\n",
         ),
         (
+            "Maps and slicing",
+            lambda: run_source(
+                'm = {"a": 1, "b": 2}\n'
+                'print(m["a"], len(m), [1, 2, 3][1:], "bibo"[1:3])'
+            )
+            == "1 2 [2, 3] ib\n",
+        ),
+        (
+            "Augmented assignment, in and **",
+            lambda: run_source(
+                "x = 1\nx += 2\n"
+                'print(x, 2 in [1, 2], "bi" in "bibo", 2 ** 3, 0 < x < 10)'
+            )
+            == "3 true true 8 true\n",
+        ),
+        (
+            "try/catch and f-strings",
+            lambda: run_source(
+                'try {\n    error("boom")\n} catch e {\n    print(f"caught {e}")\n}'
+            )
+            == "caught boom\n",
+        ),
+        (
+            "Default parameters and unpacking",
+            lambda: run_source(
+                "fn add(a, b = 10) { return a + b }\n"
+                "x, y = [1, 2]\n"
+                "print(add(5), add(1, 2), x + y)"
+            )
+            == "15 3 3\n",
+        ),
+        (
             "error() stops the program with a message",
             lambda: run_expecting_error("error(\"stop here\")") == "stop here",
         ),
@@ -243,6 +275,22 @@ def main() -> int:
             "I picked a number from 1 to 100. Can you guess it?\n"
             "Your guess: Too high.\nYour guess: Too low.\nYour guess: Too low.\n"
             "Your guess: Correct! You needed 4 tries.\n",
+        ),
+        (
+            "examples/maps.bibo",
+            "",
+            "Ada: 90\nSam: 80\nLee: 84\nKai: 88\n"
+            'names: ["Ada", "Sam", "Lee", "Kai"]\naverage: 85.5\n',
+        ),
+        (
+            "examples/word_frequency.bibo",
+            "",
+            "and: 2\nbird: 1\ncat: 1\ndog: 1\nthe: 3\n",
+        ),
+        (
+            "examples/try_catch.bibo",
+            "",
+            "5\nCannot divide: Division by zero is not allowed.\nnull\n",
         ),
     ]
     for filename, stdin, expected in examples:

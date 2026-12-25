@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .errors import BiboError, BiboSyntaxError, format_error
+from .errors import BiboError, BiboExit, BiboSyntaxError, format_error
 from .lexer import Lexer
 from .parser import Parser
 from .tokens import Token, TokenType
@@ -23,8 +23,10 @@ BANNER = (
 # A line that ends with one of these tokens is clearly unfinished. The parser
 # already accepts a newline after each of them, so waiting for the next line
 # turns multi-line expressions into one piece of code.
-_CONTINUE_OPS = {"+", "-", "*", "/", "%", "==", "!=", "<", "<=", ">", ">=", "="}
-_CONTINUE_KEYWORDS = {"and", "or", "not", "else", "elif"}
+_CONTINUE_OPS = {
+    "+", "-", "*", "/", "%", "==", "!=", "<", "<=", ">", ">=", "=", "**", "+=", "-=", "*=", "/=", "%=",
+}
+_CONTINUE_KEYWORDS = {"and", "or", "not", "else", "elif", "in"}
 
 
 def _open_delimiters(tokens: list[Token]) -> int:
@@ -93,6 +95,8 @@ def run_repl(stdin=None, stdout=None) -> int:
         try:
             program = Parser(tokens).parse()
             machine.run(program)
+        except BiboExit as stop:
+            return stop.code
         except BiboError as error:
             error_source = error.source if error.source is not None else source
             error_file = error.filename if error.filename is not None else "<stdin>"

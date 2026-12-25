@@ -2,7 +2,7 @@
 
 Language support for the Bibo programming language (`.bibo` files).
 
-- Syntax highlighting for keywords, built-in functions, strings, numbers, comments (`#` and `//`) and operators.
+- Syntax highlighting for keywords (`try` and `catch` too), built-in functions, strings, numbers, comments (`#` and `//`), `**`, augmented assignment operators and comparison operators.
 - A play button in the editor title that saves and runs the current `.bibo` file in a terminal. Programs that read keyboard input with `input()` work.
 - **Bibo: Open Bibo REPL** command in the Command Palette to start the interactive shell.
 - Right-click a `.bibo` file in the Explorer and choose **Run Bibo File**.
@@ -26,7 +26,7 @@ If Bibo is not installed at all, the play button and **Bibo: Open Bibo REPL** sh
 
 ## Installing
 
-`BiboSetup.exe` adds this extension automatically when VS Code is found. Without the installer, download `bibo-0.2.0.vsix` from the [latest release](https://github.com/axdeshwid/bibo/releases/latest) and run `code --install-extension bibo-0.2.0.vsix`, or use **Extensions: Install from VSIX...** in VS Code. If the play button does not appear after installing, close and reopen VS Code or run **Developer: Reload Window**.
+`BiboSetup.exe` adds this extension automatically when VS Code is found. Without the installer, download `bibo-0.3.0.vsix` from the [latest release](https://github.com/axdeshwid/bibo/releases/latest) and run `code --install-extension bibo-0.3.0.vsix`, or use **Extensions: Install from VSIX...** in VS Code. If the play button does not appear after installing, close and reopen VS Code or run **Developer: Reload Window**.
 
 ## Running a file
 

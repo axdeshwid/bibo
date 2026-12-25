@@ -158,3 +158,68 @@ fn unique(items) {
     }
     return result
 }
+
+
+fn _function(value, where) {
+    if type(value) != "function" {
+        error("lists." + where + " needs a function, but got " + type(value) + ".")
+    }
+    return value
+}
+
+
+fn map(items, func) {
+    # A new list with func(item) for every item.
+    items = _list(items, "map")
+    func = _function(func, "map")
+    result = []
+    for item in items {
+        append(result, func(item))
+    }
+    return result
+}
+
+
+fn filter(items, func) {
+    # A new list with the items for which func(item) is true.
+    items = _list(items, "filter")
+    func = _function(func, "filter")
+    result = []
+    for item in items {
+        if func(item) {
+            append(result, item)
+        }
+    }
+    return result
+}
+
+
+fn reduce(items, func, start) {
+    # Combine the items from left to right with func(acc, item), beginning with start.
+    items = _list(items, "reduce")
+    func = _function(func, "reduce")
+    acc = start
+    for item in items {
+        acc = func(acc, item)
+    }
+    return acc
+}
+
+
+fn zip(a, b) {
+    # Pairs from two lists: zip([1, 2], ["a", "b"]) -> [[1, "a"], [2, "b"]].
+    # The result has the length of the shorter list.
+    a = _list(a, "zip")
+    b = _list(b, "zip")
+    result = []
+    n = len(a)
+    if len(b) < n {
+        n = len(b)
+    }
+    i = 0
+    while i < n {
+        append(result, [a[i], b[i]])
+        i = i + 1
+    }
+    return result
+}

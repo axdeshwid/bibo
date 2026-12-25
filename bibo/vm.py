@@ -1,10 +1,12 @@
 """Bibo virtual machine: executes the bytecode produced by compiler.py.
 
 The VM is a stack machine. Values are plain Python objects (numbers, strings,
-booleans, None, lists, function objects and modules). Each function call gets a
-frame with a list of local slots; nested functions keep a link to the frame
-where they were created, which is how closures work. Calls are handled inside
-one loop with an explicit call stack, so the Python stack is not used up.
+booleans, None, lists, dicts for maps, function objects and modules). Each
+function call gets a frame with a list of local slots; nested functions keep a
+link to the frame where they were created, which is how closures work. Calls
+are handled inside one loop with an explicit call stack, so the Python stack
+is not used up. try/catch handlers are recorded on a small handler stack and
+restore the frame, operand stack and call stack when a runtime error happens.
 
 Modules are .bibo files loaded once per VM. Importing looks in the standard
 library (bibo/lib) first and then next to the program file. Each module runs in
@@ -16,12 +18,14 @@ Bibo's operators are friendly rather than strict:
 - '+' adds numbers, joins lists, and turns the other side into text when
   either side is a string: "age: " + 18  ->  "age: 18"
 - '*' multiplies numbers and can repeat a string or list: "ab" * 3  ->  "ababab"
-- any value can be used as a condition: 0, "", [], null and false are false,
-  everything else is true.
+- 'in' checks list items, pieces of text and map keys
+- any value can be used as a condition: 0, "", [], {}, null and false are
+  false, everything else is true.
 """
 
 from __future__ import annotations
 
+import difflib
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -32,13 +36,24 @@ from . import bytecode as bc
 from .bytecode import (
     ADD,
     BUILD_LIST,
+    BUILD_MAP,
     CALL,
     CALL_GLOBAL,
     DIV,
+    DUP_TWO,
     ECHO,
     EQ,
     FOR_ITER,
     GET_ITER,
+    GET_RANGE_ITER,
+    IN,
+    LOAD_SLICE,
+    NOT_IN,
+    POP_TRY,
+    POW,
+    ROT3,
+    SETUP_TRY,
+    UNPACK,
     GLOBAL_CONST_BINOP,
     GLOBAL_CONST_UPDATE,
     GLOBAL_GLOBAL_BINOP,
@@ -80,7 +95,7 @@ from .bytecode import (
     Code,
 )
 from .compiler import compile_program
-from .errors import BiboError, BiboRuntimeError
+from .errors import BiboError, BiboExit, BiboRuntimeError
 from .lexer import Lexer
 from .parser import Parser
 
@@ -110,15 +125,19 @@ class Frame:
 class Function:
     """A function defined with 'fn' in Bibo code."""
 
-    __slots__ = ("name", "params", "code", "closure", "globals")
+    __slots__ = ("name", "params", "code", "closure", "globals", "defaults")
 
-    def __init__(self, code: Code, closure: "Frame | None", globals_: dict[str, Any]) -> None:
+    def __init__(
+        self, code: Code, closure: "Frame | None", globals_: dict[str, Any], defaults: tuple[Any, ...] = ()
+    ) -> None:
         self.name = code.name
         self.params = code.params
         self.code = code
         self.closure = closure
         # The global names of the module where this function was defined.
         self.globals = globals_
+        # Values for the last len(defaults) parameters.
+        self.defaults = tuple(defaults)
 
 
 class Module:
@@ -136,9 +155,14 @@ class Module:
             return self.members[name]
         available = ", ".join(sorted(self.members))
         hint = f" Available: {available}." if available else ""
+        suggestion = ""
         if name.startswith("_"):
             hint = " Names starting with '_' are private to the module."
-        raise BiboRuntimeError(f"Module '{self.name}' has no member '{name}'.{hint}", line, col)
+        else:
+            close = difflib.get_close_matches(name, list(self.members), n=1, cutoff=0.7)
+            if close:
+                suggestion = f" Did you mean '{close[0]}'?"
+        raise BiboRuntimeError(f"Module '{self.name}' has no member '{name}'.{suggestion}{hint}", line, col)
 
 
 @dataclass
@@ -161,6 +185,8 @@ def type_label(value: Any) -> str:
         return "a string"
     if isinstance(value, list):
         return "a list"
+    if isinstance(value, dict):
+        return "a map"
     if isinstance(value, (BuiltinFunction, Function)):
         return "a function"
     if isinstance(value, Module):
@@ -187,7 +213,7 @@ def format_value(value: Any) -> str:
         return format_number(value)
     if isinstance(value, str):
         return value
-    if isinstance(value, list):
+    if isinstance(value, (list, dict)):
         return format_repr(value)
     if isinstance(value, BuiltinFunction):
         return f"<function {value.name}>"
@@ -199,11 +225,13 @@ def format_value(value: Any) -> str:
 
 
 def format_repr(value: Any) -> str:
-    """How a value looks inside a list or as a REPL result: strings get quotes."""
+    """How a value looks inside a list or map, or as a REPL result: strings get quotes."""
     if isinstance(value, str):
         return quote_string(value)
     if isinstance(value, list):
         return "[" + ", ".join(format_repr(item) for item in value) + "]"
+    if isinstance(value, dict):
+        return "{" + ", ".join(f"{quote_string(k)}: {format_repr(v)}" for k, v in value.items()) + "}"
     return format_value(value)
 
 
@@ -241,6 +269,12 @@ def values_equal(a: Any, b: Any) -> bool:
         if len(a) != len(b):
             return False
         return all(values_equal(x, y) for x, y in zip(a, b))
+    if isinstance(a, dict) or isinstance(b, dict):
+        if not (isinstance(a, dict) and isinstance(b, dict)):
+            return False
+        if len(a) != len(b) or a.keys() != b.keys():
+            return False
+        return all(values_equal(a[key], b[key]) for key in a)
     if isinstance(a, (BuiltinFunction, Function, Module)) or isinstance(
         b, (BuiltinFunction, Function, Module)
     ):
@@ -377,13 +411,25 @@ def resolve_index(index: Any, length: int, kind: str, line: int, col: int) -> in
     return index
 
 
+def map_key(key: Any, line: int, col: int) -> str:
+    """Map keys in Bibo are always strings."""
+    if not isinstance(key, str):
+        raise BiboRuntimeError(f"Map keys must be strings, but got {type_label(key)}.", line, col)
+    return key
+
+
 def index_value(target: Any, index: Any, line: int, col: int) -> Any:
     if isinstance(target, list):
         return target[resolve_index(index, len(target), "List", line, col)]
     if isinstance(target, str):
         return target[resolve_index(index, len(target), "String", line, col)]
+    if isinstance(target, dict):
+        key = map_key(index, line, col)
+        if key not in target:
+            raise BiboRuntimeError(f"Key '{key}' was not found in the map.", line, col)
+        return target[key]
     raise BiboRuntimeError(
-        f"Cannot index {type_label(target)}. Only lists and strings can be indexed.", line, col
+        f"Cannot index {type_label(target)}. Only lists, strings and maps can be indexed.", line, col
     )
 
 
@@ -391,10 +437,94 @@ def store_index(target: Any, index: Any, value: Any, line: int, col: int) -> Non
     if isinstance(target, list):
         target[resolve_index(index, len(target), "List", line, col)] = value
         return
+    if isinstance(target, dict):
+        target[map_key(index, line, col)] = value
+        return
     if isinstance(target, str):
-        raise BiboRuntimeError("Strings cannot be changed. Index assignment works only on lists.", line, col)
+        raise BiboRuntimeError(
+            "Strings cannot be changed. Index assignment works only on lists and maps.", line, col
+        )
     raise BiboRuntimeError(
-        f"Cannot assign to an index of {type_label(target)}. Only lists support index assignment.", line, col
+        f"Cannot assign to an index of {type_label(target)}. Only lists and maps support index assignment.",
+        line,
+        col,
+    )
+
+
+def _slice_bound(value: Any, line: int, col: int) -> int | None:
+    if value is None:
+        return None
+    if not is_number(value):
+        raise BiboRuntimeError(f"Slice bounds must be whole numbers, but got {type_label(value)}.", line, col)
+    if isinstance(value, float):
+        if not value.is_integer():
+            raise BiboRuntimeError(f"Slice bounds must be whole numbers, but got {format_number(value)}.", line, col)
+        return int(value)
+    return value
+
+
+def slice_value(target: Any, start: Any, end: Any, line: int, col: int) -> Any:
+    """Return target[start:end] for a list or a string (negative positions allowed)."""
+    if not isinstance(target, (list, str)):
+        raise BiboRuntimeError(
+            f"Cannot slice {type_label(target)}. Only lists and strings can be sliced.", line, col
+        )
+    start_index = _slice_bound(start, line, col)
+    end_index = _slice_bound(end, line, col)
+    return target[start_index:end_index]
+
+
+def power_values(left: Any, right: Any, line: int, col: int) -> Any:
+    if not (is_number(left) and is_number(right)):
+        raise BiboRuntimeError(
+            f"'**' needs two numbers, but got {type_label(left)} and {type_label(right)}.", line, col
+        )
+    try:
+        result = left ** right
+    except ZeroDivisionError:
+        raise BiboRuntimeError("Cannot raise 0 to a negative power.", line, col) from None
+    if isinstance(result, complex):
+        raise BiboRuntimeError("'**' cannot take a negative number to a fractional power.", line, col)
+    return result
+
+
+def contains_values(left: Any, right: Any, line: int, col: int, op_label: str = "in") -> bool:
+    """Check left in right for lists, strings and maps."""
+    if isinstance(right, list):
+        return any(values_equal(item, left) for item in right)
+    if isinstance(right, str):
+        if not isinstance(left, str):
+            raise BiboRuntimeError(
+                f"'{op_label}' needs a string on the left when the right side is a string, "
+                f"but got {type_label(left)}.",
+                line,
+                col,
+            )
+        return left in right
+    if isinstance(right, dict):
+        return isinstance(left, str) and left in right
+    raise BiboRuntimeError(
+        f"'{op_label}' needs a list, a string or a map on the right, but got {type_label(right)}.", line, col
+    )
+
+
+def _suggestion(name: str, candidates: Any) -> str:
+    close = difflib.get_close_matches(name, [c for c in candidates if not c.startswith("_")], n=1, cutoff=0.7)
+    return f" Did you mean '{close[0]}'?" if close else ""
+
+
+def undefined_variable_message(name: str, global_values: dict[str, Any]) -> str:
+    return (
+        f"Variable '{name}' is not defined. Create it first with '{name} = ...'."
+        + _suggestion(name, global_values.keys())
+    )
+
+
+def undefined_function_message(name: str, global_values: dict[str, Any]) -> str:
+    public = [b for b in BUILTINS if not b.startswith("_")]
+    return (
+        f"Function '{name}' is not defined. Built-in functions: {', '.join(public)}"
+        + _suggestion(name, global_values.keys())
     )
 
 
@@ -502,16 +632,16 @@ def builtin_input(vm: "VM", args: list[Any], line: int, col: int, name: str) -> 
 
 
 def builtin_len(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
-    """len(text or list) -> number of characters in a string, or items in a list."""
+    """len(text, list or map) -> number of characters, items or keys."""
     _check_argc(name, args, line, col, 1)
     value = args[0]
-    if isinstance(value, (str, list)):
+    if isinstance(value, (str, list, dict)):
         return len(value)
-    raise BiboRuntimeError(f"'len' expects a string or a list, but got {type_label(value)}.", line, col)
+    raise BiboRuntimeError(f"'len' expects a string, a list or a map, but got {type_label(value)}.", line, col)
 
 
 def builtin_type(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
-    """type(value) -> 'number', 'string', 'bool', 'null', 'list' or 'function'."""
+    """type(value) -> 'number', 'string', 'bool', 'null', 'list', 'map', 'function' or 'module'."""
     _check_argc(name, args, line, col, 1)
     value = args[0]
     if value is None:
@@ -524,6 +654,8 @@ def builtin_type(vm: "VM", args: list[Any], line: int, col: int, name: str) -> A
         return "string"
     if isinstance(value, list):
         return "list"
+    if isinstance(value, dict):
+        return "map"
     if isinstance(value, (BuiltinFunction, Function)):
         return "function"
     if isinstance(value, Module):
@@ -537,6 +669,17 @@ def builtin_str(vm: "VM", args: list[Any], line: int, col: int, name: str) -> An
     return format_value(args[0])
 
 
+def _parse_number_text(value: str) -> int | float | None:
+    """Parse a string the same way num() does, or return None when it is not a number."""
+    text = value.strip()
+    try:
+        if any(ch in text for ch in ".eE"):
+            return float(text)
+        return int(text)
+    except ValueError:
+        return None
+
+
 def builtin_num(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
     """num(value) -> convert a string (or number) to a number."""
     _check_argc(name, args, line, col, 1)
@@ -544,13 +687,9 @@ def builtin_num(vm: "VM", args: list[Any], line: int, col: int, name: str) -> An
     if is_number(value):
         return value
     if isinstance(value, str):
-        text = value.strip()
-        try:
-            if any(ch in text for ch in ".eE"):
-                return float(text)
-            return int(text)
-        except ValueError:
-            pass
+        parsed = _parse_number_text(value)
+        if parsed is not None:
+            return parsed
         raise BiboRuntimeError(
             f"Cannot convert {quote_string(value)} to a number. Examples: num(\"42\") or num(\"3.14\")",
             line,
@@ -559,6 +698,27 @@ def builtin_num(vm: "VM", args: list[Any], line: int, col: int, name: str) -> An
     raise BiboRuntimeError(
         f"'num' can only convert numbers and strings, but got {type_label(value)}.", line, col
     )
+
+
+def builtin_is_number(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    """is_number(value) -> true if value is a number or a string that num() accepts."""
+    _check_argc(name, args, line, col, 1)
+    value = args[0]
+    if is_number(value):
+        return True
+    if isinstance(value, str):
+        return _parse_number_text(value) is not None
+    return False
+
+
+def builtin_exit(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    """exit(code?) -> stop the program with the given exit code (0 by default)."""
+    if len(args) > 1:
+        raise BiboRuntimeError(f"'exit' accepts at most 1 argument, but got {len(args)}.", line, col)
+    code = 0
+    if args:
+        code = _whole_number(args[0], "exit", line, col)
+    raise BiboExit(code)
 
 
 def builtin_append(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
@@ -596,8 +756,7 @@ def _whole_number(value: Any, func_name: str, line: int, col: int) -> int:
     return value
 
 
-def builtin_range(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
-    """range(stop), range(start, stop) or range(start, stop, step) -> a list of numbers."""
+def _range_triple(args: list[Any], line: int, col: int) -> tuple[int, int, int]:
     if not (1 <= len(args) <= 3):
         raise BiboRuntimeError(f"'range' expects 1 to 3 arguments, but got {len(args)}.", line, col)
     numbers = [_whole_number(arg, "range", line, col) for arg in args]
@@ -609,6 +768,12 @@ def builtin_range(vm: "VM", args: list[Any], line: int, col: int, name: str) -> 
         start, stop, step = numbers
     if step == 0:
         raise BiboRuntimeError("'range' step cannot be 0.", line, col)
+    return start, stop, step
+
+
+def builtin_range(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    """range(stop), range(start, stop) or range(start, stop, step) -> a list of numbers."""
+    start, stop, step = _range_triple(args, line, col)
     return list(range(start, stop, step))
 
 
@@ -618,6 +783,110 @@ def builtin_error(vm: "VM", args: list[Any], line: int, col: int, name: str) -> 
     raise BiboRuntimeError(format_value(args[0]), line, col)
 
 
+# --- File helpers used by the files module ----------------------------------
+
+def _path_arg(value: Any, name: str, line: int, col: int) -> str:
+    if not isinstance(value, str):
+        raise BiboRuntimeError(
+            f"'{name}' expects a file path as a string, but got {type_label(value)}.", line, col
+        )
+    return value
+
+
+def builtin_read_file(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    """_read_file(path) -> the whole file as text (UTF-8)."""
+    _check_argc(name, args, line, col, 1)
+    path = _path_arg(args[0], "files.read", line, col)
+    try:
+        return Path(path).read_text(encoding="utf-8")
+    except FileNotFoundError:
+        raise BiboRuntimeError(f"File '{path}' was not found.", line, col) from None
+    except UnicodeDecodeError:
+        raise BiboRuntimeError(f"File '{path}' is not valid UTF-8 text.", line, col) from None
+    except OSError as error:
+        raise BiboRuntimeError(
+            f"Could not read file '{path}': {error.strerror or error}.", line, col
+        ) from None
+
+
+def _write_file_text(args: list[Any], name: str, line: int, col: int) -> tuple[str, str]:
+    _check_argc(name, args, line, col, 2)
+    path = _path_arg(args[0], name, line, col)
+    if not isinstance(args[1], str):
+        raise BiboRuntimeError(
+            f"'{name}' expects text as a string, but got {type_label(args[1])}.", line, col
+        )
+    return path, args[1]
+
+
+def builtin_write_file(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    """_write_file(path, text) -> create or replace a file with the given text (UTF-8)."""
+    path, text = _write_file_text(args, "files.write", line, col)
+    try:
+        with open(path, "w", encoding="utf-8", newline="") as handle:
+            handle.write(text)
+    except OSError as error:
+        raise BiboRuntimeError(
+            f"Could not write file '{path}': {error.strerror or error}.", line, col
+        ) from None
+    return None
+
+
+def builtin_append_file(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    """_append_file(path, text) -> add text to the end of a file, creating it if needed."""
+    path, text = _write_file_text(args, "files.append", line, col)
+    try:
+        with open(path, "a", encoding="utf-8", newline="") as handle:
+            handle.write(text)
+    except OSError as error:
+        raise BiboRuntimeError(
+            f"Could not write file '{path}': {error.strerror or error}.", line, col
+        ) from None
+    return None
+
+
+def builtin_file_exists(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    """_file_exists(path) -> true when the path exists."""
+    _check_argc(name, args, line, col, 1)
+    path = _path_arg(args[0], "files.exists", line, col)
+    try:
+        return Path(path).exists()
+    except OSError:
+        return False
+
+
+# --- Map helpers used by the maps module ------------------------------------
+
+def _map_arg(value: Any, name: str, line: int, col: int) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise BiboRuntimeError(f"'{name}' expects a map, but got {type_label(value)}.", line, col)
+    return value
+
+
+def builtin_map_keys(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    _check_argc(name, args, line, col, 1)
+    return list(_map_arg(args[0], "maps.keys", line, col).keys())
+
+
+def builtin_map_values(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    _check_argc(name, args, line, col, 1)
+    return list(_map_arg(args[0], "maps.values", line, col).values())
+
+
+def builtin_map_items(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    _check_argc(name, args, line, col, 1)
+    return [[key, value] for key, value in _map_arg(args[0], "maps.items", line, col).items()]
+
+
+def builtin_map_remove(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    _check_argc(name, args, line, col, 2)
+    target = _map_arg(args[0], "maps.remove", line, col)
+    key = map_key(args[1], line, col)
+    if key not in target:
+        raise BiboRuntimeError(f"Key '{key}' was not found in the map.", line, col)
+    return target.pop(key)
+
+
 BUILTINS: dict[str, Callable[["VM", list[Any], int, int, str], Any]] = {
     "print": builtin_print,
     "input": builtin_input,
@@ -625,16 +894,58 @@ BUILTINS: dict[str, Callable[["VM", list[Any], int, int, str], Any]] = {
     "type": builtin_type,
     "str": builtin_str,
     "num": builtin_num,
+    "is_number": builtin_is_number,
     "append": builtin_append,
     "pop": builtin_pop,
     "range": builtin_range,
     "error": builtin_error,
+    "exit": builtin_exit,
+    # Private helpers for the standard library modules.
+    "_read_file": builtin_read_file,
+    "_write_file": builtin_write_file,
+    "_append_file": builtin_append_file,
+    "_file_exists": builtin_file_exists,
+    "_map_keys": builtin_map_keys,
+    "_map_values": builtin_map_values,
+    "_map_items": builtin_map_items,
+    "_map_remove": builtin_map_remove,
 }
 
 
 # ---------------------------------------------------------------------------
 # The virtual machine
 # ---------------------------------------------------------------------------
+
+def check_user_args(func: Function, args: list[Any], line: int, col: int) -> list[Any]:
+    """Check a call to a Bibo function and fill in default parameter values."""
+    max_args = len(func.params)
+    min_args = max_args - len(func.defaults)
+    got = len(args)
+    if got < min_args or got > max_args:
+        if min_args == max_args:
+            plural = "" if max_args == 1 else "s"
+            raise BiboRuntimeError(
+                f"Function '{func.name}' expects {max_args} argument{plural}, but got {got}.",
+                line,
+                col,
+            )
+        if got < min_args:
+            plural = "" if min_args == 1 else "s"
+            raise BiboRuntimeError(
+                f"Function '{func.name}' expects at least {min_args} argument{plural}, but got {got}.",
+                line,
+                col,
+            )
+        plural = "" if max_args == 1 else "s"
+        raise BiboRuntimeError(
+            f"Function '{func.name}' expects at most {max_args} argument{plural}, but got {got}.",
+            line,
+            col,
+        )
+    if got < max_args:
+        args = list(args) + list(func.defaults[got - min_args :])
+    return args
+
 
 class VM:
     def __init__(
@@ -643,6 +954,7 @@ class VM:
         stdin: TextIO | None = None,
         echo: bool = False,
         base_dir: str | Path | None = None,
+        argv: list[str] | None = None,
     ) -> None:
         self.stdout = stdout if stdout is not None else sys.stdout
         self.stdin = stdin if stdin is not None else sys.stdin
@@ -651,10 +963,13 @@ class VM:
         # folder of the running program; the REPL uses the current folder.
         self.base_dir = Path(base_dir) if base_dir is not None else Path.cwd()
         self.stdlib_dir = Path(__file__).resolve().parent / "lib"
+        self.argv = list(argv or [])
         self.builtins: dict[str, Any] = {
             name: BuiltinFunction(name, func) for name, func in BUILTINS.items()
         }
         self.globals: dict[str, Any] = dict(self.builtins)
+        # Command-line arguments passed to the script: bibo prog.bibo a b
+        self.globals["args"] = list(self.argv)
         # Imported modules are cached by file path, so each module runs once.
         self.modules: dict[Path, Module] = {}
         self.loading: list[tuple[Path, str]] = []
@@ -749,11 +1064,14 @@ class VM:
         finally:
             self.loading.pop()
 
-        # Top-level names are public unless they start with '_' (or are built-ins).
+        # Top-level names are public unless they start with '_'. Names that
+        # still hold the built-in value are not exported; a module may define
+        # its own function with a built-in name (files.append, for example).
         members = {
             key: value
             for key, value in module_globals.items()
-            if key not in BUILTINS and not key.startswith("_")
+            if not key.startswith("_")
+            and (key not in self.builtins or value is not self.builtins[key])
         }
         module = Module(name, members, path)
         self.modules[path] = module
@@ -777,13 +1095,7 @@ class VM:
 
     def call_function(self, func: Function, args: list[Any], line: int, col: int) -> Any:
         """Call a Bibo function directly from Python (not used by the VM loop)."""
-        if len(args) != len(func.params):
-            plural = "" if len(func.params) == 1 else "s"
-            raise BiboRuntimeError(
-                f"Function '{func.name}' expects {len(func.params)} argument{plural}, but got {len(args)}.",
-                line,
-                col,
-            )
+        args = check_user_args(func, args, line, col)
         code = func.code
         local_values: list[Any] = [UNBOUND] * code.nlocals
         local_values[: len(args)] = args
@@ -817,7 +1129,9 @@ class VM:
         local_names = code.local_names
         global_values = self.globals if globals_dict is None else globals_dict
         if frame is None:
-            local_values: list[Any] = []
+            # Top-level code normally uses globals, but the compiler may keep a
+            # few hidden temporary values in local slots (chained comparisons).
+            local_values: list[Any] = [UNBOUND] * code.nlocals
             parent_frame: Frame | None = None
         else:
             local_values = frame.locals
@@ -830,435 +1144,533 @@ class VM:
         call_stack: list[tuple[Any, ...]] = []
         ip = 0
         total = len(ops)
+        stack_base = 0
 
+        try_handlers: list[tuple[Any, ...]] = []
         while ip < total:
-            op, arg = ops[ip]
-            ip += 1
+            try:
+                op, arg = ops[ip]
+                ip += 1
 
-            # --- hot instructions first ---------------------------------------
-            if op == LOCAL_CONST_BINOP:
-                sub, slot, k = arg
-                left = local_values[slot]
-                if left is UNBOUND:
-                    raise BiboRuntimeError(
-                        f"Variable '{local_names[slot]}' is not defined yet. Assign it before reading it.",
-                        *positions[ip - 1],
-                    )
-                try:
-                    append(binops[sub](left, consts[k]))
-                except BiboRuntimeError as error:
-                    error.line, error.col = positions[ip - 1]
-                    raise
-            elif op == POP_JUMP_IF_FALSE:
-                if not pop():
-                    ip = arg
-            elif op == GLOBAL_CONST_BINOP:
-                sub, name, k = arg
-                try:
-                    left = global_values[name]
-                except KeyError:
-                    raise BiboRuntimeError(
-                        f"Variable '{name}' is not defined. Create it first with '{name} = ...'.",
-                        *positions[ip - 1],
-                    ) from None
-                try:
-                    append(binops[sub](left, consts[k]))
-                except BiboRuntimeError as error:
-                    error.line, error.col = positions[ip - 1]
-                    raise
-            elif op == GLOBAL_GLOBAL_UPDATE:
-                sub, target, other = arg
-                try:
-                    left = global_values[target]
-                    right = global_values[other]
-                except KeyError as missing:
-                    name = missing.args[0]
-                    raise BiboRuntimeError(
-                        f"Variable '{name}' is not defined. Create it first with '{name} = ...'.",
-                        *positions[ip - 1],
-                    ) from None
-                try:
-                    global_values[target] = binops[sub](left, right)
-                except BiboRuntimeError as error:
-                    error.line, error.col = positions[ip - 1]
-                    raise
-            elif op == GLOBAL_CONST_UPDATE:
-                sub, name, k = arg
-                try:
-                    left = global_values[name]
-                except KeyError:
-                    raise BiboRuntimeError(
-                        f"Variable '{name}' is not defined. Create it first with '{name} = ...'.",
-                        *positions[ip - 1],
-                    ) from None
-                try:
-                    global_values[name] = binops[sub](left, consts[k])
-                except BiboRuntimeError as error:
-                    error.line, error.col = positions[ip - 1]
-                    raise
-            elif op == CALL or op == CALL_GLOBAL:
-                line, col = positions[ip - 1]
-                if op == CALL:
-                    argc, call_name = arg
-                    if argc == 0:
-                        args = []
-                    elif argc == 1:
-                        args = [pop()]
-                    else:
-                        args = stack[-argc:]
-                        del stack[-argc:]
-                    callee = pop()
-                else:
-                    call_name, kind, data = arg
+                # --- hot instructions first ---------------------------------------
+                if op == LOCAL_CONST_BINOP:
+                    sub, slot, k = arg
+                    left = local_values[slot]
+                    if left is UNBOUND:
+                        raise BiboRuntimeError(
+                            f"Variable '{local_names[slot]}' is not defined yet. Assign it before reading it.",
+                            *positions[ip - 1],
+                        )
                     try:
-                        callee = global_values[call_name]
+                        append(binops[sub](left, consts[k]))
+                    except BiboRuntimeError as error:
+                        error.line, error.col = positions[ip - 1]
+                        raise
+                elif op == POP_JUMP_IF_FALSE:
+                    if not pop():
+                        ip = arg
+                elif op == GLOBAL_CONST_BINOP:
+                    sub, name, k = arg
+                    try:
+                        left = global_values[name]
                     except KeyError:
                         raise BiboRuntimeError(
-                            f"Function '{call_name}' is not defined. Built-in functions: {', '.join(BUILTINS)}",
-                            line,
-                            col,
+                            undefined_variable_message(name, global_values),
+                            *positions[ip - 1],
                         ) from None
-                    if kind == 0:
-                        args = []
-                    elif kind == 1:
-                        args = [consts[data]]
-                    elif kind == 2:
-                        value = local_values[data]
-                        if value is UNBOUND:
-                            raise BiboRuntimeError(
-                                f"Variable '{local_names[data]}' is not defined yet. "
-                                "Assign it before reading it.",
-                                line,
-                                col,
-                            )
-                        args = [value]
-                    elif kind == 4:
+                    try:
+                        append(binops[sub](left, consts[k]))
+                    except BiboRuntimeError as error:
+                        error.line, error.col = positions[ip - 1]
+                        raise
+                elif op == GLOBAL_GLOBAL_UPDATE:
+                    sub, target, other = arg
+                    try:
+                        left = global_values[target]
+                        right = global_values[other]
+                    except KeyError as missing:
+                        name = missing.args[0]
+                        raise BiboRuntimeError(
+                            undefined_variable_message(name, global_values),
+                            *positions[ip - 1],
+                        ) from None
+                    try:
+                        global_values[target] = binops[sub](left, right)
+                    except BiboRuntimeError as error:
+                        error.line, error.col = positions[ip - 1]
+                        raise
+                elif op == GLOBAL_CONST_UPDATE:
+                    sub, name, k = arg
+                    try:
+                        left = global_values[name]
+                    except KeyError:
+                        raise BiboRuntimeError(
+                            undefined_variable_message(name, global_values),
+                            *positions[ip - 1],
+                        ) from None
+                    try:
+                        global_values[name] = binops[sub](left, consts[k])
+                    except BiboRuntimeError as error:
+                        error.line, error.col = positions[ip - 1]
+                        raise
+                elif op == CALL or op == CALL_GLOBAL:
+                    line, col = positions[ip - 1]
+                    if op == CALL:
+                        argc, call_name = arg
+                        if argc == 0:
+                            args = []
+                        elif argc == 1:
+                            args = [pop()]
+                        else:
+                            args = stack[-argc:]
+                            del stack[-argc:]
+                        callee = pop()
+                    else:
+                        call_name, kind, data = arg
                         try:
-                            value = global_values[data]
+                            callee = global_values[call_name]
                         except KeyError:
                             raise BiboRuntimeError(
-                                f"Variable '{data}' is not defined. Create it first with '{data} = ...'.",
+                                undefined_function_message(call_name, global_values),
                                 line,
                                 col,
                             ) from None
-                        args = [value]
-                    else:  # kind == 3: the argument is 'local OP constant'
-                        sub, slot, k = data
-                        left = local_values[slot]
-                        if left is UNBOUND:
+                        if kind == 0:
+                            args = []
+                        elif kind == 1:
+                            args = [consts[data]]
+                        elif kind == 2:
+                            value = local_values[data]
+                            if value is UNBOUND:
+                                raise BiboRuntimeError(
+                                    f"Variable '{local_names[data]}' is not defined yet. "
+                                    "Assign it before reading it.",
+                                    line,
+                                    col,
+                                )
+                            args = [value]
+                        elif kind == 4:
+                            try:
+                                value = global_values[data]
+                            except KeyError:
+                                raise BiboRuntimeError(
+                                    undefined_variable_message(data, global_values),
+                                    line,
+                                    col,
+                                ) from None
+                            args = [value]
+                        else:  # kind == 3: the argument is 'local OP constant'
+                            sub, slot, k = data
+                            left = local_values[slot]
+                            if left is UNBOUND:
+                                raise BiboRuntimeError(
+                                    f"Variable '{local_names[slot]}' is not defined yet. "
+                                    "Assign it before reading it.",
+                                    line,
+                                    col,
+                                )
+                            try:
+                                args = [binops[sub](left, consts[k])]
+                            except BiboRuntimeError as error:
+                                error.line, error.col = line, col
+                                raise
+                    if type(callee) is Function:
+                        if len(call_stack) >= MAX_CALL_DEPTH:
                             raise BiboRuntimeError(
-                                f"Variable '{local_names[slot]}' is not defined yet. "
-                                "Assign it before reading it.",
+                                "Maximum recursion depth exceeded. Check that your function has a base case "
+                                "that stops the recursion.",
                                 line,
                                 col,
                             )
-                        try:
-                            args = [binops[sub](left, consts[k])]
-                        except BiboRuntimeError as error:
-                            error.line, error.col = line, col
-                            raise
-                if type(callee) is Function:
-                    if len(call_stack) >= MAX_CALL_DEPTH:
+                        callee_code = callee.code
+                        args = check_user_args(callee, args, line, col)
+                        new_locals: list[Any] = [UNBOUND] * callee_code.nlocals
+                        new_locals[: len(args)] = args
+                        # Everything currently on the operand stack belongs to the
+                        # caller. The callee gets its own empty area on top; when it
+                        # returns, leftovers (such as a 'for' iterator when returning
+                        # from inside a loop) are removed before the result is pushed.
+                        stack_base = len(stack)
+                        call_stack.append(
+                            (ops, positions, consts, functions, local_names, local_values,
+                             frame, parent_frame, ip, total, stack_base, global_values,
+                             self._active_code)
+                        )
+                        frame = Frame(new_locals, callee.closure)
+                        parent_frame = callee.closure
+                        local_values = new_locals
+                        local_names = callee_code.local_names
+                        ops = callee_code.ops
+                        positions = callee_code.positions
+                        consts = callee_code.consts
+                        functions = callee_code.functions
+                        global_values = callee.globals
+                        self._active_code = callee_code
+                        total = len(ops)
+                        ip = 0
+                    elif isinstance(callee, BuiltinFunction):
+                        append(callee.func(self, args, line, col, call_name or callee.name))
+                    else:
+                        target = f"'{call_name}'" if call_name else "This value"
                         raise BiboRuntimeError(
-                            "Maximum recursion depth exceeded. Check that your function has a base case "
-                            "that stops the recursion.",
+                            f"{target} is not a function (it is {type_label(callee)}). "
+                            "Only functions can be called.",
                             line,
                             col,
                         )
-                    callee_code = callee.code
-                    param_count = len(callee.params)
-                    if len(args) != param_count:
-                        plural = "" if param_count == 1 else "s"
+                elif op == RETURN:
+                    result = pop()
+                    if not call_stack:
+                        return result
+                    (
+                        ops, positions, consts, functions, local_names, local_values,
+                        frame, parent_frame, ip, total, stack_base, global_values,
+                        self._active_code,
+                    ) = call_stack.pop()
+                    if len(stack) > stack_base:
+                        del stack[stack_base:]
+                    append(result)
+                elif op == LOAD_LOCAL:
+                    value = local_values[arg]
+                    if value is UNBOUND:
                         raise BiboRuntimeError(
-                            f"Function '{callee.name}' expects {param_count} argument{plural}, "
-                            f"but got {len(args)}.",
+                            f"Variable '{local_names[arg]}' is not defined yet. Assign it before reading it.",
+                            *positions[ip - 1],
+                        )
+                    append(value)
+                elif op == POW:
+                    right = pop()
+                    left = pop()
+                    append(power_values(left, right, *positions[ip - 1]))
+                elif op == IN:
+                    right = pop()
+                    left = pop()
+                    append(contains_values(left, right, *positions[ip - 1], "in"))
+                elif op == NOT_IN:
+                    right = pop()
+                    left = pop()
+                    append(not contains_values(left, right, *positions[ip - 1], "not in"))
+                elif op == BUILD_MAP:
+                    line, col = positions[ip - 1]
+                    new_map: dict[str, Any] = {}
+                    if arg:
+                        items = stack[-2 * arg:]
+                        del stack[-2 * arg:]
+                        for item_index in range(0, len(items), 2):
+                            key = map_key(items[item_index], line, col)
+                            new_map[key] = items[item_index + 1]
+                    append(new_map)
+                elif op == LOAD_SLICE:
+                    end_value = pop()
+                    start_value = pop()
+                    target = pop()
+                    append(slice_value(target, start_value, end_value, *positions[ip - 1]))
+                elif op == DUP_TWO:
+                    first = stack[-2]
+                    second = stack[-1]
+                    append(first)
+                    append(second)
+                elif op == ROT3:
+                    third = pop()
+                    second = pop()
+                    first = pop()
+                    append(third)
+                    append(first)
+                    append(second)
+                elif op == UNPACK:
+                    value = pop()
+                    line, col = positions[ip - 1]
+                    if not isinstance(value, list):
+                        raise BiboRuntimeError(
+                            f"Only a list can be unpacked into variables, but got {type_label(value)}.",
                             line,
                             col,
                         )
-                    new_locals: list[Any] = [UNBOUND] * callee_code.nlocals
-                    new_locals[: len(args)] = args
-                    # Everything currently on the operand stack belongs to the
-                    # caller. The callee gets its own empty area on top; when it
-                    # returns, leftovers (such as a 'for' iterator when returning
-                    # from inside a loop) are removed before the result is pushed.
-                    stack_base = len(stack)
-                    call_stack.append(
-                        (ops, positions, consts, functions, local_names, local_values,
-                         frame, parent_frame, ip, total, stack_base, global_values,
-                         self._active_code)
+                    if len(value) != arg:
+                        raise BiboRuntimeError(
+                            f"Cannot unpack a list of {len(value)} items into {arg} variables.",
+                            line,
+                            col,
+                        )
+                    for item in reversed(value):
+                        append(item)
+                elif op == SETUP_TRY:
+                    try_handlers.append(
+                        (
+                            arg, ops, positions, consts, functions, local_names, local_values,
+                            frame, parent_frame, total, stack_base, global_values, self._active_code,
+                            len(call_stack), len(stack),
+                        )
                     )
-                    frame = Frame(new_locals, callee.closure)
-                    parent_frame = callee.closure
-                    local_values = new_locals
-                    local_names = callee_code.local_names
-                    ops = callee_code.ops
-                    positions = callee_code.positions
-                    consts = callee_code.consts
-                    functions = callee_code.functions
-                    global_values = callee.globals
-                    self._active_code = callee_code
-                    total = len(ops)
-                    ip = 0
-                elif isinstance(callee, BuiltinFunction):
-                    append(callee.func(self, args, line, col, call_name or callee.name))
-                else:
-                    target = f"'{call_name}'" if call_name else "This value"
-                    raise BiboRuntimeError(
-                        f"{target} is not a function (it is {type_label(callee)}). "
-                        "Only functions can be called.",
-                        line,
-                        col,
-                    )
-            elif op == RETURN:
-                result = pop()
-                if not call_stack:
-                    return result
-                (
-                    ops, positions, consts, functions, local_names, local_values,
-                    frame, parent_frame, ip, total, stack_base, global_values,
-                    self._active_code,
-                ) = call_stack.pop()
-                if len(stack) > stack_base:
-                    del stack[stack_base:]
-                append(result)
-            elif op == LOAD_LOCAL:
-                value = local_values[arg]
-                if value is UNBOUND:
-                    raise BiboRuntimeError(
-                        f"Variable '{local_names[arg]}' is not defined yet. Assign it before reading it.",
-                        *positions[ip - 1],
-                    )
-                append(value)
-            elif op == JUMP:
-                ip = arg
-            elif op == LOAD_CONST:
-                append(consts[arg])
-            elif op == ADD:
-                right = pop()
-                left = pop()
-                if type(left) is int and type(right) is int:
-                    append(left + right)
-                else:
-                    append(add_values(left, right, *positions[ip - 1]))
-            elif op == LOAD_GLOBAL:
-                try:
-                    append(global_values[arg])
-                except KeyError:
-                    raise BiboRuntimeError(
-                        f"Variable '{arg}' is not defined. Create it first with '{arg} = ...'.",
-                        *positions[ip - 1],
-                    ) from None
-            elif op == STORE_LOCAL:
-                local_values[arg] = pop()
-            elif op == STORE_GLOBAL:
-                global_values[arg] = pop()
-            elif op == LOCAL_CONST_UPDATE:
-                sub, slot, k = arg
-                left = local_values[slot]
-                if left is UNBOUND:
-                    raise BiboRuntimeError(
-                        f"Variable '{local_names[slot]}' is not defined yet. Assign it before reading it.",
-                        *positions[ip - 1],
-                    )
-                try:
-                    local_values[slot] = binops[sub](left, consts[k])
-                except BiboRuntimeError as error:
-                    error.line, error.col = positions[ip - 1]
-                    raise
-            elif op == LOCAL_LOCAL_UPDATE:
-                sub, target, other = arg
-                left = local_values[target]
-                right = local_values[other]
-                if left is UNBOUND:
-                    raise BiboRuntimeError(
-                        f"Variable '{local_names[target]}' is not defined yet. Assign it before reading it.",
-                        *positions[ip - 1],
-                    )
-                if right is UNBOUND:
-                    raise BiboRuntimeError(
-                        f"Variable '{local_names[other]}' is not defined yet. Assign it before reading it.",
-                        *positions[ip - 1],
-                    )
-                try:
-                    local_values[target] = binops[sub](left, right)
-                except BiboRuntimeError as error:
-                    error.line, error.col = positions[ip - 1]
-                    raise
-            elif op == LOCAL_LOCAL_BINOP:
-                sub, slot_a, slot_b = arg
-                left = local_values[slot_a]
-                right = local_values[slot_b]
-                if left is UNBOUND:
-                    raise BiboRuntimeError(
-                        f"Variable '{local_names[slot_a]}' is not defined yet. Assign it before reading it.",
-                        *positions[ip - 1],
-                    )
-                if right is UNBOUND:
-                    raise BiboRuntimeError(
-                        f"Variable '{local_names[slot_b]}' is not defined yet. Assign it before reading it.",
-                        *positions[ip - 1],
-                    )
-                try:
-                    append(binops[sub](left, right))
-                except BiboRuntimeError as error:
-                    error.line, error.col = positions[ip - 1]
-                    raise
-            elif op == GLOBAL_GLOBAL_BINOP:
-                sub, name_a, name_b = arg
-                try:
-                    left = global_values[name_a]
-                    right = global_values[name_b]
-                except KeyError as missing:
-                    name = missing.args[0]
-                    raise BiboRuntimeError(
-                        f"Variable '{name}' is not defined. Create it first with '{name} = ...'.",
-                        *positions[ip - 1],
-                    ) from None
-                try:
-                    append(binops[sub](left, right))
-                except BiboRuntimeError as error:
-                    error.line, error.col = positions[ip - 1]
-                    raise
-            elif op == SUB:
-                right = pop()
-                left = pop()
-                if type(left) is int and type(right) is int:
-                    append(left - right)
-                else:
-                    append(sub_values(left, right, *positions[ip - 1]))
-            elif op == LT:
-                right = pop()
-                left = pop()
-                if type(left) is int and type(right) is int:
-                    append(left < right)
-                else:
-                    append(compare_values("<", left, right, *positions[ip - 1]))
-            elif op == LE:
-                right = pop()
-                left = pop()
-                if type(left) is int and type(right) is int:
-                    append(left <= right)
-                else:
-                    append(compare_values("<=", left, right, *positions[ip - 1]))
-            elif op == GT:
-                right = pop()
-                left = pop()
-                if type(left) is int and type(right) is int:
-                    append(left > right)
-                else:
-                    append(compare_values(">", left, right, *positions[ip - 1]))
-            elif op == GE:
-                right = pop()
-                left = pop()
-                if type(left) is int and type(right) is int:
-                    append(left >= right)
-                else:
-                    append(compare_values(">=", left, right, *positions[ip - 1]))
-            elif op == EQ:
-                right = pop()
-                left = pop()
-                append(values_equal(left, right))
-            elif op == NE:
-                right = pop()
-                left = pop()
-                append(not values_equal(left, right))
-            elif op == JUMP_IF_FALSE:
-                if not stack[-1]:
+                elif op == POP_TRY:
+                    try_handlers.pop()
+                elif op == GET_RANGE_ITER:
+                    line, col = positions[ip - 1]
+                    if arg == 0:
+                        range_args: list[Any] = []
+                    else:
+                        range_args = stack[-arg:]
+                        del stack[-arg:]
+                    start, stop, step = _range_triple(range_args, line, col)
+                    append(iter(range(start, stop, step)))
+                elif op == JUMP:
                     ip = arg
-            elif op == JUMP_IF_TRUE:
-                if stack[-1]:
-                    ip = arg
-            elif op == POP_TOP:
-                pop()
-            elif op == ECHO:
-                value = pop()
-                if value is not None:
-                    self.write(echo_value(value) + "\n")
-            elif op == LOAD_FREE:
-                hops, slot, name = arg
-                holder = parent_frame
-                for _ in range(hops - 1):
-                    holder = holder.parent
-                value = holder.locals[slot]
-                if value is UNBOUND:
-                    raise BiboRuntimeError(
-                        f"Variable '{name}' is not defined yet. Assign it before reading it.",
-                        *positions[ip - 1],
-                    )
-                append(value)
-            elif op == LOAD_GLOBAL_CALL:
-                try:
-                    append(global_values[arg])
-                except KeyError:
-                    raise BiboRuntimeError(
-                        f"Function '{arg}' is not defined. Built-in functions: {', '.join(BUILTINS)}",
-                        *positions[ip - 1],
-                    ) from None
-            elif op == MUL:
-                right = pop()
-                left = pop()
-                if type(left) is int and type(right) is int:
-                    append(left * right)
-                else:
-                    append(mul_values(left, right, *positions[ip - 1]))
-            elif op == DIV:
-                right = pop()
-                left = pop()
-                append(div_values(left, right, *positions[ip - 1]))
-            elif op == MOD:
-                right = pop()
-                left = pop()
-                append(mod_values(left, right, *positions[ip - 1]))
-            elif op == NEG:
-                append(neg_value(pop(), *positions[ip - 1]))
-            elif op == NOT:
-                append(not pop())
-            elif op == BUILD_LIST:
-                if arg:
-                    items = stack[-arg:]
-                    del stack[-arg:]
-                    append(items)
-                else:
-                    append([])
-            elif op == LOAD_INDEX:
-                index = pop()
-                target = pop()
-                append(index_value(target, index, *positions[ip - 1]))
-            elif op == STORE_INDEX:
-                index = pop()
-                target = pop()
-                value = pop()
-                store_index(target, index, value, *positions[ip - 1])
-            elif op == GET_ITER:
-                value = pop()
-                if isinstance(value, (list, str)):
-                    append(iter(value))
-                else:
-                    raise BiboRuntimeError(
-                        f"'for' can only loop over a list or a string, but got {type_label(value)}.",
-                        *positions[ip - 1],
-                    )
-            elif op == FOR_ITER:
-                try:
-                    append(next(stack[-1]))
-                except StopIteration:
+                elif op == LOAD_CONST:
+                    append(consts[arg])
+                elif op == ADD:
+                    right = pop()
+                    left = pop()
+                    if type(left) is int and type(right) is int:
+                        append(left + right)
+                    else:
+                        append(add_values(left, right, *positions[ip - 1]))
+                elif op == LOAD_GLOBAL:
+                    try:
+                        append(global_values[arg])
+                    except KeyError:
+                        raise BiboRuntimeError(
+                            undefined_variable_message(arg, global_values),
+                            *positions[ip - 1],
+                        ) from None
+                elif op == STORE_LOCAL:
+                    local_values[arg] = pop()
+                elif op == STORE_GLOBAL:
+                    global_values[arg] = pop()
+                elif op == LOCAL_CONST_UPDATE:
+                    sub, slot, k = arg
+                    left = local_values[slot]
+                    if left is UNBOUND:
+                        raise BiboRuntimeError(
+                            f"Variable '{local_names[slot]}' is not defined yet. Assign it before reading it.",
+                            *positions[ip - 1],
+                        )
+                    try:
+                        local_values[slot] = binops[sub](left, consts[k])
+                    except BiboRuntimeError as error:
+                        error.line, error.col = positions[ip - 1]
+                        raise
+                elif op == LOCAL_LOCAL_UPDATE:
+                    sub, target, other = arg
+                    left = local_values[target]
+                    right = local_values[other]
+                    if left is UNBOUND:
+                        raise BiboRuntimeError(
+                            f"Variable '{local_names[target]}' is not defined yet. Assign it before reading it.",
+                            *positions[ip - 1],
+                        )
+                    if right is UNBOUND:
+                        raise BiboRuntimeError(
+                            f"Variable '{local_names[other]}' is not defined yet. Assign it before reading it.",
+                            *positions[ip - 1],
+                        )
+                    try:
+                        local_values[target] = binops[sub](left, right)
+                    except BiboRuntimeError as error:
+                        error.line, error.col = positions[ip - 1]
+                        raise
+                elif op == LOCAL_LOCAL_BINOP:
+                    sub, slot_a, slot_b = arg
+                    left = local_values[slot_a]
+                    right = local_values[slot_b]
+                    if left is UNBOUND:
+                        raise BiboRuntimeError(
+                            f"Variable '{local_names[slot_a]}' is not defined yet. Assign it before reading it.",
+                            *positions[ip - 1],
+                        )
+                    if right is UNBOUND:
+                        raise BiboRuntimeError(
+                            f"Variable '{local_names[slot_b]}' is not defined yet. Assign it before reading it.",
+                            *positions[ip - 1],
+                        )
+                    try:
+                        append(binops[sub](left, right))
+                    except BiboRuntimeError as error:
+                        error.line, error.col = positions[ip - 1]
+                        raise
+                elif op == GLOBAL_GLOBAL_BINOP:
+                    sub, name_a, name_b = arg
+                    try:
+                        left = global_values[name_a]
+                        right = global_values[name_b]
+                    except KeyError as missing:
+                        name = missing.args[0]
+                        raise BiboRuntimeError(
+                            undefined_variable_message(name, global_values),
+                            *positions[ip - 1],
+                        ) from None
+                    try:
+                        append(binops[sub](left, right))
+                    except BiboRuntimeError as error:
+                        error.line, error.col = positions[ip - 1]
+                        raise
+                elif op == SUB:
+                    right = pop()
+                    left = pop()
+                    if type(left) is int and type(right) is int:
+                        append(left - right)
+                    else:
+                        append(sub_values(left, right, *positions[ip - 1]))
+                elif op == LT:
+                    right = pop()
+                    left = pop()
+                    if type(left) is int and type(right) is int:
+                        append(left < right)
+                    else:
+                        append(compare_values("<", left, right, *positions[ip - 1]))
+                elif op == LE:
+                    right = pop()
+                    left = pop()
+                    if type(left) is int and type(right) is int:
+                        append(left <= right)
+                    else:
+                        append(compare_values("<=", left, right, *positions[ip - 1]))
+                elif op == GT:
+                    right = pop()
+                    left = pop()
+                    if type(left) is int and type(right) is int:
+                        append(left > right)
+                    else:
+                        append(compare_values(">", left, right, *positions[ip - 1]))
+                elif op == GE:
+                    right = pop()
+                    left = pop()
+                    if type(left) is int and type(right) is int:
+                        append(left >= right)
+                    else:
+                        append(compare_values(">=", left, right, *positions[ip - 1]))
+                elif op == EQ:
+                    right = pop()
+                    left = pop()
+                    append(values_equal(left, right))
+                elif op == NE:
+                    right = pop()
+                    left = pop()
+                    append(not values_equal(left, right))
+                elif op == JUMP_IF_FALSE:
+                    if not stack[-1]:
+                        ip = arg
+                elif op == JUMP_IF_TRUE:
+                    if stack[-1]:
+                        ip = arg
+                elif op == POP_TOP:
                     pop()
-                    ip = arg
-            elif op == MAKE_FUNCTION:
-                append(Function(functions[arg], frame, global_values))
-            elif op == LOAD_ATTR:
-                target = pop()
-                append(self.read_member(target, arg, *positions[ip - 1]))
-            elif op == IMPORT:
-                append(self.load_module(arg, *positions[ip - 1]))
-            elif op == IMPORT_FROM:
-                module_name, member_name = arg
-                line, col = positions[ip - 1]
-                loaded = self.load_module(module_name, line, col)
-                append(loaded.get_member(member_name, line, col))
-            elif op == HALT:
-                return pop() if stack else None
-            else:
-                raise BiboRuntimeError(f"Unknown instruction: {op}", *positions[ip - 1])
+                elif op == ECHO:
+                    value = pop()
+                    if value is not None:
+                        self.write(echo_value(value) + "\n")
+                elif op == LOAD_FREE:
+                    hops, slot, name = arg
+                    holder = parent_frame
+                    for _ in range(hops - 1):
+                        holder = holder.parent
+                    value = holder.locals[slot]
+                    if value is UNBOUND:
+                        raise BiboRuntimeError(
+                            f"Variable '{name}' is not defined yet. Assign it before reading it.",
+                            *positions[ip - 1],
+                        )
+                    append(value)
+                elif op == LOAD_GLOBAL_CALL:
+                    try:
+                        append(global_values[arg])
+                    except KeyError:
+                        raise BiboRuntimeError(
+                            undefined_function_message(arg, global_values),
+                            *positions[ip - 1],
+                        ) from None
+                elif op == MUL:
+                    right = pop()
+                    left = pop()
+                    if type(left) is int and type(right) is int:
+                        append(left * right)
+                    else:
+                        append(mul_values(left, right, *positions[ip - 1]))
+                elif op == DIV:
+                    right = pop()
+                    left = pop()
+                    append(div_values(left, right, *positions[ip - 1]))
+                elif op == MOD:
+                    right = pop()
+                    left = pop()
+                    append(mod_values(left, right, *positions[ip - 1]))
+                elif op == NEG:
+                    append(neg_value(pop(), *positions[ip - 1]))
+                elif op == NOT:
+                    append(not pop())
+                elif op == BUILD_LIST:
+                    if arg:
+                        items = stack[-arg:]
+                        del stack[-arg:]
+                        append(items)
+                    else:
+                        append([])
+                elif op == LOAD_INDEX:
+                    index = pop()
+                    target = pop()
+                    append(index_value(target, index, *positions[ip - 1]))
+                elif op == STORE_INDEX:
+                    index = pop()
+                    target = pop()
+                    value = pop()
+                    store_index(target, index, value, *positions[ip - 1])
+                elif op == GET_ITER:
+                    value = pop()
+                    if isinstance(value, (list, str, dict)):
+                        append(iter(value))
+                    else:
+                        raise BiboRuntimeError(
+                            f"'for' can only loop over a list, a string or a map, but got {type_label(value)}.",
+                            *positions[ip - 1],
+                        )
+                elif op == FOR_ITER:
+                    try:
+                        append(next(stack[-1]))
+                    except StopIteration:
+                        pop()
+                        ip = arg
+                elif op == MAKE_FUNCTION:
+                    index, default_count = arg
+                    defaults: tuple[Any, ...] = ()
+                    if default_count:
+                        defaults = tuple(stack[-default_count:])
+                        del stack[-default_count:]
+                    append(Function(functions[index], frame, global_values, defaults))
+                elif op == LOAD_ATTR:
+                    target = pop()
+                    append(self.read_member(target, arg, *positions[ip - 1]))
+                elif op == IMPORT:
+                    append(self.load_module(arg, *positions[ip - 1]))
+                elif op == IMPORT_FROM:
+                    module_name, member_name = arg
+                    line, col = positions[ip - 1]
+                    loaded = self.load_module(module_name, line, col)
+                    append(loaded.get_member(member_name, line, col))
+                elif op == HALT:
+                    return pop() if stack else None
+                else:
+                    raise BiboRuntimeError(f"Unknown instruction: {op}", *positions[ip - 1])
 
+            except BiboRuntimeError as error:
+                if not try_handlers:
+                    for saved in reversed(call_stack):
+                        caller_code = saved[12]
+                        caller_positions = saved[1]
+                        saved_ip = saved[8]
+                        call_line = caller_positions[saved_ip - 1][0]
+                        caller_name = (
+                            "main"
+                            if caller_code is None or caller_code.name == "<module>"
+                            else caller_code.name
+                        )
+                        error.trace.append((caller_name, call_line, 0))
+                    raise
+                (
+                    handler_ip, ops, positions, consts, functions, local_names, local_values,
+                    frame, parent_frame, total, stack_base, global_values, self._active_code,
+                    saved_call_depth, saved_stack_len,
+                ) = try_handlers.pop()
+                del call_stack[saved_call_depth:]
+                del stack[saved_stack_len:]
+                append(error.message)
+                ip = handler_ip
         return None

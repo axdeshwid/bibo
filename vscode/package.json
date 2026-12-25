@@ -2,7 +2,7 @@
     "name": "bibo",
     "displayName": "Bibo",
     "description": "Bibo language support: syntax highlighting, a Run button and Code Runner support for .bibo files.",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "publisher": "axdeshwid",
     "license": "MIT",
     "engines": {

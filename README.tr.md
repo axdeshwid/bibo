@@ -8,9 +8,9 @@
 
 Bibo, Python ile sıfırdan yazdığım küçük bir programlama dili. Bir dilin nasıl çalıştığını öğrenmek için başladım ve her sürümde biraz daha büyütüyorum.
 
-Uygulama, harici bağımlılık olmadan Python 3.10+ ile yazılmış yaklaşık 3.300 satır: lexer, parser, bytecode derleyici, yığın sanal makinesi, REPL ve modül yükleyici. Standart kütüphane `bibo/lib/` içinde Bibo ile yazılmış dört modülden (`math`, `text`, `lists`, `random`) ve yaklaşık 720 satırdan oluşuyor; test sayısı 390. `vscode/` klasöründeki VS Code eklentisinin de Node.js ile çalışan 11 kontrolü var.
+Uygulama, harici bağımlılık olmadan Python 3.10+ ile yazılmış yaklaşık 4.400 satır: lexer, parser, bytecode derleyici, yığın sanal makinesi, REPL ve modül yükleyici. Standart kütüphane `bibo/lib/` içinde Bibo ile yazılmış altı modülden (`math`, `text`, `lists`, `random`, `maps`, `files`) ve yaklaşık 1.030 satırdan oluşuyor; test sayısı 516. `vscode/` klasöründeki VS Code eklentisinin de Node.js ile çalışan 11 kontrolü var.
 
-**Güncel sürüm: v0.5.2** (Code Runner desteği ve Bibo eksikse indirme uyarısı getiren VS Code eklentisi 0.2.0; v0.5.0'daki modüller, standart kütüphane ve kurulum dosyası da dahil). Sürümlerde ne değiştiğini [CHANGELOG.md](CHANGELOG.md) dosyasında bulabilirsin.
+**Güncel sürüm: v0.6.0** (map'ler, dilimleme, `try` / `catch`, dosyalar, `args` ve daha fazlası; yeni anahtar kelimeleri renklendiren VS Code eklentisi 0.3.0). Sürümlerde ne değiştiğini [CHANGELOG.md](CHANGELOG.md) dosyasında bulabilirsin.
 
 ## Bu proje hakkında
 
@@ -18,39 +18,49 @@ Bibo'yu dillerin nasıl yapıldığını öğrenmek için geliştiriyorum; bu y�
 
 - Uygulama on bir küçük Python dosyasından oluşuyor; sade kod var, parser üreteci yok.
 - Standart kütüphane Bibo'nun kendisiyle (`bibo/lib/`) yazıldı; programlarınla aynı derleyici ve sanal makinede çalışır, aynı zamanda okuma malzemesi olur.
-- Bloklar yalnızca `{ }` ile yazılır, girinti önemli değildir. Bir satır işlemden sonra ya da `( )` / `[ ]` içinde alt satıra devam edebilir.
-- Bibo küçük konularda Python'dan daha rahattır: her değer koşul olabilir (`0`, `""`, `[]` ve `null` yanlış sayılır), `+` metinle sayıyı birleştirir, `*` metni ve listeyi tekrarlar.
+- Bloklar yalnızca `{ }` ile yazılır, girinti önemli değildir. Bir satır işlemden sonra, `( )` / `[ ]` içinde ya da bir map yazımının `{ }` parantezleri içinde alt satıra devam edebilir.
+- Bibo küçük konularda Python'dan daha rahattır: her değer koşul olabilir (`0`, `""`, `[]`, `{}` ve `null` yanlış sayılır), `+` metinle sayıyı birleştirir, `*` metni ve listeyi tekrarlar.
 - Hatalar dosyayı, satırı, sütunu, ilgili kaynak satırını ve tam karakteri gösterir. Hata içe aktarılan bir modülün içindeyse gösterilen dosya o modülün dosyasıdır.
 - Her sürümde testler, örnekler ve bir benchmark var; dokümanlardaki sayılar gerçekten ölçülen sayılar.
 
-Bibo hâlâ CPython'dan yavaş (aşağıdaki benchmark'larda yaklaşık 9 ile 19 kat) ve yeni bir programlama yaklaşımı getirmiyor. Bugün hız ya da geniş bir ekosistem gerekiyorsa Python, JavaScript veya Rust daha iyi birer araç. Bibo öğrenmek, küçük script'ler yazmak ve bir derleyici ile sanal makinenin nasıl çalıştığını merak edenler için.
+Bibo hâlâ CPython'dan yavaş (aşağıdaki benchmark'larda yaklaşık 9 ile 20 kat) ve yeni bir programlama yaklaşımı getirmiyor. Bugün hız ya da geniş bir ekosistem gerekiyorsa Python, JavaScript veya Rust daha iyi birer araç. Bibo öğrenmek, küçük script'ler yazmak ve bir derleyici ile sanal makinenin nasıl çalıştığını merak edenler için.
 
-## v0.5.2'de neler var?
+## v0.6.0'da neler var?
 
+- Map'ler: `{"name": "Sam", "age": 18}`, `user["name"]`, `user["age"] = 19`, `len(user)`, `"name" in user`, `for key in user`, eşitlik ve doğruluk değeri. Anahtarlar metindir. `maps` modülü `keys`, `values`, `items`, `get` ve `remove` ekler
+- Dilimleme: listelerde ve metinlerde `items[1:3]`, `items[:2]`, `items[2:]` ve negatif konumlar. `items[::2]` gibi adımlar henüz desteklenmiyor
+- İşlemler: `+=`, `-=`, `*=`, `/=`, `%=`, `in` / `not in`, `**` ve `0 <= x < 10` gibi zincirleme karşılaştırmalar. Bibo `//` işaretini yorum için kullandığından taban bölme `math.idiv(a, b)` ile yapılır
+- `try { ... } catch err { ... }` çalışma zamanı hatalarını yakalar ve hata mesajını metin olarak `err` değişkenine verir. Yakalanmayan hatalara `called from line N, in fonksiyon` satırları ve yazım hatalarında `Did you mean 'total'?` gibi öneriler eklenir
+- Varsayılan parametreler (`fn greet(name, greeting = "Hello")`) ve liste ayırma (`a, b = [1, 2]`). Varsayılan değerler fonksiyon tanımlandığı anda bir kez hesaplanır
+- f-string'ler (`f"Hello, {name}!"`) ve birkaç satıra yayılabilen üç tırnaklı metinler (`"""..."""`)
+- `for` döngüsünde `range(...)` tembel bir yineleyici kullanır, önce listenin tamamını oluşturmaz; değer olarak kullanılan `range(...)` yine normal liste döndürür
+- Standart kütüphane: `maps` ve `files` modülleri, `files.read/write/append/exists`, `lists.map/filter/reduce/zip`, `text.slice/count/title/pad_left/pad_right/lines`, `math.idiv`
+- Hazır fonksiyonlar: `is_number(value)` ve `exit(code?)`; `args` betik adından sonraki komut satırı argümanlarını tutar
+- VS Code eklentisi 0.3.0 `try`, `catch`, `is_number`, `exit`, `**` ve birleşik atama işlemlerini renklendirir
 - VS Code eklentisinde Code Runner desteği: Code Runner kuruluysa ve bir `.bibo` dosyası açıldığında eklenti, kullanıcı ayarlarındaki `code-runner.executorMapByFileExtension` ayarına `".bibo": "bibo"` girdisini ekler (kullanıcı daha önce kendi `.bibo` girdisini yazmadıysa); böylece Code Runner'ın **Run Code** düğmesi de Bibo dosyalarını çalıştırır. Code Runner'ın diğer varsayılanları değişmez
 - Bibo hiç kurulu değilse indirme bağlantısı gösteren uyarı: Bibo'nun oynat düğmesi ve **Bibo: Open Bibo REPL** komutu, `BiboSetup.exe` indirme adresini yazar ve **Open download page** düğmesi sunar
-- `vscode/` klasöründeki `axdeshwid.bibo` 0.2.0 VS Code eklentisi: `.bibo` dosyaları için sözdizimi renklendirme ve düzenleyici başlığındaki oynat düğmesiyle dosyayı kaydedip terminalde çalıştırma
+- `vscode/` klasöründeki `axdeshwid.bibo` 0.3.0 VS Code eklentisi: `.bibo` dosyaları için sözdizimi renklendirme ve düzenleyici başlığındaki oynat düğmesiyle dosyayı kaydedip terminalde çalıştırma
 - VS Code komut paletinde **Bibo: Open Bibo REPL** komutu ve başlatıcı seçmek için `bibo.executable` ayarı
 - `BiboSetup.exe` VS Code'u (stable ya da Insiders) bulursa eklentiyi otomatik kurar; kurulum penceresinde onay kutusu ve atlamak için `/NOVSCODE` seçeneği var. Kaldırıcı eklentiyi de kaldırır
-- `bibo-0.2.0.vsix` sürüme ekleniyor (`python tools/build_vscode_extension.py` ile `dist/` içine derlenir) ve elle `code --install-extension bibo-0.2.0.vsix` komutuyla ya da VS Code'da **Extensions: Install from VSIX...** ile kurulabilir
+- `bibo-0.3.0.vsix` sürüme ekleniyor (`python tools/build_vscode_extension.py` ile `dist/` içine derlenir) ve elle `code --install-extension bibo-0.3.0.vsix` komutuyla ya da VS Code'da **Extensions: Install from VSIX...** ile kurulabilir
 - Modüller: `import math`, `import text as t`, `import lists, random`, `from math import sqrt, pi as circle` ve `modül.üye` erişimi
-- `bibo/lib/` içinde Bibo ile yazılmış standart kütüphane: `math`, `text`, `lists` ve `random`
+- `bibo/lib/` içinde Bibo ile yazılmış standart kütüphane: `math`, `text`, `lists`, `random`, `maps` ve `files`
 - Modül kuralları: bir modül program başına bir kez çalışır, kendi genel isimlerini tutar ve `_` ile başlamayan her ismi dışarı açar. Önce standart kütüphaneye, sonra programın klasörüne bakılır
 - `error("mesaj")` programı okunaklı bir mesajla durdurur; bir modülün içindeki hata o modülün dosyasını ve satırını gösterir
 - Çağrı sonucunu doğrudan çağırma: `make_adder(5)(3)`
 - Windows kurulum dosyası `BiboSetup.exe` (Başlat menüsü kısayolu, PATH'e eklenen `bibo` komutu, Windows Ayarlar'dan kaldırma) ve `bibo` komutu için `pip install .`
 - Proje klasöründeki `bibo.cmd` artık her klasörden çalışıyor ve Python'u `py -3` ya da `python` ile buluyor
 - Değişkenler; `#` ya da `//` ile yorumlar; sayılar, metinler, mantıksal değerler (`true`, `false`, `True`, `False`) ve boş değer (`null`, `None`)
-- Listeler: `[1, 2, 3]`, indeksleme (`items[0]`, `items[-1]`), indekse atama (`items[0] = 5`) ve listeleri birleştiren `+`
-- Metinlerde indeksleme (`"hello"[0]`), kaçış dizileri ve tekrar (`"ab" * 3`)
-- İşlemler: `+ - * / %`, karşılaştırmalar (`== != < <= > >=`), `and`, `or`, `not`
-- Doğruluk değeri: `if`, `while`, `and`, `or` ve `not` her değeri kabul eder; `0`, `0.0`, `""`, `[]`, `false` ve `null` yanlıştır
+- Listeler: `[1, 2, 3]`, indeksleme (`items[0]`, `items[-1]`), dilimleme, indekse atama (`items[0] = 5`), ayırma ve listeleri birleştiren `+`
+- Metinlerde indeksleme ve dilimleme, kaçış dizileri, tekrar (`"ab" * 3`), f-string'ler ve üç tırnaklı metinler
+- İşlemler: `+ - * / % **`, karşılaştırmalar (`== != < <= > >=`, zincirlenebilir), `in` / `not in`, birleşik atama, `and`, `or`, `not`
+- Doğruluk değeri: `if`, `while`, `and`, `or` ve `not` her değeri kabul eder; `0`, `0.0`, `""`, `[]`, `{}`, `false` ve `null` yanlıştır
 - `+` bir taraf metinse değerleri metin olarak birleştirir; `*` metin ve listeyi iki taraftan birindeki tam sayıyla tekrarlar
 - `{ ... }` bloklarıyla `if`, `elif`, `else if`, `else`; girinti serbest, ifadeler işlemden sonra ya da parantez içinde satırlara bölünebilir
-- `break` ve `continue` destekli `while` döngüleri ve `for x in liste { ... }` döngüleri (listeler ve metinler)
-- Fonksiyonlar: `fn ad(a, b) { ... return ... }`, değer olarak kullanılabilen fonksiyonlar, 1.000 çağrıya kadar özyineleme, closure'lar, yerel kapsamlar
+- `break` ve `continue` destekli `while` döngüleri ve `for x in liste { ... }` döngüleri (listeler, metinler ve map'ler)
+- Fonksiyonlar: `fn ad(a, b, c = 1) { ... return ... }`, varsayılan parametreler, değer olarak kullanılabilen fonksiyonlar, 1.000 çağrıya kadar özyineleme, closure'lar, yerel kapsamlar
 - Bytecode derleyici ve sık kullanılan kalıpları birleştiren komutlara sahip yığın sanal makinesi
-- Hazır fonksiyonlar: `print`, `input`, `len`, `type`, `str`, `num`, `append`, `pop`, `range`, `error`
+- Hazır fonksiyonlar: `print`, `input`, `len`, `type`, `str`, `num`, `is_number`, `append`, `pop`, `range`, `error`, `exit`; `args` betik argümanlarını tutar
 - Satır sonundaki işlem ya da anahtar kelimeden sonra devam eden ve `import` kabul eden etkileşimli kabuk (REPL)
 - Dosya, satır, sütun ve `^` işaretçisi gösteren hata mesajları
 
@@ -86,10 +96,10 @@ Code Runner da kuruluysa **Run Code** düğmesi artık `.bibo` dosyalarıyla da 
 
 Bibo'nun kendisi hiç kurulu değilse (örneğin yalnızca eklentiyi kurduysan) Bibo'nun oynat düğmesi ve **Bibo: Open Bibo REPL** komutu, indirme bağlantısını gösteren bir uyarı ve **Open download page** düğmesi çıkarır.
 
-Kurulum VS Code'u bulamadıysa ya da eklentiyi atladıysan [en son sürümden](https://github.com/axdeshwid/bibo/releases/latest) `bibo-0.2.0.vsix` dosyasını indir ve şu komutla kur:
+Kurulum VS Code'u bulamadıysa ya da eklentiyi atladıysan [en son sürümden](https://github.com/axdeshwid/bibo/releases/latest) `bibo-0.3.0.vsix` dosyasını indir ve şu komutla kur:
 
 ```bash
-code --install-extension bibo-0.2.0.vsix
+code --install-extension bibo-0.3.0.vsix
 ```
 
 VS Code içinde **Extensions: Install from VSIX...** komutuyla indirdiğin dosyayı seçmek de olur. Eklentiyi kaldırmak için `code --uninstall-extension axdeshwid.bibo` yazabilirsin.
@@ -98,7 +108,7 @@ Kaynak klasöründen kendin derlemek istersen:
 
 ```bash
 python tools/build_vscode_extension.py
-code --install-extension dist/bibo-0.2.0.vsix
+code --install-extension dist/bibo-0.3.0.vsix
 ```
 
 ### Kaynak klasöründen
@@ -141,7 +151,7 @@ Bu komut, bu depoyu klonladığın klasörden `bibo-lang` paketini, standart kü
 python tools/build_installer.py
 ```
 
-Bu komut .NET Framework 4.x ile gelen C# derleyicisini (`csc.exe`, Windows'ta) kullanır. `tools/build_vscode_extension.py` ile `dist/bibo-0.2.0.vsix` dosyasını yeniden üretir, `dist/BiboSetup.exe` dosyasını oluşturur ve ikisini de kurulumun içine gömer. Dışarıdan hiçbir şey indirmez.
+Bu komut .NET Framework 4.x ile gelen C# derleyicisini (`csc.exe`, Windows'ta) kullanır. `tools/build_vscode_extension.py` ile `dist/bibo-0.3.0.vsix` dosyasını yeniden üretir, `dist/BiboSetup.exe` dosyasını oluşturur ve ikisini de kurulumun içine gömer. Dışarıdan hiçbir şey indirmez.
 
 ### Merhaba, Bibo!
 
@@ -197,6 +207,7 @@ print("Hello")  # yorumlar kodun sağına da yazılabilir
 | Mantıksal değer | `true`, `false` (ayrıca `True`, `False`) | `"bool"` |
 | Boş değer | `null` (ayrıca `None`) | `"null"` |
 | Liste | `[1, 2, 3]`, `[]` | `"list"` |
+| Map | `{"name": "Sam", "age": 18}`, `{}` | `"map"` |
 | Fonksiyon | `fn add(a, b) { ... }`, `print` | `"function"` |
 | Modül | `import math`, ardından `math` | `"module"` |
 
@@ -220,26 +231,32 @@ Hazır fonksiyonlar ve `fn` ile tanımladığın fonksiyonlar sıradan birer de�
 
 | Öncelik | İşlemler | Anlamı |
 |---|---|---|
-| 1 | `( ... )`, `ad(...)`, `deger[indeks]`, `modül.üye` | parantez, fonksiyon çağrısı, indeksleme, üye erişimi |
-| 2 | `-x` | tekli eksi |
-| 3 | `*`, `/`, `%` | çarpma, bölme, mod |
-| 4 | `+`, `-` | toplama, çıkarma (`+` metni ve listeyi de birleştirir) |
-| 5 | `<`, `<=`, `>`, `>=`, `==`, `!=` | karşılaştırma |
-| 6 | `not` | mantıksal değil |
-| 7 | `and` | mantıksal ve (kısa devre) |
-| 8 | `or` | mantıksal veya (kısa devre) |
-| 9 | `=` | atama (ifade değil, ayrı bir deyimdir) |
+| 1 | `( ... )`, `ad(...)`, `deger[indeks]`, `deger[bas:son]`, `modül.üye` | parantez, fonksiyon çağrısı, indeksleme, dilimleme, üye erişimi |
+| 2 | `**` | kuvvet (sağdan birleşir: `2 ** 3 ** 2` = `2 ** 9`) |
+| 3 | `-x` | tekli eksi |
+| 4 | `*`, `/`, `%` | çarpma, bölme, mod |
+| 5 | `+`, `-` | toplama, çıkarma (`+` metni ve listeyi de birleştirir) |
+| 6 | `<`, `<=`, `>`, `>=`, `==`, `!=`, `in`, `not in` | karşılaştırmalar; zincirlenebilir |
+| 7 | `not` | mantıksal değil |
+| 8 | `and` | mantıksal ve (kısa devre) |
+| 9 | `or` | mantıksal veya (kısa devre) |
+| 10 | `=`, `+=`, `-=`, `*=`, `/=`, `%=` | atama (ifade değil, ayrı bir deyimdir) |
 
 Notlar:
 
 - `not x == 5` demek `not (x == 5)` demektir; `x + 1 == 6` demek `(x + 1) == 6` demektir.
+- **Kuvvet:** `2 ** 10` → `1024`. `**` tekli eksiden daha sıkı bağlar: `-2 ** 2` → `-4`, `(-2) ** 2` → `4`. Negatif üs ondalıklı sonuç verir (`2 ** -1` → `0.5`). `(-1) ** 0.5` hata verir, çünkü sonuç gerçek bir sayı değildir.
+- `//` Bibo'da yorum başlatır (`7 // 2` sadece bir yorum satırıdır). Aşağı yuvarlanan tam sayı bölmesi için `math.idiv(7, 2)` kullan.
+- **Zincirleme karşılaştırma:** `0 <= x < 10` demek `0 <= x and x < 10` demektir; ama `x` yalnızca bir kez hesaplanır. Sonraki terimler yalnızca o ana kadarki karşılaştırmalar doğruyken hesaplanır. `in` ve `not in` dahil her karşılaştırma zincirlenebilir: `0 < count in [1, 2, 3]`.
+- **`in` ve `not in`:** `2 in [1, 2, 3]` liste elemanlarını `==` ile aynı eşitlik kurallarıyla arar; `"bi" in "bibo"` metin içinde parça arar (sol taraf metin olmalıdır); `"name" in user` map anahtarlarına bakar. Sağ taraf liste, metin ya da map olmalıdır; diğer değerler hata verir.
+- **Birleşik atama:** `total += 1`, `total = total + 1` demenin kısasıdır. `-=`, `*=`, `/=`, `%=` aynı şekilde çalışır; değişkenlerde, liste elemanlarında ve map girdilerinde kullanılabilir (`items[0] += 5`, `user["age"] += 1`). Eleman için liste ya da map ve indeks yalnızca bir kez hesaplanır. `items += [4]` yeni bir liste oluşturur (`items = items + [4]` gibi), bu yüzden eski listeye işaret eden başka değişkenler değişmez.
 - `and` ve `or` kısa devre yapar ve Python'daki gibi bir operandını döndürür: `print(0 or 5)` → `5`, `print("a" and 2)` → `2`. Sağ taraf yalnızca gerektiğinde hesaplanır. `not` her zaman `true` ya da `false` döndürür.
-- Her değer koşul olarak kullanılabilir. `false`, `null`, `0`, `0.0`, `""` ve `[]` yanlıştır; diğer bütün değerler doğrudur. Yani `if items { ... }` listesi boş değilken çalışır.
-- `==` değerleri karşılaştırır. Farklı türdeki değerler asla eşit değildir (`1 == "1"` → `false`, `1 == true` → `false`). Listeler aynı elemanlara aynı sırada sahipse eşittir. Fonksiyonlar yalnızca aynı fonksiyonsa eşittir.
-- `+` iki sayıyı toplar ya da iki listeyi yeni bir listede birleştirir: `[1, 2] + [3]` → `[1, 2, 3]`. Taraflardan biri metinse `+` iki tarafı da metin olarak birleştirir: `"age: " + 5` → `"age: 5"`, `[1, 2] + " end"` → `"[1, 2] end"`. Diğer birleşimler hata verir ve hata mesajı nelerin çalıştığını söyler.
+- Her değer koşul olarak kullanılabilir. `false`, `null`, `0`, `0.0`, `""`, `[]` ve `{}` yanlıştır; diğer bütün değerler doğrudur. Yani `if items { ... }` listesi boş değilken, `if user { ... }` map'in anahtarları varken çalışır.
+- `==` değerleri karşılaştırır. Farklı türdeki değerler asla eşit değildir (`1 == "1"` → `false`, `1 == true` → `false`). Listeler aynı elemanlara aynı sırada sahipse eşittir. Map'ler aynı anahtarlara ve eşit değerlere sahipse (sıra fark etmez) eşittir. Fonksiyonlar yalnızca aynı fonksiyonsa eşittir.
+- `+` iki sayıyı toplar ya da iki listeyi yeni bir listede birleştirir: `[1, 2] + [3]` → `[1, 2, 3]`. Taraflardan biri metinse `+` iki tarafı da metin olarak birleştirir: `"age: " + 5` → `"age: 5"`, `[1, 2] + " end"` → `"[1, 2] end"`. Diğer birleşimler hata verir ve hata mesajı nelerin çalıştığını söyler. Map'lerin `+` işlemi yoktur.
 - `*` iki sayıyı çarpar. Ayrıca metni ya da listeyi iki taraftan birindeki tam sayıyla tekrarlar: `"ab" * 3` ve `3 * "ab"` → `"ababab"`, `[0] * 3` → `[0, 0, 0]`. `1.5` ya da `0.5` kez tekrar hata verir, `2.0` çalışır.
 - `-`, `/` ve `%` yalnızca sayılarla çalışır.
-- Listeler `==` ve `!=` ile karşılaştırılabilir; `<`, `>`, `<=`, `>=` ile karşılaştırılamaz.
+- Liste ve map'ler `==` ve `!=` ile karşılaştırılabilir; `<`, `>`, `<=`, `>=` ile karşılaştırılamaz.
 - `/` gerektiğinde ondalıklı sonuç verir: `10 / 4` → `2.5`, `6 / 2` ekranda `3` olarak görünür.
 
 ### Yazdırma ve girdi alma
@@ -247,6 +264,9 @@ Notlar:
 ```bibo
 print("Hello", "Bibo", 3)      # Hello Bibo 3
 print()                        # boş satır yazar
+
+name = "Sam"
+print(f"Hello, {name}!")       # Hello, Sam!
 
 name = input("Your name: ")    # sorar, cevabı metin olarak döndürür
 age = num(input("Your age: ")) # cevabı sayıya çevirir
@@ -271,8 +291,8 @@ if score >= 90 {
 - `{ }` bir bloğu belirtir; girinti yalnızca okunaklık içindir. Boşluk, sekme ya da hiç girinti olmaması fark etmez.
 - `elif` ile `else if` aynı şeydir. `elif` ve `else`, `}` işaretinden sonra alt satırda da başlayabilir.
 - Blok tek satırda yazılabilir: `if score > 50 { print("Passed") }`.
-- Bir satır işlemle (`+ - * / % == != < <= > >= =`) ya da `and`, `or`, `not`, `else`, `elif`, `if` ile bitiyorsa sonraki satırda devam eder.
-- `( )` ve `[ ]` içinde satır sonları yok sayılır; çağrılar ve listeler serbestçe satırlara bölünebilir.
+- Bir satır işlemle (`+ - * / % ** == != < <= > >= += -= *= /= %= in`) ya da `and`, `or`, `not`, `else`, `elif`, `if` ile bitiyorsa sonraki satırda devam eder.
+- `( )`, `[ ]` ve map yazımlarının (`{ ... }`, anahtar ve iki nokta üst üste ile) içinde satır sonları yok sayılır; çağrılar, listeler ve map'ler serbestçe satırlara bölünebilir.
 - Yeni satırın başında işlem yazmak (önceki satır işlemle bitmiyorsa) sözdizimi hatasıdır. İşlemi önceki satırın sonuna yaz.
 
 ```bibo
@@ -378,9 +398,64 @@ print(len(numbers))         # 3
 
 `print`, listelerin içindeki metinleri tırnak içinde gösterir: `print(["a", 1])` → `["a", 1]`. İç içe listeler de aynı şekilde yazılır: `[[1, 2], [3]]`.
 
+Dilimleme, listenin bir parçasını asıl listeyi değiştirmeden alır:
+
+```bibo
+numbers = [10, 20, 30, 40, 50]
+print(numbers[1:4])     # [20, 30, 40]
+print(numbers[:2])      # [10, 20]
+print(numbers[3:])      # [40, 50]
+print(numbers[-2:])     # [40, 50]
+print(numbers[:])       # listenin bir kopyası
+```
+
+Dilim `bas:son` şeklindedir; `bas` dahil, `son` dahil değildir. Negatif konumlar sondan sayar; liste dışındaki konumlar hata vermek yerine sınıra çekilir. Adım (`numbers[::2]`) henüz desteklenmiyor, dilime atama (`numbers[1:2] = [9]`) sözdizimi hatasıdır. `lists.slice(numbers, bas, son)` aynı sonucu fonksiyon çağrısıyla verir.
+
+`in`, bir listenin bir değeri içerip içermediğini `==` ile aynı eşitlik kurallarıyla kontrol eder: `2 in [1, 2, 3]` → `true`. Uzunluklar eşitse `a, b = [1, 2]` bir listeyi değişkenlere ayırır. `items[0] += 5` tek bir elemanı günceller; `items += [4]` ise `items = items + [4]` ile aynıdır ve yeni bir liste oluşturur.
+
+### Map'ler
+
+Map, değerleri metin anahtarların altında tutar. Süslü parantez ve iki nokta üst üste ile yazılır:
+
+```bibo
+user = {"name": "Sam", "age": 18}
+empty = {}
+print(user["name"])           # Sam
+print(len(user), type(user))  # 2 map
+
+user["age"] = 19              # bir değeri değiştir
+user["city"] = "Paris"        # yeni bir anahtar ekle
+print(user)                   # {"name": "Sam", "age": 19, "city": "Paris"}
+```
+
+- Anahtarlar metin olmalıdır. `user[1]` ve `{1: "one"}` çalışma zamanı hatası verir: `Map keys must be strings, but got a number.`
+- Map'te olmayan bir anahtarı okumak `Key 'city' was not found in the map.` hatası verir. Eksik anahtar normal bir durumsa `maps.get(map, anahtar, yedek)` kullan.
+- `in` anahtarları kontrol eder: `"name" in user` → `true`.
+- `for key in user { ... }` anahtarları eklenme sırasıyla gezer (ilk eklendikleri sıra). Bir değeri değiştirmek sırasını korur; yeni anahtar sona eklenir.
+- `print`, map'leri anahtarları tırnak içinde göstererek yazar: `{"name": "Sam", "age": 19}`. Liste ve map'ler serbestçe iç içe geçebilir: `"tags"` anahtarının değeri bir listeyse `user["tags"][0]` çalışır.
+- Map'ler listeler gibi referansla paylaşılır: bir map'i başka değişkene atamak onu kopyalamaz. `==` map'leri anahtar ve değerlerine göre karşılaştırır, sıra fark etmez; `1` ile `true` yine farklı değerlerdir.
+- Boş map `{}` koşullarda `[]` ve `""` gibi yanlış sayılır.
+- Map yazımları birden fazla satıra yayılabilir (`{`, sonra her satırda bir `"anahtar": deger,`, sonra `}`) ve sonda virgül kalabilir.
+
+`maps` modülü map'ler için yardımcılar içerir:
+
+```bibo
+import maps
+
+user = {"name": "Sam", "age": 18}
+print(maps.keys(user))                   # ["name", "age"]
+print(maps.values(user))                 # ["Sam", 18]
+print(maps.items(user))                  # [["name", "Sam"], ["age", 18]]
+print(maps.get(user, "city", "unknown")) # unknown
+print(maps.remove(user, "age"))          # 18
+print(user)                              # {"name": "Sam"}
+```
+
+`maps.items` `[anahtar, deger]` listelerinden oluşan bir liste döndürür, çünkü Bibo'da tuple yoktur. `maps.remove` map'i değiştirir ve çıkarılan değeri döndürür; olmayan bir anahtarı silmek hata verir.
+
 ### for döngüleri
 
-`for`, bir listenin her elemanı ya da bir metnin her karakteri için bloğu bir kez çalıştırır:
+`for`, bir listenin her elemanı, bir metnin her karakteri ya da bir map'in her anahtarı için bloğu bir kez çalıştırır:
 
 ```bibo
 for fruit in ["apple", "banana", "cherry"] {
@@ -394,12 +469,18 @@ for letter in "abc" {
 for n in range(1, 6) {      # 1, 2, 3, 4, 5
     print(n * n)
 }
+
+user = {"name": "Sam", "age": 18}
+for key in user {
+    print(key, user[key])   # name Sam / age 18
+}
 ```
 
-- `range(stop)` 0'dan başlayıp `stop` hariç sayıları verir. `range(start, stop)` ve `range(start, stop, step)` Python'daki gibi çalışır ve normal bir liste döndürür.
-- `break` ve `continue`, `while` döngüsündeki gibi çalışır.
+- `range(stop)` 0'dan başlayıp `stop` hariç sayıları verir. `range(start, stop)` ve `range(start, stop, step)` Python'daki gibi çalışır.
+- Bir `for` döngüsünde `range(...)` tembeldir: `for n in range(10000000)` önce listeyi oluşturmadan sayılar üzerinde döner. Değer olarak kullanılan `range(3)` yine normal bir liste döndürür. `range` adına kendi fonksiyonunu atarsan `for` senin fonksiyonunu kullanır.
+- `break` ve `continue`, `while` döngüsündeki gibi çalışır; `try` bloklarının içinde de çalışır.
 - Döngü değişkeni geçerli kapsamda sıradan bir değişkendir. Döngü bittikten sonra son değerini korur.
-- `for` yalnızca liste ya da metin kabul eder. Diğer değerler `RuntimeError` verir.
+- `for` liste, metin ya da map kabul eder. Diğer değerler `RuntimeError` verir.
 
 ### Metinler
 
@@ -415,7 +496,26 @@ print("ab" * 3)          # ababab
 print("Total: " + 12)    # Total: 12
 ```
 
-Metin içindeki kaçış dizileri: `\n` (satır sonu), `\t` (sekme), `\r`, `\\`, `\"` ve `\'`. Metinler indeks atamasıyla değiştirilemez ve birden fazla satıra yayılamaz.
+Metin içindeki kaçış dizileri: `\n` (satır sonu), `\t` (sekme), `\r`, `\\`, `\"` ve `\'`. Metinler listeler gibi indekslenebilir ve dilimlenebilir: `"bibo"[0]` → `"b"`, `"bibo"[1:3]` → `"ib"`. `in`, bir parçanın metinde geçip geçmediğini kontrol eder: `"bi" in "bibo"` → `true`. Metinler indeks atamasıyla değiştirilemez.
+
+Üç tırnaklı `"""..."""` ya da `'''...'''` metinleri birkaç satıra yayılabilir. Normal tek ve çift tırnaklı metinler satır sonuna kadar yazılır.
+
+```bibo
+message = """Hello,
+Bibo!"""
+print(message)
+```
+
+f-string, tırnaktan önce `f` ile başlar. `{ ... }` içindeki her şey hesaplanır ve metin olarak yerine yazılır; `{{` ve `}}` düz süslü parantez verir:
+
+```bibo
+name = "Sam"
+items = [1, 2, 3]
+print(f"{name} has {len(items)} items: {items[0] + items[1]}")  # Sam has 3 items: 3
+print(f"{{ {name} }}")                                         # { Sam }
+```
+
+`{ ... }` içinde map erişimi dahil her ifade kullanılabilir: `f"{user['name']}"`. Başında `f` olmayan `"{name}"` metni değişmez. Üç tırnaklı f-string'ler (`f"""..."""`) de çalışır.
 
 ### Fonksiyonlar
 
@@ -464,6 +564,29 @@ fn factorial(n) {
 print(factorial(5))   # 120
 ```
 
+- Parametrelerin varsayılan değerleri olabilir. Varsayılanlar parametre listesinin sonunda olmalıdır:
+
+```bibo
+fn greet(name, greeting = "Hello") {
+    return greeting + ", " + name
+}
+print(greet("Sam"))          # Hello, Sam
+print(greet("Sam", "Hi"))    # Hi, Sam
+```
+
+  Varsayılan ifade her çağrıda değil, fonksiyon tanımlandığı anda bir kez hesaplanır. Eksik ya da fazla argüman `Function 'greet' expects at least 1 argument, but got 0.` veya `Function 'greet' expects at most 2 arguments, but got 3.` gibi hata verir.
+- Bir fonksiyon tek değer döndürür. Birkaç değer döndürmek için bir liste döndürüp ayır:
+
+```bibo
+import lists
+fn min_max(items) {
+    return [lists.min(items), lists.max(items)]
+}
+low, high = min_max([4, 9, 2])
+print(low, high)   # 2 9
+```
+
+  `a, b = liste` kaç değişken varsa o kadar elemanı olan her listeyle çalışır (`a, b, c = [1, 2, 3]`). Sağ taraf her ifade olabilir; `a, b = [b, a]` iki değişkeni takas eder. Liste olmayan bir şeyi ya da yanlış uzunlukta bir listeyi ayırmak çalışma zamanı hatası verir.
 - Yanlış sayıda argümanla çağırmak çalışma zamanı hatasıdır: `Function 'add' expects 2 arguments, but got 1.`
 - Bibo 1.000 iç içe çağrıya izin verir. Daha derine inmek programı çökertmez; `RuntimeError: Maximum recursion depth exceeded. Check that your function has a base case that stops the recursion.` hatası verir.
 
@@ -551,20 +674,23 @@ print(math.pi)               # 3.141592653589793
 - `modül.üye` bir üyeyi okur; bu bir fonksiyon ya da `math.pi` gibi bir değer olabilir. Yalnızca modüllerin üyeleri vardır: sayı üzerinde `x.y` çalışma zamanı hatası verir. Üyeye atama yapmak (`math.pi = 3`) sözdizimi hatasıdır.
 - Modül bir değerdir ve türü `"module"`dür. `print(math)` ekrana `<module math>` yazar. Aynı modülü tekrar içe aktarmak aynı modülü döndürür ve dosya ikinci kez çalışmaz; böylece modülün içindeki isimler ve listeler değerlerini korur.
 - `_` ile başlayan isimler özeldir. `text._lowercase` ve `from text import _lowercase` hata verir. Bu kural standart kütüphane için de geçerlidir.
-- Bibo önce standart kütüphaneye (`bibo/lib/`), sonra çalıştırdığın programın klasöründe `ad.bibo` dosyasına bakar. Standart kütüphane isimleri (`lists`, `math`, `random`, `text`) ayrılmıştır; bu yüzden klasördeki bir `math.bibo` gerçek `math` modülünün yerini alamaz. Bir modül bulunamazsa hata mesajı standart kütüphane isimlerini sıralar.
+- Bibo önce standart kütüphaneye (`bibo/lib/`), sonra çalıştırdığın programın klasöründe `ad.bibo` dosyasına bakar. Standart kütüphane isimleri (`files`, `lists`, `maps`, `math`, `random`, `text`) ayrılmıştır; bu yüzden klasördeki bir `math.bibo` gerçek `math` modülünün yerini alamaz. Bir modül bulunamazsa hata mesajı standart kütüphane isimlerini sıralar.
 - Modüller başka modülleri içe aktarabilir. Döngüsel içe aktarma yasaktır: `a`, `b`'yi içe aktarırken `b` de `a`'yı içe aktarırsa program `Circular import: a -> b -> a.` mesajıyla durur.
 - Bir fonksiyonun içindeki `import`, diğer atamalar gibi o fonksiyon çağrısına özeldir. İsim dışarıda görünmez; `import` satırından önce okumak `Variable '...' is not defined yet.` hatası verir.
 - Bir modülün içindeki kod hata verirse hata mesajı o modülün kendi dosyasını, satırını ve kaynak satırını gösterir.
 - Modül isimleri düz isimlerdir: henüz paket ya da `import a.b` gibi noktalı isimler yoktur.
+- Yerel bir modül hazır bir fonksiyonun adıyla kendi fonksiyonunu tanımlayabilir; örneğin `files` modülü `append(path, text)` ve `read(path)` tanımlar.
 
-Standart kütüphanede dört modül var:
+Standart kütüphanede altı modül var:
 
 | Modül | İçindekiler |
 |---|---|
-| `math` | `pi`, `e`, `abs`, `min`, `max`, `floor`, `ceil`, `round`, `sqrt`, `power`, `gcd`, `factorial`, `clamp` |
-| `text` | `upper`, `lower`, `capitalize`, `trim_left`, `trim_right`, `trim`, `starts_with`, `ends_with`, `contains`, `index_of`, `replace`, `split`, `words`, `join`, `reverse` |
-| `lists` | `sum`, `min`, `max`, `contains`, `index_of`, `reverse`, `slice`, `sort`, `unique` |
+| `math` | `pi`, `e`, `abs`, `min`, `max`, `floor`, `ceil`, `round`, `sqrt`, `power`, `gcd`, `factorial`, `clamp`, `idiv` |
+| `text` | `upper`, `lower`, `capitalize`, `trim_left`, `trim_right`, `trim`, `starts_with`, `ends_with`, `contains`, `index_of`, `replace`, `split`, `words`, `join`, `reverse`, `slice`, `count`, `title`, `pad_left`, `pad_right`, `lines` |
+| `lists` | `sum`, `min`, `max`, `contains`, `index_of`, `reverse`, `slice`, `sort`, `unique`, `map`, `filter`, `reduce`, `zip` |
 | `random` | `seed`, `random`, `randint`, `choice`, `shuffle` |
+| `maps` | `keys`, `values`, `items`, `get`, `remove` |
+| `files` | `read`, `write`, `append`, `exists` |
 
 #### math
 
@@ -580,6 +706,7 @@ Standart kütüphanede dört modül var:
 | `gcd(a, b)` | İki tam sayının en büyük ortak böleni |
 | `factorial(n)` | 0 ya da daha büyük tam sayı `n` için `n!` (`factorial(0)` = 1) |
 | `clamp(x, low, high)` | `x` değerini `low` ile `high` aralığında tutar |
+| `idiv(a, b)` | Aşağı yuvarlanan tam sayı bölmesi: `idiv(7, 2)` → `3`, `idiv(-7, 2)` → `-4`. `//` yorum başlattığı için taban bölmede bunu kullan |
 
 ```bibo
 import math
@@ -605,6 +732,11 @@ Tüm fonksiyonlar (aksi yazmadıkça) metin alır ve metni (ya da listeyi) deği
 | `words(s)` | Boşluk, sekme ve satır sonlarından bölünmüş kelimelerin listesi; boş parçalar atlanır |
 | `join(liste, ayırıcı)` | Liste elemanlarını aralarına ayırıcı koyarak birleştirir: `join(["a", "b"], "-")` -> `"a-b"` |
 | `reverse(s)` | Metnin tersten yazılışı |
+| `slice(s, bas, son)` | `s` metninin `bas`tan başlayıp `son`a kadar (son dahil değil) parçası; negatif konumlar sondan sayar |
+| `count(s, parça)` | `parça`nın `s` içinde kaç kez geçtiği, çakışmadan (`count("aaaa", "aa")` → `2`); `parça` boş olamaz |
+| `title(s)` | Her kelimenin ilk ASCII harfini büyük, diğer ASCII harflerini küçük yapar; rakamlar kelimenin içinde kalır |
+| `pad_left(s, genişlik, dolgu)`, `pad_right(s, genişlik, dolgu)` | `s` istenen genişliğe ulaşana kadar sola ya da sağa tek karakterlik `dolgu` ekler |
+| `lines(s)` | `s` metnini satır sonlarından bölüp satır sonu karakterleri olmadan liste döndürür; sondaki satır sonu boş bir son satır eklemez, satır sonundan önceki `\r` silinir |
 
 ```bibo
 import text
@@ -612,6 +744,10 @@ print(text.upper("Bibo"))                # BIBO
 print(text.trim("  hi  "))               # hi
 print(text.split("a,b,c", ","))          # ["a", "b", "c"]
 print(text.join(["a", "b", "c"], " | ")) # a | b | c
+print(text.count("banana", "an"))         # 2
+print(text.title("hello world"))          # Hello World
+print("[" + text.pad_left("7", 3, "0") + "]")  # [007]
+print(text.lines("a\nb\n"))              # ["a", "b"]
 ```
 
 #### lists
@@ -626,6 +762,10 @@ print(text.join(["a", "b", "c"], " | ")) # a | b | c
 | `slice(liste, bas, son)` | `bas`tan başlayıp `son`a kadar (son dahil değil) yeni bir liste; negatif konumlar sondan sayar |
 | `sort(liste)` | Küçükten büyüğe sıralı yeni bir liste; asıl liste değişmez. Tüm elemanlar sayı ya da tümü metin olmalı |
 | `unique(liste)` | Her değerden bir kez, ilk görüldüğü sırayla yeni bir liste |
+| `map(liste, fonk)` | Her eleman için `fonk(eleman)` değerlerinden yeni bir liste |
+| `filter(liste, fonk)` | `fonk(eleman)` doğru olan elemanlardan yeni bir liste |
+| `reduce(liste, fonk, başlangıç)` | Elemanları soldan sağa `fonk(biriken, eleman)` ile birleştirir, `başlangıç` ile başlar |
+| `zip(a, b)` | İki listeden `[a_elemanı, b_elemanı]` listeleri; kısa listenin uzunluğu kadar |
 
 ```bibo
 import lists
@@ -636,6 +776,44 @@ print(lists.unique(numbers))       # [7, 2, 9, 4]
 print(lists.slice(numbers, 1, 3))  # [2, 9]
 print(lists.slice(numbers, -2, len(numbers)))  # [2, 4]
 print(numbers)                     # [7, 2, 9, 2, 4]
+
+fn double(x) { return x * 2 }
+fn add(a, b) { return a + b }
+fn is_even(x) { return x % 2 == 0 }
+print(lists.map([1, 2, 3], double))    # [2, 4, 6]
+print(lists.filter(numbers, is_even))  # [2, 2, 4]
+print(lists.reduce(numbers, add, 0))   # 24
+print(lists.zip([1, 2], ["a", "b"]))   # [[1, "a"], [2, "b"]]
+```
+
+#### maps
+
+| Fonksiyon | Görevi |
+|---|---|
+| `keys(map)` | Anahtarların listesi, eklenme sırasıyla |
+| `values(map)` | Değerlerin listesi, eklenme sırasıyla |
+| `items(map)` | `[anahtar, deger]` listelerinden oluşan liste, eklenme sırasıyla |
+| `get(map, anahtar, yedek)` | `anahtar`ın değeri; anahtar yoksa `yedek` |
+| `remove(map, anahtar)` | `anahtar`ı map'ten siler ve değerini döndürür; olmayan anahtar hata verir |
+
+#### files
+
+`files` UTF-8 metinleri okur ve yazar. Göreli yollar programı başlattığın klasöre göre hesaplanır.
+
+| Fonksiyon | Görevi |
+|---|---|
+| `read(yol)` | Dosyanın tamamını metin olarak döndürür. Dosya yoksa `File 'notes.txt' was not found.` hatası verir |
+| `write(yol, metin)` | Dosyayı oluşturur ya da içeriğini `metin` ile değiştirir |
+| `append(yol, metin)` | Dosyanın sonuna `metin` ekler; dosya yoksa oluşturur |
+| `exists(yol)` | Yol varsa `true` |
+
+```bibo
+import files
+
+files.write("notes.txt", "hello\n")
+files.append("notes.txt", "world\n")
+print(files.read("notes.txt"))   # hello / world
+print(files.exists("notes.txt")) # true
 ```
 
 #### random
@@ -665,23 +843,27 @@ Standart kütüphane argümanlarını kontrol eder ve hataları sade bir dille a
 |---|---|---|
 | `print(...)` | Değerleri aralarında boşlukla yazdırır, sonra satır sonuna geçer | `print("x =", 5)` |
 | `input(prompt?)` | Kullanıcıdan bir satır okur, metin olarak döndürür | `name = input("Name: ")` |
-| `len(metin_veya_liste)` | Metnin karakter sayısı ya da listenin eleman sayısı | `len("Bibo")` -> `4`, `len([1, 2])` -> `2` |
-| `type(value)` | Tür adı: `"number"`, `"string"`, `"bool"`, `"null"`, `"list"`, `"function"`, `"module"` | `type(3)` -> `"number"` |
+| `len(metin_liste_veya_map)` | Metnin karakter sayısı, listenin eleman sayısı ya da map'in anahtar sayısı | `len("Bibo")` -> `4`, `len([1, 2])` -> `2`, `len({"a": 1})` -> `1` |
+| `type(value)` | Tür adı: `"number"`, `"string"`, `"bool"`, `"null"`, `"list"`, `"map"`, `"function"`, `"module"` | `type(3)` -> `"number"`, `type({})` -> `"map"` |
 | `str(value)` | Değeri metne çevirir | `str(42)` -> `"42"` |
 | `num(value)` | Metni (ya da sayıyı) sayıya çevirir | `num("3.14")` -> `3.14` |
+| `is_number(value)` | Değer sayıysa ya da `num`'un kabul ettiği bir metinse `true` | `is_number("3.5")` -> `true`, `is_number("abc")` -> `false` |
 | `append(liste, deger)` | Listenin sonuna değer ekler (listeyi değiştirir) | `append(items, 4)` |
 | `pop(liste)` | Listenin son elemanını çıkarır ve döndürür | `last = pop(items)` |
-| `range(stop)` / `range(start, stop)` / `range(start, stop, step)` | Döngüler için sayı listesi döndürür | `range(1, 4)` -> `[1, 2, 3]` |
+| `range(stop)` / `range(start, stop)` / `range(start, stop, step)` | Sayı listesi döndürür. Bir `for` döngüsünün içinde `range(...)` tembel gezilir | `range(1, 4)` -> `[1, 2, 3]` |
 | `error(mesaj)` | Programı durdurur ve `mesaj`ı çalışma zamanı hatası olarak gösterir | `error("Not allowed")` |
+| `exit(kod?)` | Programı verilen çıkış koduyla hemen durdurur (varsayılan 0). `try` / `catch` bunu yakalamaz | `exit(1)` |
 
 `error(mesaj)` standart kütüphanenin hatalı argümanları bildirme şeklidir. Kendi fonksiyonlarında da çağırabilirsin; örneğin `if age < 0 { error("Age cannot be negative.") }` programı bu cümleyle, dosya, satır ve `^` işaretçisiyle durdurur.
+
+`args`, betik adından sonra yazılan komut satırı argümanlarının metin listesidir. `bibo greet.bibo Sam 18` için `args == ["Sam", "18"]` olur. Argüman verilmezse ve REPL'de boş listedir.
 
 ### Etkileşimli kabuk (REPL)
 
 `bibo` komutunu (ya da kaynak klasörde `python -m bibo` komutunu) argümansız çalıştırınca REPL açılır. Yazdığın her satırı hemen çalıştırır ve ifadelerin sonucunu ekrana yazar:
 
 ```text
-Bibo 0.5.2 - interactive shell
+Bibo 0.6.0 - interactive shell
 Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit.
 Try: print("Hello!")   or   2 + 3 * 4   or   import math
 Tip: blocks use { }, indentation is free, and a line ending in an
@@ -713,7 +895,7 @@ bibo> math.floor(2.9)
 bibo>
 ```
 
-REPL, `(`, `[` ya da `{` kapanmamışken ve satır bir işlemle, `=`, `and`, `or`, `not`, `else` ya da `elif` ile bittiğinde `... ` istemiyle okumaya devam eder. `elif` ile biten satırın koşulu sonraki satırda yazılabilir. REPL'in yapamadığı tek şey, çalışması bitmiş bir `if` bloğundan sonra yeni satırda `elif` ya da `else` yazmaktır. `} else {` kısmını kapanış satırına yaz ya da yazarken parantezi açık tut.
+REPL, `(`, `[` ya da `{` kapanmamışken ve satır bir işlemle (`+`, `**`, `+=` gibi), `and`, `or`, `not`, `in`, `else` ya da `elif` ile bittiğinde `... ` istemiyle okumaya devam eder. `elif` ile biten satırın koşulu sonraki satırda yazılabilir. REPL'in yapamadığı tek şey, çalışması bitmiş bir `if` bloğundan sonra yeni satırda `elif` ya da `else` yazmak, ya da bitmiş bir `try` bloğundan sonra yeni satırda `catch` başlatmaktır. `} else {` ya da `} catch err {` kısmını kapanış satırına yaz ya da yazarken parantezi açık tut. REPL'de `exit()` kabuktan çıkar ve çıkış kodunu döndürür.
 
 ### Hata mesajları
 
@@ -748,7 +930,7 @@ RuntimeError: '+' cannot combine a list and a number. Use two numbers, two lists
 ```
 
 ```text
-RuntimeError: Module 'nope' was not found. Use a standard library module (lists, math, random, text) or put nope.bibo in the program folder. (example.bibo, line 1, column 1)
+RuntimeError: Module 'nope' was not found. Use a standard library module (files, lists, maps, math, random, text) or put nope.bibo in the program folder. (example.bibo, line 1, column 1)
   1 | import nope
     | ^
 ```
@@ -761,20 +943,49 @@ RuntimeError: math.sqrt needs a number that is 0 or more, but got -1. (...\bibo\
      |         ^
 ```
 
+Hata bir fonksiyonun içinde oluştuysa, oraya gelen çağrılar da alt alta yazılır:
+
+```text
+RuntimeError: Division by zero is not allowed. (demo.bibo, line 2, column 12)
+  2 |     return x / 0
+    |            ^
+  called from line 5, in run
+  called from line 7, in main
+```
+
+Bir değişken, fonksiyon ya da modül üyesi adında yazım hatası varsa mesaj en yakın adı önerir: `Variable 'totl' is not defined. Create it first with 'totl = ...'. Did you mean 'total'?`
+
+`try` / `catch`, çalışma zamanı hatasını yakalar ve mesajı `catch` değişkenine metin olarak verir:
+
+```bibo
+try {
+    print(10 / 0)
+} catch err {
+    print(err)        # Division by zero is not allowed.
+}
+```
+
 Hata mesajları dilin hedef kitlesi uluslararası olduğu için İngilizcedir.
 
-### Bilinen sınırlar (v0.5.2)
+### Bilinen sınırlar (v0.6.0)
 
 - Editör desteği şimdilik yalnızca VS Code eklentisiyle var; diğer editörlerde `.bibo` dosyaları düz metin görünür.
-- Henüz sözlük (map), küme ya da demet (tuple) yok.
-- Liste dilimleme sözdizimi (`items[1:3]`) ve metotlar yok. Standart kütüphanedeki `lists.slice` fonksiyonunu ya da `append`, `pop`, `len` ve `range` hazır fonksiyonlarını kullan.
-- `range` gerçek bir liste döndürür; çok büyük aralıklar bellek kullanır.
-- Varsayılan parametre, anahtar kelimeli argüman ya da isimsiz fonksiyon yok.
+- Küme (set) ve tuple yok. Map'ler her zaman metin anahtarı kullanır. `maps.items` tuple yerine `[anahtar, deger]` listeleri döndürür.
+- Liste ve metin metotları yok (`"abc".upper()` çalışmaz). Bunun yerine standart kütüphane fonksiyonlarını ve modülleri kullan.
+- Dilimler yalnızca `bas:son` şeklindedir. Adım (`items[::2]`), dilime atama (`items[1:2] = [9]`) ve map dilimleme desteklenmiyor.
+- Bibo `//` işaretini yorum için kullanır; `7 // 2` bir yorumdur, taban bölme değildir. `math.idiv(7, 2)` kullan.
+- `**` negatif bir sayının ondalıklı kuvvetinde hata verir (`(-1) ** 0.5`); bit düzeyi işlemler (`&`, `|`, `^`, `<<`, `>>`) yoktur.
+- `try` / `catch` yalnızca çalışma zamanı hatalarını yakalar, hatayı mesaj metni olarak verir (hata nesnesi ya da alanları yoktur); `finally` ve `raise` yoktur (yeni hata için `error()` kullan). Programın kendi sözdizimi hataları yakalanmaz; içe aktarılan bir modülün sözdizimi hatası yakalanır.
+- `range` yalnızca doğrudan bir `for` döngüsünün içinde tembeldir. `numbers = range(1000000)` yine gerçek bir liste oluşturur; saklanan çok büyük aralıklar bellek kullanır.
+- Anahtar kelimeli argüman, isimsiz fonksiyon (`fn(x) { ... }`) ya da lambda yoktur.
+- Varsayılan parametre değerleri tanım anında bir kez hesaplanır. Varsayılan olarak kullanılan liste ya da map tüm çağrılar tarafından paylaşılır (Python'daki gibi).
 - `global` veya `nonlocal` yok: bir fonksiyon dıştaki değişkene atama yapamaz. Yeni değeri `return` ile döndür. Fonksiyon içinde atanan bir isim tüm çağrı boyunca yereldir; bu yüzden yerel değişkeni atadıktan sonra oku.
+- Sınıf ya da nesne yoktur. Üyesi olan tek değer modüllerdir; yalnızca liste, metin ve map'ler indekslenebilir.
 - Paket, noktalı modül adı (`import a.b`) ya da `from x import *` yok. Döngüsel içe aktarma yasak.
-- Standart kütüphane isimleri (`lists`, `math`, `random`, `text`) ayrılmıştır; aynı adlı bir yerel dosya bunların yerini alamaz.
+- Standart kütüphane isimleri (`files`, `lists`, `maps`, `math`, `random`, `text`) ayrılmıştır; aynı adlı bir yerel dosya bunların yerini alamaz.
 - İçe aktarılan modül dosyaları yalnızca standart kütüphanede ve çalışan programın klasöründe aranır.
-- Metinler birden fazla satıra yayılamaz.
+- `files` yalnızca UTF-8 metin okur ve yazar, ikili veri yazmaz. Göreli yollar betiğin klasörüne değil, programı başlattığın klasöre göredir.
+- REPL, bitmiş bir bloğun ardından yeni satırda `elif`, `else` ya da `catch` kabul etmez.
 - Atama bir deyimdir: `x = y = 1` çalışmaz ve `=` ifade içinde kullanılamaz.
 - Sayılarda ondalık ayırıcı noktadır: `3,14` değil `3.14`.
 - Özyineleme 1.000 iç içe çağrıyla sınırlıdır.
@@ -803,6 +1014,9 @@ Hata mesajları dilin hedef kitlesi uluslararası olduğu için İngilizcedir.
 | [`examples/modules.bibo`](examples/modules.bibo) | `math`, `text`, `lists` ve `random` standart kütüphane modüllerini kullanma |
 | [`examples/word_stats.bibo`](examples/word_stats.bibo) | `text` ile kelime sayma, en uzun kelimeyi bulma ve metni ters çevirme |
 | [`examples/guess_number.bibo`](examples/guess_number.bibo) | `random`, `input` ve `while` ile sayı tahmin oyunu |
+| [`examples/maps.bibo`](examples/maps.bibo) | Map'ler, `maps.keys/values`, f-string'ler ve anahtarları sıralama |
+| [`examples/word_frequency.bibo`](examples/word_frequency.bibo) | Map ile kelime sayma ve anahtarları sırayla yazdırma |
+| [`examples/try_catch.bibo`](examples/try_catch.bibo) | `try` / `catch` ile sıfıra bölme hatasını yakalama |
 
 ```bash
 bibo examples/lists.bibo
@@ -812,12 +1026,12 @@ bibo examples/lists.bibo
 
 [`benchmarks/run_benchmarks.py`](benchmarks/run_benchmarks.py) aynı iki programı Bibo ve CPython ile çalıştırır. Aşağıdaki sonuçlar Windows'ta Python 3.11.6 ile alındı (3 çalıştırmanın en iyisi, süreç başlangıcı dahil):
 
-| Benchmark | Bibo v0.4.0 | Bibo v0.5.0 | CPython 3.11 | Oran (v0.5.0) |
+| Benchmark | Bibo v0.5.0 | Bibo v0.6.0 | CPython 3.11 | Oran (v0.6.0) |
 |---|---|---|---|---|
-| Özyinelemeli `fib(25)` (242.785 çağrı) | 1,405 sn | 1,431 sn | 0,075 sn | ~19 kat yavaş |
-| `while` döngüsü, 200.000 tur | 0,768 sn | 0,758 sn | 0,086 sn | ~9 kat yavaş |
+| Özyinelemeli `fib(25)` (242.785 çağrı) | 1,431 sn | 1,657 sn | 0,081 sn | ~20 kat yavaş |
+| `while` döngüsü, 200.000 tur | 0,758 sn | 0,886 sn | 0,094 sn | ~9 kat yavaş |
 
-v0.5.0, v0.4.0 ile aynı bytecode derleyicisini ve yığın sanal makinesini kullanıyor; ölçülen süreler hemen hemen aynı. v0.5.1 ve v0.5.2 derleyiciyi, sanal makineyi ve standart kütüphaneyi değiştirmiyor; bu yüzden v0.5.0 süreleri hâlâ geçerli. Derleyici sık kullanılan komut kalıplarını (`total = total + i`, `i = i + 1` gibi) tek birleşik komuta çevirir; fonksiyon çağrıları Python özyinelemesi yerine açık bir çağrı yığını kullanır.
+v0.6.0 map'ler, dilimleme, `try` / `catch`, dosya yardımcıları ve daha fazlasını ekliyor; derleyicinin birleşik komutlarını değiştirmiyor. Benchmark programları yalnızca `while`, fonksiyon ve aritmetik kullanır. v0.5.0 ile küçük farklar ölçümden ölçüme değişen gürültüdür; yukarıdaki v0.6.0 sayıları aynı makinede başka programlar açıkken ölçüldü. Derleyici sık kullanılan komut kalıplarını (`total = total + i`, `i = i + 1` gibi) tek birleşik komuta çevirir; fonksiyon çağrıları Python özyinelemesi yerine açık bir çağrı yığını kullanır.
 
 Her Bibo komutu hâlâ Python koduyla çalıştırılır; CPython ise C ile derlenmiş bytecode çalıştırır. Bu yüzden saf hesaplamada Bibo hâlâ daha yavaş. [`benchmarks/README.md`](benchmarks/README.md) içindeki sayılar derleyici, sanal makine ya da standart kütüphane değiştiğinde yeniden ölçülür.
 
@@ -840,10 +1054,12 @@ Bibo/
 │   ├── repl.py          # etkileşimli kabuk
 │   ├── errors.py        # hata sınıfları ve hata biçimlendirme
 │   └── lib/             # Bibo ile yazılmış standart kütüphane
-│       ├── math.bibo
-│       ├── text.bibo
+│       ├── files.bibo
 │       ├── lists.bibo
-│       └── random.bibo
+│       ├── maps.bibo
+│       ├── math.bibo
+│       ├── random.bibo
+│       └── text.bibo
 ├── installer/
 │   └── BiboSetup.cs     # Windows kurulum kaynağı (C#, .NET Framework 4)
 ├── vscode/              # VS Code eklentisi (dil, renklendirme, çalıştırma düğmesi, Code Runner kurulumu)
@@ -854,10 +1070,10 @@ Bibo/
 │   └── media/           # oynat düğmesi simgeleri
 ├── examples/            # örnek Bibo programları
 ├── benchmarks/          # CPython ile hız karşılaştırmaları
-├── tests/               # otomatik testler (unittest)
+├── tests/               # otomatik testler (unittest): test_bibo.py ve test_v06.py
 ├── tools/
 │   ├── self_check.py    # tek komutla kontrol aracı
-│   ├── build_vscode_extension.py # dist/bibo-0.2.0.vsix dosyasını üretir
+│   ├── build_vscode_extension.py # dist/bibo-0.3.0.vsix dosyasını üretir
 │   ├── build_installer.py # dist/BiboSetup.exe dosyasını (ve vsix'i) üretir
 │   └── test_vscode_extension.js # eklenti yardımcıları için kontroller (Node.js)
 ├── docs/
@@ -897,19 +1113,20 @@ Proje klasöründe:
 
 ```bash
 python tools/self_check.py                                 # tek komutla kontrol
-python -m unittest                                         # 390 testin hepsi, ~5 saniye
+python -m unittest                                         # 516 testin hepsi, ~7 saniye
+python -m unittest tests.test_v06 -v                       # map, try/catch, f-string, dosya testleri ...
 python -m unittest tests.test_bibo.TestModules -v          # modül ve import testleri
 python -m unittest tests.test_bibo.TestStandardLibrary -v  # standart kütüphane testleri
 python -m unittest tests.test_bibo.TestBytecodeFusion -v   # birleşik bytecode komutları
-python -m bibo examples/modules.bibo                       # tek bir örneği çalıştır
+python -m bibo examples/maps.bibo                          # tek bir örneği çalıştır
 python -m bibo                                             # REPL'i aç
 python benchmarks/run_benchmarks.py                        # CPython ile hızı karşılaştır
 node tools/test_vscode_extension.js                        # VS Code eklentisi için 11 kontrol
-python tools/build_vscode_extension.py                     # dist/bibo-0.2.0.vsix oluştur
+python tools/build_vscode_extension.py                     # dist/bibo-0.3.0.vsix oluştur
 python tools/build_installer.py                            # dist/BiboSetup.exe oluştur (ve vsix)
 ```
 
-Testler aritmetiği, metinleri, değişkenleri, mantığı, `if` / `else if`, `while`, fonksiyonları, closure'ları, kapsamları, `break` / `continue`'yu, listeleri, indekslemeyi, `for` döngülerini, liste fonksiyonlarını, sözdizimi ve çalışma zamanı hatalarını, REPL'i, tüm örnek dosyaları, benchmark çıktılarını ve komut satırını denetler. v0.5 testleri ayrıca import ve takma adları, `from ... import`, modül önbelleği ve özel isimleri, eksik modül ve üyeleri, döngüsel importları, modül içindeki hata konumlarını, her standart kütüphane modülünü, `error()` hazır fonksiyonunu, çağrı sonucunu çağırmayı ve yeni örnekleri kapsar. VS Code eklentisinin `tools/test_vscode_extension.js` dosyasında Node.js ile çalışan 11 kontrolü vardır; başlatıcı seçimini, PATH aramasını, argüman tırnaklamasını ve Code Runner kurulumunu denetler. Code Runner kurulumu ayrıca VS Code içinde geçici bir profille test edildi (bir `.bibo` dosyası, Code Runner'ın kendi eşlemelerini silmeden `.bibo` çalıştırıcısını alıyor).
+Testler aritmetiği, metinleri, değişkenleri, mantığı, `if` / `else if`, `while`, fonksiyonları, closure'ları, kapsamları, `break` / `continue`'yu, listeleri, indekslemeyi, `for` döngülerini, liste fonksiyonlarını, sözdizimi ve çalışma zamanı hatalarını, REPL'i, tüm örnek dosyaları, benchmark çıktılarını ve komut satırını denetler. v0.5 testleri ayrıca import ve takma adları, `from ... import`, modül önbelleği ve özel isimleri, eksik modül ve üyeleri, döngüsel importları, modül içindeki hata konumlarını, her standart kütüphane modülünü, `error()` hazır fonksiyonunu, çağrı sonucunu çağırmayı ve yeni örnekleri kapsar. `tests/test_v06.py` içindeki v0.6 testleri map'leri ve `maps` modülünü, dilimlemeyi, birleşik atamayı, `in` / `not in`, `**`, zincirleme karşılaştırmaları, `try` / `catch` (içinde `break`, `continue`, `return` dahil), varsayılan parametreleri, liste ayırmayı, f-string'leri, üç tırnaklı metinleri, tembel `range` döngülerini, `files`, `args`, `exit`, `is_number`, çağrı zinciri satırlarını, yazım önerilerini ve yeni standart kütüphane yardımcılarını denetler. VS Code eklentisinin `tools/test_vscode_extension.js` dosyasında Node.js ile çalışan 11 kontrolü vardır; başlatıcı seçimini, PATH aramasını, argüman tırnaklamasını ve Code Runner kurulumunu denetler. Code Runner kurulumu ayrıca VS Code içinde geçici bir profille test edildi (bir `.bibo` dosyası, Code Runner'ın kendi eşlemelerini silmeden `.bibo` çalıştırıcısını alıyor).
 
 Aynı testler ve self check her `main` push'unda GitHub Actions'ta da çalışır: Ubuntu'da Python 3.10-3.14, Windows'ta Python 3.13 ile birlikte eklenti kontrolleri ve eklenti derlemesi (`.github/workflows/ci.yml`).
 
@@ -926,7 +1143,8 @@ Türkçe anlatımlar: [`docs/tr/getting-started.md`](docs/tr/getting-started.md)
 | **v0.5.0** | Modüller (`import`), Bibo ile yazılmış standart kütüphane (`math`, `text`, `lists`, `random`), `bibo` komutu ve Windows kurulum dosyası | Bitti |
 | **v0.5.1** | VS Code eklentisi (sözdizimi renklendirme, çalıştırma düğmesi, REPL komutu); Windows kurulum dosyası eklentiyi otomatik kurar | Bitti |
 | **v0.5.2** | VS Code eklentisi 0.2.0: Code Runner desteği ve Bibo eksikse indirme uyarısı | Bitti |
-| **v0.6.0** | Sözlükler ve kümeler, daha fazla liste ve metin fonksiyonu, web oyun alanı | Sırada |
+| **v0.6.0** | Map'ler, dilimleme, `+=` / `in` / `**`, zincirleme karşılaştırmalar, çağrı zincirli `try` / `catch`, varsayılan parametreler, liste ayırma, f-string'ler, üç tırnaklı metinler, tembel `range` döngüleri, `files`, `args`, `exit`, `is_number`, daha fazla liste ve metin yardımcısı, VS Code eklentisi 0.3.0 | Bitti |
+| **v0.7.0** | Web oyun alanı, kümeler ve daha fazla rehber | Sırada |
 | **v1.0.0** | Kararlı dil ve eksiksiz dokümantasyon | Uzun vadeli hedef |
 
 ## Katkı

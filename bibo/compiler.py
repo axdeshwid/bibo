@@ -39,16 +39,57 @@ _OP_CODES = {
     "<=": bc.LE,
     ">": bc.GT,
     ">=": bc.GE,
+    "**": bc.POW,
+    "in": bc.IN,
+    "not in": bc.NOT_IN,
 }
 
 
-class _Loop:
-    __slots__ = ("is_for", "start", "break_jumps")
+def _assigns_name(statements: list[ast.Node], name: str) -> bool:
+    """True when the program assigns to `name` anywhere (used for the range fast path)."""
+    for stmt in statements:
+        if isinstance(stmt, ast.Assign) and stmt.name == name:
+            return True
+        if isinstance(stmt, ast.UnpackAssign) and name in stmt.names:
+            return True
+        if isinstance(stmt, ast.AugAssign) and isinstance(stmt.target, ast.Var) and stmt.target.name == name:
+            return True
+        if isinstance(stmt, ast.For) and stmt.name == name:
+            return True
+        if isinstance(stmt, ast.FunctionDef) and (stmt.name == name or name in stmt.params):
+            return True
+        if isinstance(stmt, ast.Import):
+            for module_name, alias in stmt.names:
+                if (alias or module_name) == name:
+                    return True
+        if isinstance(stmt, ast.ImportFrom):
+            for member_name, alias in stmt.names:
+                if (alias or member_name) == name:
+                    return True
+        if isinstance(stmt, ast.Try) and stmt.catch_name == name:
+            return True
+    for stmt in statements:
+        children: list[list[ast.Node]] = []
+        if isinstance(stmt, ast.If):
+            children = [stmt.then_branch] + ([stmt.else_branch] if stmt.else_branch else [])
+        elif isinstance(stmt, (ast.While, ast.For, ast.FunctionDef)):
+            children = [stmt.body]
+        elif isinstance(stmt, ast.Try):
+            children = [stmt.try_branch, stmt.catch_branch]
+        for branch in children:
+            if _assigns_name(branch, name):
+                return True
+    return False
 
-    def __init__(self, is_for: bool, start: int) -> None:
+
+class _Loop:
+    __slots__ = ("is_for", "start", "break_jumps", "try_depth")
+
+    def __init__(self, is_for: bool, start: int, try_depth: int = 0) -> None:
         self.is_for = is_for
         self.start = start
         self.break_jumps: list[int] = []
+        self.try_depth = try_depth
 
 
 # --- Peephole optimizer ------------------------------------------------------
@@ -56,7 +97,7 @@ class _Loop:
 # superinstructions from bytecode.py. Jumps are updated so they still land on
 # the same logical instruction.
 
-_JUMP_OPS = {bc.JUMP, bc.POP_JUMP_IF_FALSE, bc.JUMP_IF_FALSE, bc.JUMP_IF_TRUE, bc.FOR_ITER}
+_JUMP_OPS = {bc.JUMP, bc.POP_JUMP_IF_FALSE, bc.JUMP_IF_FALSE, bc.JUMP_IF_TRUE, bc.FOR_ITER, bc.SETUP_TRY}
 _FUSABLE_BINOPS = {bc.ADD, bc.SUB, bc.MUL, bc.EQ, bc.NE, bc.LT, bc.LE, bc.GE, bc.GT}
 
 
@@ -171,12 +212,15 @@ class Compiler:
         params: list[str] | None = None,
         is_global: bool = False,
         echo: bool = False,
+        range_fast: bool = False,
     ) -> None:
         self.parent = parent
         self.name = name
         self.params = list(params or [])
         self.is_global = is_global
         self.echo = echo and is_global
+        self.range_fast = range_fast
+        self.try_depth = 0
         self.locals: dict[str, int] = {}
         self.local_names: list[str] = []
         self.ops: list[tuple[int, object]] = []
@@ -200,6 +244,12 @@ class Compiler:
         for stmt in statements:
             if isinstance(stmt, ast.Assign):
                 self.declare(stmt.name)
+            elif isinstance(stmt, ast.UnpackAssign):
+                for name in stmt.names:
+                    self.declare(name)
+            elif isinstance(stmt, ast.AugAssign):
+                if isinstance(stmt.target, ast.Var):
+                    self.declare(stmt.target.name)
             elif isinstance(stmt, ast.For):
                 self.declare(stmt.name)
                 self.collect_locals(stmt.body)
@@ -211,12 +261,22 @@ class Compiler:
                     self.collect_locals(stmt.else_branch)
             elif isinstance(stmt, ast.While):
                 self.collect_locals(stmt.body)
+            elif isinstance(stmt, ast.Try):
+                self.declare(stmt.catch_name)
+                self.collect_locals(stmt.try_branch)
+                self.collect_locals(stmt.catch_branch)
             elif isinstance(stmt, ast.Import):
                 for module_name, alias in stmt.names:
                     self.declare(alias or module_name)
             elif isinstance(stmt, ast.ImportFrom):
                 for member_name, alias in stmt.names:
                     self.declare(alias or member_name)
+
+    def new_temp(self) -> int:
+        """Reserve a hidden local slot for compiler-generated temporary values."""
+        slot = len(self.local_names)
+        self.local_names.append(f"$temp{slot}")
+        return slot
 
     def resolve(self, name: str) -> tuple[str, object]:
         """Return ('local', slot), ('free', (hops, slot, name)) or ('global', name)."""
@@ -301,6 +361,45 @@ class Compiler:
             self.compile_expr(node.target.obj)
             self.compile_expr(node.target.index)
             self.emit(bc.STORE_INDEX, None, (node.line, node.col))
+        elif isinstance(node, ast.AugAssign):
+            pos = (node.line, node.col)
+            op_code = _OP_CODES[node.op[:-1]]
+            target = node.target
+            if isinstance(target, ast.Var):
+                self.compile_load(target.name, pos)
+                self.compile_expr(node.value)
+                self.emit(op_code, None, pos)
+                self.compile_store(target.name, pos)
+            else:
+                # Evaluate the target object and index once, read the old value,
+                # apply the operator, then store the result back.
+                self.compile_expr(target.obj)
+                self.compile_expr(target.index)
+                self.emit(bc.DUP_TWO, None, pos)
+                self.emit(bc.LOAD_INDEX, None, pos)
+                self.compile_expr(node.value)
+                self.emit(op_code, None, pos)
+                self.emit(bc.ROT3, None, pos)
+                self.emit(bc.STORE_INDEX, None, pos)
+        elif isinstance(node, ast.UnpackAssign):
+            pos = (node.line, node.col)
+            self.compile_expr(node.value)
+            self.emit(bc.UNPACK, len(node.names), pos)
+            for name in node.names:
+                self.compile_store(name, pos)
+        elif isinstance(node, ast.Try):
+            pos = (node.line, node.col)
+            setup = self.emit(bc.SETUP_TRY, None, pos)
+            self.try_depth += 1
+            self.compile_statements(node.try_branch)
+            self.try_depth -= 1
+            self.emit(bc.POP_TRY, None, pos)
+            jump_end = self.emit(bc.JUMP, None, pos)
+            self.patch(setup, len(self.ops))
+            # The VM jumps here with the error message on the stack.
+            self.compile_store(node.catch_name, pos)
+            self.compile_statements(node.catch_branch)
+            self.patch(jump_end, len(self.ops))
         elif isinstance(node, ast.ExprStmt):
             self.compile_expr(node.expr)
             self.emit(bc.ECHO if self.echo else bc.POP_TOP, None, (node.line, node.col))
@@ -319,7 +418,7 @@ class Compiler:
             start = len(self.ops)
             self.compile_expr(node.condition)
             jump_exit = self.emit(bc.POP_JUMP_IF_FALSE, None, (node.condition.line, node.condition.col))
-            loop = _Loop(is_for=False, start=start)
+            loop = _Loop(is_for=False, start=start, try_depth=self.try_depth)
             self.loops.append(loop)
             self.compile_statements(node.body)
             self.loops.pop()
@@ -329,12 +428,26 @@ class Compiler:
             for jump in loop.break_jumps:
                 self.patch(jump, end)
         elif isinstance(node, ast.For):
-            self.compile_expr(node.iterable)
-            self.emit(bc.GET_ITER, None, (node.iterable.line, node.iterable.col))
+            iterable = node.iterable
+            use_range_iter = (
+                self.range_fast
+                and isinstance(iterable, ast.Call)
+                and isinstance(iterable.callee, ast.Var)
+                and iterable.callee.name == "range"
+                and 1 <= len(iterable.args) <= 3
+                and self.resolve("range") == ("global", "range")
+            )
+            if use_range_iter:
+                for range_arg in iterable.args:
+                    self.compile_expr(range_arg)
+                self.emit(bc.GET_RANGE_ITER, len(iterable.args), (iterable.line, iterable.col))
+            else:
+                self.compile_expr(iterable)
+                self.emit(bc.GET_ITER, None, (iterable.line, iterable.col))
             loop_start = len(self.ops)
-            jump_exit = self.emit(bc.FOR_ITER, None, (node.iterable.line, node.iterable.col))
+            jump_exit = self.emit(bc.FOR_ITER, None, (iterable.line, iterable.col))
             self.compile_store(node.name, (node.line, node.col))
-            loop = _Loop(is_for=True, start=loop_start)
+            loop = _Loop(is_for=True, start=loop_start, try_depth=self.try_depth)
             self.loops.append(loop)
             self.compile_statements(node.body)
             self.loops.pop()
@@ -344,7 +457,13 @@ class Compiler:
             for jump in loop.break_jumps:
                 self.patch(jump, end)
         elif isinstance(node, ast.FunctionDef):
-            child = Compiler(parent=self, name=node.name, params=node.params, is_global=False, echo=False)
+            # Default values are evaluated once, when the function is defined.
+            for default_expr in node.defaults:
+                self.compile_expr(default_expr)
+            child = Compiler(
+                parent=self, name=node.name, params=node.params, is_global=False, echo=False,
+                range_fast=self.range_fast,
+            )
             child.collect_locals(node.body)
             child.compile_statements(node.body)
             end_pos = (node.line, node.col)
@@ -353,7 +472,7 @@ class Compiler:
             child.emit(bc.RETURN, None, end_pos)
             index = len(self.functions)
             self.functions.append(child.build())
-            self.emit(bc.MAKE_FUNCTION, index, (node.line, node.col))
+            self.emit(bc.MAKE_FUNCTION, (index, len(node.defaults)), (node.line, node.col))
             self.compile_store(node.name, (node.line, node.col))
         elif isinstance(node, ast.Return):
             pos = (node.line, node.col)
@@ -361,16 +480,22 @@ class Compiler:
                 self.emit(bc.LOAD_CONST, self.const(None), pos)
             else:
                 self.compile_expr(node.value)
+            for _ in range(self.try_depth):
+                self.emit(bc.POP_TRY, None, pos)
             self.emit(bc.RETURN, None, pos)
         elif isinstance(node, ast.Break):
             pos = (node.line, node.col)
             loop = self.loops[-1]
+            for _ in range(self.try_depth - loop.try_depth):
+                self.emit(bc.POP_TRY, None, pos)
             if loop.is_for:
                 self.emit(bc.POP_TOP, None, pos)  # drop the for-loop iterator
             jump = self.emit(bc.JUMP, None, pos)
             loop.break_jumps.append(jump)
         elif isinstance(node, ast.Continue):
             loop = self.loops[-1]
+            for _ in range(self.try_depth - loop.try_depth):
+                self.emit(bc.POP_TRY, None, (node.line, node.col))
             self.emit(bc.JUMP, loop.start, (node.line, node.col))
         elif isinstance(node, ast.Import):
             pos = (node.line, node.col)
@@ -402,10 +527,26 @@ class Compiler:
             for element in node.elements:
                 self.compile_expr(element)
             self.emit(bc.BUILD_LIST, len(node.elements), pos)
+        elif isinstance(node, ast.MapLit):
+            for key, value in node.entries:
+                self.compile_expr(key)
+                self.compile_expr(value)
+            self.emit(bc.BUILD_MAP, len(node.entries), pos)
         elif isinstance(node, ast.Index):
             self.compile_expr(node.obj)
             self.compile_expr(node.index)
             self.emit(bc.LOAD_INDEX, None, pos)
+        elif isinstance(node, ast.Slice):
+            self.compile_expr(node.obj)
+            if node.start is None:
+                self.emit(bc.LOAD_CONST, self.const(None), pos)
+            else:
+                self.compile_expr(node.start)
+            if node.end is None:
+                self.emit(bc.LOAD_CONST, self.const(None), pos)
+            else:
+                self.compile_expr(node.end)
+            self.emit(bc.LOAD_SLICE, None, pos)
         elif isinstance(node, ast.Attribute):
             self.compile_expr(node.obj)
             self.emit(bc.LOAD_ATTR, node.name, pos)
@@ -430,6 +571,29 @@ class Compiler:
         elif isinstance(node, ast.UnaryOp):
             self.compile_expr(node.operand)
             self.emit(bc.NEG if node.op == "-" else bc.NOT, None, pos)
+        elif isinstance(node, ast.Compare):
+            # Chained comparison: evaluate each operand once, stop as soon as a
+            # comparison is false, and leave that false value on the stack.
+            current_slot = self.new_temp()
+            self.compile_expr(node.operands[0])
+            self.emit(bc.STORE_LOCAL, current_slot, pos)
+            false_jumps: list[int] = []
+            last_index = len(node.ops) - 1
+            for index, op in enumerate(node.ops):
+                next_slot = self.new_temp()
+                self.compile_expr(node.operands[index + 1])
+                self.emit(bc.STORE_LOCAL, next_slot, pos)
+                self.emit(bc.LOAD_LOCAL, current_slot, pos)
+                self.emit(bc.LOAD_LOCAL, next_slot, pos)
+                self.emit(_OP_CODES[op], None, pos)
+                if index < last_index:
+                    jump = self.emit(bc.JUMP_IF_FALSE, None, pos)
+                    false_jumps.append(jump)
+                    self.emit(bc.POP_TOP, None, pos)
+                    current_slot = next_slot
+            end = len(self.ops)
+            for jump in false_jumps:
+                self.patch(jump, end)
         elif isinstance(node, ast.Call):
             call_name: str | None
             if isinstance(node.callee, ast.Var):
@@ -453,7 +617,12 @@ class Compiler:
 
 def compile_program(program: ast.Program, echo: bool = False) -> Code:
     """Compile a whole module. With echo=True, expression statements print their values (REPL)."""
-    compiler = Compiler(parent=None, name="<module>", params=[], is_global=True, echo=echo)
+    # In the REPL, earlier inputs may have replaced 'range', so the fast path
+    # is only safe for normal programs that never assign to that name.
+    range_fast = not echo and not _assigns_name(program.statements, "range")
+    compiler = Compiler(
+        parent=None, name="<module>", params=[], is_global=True, echo=echo, range_fast=range_fast
+    )
     compiler.compile_statements(program.statements)
     compiler.emit(bc.HALT, None, (1, 1))
     return compiler.build()

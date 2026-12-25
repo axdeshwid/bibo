@@ -1,0 +1,50 @@
+# files: reading and writing text files (UTF-8).
+#
+#   import files
+#   files.write("notes.txt", "hello\n")
+#   print(files.read("notes.txt"))
+#
+# Paths are relative to the folder where you started the program unless they
+# are absolute. Text is always read and written as UTF-8.
+
+
+fn _path(path, where) {
+    if type(path) != "string" {
+        error("files." + where + " needs a file path as a string, but got " + type(path) + ".")
+    }
+    return path
+}
+
+
+fn read(path) {
+    # The whole file as a string. Gives an error when the file cannot be read.
+    path = _path(path, "read")
+    return _read_file(path)
+}
+
+
+fn write(path, text) {
+    # Create the file or replace its contents with text.
+    path = _path(path, "write")
+    if type(text) != "string" {
+        error("files.write needs text as a string, but got " + type(text) + ".")
+    }
+    _write_file(path, text)
+}
+
+
+fn append(path, text) {
+    # Add text to the end of the file, creating the file when it does not exist.
+    path = _path(path, "append")
+    if type(text) != "string" {
+        error("files.append needs text as a string, but got " + type(text) + ".")
+    }
+    _append_file(path, text)
+}
+
+
+fn exists(path) {
+    # True when path exists (a file or a folder).
+    path = _path(path, "exists")
+    return _file_exists(path)
+}

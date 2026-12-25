@@ -1,0 +1,67 @@
+# maps: helpers for maps (dictionaries with string keys).
+#
+#   import maps
+#   user = {"name": "Sam", "age": 18}
+#   print(maps.keys(user))                      # ["name", "age"]
+#   print(maps.get(user, "city", "unknown"))    # unknown
+#
+# Maps keep the order in which keys were first added.
+
+
+fn _map(value, where) {
+    if type(value) != "map" {
+        error("maps." + where + " needs a map, but got " + type(value) + ".")
+    }
+    return value
+}
+
+
+fn _key(value, where) {
+    if type(value) != "string" {
+        error("maps." + where + " needs a string key, but got " + type(value) + ".")
+    }
+    return value
+}
+
+
+fn keys(m) {
+    # A list of the keys, in insertion order.
+    m = _map(m, "keys")
+    return _map_keys(m)
+}
+
+
+fn values(m) {
+    # A list of the values, in insertion order.
+    m = _map(m, "values")
+    return _map_values(m)
+}
+
+
+fn items(m) {
+    # A list of [key, value] pairs, in insertion order.
+    m = _map(m, "items")
+    return _map_items(m)
+}
+
+
+fn get(m, key, default) {
+    # The value for key, or default when the key is not in the map.
+    m = _map(m, "get")
+    key = _key(key, "get")
+    if key in m {
+        return m[key]
+    }
+    return default
+}
+
+
+fn remove(m, key) {
+    # Remove key from the map and return its value.
+    m = _map(m, "remove")
+    key = _key(key, "remove")
+    if key not in m {
+        error("maps.remove: key '" + key + "' was not found in the map.")
+    }
+    return _map_remove(m, key)
+}
