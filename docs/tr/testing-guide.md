@@ -1,28 +1,28 @@
 # Bibo'yu kendin test etme rehberi
 
-> Bibo'yu hiç kullanmadıysan ve "nereden başlayacağım?" diyorsan önce [BASLA.md](../../BASLA.md) rehberine bak. Buradaki rehber test etme ve alıştırmalar için.
+> Bibo'yu hiç kullanmadıysan ve "nereden başlayacağım?" diyorsan önce [getting-started.md](getting-started.md) rehberine bak. Buradaki rehber test etme ve alıştırmalar için.
 
 Bu rehber Bibo'yu kendi bilgisayarında adım adım denemen için yazıldı. Terminali `Bibo` klasöründe aç (örnek: `cd C:\Bibo`) ve sırayla ilerle. Her komutun beklenen çıktısı yanında yazıyor.
 
 ## 1. Tek komutla kontrol
 
 ```powershell
-python tools/kendin_test_et.py
+python tools/self_check.py
 ```
 
 Bu script sırayla Python sürümünü, 291 otomatik testi, v0.3.0 özelliklerini, örnek dosyaları ve REPL'i kontrol eder. Her satırın başında `[OK]` görürsen iş tamamdır:
 
 ```text
-Bibo 0.3.0 - kendin test et
-============================================
+Bibo 0.3.0 - self check
+========================================
 
-1) Python sürümü
-  [OK]   Python 3.11.6 (3.10 veya üzeri gerekli)
+1) Python version
+  [OK]   Python 3.11.6 (3.10 or newer required)
 ...
-Hepsi tamam! Bibo çalışıyor.
+All good! Bibo works.
 ```
 
-Bir satırda `[HATA]` görürsen ayrıntı için `python -m unittest` çalıştır.
+Bir satırda `[FAIL]` görürsen ayrıntı için `python -m unittest` çalıştır.
 
 ## 2. Otomatik testleri kendin çalıştır
 
@@ -41,8 +41,8 @@ python -m unittest tests.test_bibo.TestFunctions -v  # fonksiyon testleri
 Testler `tests/test_bibo.py` dosyasında. Kendi testini eklemek için dosyanın sonundaki `if __name__ == "__main__":` satırının üstüne şunu ekle:
 
 ```python
-class TestBenimEklerim(unittest.TestCase):
-    def test_karelerin_toplami(self):
+class TestMyExtras(unittest.TestCase):
+    def test_sum_of_squares(self):
         source = (
             "total = 0\n"
             "for n in range(1, 5) {\n"
@@ -56,10 +56,10 @@ class TestBenimEklerim(unittest.TestCase):
 Sonra sadece kendi testini çalıştır:
 
 ```powershell
-python -m unittest tests.test_bibo.TestBenimEklerim -v
+python -m unittest tests.test_bibo.TestMyExtras -v
 ```
 
-Beklenen sonuç: `test_karelerin_toplami ... ok` ve `OK`. Testi kasten bozup (`"30\n"` yerine `"31\n"` yazıp) kırmızı bir `FAIL` görmeyi de dene; testlerin nasıl çalıştığını böyle anlarsın.
+Beklenen sonuç: `test_sum_of_squares ... ok` ve `OK`. Testi kasten bozup (`"30\n"` yerine `"31\n"` yazıp) kırmızı bir `FAIL` görmeyi de dene; testlerin nasıl çalıştığını böyle anlarsın.
 
 ## 3. Yeni örnekleri çalıştır (v0.3.0)
 
@@ -128,7 +128,7 @@ Kendin dene: `[1, 2] + [3]`, `"merhaba"[0]`, `"merhaba"[-1]`, `range(5)`, `len("
 
 ## 5. Kendi programını yaz
 
-`Bibo` klasöründe `deneme.bibo` adında bir dosya oluştur ve içine şunu yaz:
+`Bibo` klasöründe `deneme.bibo` adında bir dosya oluştur (ya da `first_program.bibo` dosyasını kopyala) ve içine şunu yaz:
 
 ```bibo
 // deneme.bibo - ilk kendi programım

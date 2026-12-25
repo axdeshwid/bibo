@@ -2,6 +2,8 @@
 
 Bu rehber hiç kod yazmamış biri için hazırlandı. Sonunda Bibo'yu kendi bilgisayarında açıp, kendi programını yazıp çalıştırıyor olacaksın. 10-15 dakika sürer. Takıldığın yer olursa en alttaki "Sık takıldığın yerler" bölümüne bak.
 
+> Not: Bibo'nun kodu, dosya adları ve komutları İngilizcedir; Türkçe sadece bu rehber gibi anlatım dosyalarındadır.
+
 ## En kısa cevap
 
 - Bibo bilgisayarında şu klasörde duruyor: `C:\Bibo`
@@ -16,7 +18,7 @@ Terminal, komut yazdığın siyah penceredir. Üç yoldan birini seç:
 - **PowerShell ile:** Masaüstündeki `Bibo` klasörünü aç. Üstteki adres çubuğuna tıkla, `powershell` yaz ve Enter'a bas. Terminal o klasörde açılır.
 - **VS Code ile:** Bibo klasörünü VS Code'da aç (VS Code bilgisayarında kurulu). Üst menüden Terminal → New Terminal de.
 
-Doğru yerde olduğunu anlamak için terminale `dir` yazıp Enter'a bas. Listede `bibo`, `examples`, `BASLA.md`, `ilk_programim.bibo` gibi isimleri görüyorsan tamam.
+Doğru yerde olduğunu anlamak için terminale `dir` yazıp Enter'a bas. Listede `bibo`, `examples`, `first_program.bibo`, `bibo.cmd` gibi isimleri görüyorsan tamam.
 
 Sonra `python --version` yaz. `Python 3.11.6` gibi bir şey yazmalı. "tanınmıyor" derse, bu rehberdeki komutlarda `python` yerine `py` yaz.
 
@@ -41,57 +43,57 @@ Tebrikler, ilk Bibo programını çalıştırdın. Bu komut şu anlama geliyor: 
 
 ## 3. Kendi programını değiştir ve çalıştır
 
-Klasörde `ilk_programim.bibo` adında hazır bir dosya var. Açmak için:
+Klasörde `first_program.bibo` adında hazır bir dosya var. Açmak için:
 
-- **VS Code ile:** Terminale `code ilk_programim.bibo` yaz, ya da dosyaya sağ tık → "Open with Code".
+- **VS Code ile:** Terminale `code first_program.bibo` yaz, ya da dosyaya sağ tık → "Open with Code".
 - **Notepad ile:** Dosyaya sağ tık → Aç → Notepad (ya da "Birlikte aç" → Not Defteri).
 
 Dosyanın içi şöyle:
 
 ```bibo
-// ilk_programim.bibo
-print("Merhaba! Bu benim ilk Bibo programım.")
+// first_program.bibo
+print("Hello! This is my first Bibo program.")
 
-isim = "Axdesh"
-print("Merhaba,", isim + "!")
+name = "Axdesh"
+print("Hello,", name + "!")
 
-yas = 18
+age = 18
 
-if yas >= 18 {
-    print("18 yaş ve üzeri")
+if age >= 18 {
+    print("18 or older")
 } else {
-    print("18 yaşın altında")
+    print("Under 18")
 }
 
-for sayi in range(1, 6) {
-    print(sayi, "kere Bibo")
+for number in range(1, 6) {
+    print(number, "times Bibo")
 }
 ```
 
-`isim = "Axdesh"` satırındaki adı kendi adınla değiştir, `yas = 18` değerini `15` yap, başka şeyler de yaz. Kaydet (Ctrl+S) ve terminalde çalıştır:
+`name = "Axdesh"` satırındaki adı kendi adınla değiştir, `age = 18` değerini `15` yap, başka şeyler de yaz (metinlerin içine Türkçe yazabilirsin). Kaydet (Ctrl+S) ve terminalde çalıştır:
 
 ```powershell
-python -m bibo ilk_programim.bibo
+python -m bibo first_program.bibo
 ```
 
 Beklenen çıktı:
 
 ```text
-Merhaba! Bu benim ilk Bibo programım.
-Merhaba, Axdesh!
-18 yaş ve üzeri
-1 kere Bibo
-2 kere Bibo
-3 kere Bibo
-4 kere Bibo
-5 kere Bibo
+Hello! This is my first Bibo program.
+Hello, Axdesh!
+18 or older
+1 times Bibo
+2 times Bibo
+3 times Bibo
+4 times Bibo
+5 times Bibo
 ```
 
 Dosyayı değiştirip tekrar çalıştırdığında çıktının da değiştiğini göreceksin.
 
 ## 4. Yeni bir dosya nasıl oluşturulur?
 
-En kolay yol: `ilk_programim.bibo` dosyasını kopyala (Ctrl+C, Ctrl+V), kopyanın adını `deneme.bibo` yap ve içini değiştir.
+En kolay yol: `first_program.bibo` dosyasını kopyala (Ctrl+C, Ctrl+V), kopyanın adını `deneme.bibo` yap ve içini değiştir.
 
 VS Code ile sıfırdan: File → New File → kodu yaz → Ctrl+S → `deneme.bibo` adıyla kaydet.
 
@@ -238,7 +240,7 @@ print("Merhaba, " + isim)
 3. Karşılaştırma `==` ile yapılır; tek `=` değer vermek içindir.
 4. Koşullar `true` ya da `false` olmalıdır. `if yas` değil, `if yas >= 18` yaz.
 
-Anahtar kelimeler İngilizcedir, hata mesajları da İngilizcedir; çünkü dil dünya çapında kullanılsın diye böyle tasarlandı. Değişken adlarında Türkçe karakter kullanabilirsin: `yas` yerine `yaş` da olur.
+Anahtar kelimeler İngilizcedir, hata mesajları da İngilizcedir; çünkü dil dünya çapında kullanılsın diye böyle tasarlandı. Değişken adlarında Türkçe karakter kullanabilirsin: `sayi` yerine `sayı` da olur.
 
 Daha fazlası için: `README.tr.md` → "Dil Kılavuzu" ve `examples/` klasörü.
 
@@ -246,7 +248,7 @@ Daha fazlası için: `README.tr.md` → "Dil Kılavuzu" ve `examples/` klasörü
 
 | Ne görüyorsun? | Sebebi | Çözümü |
 |---|---|---|
-| `'python' is not recognized` / "tanınmıyor" | Python bu isimle bulunamıyor | `python` yerine `py` yaz: `py -m bibo ilk_programim.bibo` |
+| `'python' is not recognized` / "tanınmıyor" | Python bu isimle bulunamıyor | `python` yerine `py` yaz: `py -m bibo first_program.bibo` |
 | `Error: file not found: deneme.bibo` | Dosya o klasörde değil ya da adı farklı | `dir` yazıp dosya adına bak. Notepad `.txt` eklemiş olabilir: `deneme.bibo.txt` olduysa adını `deneme.bibo` yap |
 | `SyntaxError ... expected '}'` ya da `never closed` | Bir blok kapanmamış | Her `{` için bir `}` olmalı. Hata mesajındaki satır numarasına bak |
 | `SyntaxError: Expected end of statement ...` | Aynı satırda iki komut var | Her komutu alt satıra yaz |
@@ -263,35 +265,40 @@ Hata mesajının tamamını oku: içinde dosya adı, satır (`line`) ve sütun (
 
 ```text
 Bibo/
-├── BASLA.md                 ← bu rehber
-├── ilk_programim.bibo       ← ilk kendi programın (düzenle ve çalıştır)
+├── first_program.bibo       ← ilk kendi programın (düzenle ve çalıştır)
 ├── bibo.cmd                 ← çift tıkla: Bibo kabuğu açılır
 ├── examples/                ← hazır örnek programlar
-├── docs\tr\test-rehberi.md  ← test etme rehberi + 6 alıştırma
+├── docs/
+│   └── tr/                  ← Türkçe anlatımlar
+│       ├── getting-started.md   ← bu rehber
+│       ├── testing-guide.md     ← test etme rehberi + 6 alıştırma
+│       ├── github-posting.md    ← GitHub paylaşımları için yazım rehberi
+│       └── announcement.md      ← ilk duyuru taslağı (Türkçe)
 ├── README.tr.md             ← dilin tam dokümantasyonu (Türkçe)
 ├── README.md                ← İngilizce dokümantasyon
 ├── bibo/                    ← dilin motoru (lexer, parser, interpreter)
 ├── tests/                   ← otomatik testler (291 test)
-├── tools/                   ← kendin_test_et.py gibi yardımcılar
+├── tools/
+│   └── self_check.py        ← tek komutla kontrol aracı
 └── benchmarks/              ← hız karşılaştırmaları
 ```
 
 ## 9. Sıradaki adımlar
 
-1. `ilk_programim.bibo` ile oyna: değerleri değiştir, yeni `print` satırları ekle, çalıştır.
+1. `first_program.bibo` ile oyna: değerleri değiştir, yeni `print` satırları ekle, çalıştır.
 2. `examples/` içindeki örnekleri çalıştır ve değiştir:
    - `python -m bibo examples\fizzbuzz.bibo`
    - `python -m bibo examples\lists.bibo`
    - `python -m bibo examples\todo_list.bibo`
    - `python -m bibo examples\closures.bibo`
-3. `docs\tr\test-rehberi.md` içindeki 6 alıştırmayı çöz.
+3. `docs\tr\testing-guide.md` içindeki 6 alıştırmayı çöz.
 4. Dilin tamamı için `README.tr.md` → "Dil Kılavuzu".
-5. Bir şeyin bozulmadığından emin olmak için: `python tools\kendin_test_et.py`.
+5. Bir şeyin bozulmadığından emin olmak için: `python tools\self_check.py`.
 6. GitHub'daki deponu güncellemek için (istediğinde):
 
 ```powershell
 git add -A
-git commit -m "ilk programımı ekledim"
+git commit -m "Add my first program"
 git push
 ```
 

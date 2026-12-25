@@ -1,22 +1,28 @@
-# GitHub paylaşım kiti
+# GitHub posting kit
 
-Bu klasördeki dosyalar GitHub'da paylaşacağın hazır metinleri içerir. Hepsi birer taslak: göndermeden önce oku ve sana ait olmayan cümleleri kendi cümlelerinle değiştir.
+Drafts for repository settings, releases and posts. Everything here is a
+draft: read it and rewrite anything that does not sound like you before
+posting.
 
-| Dosya | Ne için |
+Turkish guides and the Turkish announcement are in [`docs/tr/`](../tr/).
+
+| File | What it is for |
 |---|---|
-| `repo-about.md` | Deponun "About" açıklaması ve konu etiketleri (topics) |
-| `release-v0.3.0.md` | GitHub Releases için v0.3.0 sürüm notları |
-| `release-v0.2.0.md` | v0.2.0 sürüm notları |
-| `release-v0.1.0.md` | İlk sürümün notları |
-| `announcement.md` | İlk duyuru gönderisi (GitHub Discussions, İngilizce ve Türkçe) |
-| `yazim-rehberi.md` | Paylaşmadan önce okunacak yazım rehberi ve kontrol listesi |
+| `repo-about.md` | Repository "About" description and topics |
+| `release-v0.3.0.md` | Release notes for v0.3.0 |
+| `release-v0.2.0.md` | Release notes for v0.2.0 |
+| `release-v0.1.0.md` | Release notes for v0.1.0 |
+| `announcement.md` | First announcement post (English) |
 
-## Sıra
+## Order of operations
 
-1. GitHub'da boş bir `bibo` deposu aç (README, .gitignore ve lisans ekleme).
-2. Bu klasördeki commit'leri ve etiketleri gönder:
-   `git push -u origin main --follow-tags`
-3. Depo sayfasında "About" dişlisine tıkla; `repo-about.md` içindeki açıklamayı ve konu etiketlerini yapıştır.
-4. Releases -> "Draft a new release": `v0.2.0` etiketini seç, `release-v0.2.0.md` içeriğini yapıştır ve yayınla. İstersen aynı şekilde `v0.1.0` sürümünü de oluştur.
-5. Discussions sekmesini aç (Settings -> Features -> Discussions) ve `announcement.md` içindeki gönderiyi Announcements kategorisine ekle.
-6. Bundan sonraki her sürümde `yazim-rehberi.md` içindeki kontrol listesini uygula.
+1. The repository, description, topics and Discussions are already set up.
+2. For a new release: commit and tag locally, then push with
+   `git push -u origin main --follow-tags`.
+3. Releases -> "Draft a new release": choose the tag, paste the title and the
+   notes from the matching `release-vX.Y.Z.md` file and publish.
+4. For an announcement: Discussions -> New discussion -> Announcements, then
+   paste `announcement.md` (English) or `docs/tr/announcement.md` (Turkish).
+5. Before posting anything, go through the checklist in
+   [`docs/tr/github-posting.md`](../tr/github-posting.md) (Turkish writing
+   guide).

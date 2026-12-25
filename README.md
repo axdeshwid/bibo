@@ -2,7 +2,7 @@
 
 **English** | [Türkçe](README.tr.md)
 
-> New to Bibo and speak Turkish? [BASLA.md](BASLA.md) is a step-by-step beginner guide, with a ready-to-edit `ilk_programim.bibo` and a double-clickable `bibo.cmd` launcher.
+> New to Bibo and speak Turkish? [`docs/tr/getting-started.md`](docs/tr/getting-started.md) is a step-by-step beginner guide (in Turkish), with a ready-to-edit `first_program.bibo` and a double-clickable `bibo.cmd` launcher.
 
 Bibo is a small programming language written from scratch in Python. I started it to learn how programming languages work, and I am growing it in public one version at a time.
 
@@ -533,10 +533,12 @@ Bibo/
 ├── benchmarks/          # speed comparisons against CPython
 ├── tests/               # automated tests (unittest)
 ├── tools/
-│   └── kendin_test_et.py  # one-command check with Turkish output
+│   └── self_check.py    # one-command check
 ├── docs/
 │   ├── github/          # drafts for repository settings, releases and posts
-│   └── tr/              # Turkish testing guide
+│   └── tr/              # Turkish guides (getting started, testing, posting)
+├── first_program.bibo   # starter file for new learners
+├── bibo.cmd             # Windows launcher for the REPL
 ├── CHANGELOG.md         # what changed in each version
 ├── README.md            # this file (English)
 ├── README.tr.md         # Turkish translation
@@ -562,7 +564,7 @@ file.bibo -> [Lexer] -> tokens -> [Parser] -> AST -> [Interpreter] -> output
 From the project root:
 
 ```bash
-python tools/kendin_test_et.py                        # one-command check (Turkish output)
+python tools/self_check.py                            # one-command check
 python -m unittest                                    # all 291 tests, about 7.5 seconds
 python -m unittest tests.test_bibo.TestLists -v       # only the list tests
 python -m unittest tests.test_bibo.TestForLoops -v    # only the for loop tests
@@ -573,7 +575,7 @@ python benchmarks/run_benchmarks.py                   # compare speed with CPyth
 
 The tests check arithmetic, strings, variables, logic, `if` / `else if`, `while`, functions, closures, scopes, `break` / `continue`, lists, indexing, `for` loops, list built-ins, syntax errors, runtime errors, the REPL, every example file, the benchmark outputs and the command line.
 
-A step-by-step testing guide in Turkish, with small exercises, is in [`docs/tr/test-rehberi.md`](docs/tr/test-rehberi.md).
+Turkish guides: [`docs/tr/getting-started.md`](docs/tr/getting-started.md) (step by step from zero) and [`docs/tr/testing-guide.md`](docs/tr/testing-guide.md) (testing and small exercises).
 
 ## Roadmap
 

@@ -23,8 +23,9 @@ Notable changes to Bibo are recorded in this file. Versions follow
 - New examples: `examples/lists.bibo`, `examples/for_loop.bibo`,
   `examples/times_table.bibo`, `examples/todo_list.bibo`,
   `examples/string_loop.bibo`.
-- Turkish testing guide in `docs/tr/test-rehberi.md` and a one-command check
-  script `tools/kendin_test_et.py`.
+- Turkish guides in `docs/tr/` (getting started, testing, posting) and a
+  one-command check script `tools/self_check.py`.
+- `first_program.bibo` starter file and `bibo.cmd` launcher for Windows.
 - Tests for lists, indexing, list built-ins, string indexing and `for` loops.
   The suite now has 291 tests.
 

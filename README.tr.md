@@ -2,7 +2,7 @@
 
 [English](README.md) | **Türkçe**
 
-> **Bibo'yu ilk kez kullanacaksan:** sıfırdan adım adım anlatan [BASLA.md](BASLA.md) rehberinden başla. İçinde hazır bir `ilk_programim.bibo` dosyası ve çift tıklamalık `bibo.cmd` başlatıcısı da var.
+> **Bibo'yu ilk kez kullanacaksan:** sıfırdan adım adım anlatan [docs/tr/getting-started.md](docs/tr/getting-started.md) rehberinden başla (Türkçe). İçinde hazır bir `first_program.bibo` dosyası ve çift tıklamalık `bibo.cmd` başlatıcısı da var.
 
 Bibo, Python ile sıfırdan yazdığım küçük bir programlama dili. Bir dilin nasıl çalıştığını öğrenmek için başladım ve her sürümde biraz daha büyütüyorum.
 
@@ -535,10 +535,12 @@ Bibo/
 ├── benchmarks/          # CPython ile hız karşılaştırmaları
 ├── tests/               # otomatik testler (unittest)
 ├── tools/
-│   └── kendin_test_et.py  # tek komutla Türkçe kontrol
+│   └── self_check.py    # tek komutla kontrol aracı
 ├── docs/
-│   ├── github/          # repo ayarları, sürüm notları ve gönderi taslakları
-│   └── tr/              # Türkçe test rehberi
+│   ├── github/          # repo ayarları, sürüm notları ve gönderi taslakları (İngilizce)
+│   └── tr/              # Türkçe anlatımlar (başlangıç, test, paylaşım rehberi)
+├── first_program.bibo   # yeni başlayanlar için ilk program
+├── bibo.cmd             # Windows başlatıcı (REPL)
 ├── CHANGELOG.md         # sürümlerde nelerin değiştiği
 ├── README.md            # İngilizce dokümantasyon
 ├── README.tr.md         # bu dosya (Türkçe)
@@ -564,7 +566,7 @@ dosya.bibo -> [Lexer] -> token'lar -> [Parser] -> AST -> [Interpreter] -> çıkt
 Proje klasöründe:
 
 ```bash
-python tools/kendin_test_et.py                        # tek komutla Türkçe kontrol
+python tools/self_check.py                            # tek komutla kontrol
 python -m unittest                                    # 291 testin hepsi, ~7,5 saniye
 python -m unittest tests.test_bibo.TestLists -v       # yalnızca liste testleri
 python -m unittest tests.test_bibo.TestForLoops -v    # yalnızca for döngüsü testleri
@@ -575,7 +577,7 @@ python benchmarks/run_benchmarks.py                   # CPython ile hızı karş
 
 Testler aritmetiği, metinleri, değişkenleri, mantığı, `if` / `else if`, `while`, fonksiyonları, closure'ları, kapsamları, `break` / `continue`'yu, listeleri, indekslemeyi, `for` döngülerini, liste fonksiyonlarını, sözdizimi ve çalışma zamanı hatalarını, REPL'i, tüm örnek dosyaları, benchmark çıktılarını ve komut satırını denetler.
 
-Adım adım Türkçe test rehberi ve küçük alıştırmalar: [`docs/tr/test-rehberi.md`](docs/tr/test-rehberi.md).
+Türkçe anlatımlar: [`docs/tr/getting-started.md`](docs/tr/getting-started.md) (sıfırdan başlangıç) ve [`docs/tr/testing-guide.md`](docs/tr/testing-guide.md) (test etme + küçük alıştırmalar).
 
 ## Yol Haritası
 

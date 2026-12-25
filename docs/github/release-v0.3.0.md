@@ -38,8 +38,8 @@ for fruit in fruits {
 - `+` joins two lists into a new list; `==` compares lists item by item.
 - New examples: `lists.bibo`, `for_loop.bibo`, `times_table.bibo`,
   `todo_list.bibo`, `string_loop.bibo`.
-- A Turkish testing guide (`docs/tr/test-rehberi.md`) and
-  `tools/kendin_test_et.py` for a one-command check.
+- A Turkish testing guide (`docs/tr/testing-guide.md`) and
+  `tools/self_check.py` for a one-command check.
 
 ### Changed
 
@@ -65,8 +65,8 @@ details.
 ### Tests
 
 `python -m unittest` runs 291 tests and all pass.
-`python tools/kendin_test_et.py` runs the same suite with a short Turkish
-summary. `python benchmarks/run_benchmarks.py` reproduces the table above.
+`python tools/self_check.py` runs the same checks with a short summary.
+`python benchmarks/run_benchmarks.py` reproduces the table above.
 
 ### Upgrading from v0.2.0
 
