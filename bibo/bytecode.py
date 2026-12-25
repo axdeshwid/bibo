@@ -7,9 +7,6 @@ positions. The VM (vm.py) executes the instructions with an operand stack.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Any
-
 # --- Opcodes ---------------------------------------------------------------
 LOAD_CONST = 1
 LOAD_LOCAL = 2
@@ -92,21 +89,47 @@ SETUP_TRY = 56    # push an error handler at arg (an instruction index)
 POP_TRY = 57      # remove the innermost error handler
 GET_RANGE_ITER = 58  # pop 1-3 range arguments and push a lazy iterator over the range
 
+# Hot-path fusions added by the peephole optimizer.
+LOCAL_CONST_CMP_JUMP = 59   # if not (local[slot] OP const[k]): ip = target
+GLOBAL_CONST_CMP_JUMP = 60  # if not (global[name] OP const[k]): ip = target
+LOCAL_LOCAL_CMP_JUMP = 61   # if not (local[a] OP local[b]): ip = target
+GLOBAL_GLOBAL_CMP_JUMP = 62 # if not (global[a] OP global[b]): ip = target
+RETURN_LOCAL = 63           # return local[slot]
+RETURN_CONST = 64           # return const[k]
 
-@dataclass
+
 class Code:
     """Compiled instructions for a module or a function."""
 
-    name: str
-    params: list[str]
-    local_names: list[str]
-    nlocals: int
-    ops: list[tuple[int, Any]] = field(default_factory=list)
-    positions: list[tuple[int, int]] = field(default_factory=list)
-    consts: list[Any] = field(default_factory=list)
-    functions: list["Code"] = field(default_factory=list)
-    is_global: bool = False
-    # Set for code that came from an imported module, so runtime errors can
-    # show that module's file name and source line.
-    filename: str | None = None
-    source: str | None = None
+    __slots__ = (
+        "name", "params", "local_names", "nlocals", "ops", "positions", "consts",
+        "functions", "is_global", "needs_frame", "filename", "source",
+    )
+
+    def __init__(
+        self,
+        name,
+        params,
+        local_names,
+        nlocals,
+        ops=None,
+        positions=None,
+        consts=None,
+        functions=None,
+        is_global=False,
+        needs_frame=False,
+        filename=None,
+        source=None,
+    ) -> None:
+        self.name = name
+        self.params = params
+        self.local_names = local_names
+        self.nlocals = nlocals
+        self.ops = [] if ops is None else ops
+        self.positions = [] if positions is None else positions
+        self.consts = [] if consts is None else consts
+        self.functions = [] if functions is None else functions
+        self.is_global = is_global
+        self.needs_frame = needs_frame
+        self.filename = filename
+        self.source = source

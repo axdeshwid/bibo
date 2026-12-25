@@ -8,24 +8,35 @@
 
 Bibo is a small programming language written from scratch in Python. I started it to learn how programming languages work, and I am growing it in public one version at a time.
 
-The implementation is about 4,400 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a stack virtual machine, a REPL and a module loader. The standard library is about 1,030 lines of Bibo in six modules (`math`, `text`, `lists`, `random`, `maps`, `files`), and the test suite has 516 tests. The VS Code extension in `vscode/` has its own 11 Node.js checks.
+The implementation is about 6,600 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a reference stack VM, a fast Python backend, a REPL and a module loader. The standard library is about 1,030 lines of Bibo in six modules (`math`, `text`, `lists`, `random`, `maps`, `files`), and the test suite has 546 tests. The VS Code extension in `vscode/` has its own 11 Node.js checks.
 
-**Current version: v0.6.0** (maps, slicing, `try` / `catch`, files, `args` and more; VS Code extension 0.3.0 with highlighting for the new keywords). Changes for each release are listed in [CHANGELOG.md](CHANGELOG.md).
+**Current version: v0.7.0** (fast Python backend on by default, optimized reference VM, `--vm` fallback, `--emit-python`, faster startup; all v0.6 language features are included; VS Code extension 0.3.0). Changes for each release are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## About this project
 
 I am building Bibo to learn how languages are made, so the code is kept small enough to read from start to finish. A few choices follow from that goal:
 
-- The implementation is eleven small Python files with plain code and no parser generator.
-- The standard library is written in Bibo itself (`bibo/lib/`), so it uses the same compiler and VM as your programs and doubles as reading material.
+- The implementation is thirteen small Python files with plain code and no parser generator.
+- The standard library is written in Bibo itself (`bibo/lib/`), so it uses the same engines as your programs and doubles as reading material.
 - Blocks use `{ }` only, so indentation does not matter. A line can continue on the next line after an operator, inside `( )` / `[ ]` or inside a map literal.
 - Bibo is less strict than Python in small ways: any value can be a condition (`0`, `""`, `[]`, `{}` and `null` count as false), `+` joins text with numbers, and `*` repeats text and lists.
 - Errors show the file, line, column, the source line and the exact character. When the error is inside an imported module, the file shown is that module.
 - Every release includes tests, examples and a benchmark, and the numbers in the docs are the ones that were measured.
 
-Bibo is still slower than CPython (about 9 to 20 times on the benchmarks below) and it does not introduce a new programming paradigm. If you need speed or a large ecosystem today, Python, JavaScript or Rust are better tools. Bibo is meant for learning, small scripts and anyone curious about how a compiler and a virtual machine work.
+With the default fast backend, Bibo is about 2 to 4 times slower than CPython on the benchmarks below (process startup included) instead of 9 to 20 times slower in v0.6.0. It still does not introduce a new programming paradigm. If you need maximum speed or a large ecosystem today, Python, JavaScript or Rust are better tools. Bibo is meant for learning, small scripts and anyone curious about how a compiler, a virtual machine and a second execution backend work.
 
-## What is in v0.6.0
+## What is in v0.7.0
+
+- **Fast Python backend by default:** the AST is compiled to Python source and run by CPython (`bibo/pybackend.py`). Plain integer arithmetic, comparisons and calls to Bibo functions take guarded fast paths; everything else (text joining, strict equality, list and map checks, `try` / `catch`) goes through shared helpers in `bibo/runtime.py`, so error messages stay identical
+- **Reference VM kept as the oracle:** `bibo --vm file.bibo`, `run(..., backend="vm")` and the test suite's parity checks run the stack VM. It also got faster in v0.7.0: fused compare-and-jump instructions, inlined integer paths, precomputed function arity and no frame allocation for leaf functions
+- **`bibo --emit-python file.bibo`** prints the Python code the fast backend generates, so you can read what the compiler produces
+- **Faster startup:** lazy imports, plain slot-based AST and token classes, and no `pathlib`, `dataclasses` or `typing` work on the default startup path. Startup went from 0.187 s to 0.104 s in the benchmark
+- **Error parity:** the fast backend keeps a source map for every generated Python line, so runtime errors report the same message, line, column, call trace, module file and source line as the VM. It also translates Python `NameError` and recursion errors back into Bibo errors
+- **Parity tests and fuzzing:** `tests/test_v07.py` compares both engines on every example, benchmark, error case, module case, evaluation-order case and 120 deterministic random expressions
+- **New benchmark harness:** seven programs plus a startup check, warm-ups, median and MAD, process startup included, JSON output with `--json`, and `--backend python|vm`. Results are saved in `benchmarks/results/`
+- **Benchmarks:** `fib(25)` went from 1.644 s to 0.177 s (9.3x faster) and the 200,000-iteration loop from 1.092 s to 0.172 s (6.4x faster); both are about 2 to 2.4 times slower than CPython now
+
+Bibo v0.7.0 includes every language feature from v0.6.0:
 
 - Maps: `{"name": "Sam", "age": 18}`, `user["name"]`, `user["age"] = 19`, `len(user)`, `"name" in user`, `for key in user`, equality and truthiness. Keys are strings. The `maps` module adds `keys`, `values`, `items`, `get` and `remove`
 - Slicing: `items[1:3]`, `items[:2]`, `items[2:]`, negative positions, on lists and strings. Steps like `items[::2]` are not supported yet
@@ -59,7 +70,7 @@ Bibo is still slower than CPython (about 9 to 20 times on the benchmarks below) 
 - `if`, `elif`, `else if`, `else` with `{ ... }` blocks; indentation is free and expressions can span lines after an operator or inside brackets
 - `while` loops and `for x in list { ... }` loops (lists, strings and maps), both with `break` and `continue`
 - Functions: `fn name(a, b, c = 1) { ... return ... }`, default parameters, first-class values, recursion up to 1,000 nested calls, closures, local scopes
-- A bytecode compiler and a stack virtual machine with fused instructions for common patterns
+- A bytecode compiler and a reference stack virtual machine with fused instructions, plus the default fast Python backend
 - Built-in functions: `print`, `input`, `len`, `type`, `str`, `num`, `is_number`, `append`, `pop`, `range`, `error`, `exit`; `args` holds the script arguments
 - An interactive shell (REPL) that continues lines after a trailing operator or keyword and accepts imports
 - Error messages with file, line, column and a `^` pointer
@@ -129,8 +140,15 @@ bibo.cmd examples\hello.bibo
 # Run the test suite
 python -m unittest
 
+# Print the Python code generated by the fast backend
+python -m bibo --emit-python examples/hello.bibo
+
+# Run with the reference stack VM instead
+python -m bibo --vm examples/hello.bibo
+
 # Compare speed with CPython
 python benchmarks/run_benchmarks.py
+python benchmarks/run_benchmarks.py --backend vm --repeats 5
 ```
 
 On Windows, if `python` is not on your PATH, try `py -m bibo ...`. In the source folder `bibo.cmd` runs Bibo for you, so `bibo.cmd examples\hello.bibo` works even before installing anything.
@@ -863,7 +881,7 @@ The standard library checks its arguments and uses the `error()` built-in to exp
 Run `bibo` (or `python -m bibo` in the source folder) with no arguments to open the REPL. It runs each line as you type it and prints expression results:
 
 ```text
-Bibo 0.6.0 - interactive shell
+Bibo 0.7.0 - interactive shell
 Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit.
 Try: print("Hello!")   or   2 + 3 * 4   or   import math
 Tip: blocks use { }, indentation is free, and a line ending in an
@@ -965,7 +983,7 @@ try {
 }
 ```
 
-### Limitations (v0.6.0)
+### Limitations (v0.7.0)
 
 - Editor support is a VS Code extension only. Other editors show `.bibo` files as plain text.
 - No sets or tuples. Maps always use string keys. `maps.items` returns `[key, value]` lists instead of tuples.
@@ -986,7 +1004,8 @@ try {
 - The REPL cannot add `elif`, `else` or `catch` on a new line after a finished block.
 - Assignment is a statement, so `x = y = 1` does not work and `=` cannot appear inside an expression.
 - Numbers use a dot as the decimal separator: `3.14`, not `3,14`.
-- Recursion is limited to 1,000 nested calls.
+- Recursion is guarded so infinite recursion gives a clean error. The reference VM stops at 1,000 nested calls; the fast backend relies on CPython's recursion limit and reports the same Bibo error.
+- The fast backend is the default only for running programs and `run()`. The interactive REPL still uses the reference VM.
 
 ## Examples
 
@@ -1024,18 +1043,28 @@ bibo examples/lists.bibo
 
 ## Performance
 
-The script [`benchmarks/run_benchmarks.py`](benchmarks/run_benchmarks.py) runs the same two programs in Bibo and in CPython. Results below are from a Windows machine with Python 3.11.6, best of 3 runs, process startup included:
+The script [`benchmarks/run_benchmarks.py`](benchmarks/run_benchmarks.py) runs the same programs in Bibo and in CPython in fresh processes. Results below are from one Windows machine with Python 3.11.6: best times, process startup included. The v0.6.0 column is the reference VM before v0.7.0; v0.7.0 used 7 runs for the fast backend and 5 runs for the VM, with warm-ups and MAD recorded in [`benchmarks/results/`](benchmarks/results/).
 
-| Benchmark | Bibo v0.5.0 | Bibo v0.6.0 | CPython 3.11 | Ratio (v0.6.0) |
-|---|---|---|---|---|
-| Recursive `fib(25)` (242,785 calls) | 1.431 s | 1.657 s | 0.081 s | ~20x slower |
-| `while` loop, 200,000 iterations | 0.758 s | 0.886 s | 0.094 s | ~9x slower |
+| Benchmark | v0.6.0 VM | v0.7.0 VM | v0.7.0 fast backend | CPython 3.11 | Fast vs CPython |
+|---|---|---|---|---|---|
+| Recursive `fib(25)` (242,785 calls) | 1.644 s | 1.185 s | 0.177 s | 0.074 s | 2.4x slower |
+| `while` loop, 200,000 iterations | 1.092 s | 0.930 s | 0.172 s | 0.084 s | 2.0x slower |
+| `while` loop in a function (locals) | 1.391 s | 0.937 s | 0.158 s | 0.072 s | 2.2x slower |
+| `for` over `range(200000)` | 1.244 s | 0.794 s | 0.129 s | 0.077 s | 1.7x slower |
+| 100,000 closure calls | 3.831 s | 2.604 s | 0.307 s | 0.078 s | 3.9x slower |
+| Building an 8,000-character string | 0.243 s | 0.181 s | 0.109 s | 0.060 s | 1.8x slower |
+| Map fill and lookup, 50,000 keys | 1.886 s | 1.283 s | 0.303 s | 0.102 s | 3.0x slower |
+| Empty program (startup) | 0.187 s | 0.161 s | 0.104 s | 0.061 s | 1.7x slower |
 
-v0.6.0 adds maps, slicing, `try` / `catch`, file helpers and more, without changing the compiler's fused instructions. The benchmark programs use only `while`, functions and arithmetic. The small differences from v0.5.0 are run-to-run variation; the v0.6.0 numbers above were measured while other programs were open on the same machine. The compiler fuses common instruction patterns (such as `total = total + i` and `i = i + 1`) into single superinstructions, and function calls use an explicit call stack instead of Python recursion.
+Compared with v0.6.0, the default backend is 9.3x faster on `fib(25)`, 6.4x on the global loop, 8.8x on the local loop, 9.6x on the `for`/`range` loop, 12.5x on closures and 6.2x on map operations. The v0.6.0 numbers were measured under similar machine load with 3 runs, so compare the ratios to CPython more than the small run-to-run differences.
 
-Each Bibo instruction is still executed by Python code, while CPython runs bytecode compiled to C, so Bibo stays slower on pure computation. The numbers in [`benchmarks/README.md`](benchmarks/README.md) are re-measured when the compiler, VM or standard library changes.
+How the speed is achieved:
 
-Bibo is fine for learning and small scripts that spend most of their time waiting for input. It is not suitable for heavy number crunching yet.
+- The fast backend compiles the AST to readable Python source (`--emit-python` shows it). Python locals, calls, loops and closures become CPython bytecode. Simple integer `+ - * / % ** < <= > >=` expressions use an inline `type(x) is int` fast path and fall back to the shared runtime helper for every other type. Calls to Bibo functions with the exact parameter count call the generated Python function directly; built-ins, defaults and error cases go through the helper.
+- The reference VM in `bibo/vm.py` got fused compare-and-jump instructions (`if i <= n` in one step), inlined integer fast paths for arithmetic and comparisons, precomputed function arity, and leaf functions no longer allocate a `Frame`.
+- Startup was reduced with lazy imports in `bibo/__init__.py`, plain slot-based AST and token classes instead of `dataclasses`, and by keeping `pathlib`, `re`, `typing` and `difflib` off the default startup path. Lexing, parsing, code generation and Python compilation for the benchmark programs together take under 1.5 ms, so a persistent disk cache was not worth the complexity or the privacy cost.
+
+The numbers in [`benchmarks/README.md`](benchmarks/README.md) are re-measured when the compiler, a backend or the standard library changes.
 
 ## Project structure
 
@@ -1050,7 +1079,9 @@ Bibo/
 │   ├── parser.py        # tokens -> AST
 │   ├── bytecode.py      # opcodes and Code objects
 │   ├── compiler.py      # AST -> bytecode, local slots, peephole optimizer
-│   ├── vm.py            # stack VM, runtime values, modules, built-in functions
+│   ├── runtime.py       # shared values, operators, built-ins, errors and call helpers
+│   ├── vm.py            # reference stack VM, module loader, try/catch handlers
+│   ├── pybackend.py     # fast backend: AST -> Python source, engine and error mapping
 │   ├── repl.py          # interactive shell
 │   ├── errors.py        # error classes and error formatting
 │   └── lib/             # standard library written in Bibo
@@ -1069,10 +1100,11 @@ Bibo/
 │   ├── syntaxes/bibo.tmLanguage.json
 │   └── media/           # play button icons
 ├── examples/            # sample Bibo programs
-├── benchmarks/          # speed comparisons against CPython
-├── tests/               # automated tests (unittest): test_bibo.py and test_v06.py
+├── benchmarks/          # speed comparisons against CPython, JSON result files
+├── tests/               # automated tests (unittest): test_bibo.py, test_v06.py and test_v07.py
 ├── tools/
 │   ├── self_check.py    # one-command check
+│   ├── profile_bibo.py  # phase timings and cProfile for either backend
 │   ├── build_vscode_extension.py # builds dist/bibo-0.3.0.vsix
 │   ├── build_installer.py # builds dist/BiboSetup.exe (and the vsix)
 │   └── test_vscode_extension.js # checks for the extension helpers (Node.js)
@@ -1097,16 +1129,19 @@ Bibo/
 Source code passes through these stages:
 
 ```text
-file.bibo -> [Lexer] -> tokens -> [Parser] -> AST -> [Compiler] -> bytecode -> [VM] -> output
+file.bibo -> [Lexer] -> tokens -> [Parser] -> AST
+    AST -> [Compiler] -> bytecode -> [VM] -> output              (reference, --vm)
+    AST -> [PythonCodeGen] -> Python source -> [CPython] -> output (fast, default)
 ```
 
 1. The lexer (`lexer.py`) splits the text into tokens: numbers, strings, names, operators, keywords and newlines. `age = 18` becomes `IDENT("age")`, `OP("=")`, `NUMBER(18)`, `NEWLINE`. It treats `#` and `//` as comments and skips newlines inside `( )` and `[ ]`.
 2. The parser (`parser.py`) builds a tree called the AST from the tokens, using the grammar at the top of the file. Each node represents one action, such as assigning a value, defining a function, running a loop, importing a module or reading a member with `.`.
-3. The compiler (`compiler.py`) turns the AST into `Code` objects (`bytecode.py`): a flat list of `(opcode, argument)` instructions with a source line and column for each one. It decides at compile time which names are local to a function, gives locals slot numbers, and stores captured outer locals in cells for closures. A peephole pass replaces common instruction patterns, such as `total = total + i` inside a loop, with fused superinstructions. Imports compile to import instructions, and `name.member` compiles to a member lookup.
-4. The VM (`vm.py`) runs the bytecode with an operand stack. It has a Python function for each opcode, keeps Bibo's call stack in a Python list (so Bibo recursion does not use Python recursion), and uses plain Python lists for Bibo lists. Lists are shared by reference, so `append` and index assignment change the same list object. Built-in functions such as `print`, `len`, `range` and `error` live in the same file.
-5. Modules are loaded by the VM on the first `import`. It looks in `bibo/lib/` first and then next to the program file, compiles the module, runs it once in its own globals, and keeps a `Module` object in a cache on the VM, so a second import returns the same object. Module functions keep a link to the module's globals, which is how `random` remembers its state between calls. The standard library files in `bibo/lib/` are written in Bibo and run on the same VM as your own code.
+3. `runtime.py` holds the values and rules both engines share: Bibo functions, built-ins, Bibo's friendly operators (adding a number to a string joins them as text, `==` never treats `true` and `1` as equal), indexing, slicing, maps, error messages and call helpers.
+4. The reference path compiles the AST to `Code` objects (`compiler.py`, `bytecode.py`): a flat list of `(opcode, argument)` instructions with a source line and column for each one. It decides at compile time which names are local, gives locals slot numbers and stores captured outer locals in frames. A peephole pass fuses common patterns such as `total = total + i` and compare-and-jump into superinstructions. The VM (`vm.py`) runs the bytecode with an operand stack, keeps Bibo's call stack in a Python list and enforces `try` / `catch` and recursion limits. It is the semantic reference and the `--vm` fallback.
+5. The fast path (`pybackend.py`) walks the same AST and writes Python source. Bibo functions become Python functions, Bibo locals become Python locals, closures become Python closures and globals stay module globals. Each generated line has a source-map record. Bibo operations call helpers in `runtime.py`; plain integer operations and exact-arity Bibo calls use guarded inline fast paths. When Python raises `NameError`, `UnboundLocalError` or `RecursionError`, the engine translates it with the source map into the same `BiboRuntimeError` (message, line, column, call trace, module source) the VM would produce.
+6. Modules are loaded on the first `import` by whichever engine is active. Both look in `bibo/lib/` first and then next to the program file, compile the module, run it once in its own globals and cache a `Module` object. Module functions keep a link to the module's globals, which is how `random` remembers its state between calls. `bibo/lib/` is written in Bibo and runs on the same engines as your programs.
 
-When something goes wrong, the lexer, parser or VM raises a `BiboSyntaxError` or `BiboRuntimeError`. `errors.py` formats it with the file, line, column, source line and a `^` under the offending character. Errors raised while running an imported module carry that module's file name and source text, so the message points at the module line that failed.
+When something goes wrong, the lexer, parser or engine raises a `BiboSyntaxError` or `BiboRuntimeError`. `errors.py` formats it with the file, line, column, source line and a `^` under the offending character. Errors raised while running an imported module carry that module's file name and source text, so the message points at the module line that failed.
 
 ## Testing
 
@@ -1114,20 +1149,23 @@ From the project root:
 
 ```bash
 python tools/self_check.py                                 # one-command check
-python -m unittest                                         # all 516 tests, about 7 seconds
+python -m unittest                                         # all 546 tests, about 11 seconds
 python -m unittest tests.test_v06 -v                       # tests for maps, try/catch, f-strings, files ...
+python -m unittest tests.test_v07 -v                       # fast backend, VM parity, eval order, fuzzing, CLI options
 python -m unittest tests.test_bibo.TestModules -v          # modules and import tests
 python -m unittest tests.test_bibo.TestStandardLibrary -v  # standard library tests
 python -m unittest tests.test_bibo.TestBytecodeFusion -v   # fused bytecode instructions
 python -m bibo examples/maps.bibo                          # run one example
 python -m bibo                                             # start the REPL
-python benchmarks/run_benchmarks.py                        # compare speed with CPython
+python benchmarks/run_benchmarks.py                        # compare speed with CPython (fast backend)
+python benchmarks/run_benchmarks.py --backend vm           # the same with the reference VM
+python tools/profile_bibo.py benchmarks/fib.bibo           # phase timings and cProfile
 node tools/test_vscode_extension.js                        # 11 checks for the VS Code extension
 python tools/build_vscode_extension.py                     # build dist/bibo-0.3.0.vsix
 python tools/build_installer.py                            # build dist/BiboSetup.exe (and the vsix)
 ```
 
-The tests check arithmetic, strings, variables, logic, `if` / `else if`, `while`, functions, closures, scopes, `break` / `continue`, lists, indexing, `for` loops, list built-ins, syntax errors, runtime errors, the REPL, every example file, the benchmark outputs and the command line. The v0.5 tests cover imports and aliases, `from ... import`, module caching and private names, missing modules and members, circular imports, error locations inside modules, each standard library module, the `error()` built-in, calling the result of a call and the new examples. The v0.6 tests in `tests/test_v06.py` cover maps and the `maps` module, slicing, augmented assignment, `in` / `not in`, `**`, chained comparisons, `try` / `catch` (including `break`, `continue` and `return` inside `try`), default parameters, unpacking, f-strings, triple-quoted strings, lazy `range` loops, `files`, `args`, `exit`, `is_number`, call-site trace lines, typo hints and the new standard library helpers. The VS Code extension has its own 11 checks in `tools/test_vscode_extension.js` (run with Node.js); they cover launcher detection, PATH lookup, argument quoting and the Code Runner setup. The Code Runner setup itself is also tested in VS Code with a temporary profile (a `.bibo` file gets the `.bibo` executor without replacing Code Runner's own mappings).
+The tests check arithmetic, strings, variables, logic, `if` / `else if`, `while`, functions, closures, scopes, `break` / `continue`, lists, indexing, `for` loops, list built-ins, syntax errors, runtime errors, the REPL, every example file, the benchmark outputs and the command line. The v0.6 tests in `tests/test_v06.py` cover maps and the `maps` module, slicing, augmented assignment, `in` / `not in`, `**`, chained comparisons, `try` / `catch` (including `break`, `continue` and `return` inside `try`), default parameters, unpacking, f-strings, triple-quoted strings, lazy `range` loops, `files`, `args`, `exit`, `is_number`, call-site trace lines, typo hints and the new standard library helpers. The v0.7 tests in `tests/test_v07.py` compare the fast backend and the VM on every example, benchmark, error, module error, echo mode and evaluation-order case, fuzz 120 deterministic random expressions in both engines, check Python-keyword and Unicode identifiers, repeated engine runs, `--emit-python`, `--vm`, `--python` and script arguments after flag-like options. The VS Code extension has its own 11 checks in `tools/test_vscode_extension.js` (run with Node.js); they cover launcher detection, PATH lookup, argument quoting and the Code Runner setup. The Code Runner setup itself is also tested in VS Code with a temporary profile (a `.bibo` file gets the `.bibo` executor without replacing Code Runner's own mappings).
 
 The same tests and self check run on GitHub Actions for every push to `main`: Python 3.10 to 3.14 on Ubuntu, and Python 3.13 on Windows together with the extension checks and the extension build (`.github/workflows/ci.yml`).
 
@@ -1145,7 +1183,8 @@ Turkish guides: [`docs/tr/getting-started.md`](docs/tr/getting-started.md) (step
 | **v0.5.1** | VS Code extension (syntax highlighting, Run button, REPL command); the Windows installer sets it up automatically | Done |
 | **v0.5.2** | VS Code extension 0.2.0: Code Runner support and a download hint when Bibo is missing | Done |
 | **v0.6.0** | Maps, slicing, `+=` / `in` / `**`, chained comparisons, `try` / `catch` with call-site traces, default parameters, unpacking, f-strings, triple-quoted strings, lazy `range` loops, `files`, `args`, `exit`, `is_number`, more list and string helpers, VS Code extension 0.3.0 | Done |
-| **v0.7.0** | Web playground, sets and more guides | Next |
+| **v0.7.0** | Performance: fast Python backend (default), optimized reference VM, `--vm` fallback, `--emit-python`, faster startup, parity tests and fuzzing, new benchmark harness | Done |
+| **v0.8.0** | Web playground, sets and more guides | Next |
 | **v1.0.0** | Stable language and complete documentation | Long-term goal |
 
 ## Contributing

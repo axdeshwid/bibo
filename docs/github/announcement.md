@@ -1,83 +1,78 @@
-# Release post for v0.6.0 (GitHub Discussions -> Announcements)
+# Release post for v0.7.0 (GitHub Discussions -> Announcements)
 
 Create it at: repository -> Discussions -> New discussion -> Announcements.
 If the Discussions tab is missing, enable it in Settings -> Features.
 
-**Title:** Bibo v0.6.0: maps, slicing, try/catch, f-strings and files
+**Title:** Bibo v0.7.0: a faster backend, 9x faster fib and 6x faster loops
 
 ---
 
 Hi, I'm Axdesh. I'm learning how programming languages work by building one
-from scratch in Python. The latest release is v0.6.0, the largest language
-update so far.
+from scratch in Python. The latest release is v0.7.0, and this one is about
+speed. There are no new language features; every program from v0.6.0 still
+runs.
 
-When I wrote down what Bibo still lacked, the list was long: maps, slicing,
-`+=`, `in`, `**`, default parameters, unpacking, f-strings, multi-line
-strings, a way to catch errors and a way to read and write files. v0.6.0 has
-all of them.
+Until now, every Bibo program was compiled to bytecode and run by a stack VM
+written in Python. That VM is easy to read and keeps the language rules in
+one place, but it is slow: every instruction goes through a Python dispatch
+loop. For v0.7.0 I added a second backend that compiles the same AST to
+Python source and lets CPython run it. It is now the default.
 
-```bibo
-import maps
-
-scores = {"Ada": 90, "Sam": 75, "Lee": 84}
-scores["Sam"] = 80
-scores["Kai"] = 88
-
-for name in scores {
-    print(f"{name}: {scores[name]}")
-}
-print("names:", maps.keys(scores))
+```text
+source -> tokens -> AST -> Python source -> CPython      (default)
+                        -> bytecode -> stack VM          (--vm)
 ```
 
-Maps use string keys and keep insertion order. `maps` adds `keys`, `values`,
-`items`, `get` and `remove`. Slicing works on lists and strings
-(`items[1:3]`, `text[:2]`, negative positions). `for n in range(...)` now
-iterates lazily and no longer builds a list first.
+Bibo functions, locals, loops and closures become Python functions, locals,
+loops and closures. Simple integer arithmetic and comparisons use a guarded
+inline fast path. Calls to Bibo functions with the right argument count go
+straight to the generated Python function. Everything else, like joining a
+string with a number, strict equality, maps, lists and `try` / `catch`, calls
+shared helpers so the error messages stay identical.
 
-Errors can be caught:
+The old VM is still there as the semantic reference and the `--vm` fallback.
+It also got faster: compare-and-jump fusion, inlined integer operations and
+no frame allocation for leaf functions. Both engines now share
+`bibo/runtime.py`.
 
-```bibo
-try {
-    print(10 / 0)
-} catch err {
-    print("Error:", err)   # Error: Division by zero is not allowed.
-}
+You can see what the new backend generates:
+
+```bash
+bibo --emit-python examples/hello.bibo
+bibo --vm examples/hello.bibo
 ```
 
-Uncaught errors now list the calls that led to them (`called from line 5, in
-run`) and suggest a close name for typos (`Did you mean 'total'?`).
+The fast backend keeps a source map for every generated Python line. When a
+program fails, it reports the same message, line, column, call trace and
+module source as the VM. `tests/test_v07.py` checks that on every example,
+benchmark, error case and module case, fuzzes 120 deterministic random
+expressions in both engines, and checks tricky evaluation order. There are
+now 546 Python tests.
 
-Other additions: default parameters (`fn greet(name, greeting = "Hello")`),
-unpacking (`a, b = [1, 2]`), f-strings (`f"Hello, {name}!"`), triple-quoted
-strings that span lines, a `files` module (`read`, `write`, `append`,
-`exists`), `args` with the command-line arguments after the script name,
-`exit(code)`, and `is_number(value)`. The standard library grew with
-`lists.map/filter/reduce/zip`, `text.slice/count/title/pad_left/pad_right/lines`
-and `math.idiv`.
+Benchmarks on Windows with Python 3.11.6, best times with process startup
+included:
 
-One conflict I did not work around: Bibo has used `//` for comments since the
-first release, so `7 // 2` stays a comment and floor division is
-`math.idiv(7, 2)`. Slice steps (`items[::2]`) and slice assignment are also
-not in this release. The README lists every remaining limit.
+| Benchmark | Bibo v0.6.0 | Bibo v0.7.0 fast | CPython 3.11 |
+|---|---|---|---|
+| `fib(25)` recursive | 1.644 s | 0.177 s | 0.074 s |
+| `while` loop, 200,000 iterations | 1.092 s | 0.172 s | 0.084 s |
+| 100,000 closure calls | 3.831 s | 0.307 s | 0.078 s |
+| Map fill and lookup, 50,000 keys | 1.886 s | 0.303 s | 0.102 s |
+| Empty program (startup) | 0.187 s | 0.104 s | 0.061 s |
 
-There are now 516 Python tests, 123 of them new in `tests/test_v06.py`. The
-Windows installer includes VS Code extension 0.3.0, which highlights `try`,
-`catch`, `is_number`, `exit`, `**` and `+=` and friends.
+`fib(25)` is 9.3x faster than v0.6.0 and the 200,000-iteration loop is 6.4x
+faster. Bibo is now about 2 to 4 times slower than CPython on these programs
+instead of 9 to 20 times slower. Startup went from 0.187 seconds to 0.104
+seconds by removing heavy imports and `dataclasses` from the startup path.
 
-Benchmarks on Windows with Python 3.11.6, best of 3 runs with process startup
-included: recursive `fib(25)` takes 1.657 seconds against 0.081 seconds for
-CPython 3.11 (about 20 times slower), and the 200,000-iteration while loop
-takes 0.886 seconds against 0.094 seconds (about 9 times slower). The
-benchmark programs use only `while`, functions and arithmetic; the run
-happened while other programs were open on the same machine.
+Try it and tell me what you think:
 
-If you try it, I'd like to know:
-
-1. Which feature made your program shorter or clearer?
-2. What did you miss while writing it?
+1. Does the fast backend match the VM on your programs? If not, `--vm` lets
+   you compare, and an issue with a small program would help a lot.
+2. Which operations do you use most that could use a faster path next?
 
 Repo: https://github.com/axdeshwid/bibo
-Release: https://github.com/axdeshwid/bibo/releases/tag/v0.6.0
+Release: https://github.com/axdeshwid/bibo/releases/tag/v0.7.0
 
 ---
 

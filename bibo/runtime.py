@@ -1,0 +1,1030 @@
+"""Runtime values and shared operations for Bibo.
+
+Both execution engines use this module:
+
+- the reference stack VM in vm.py
+- the CPython code generator in pybackend.py
+
+The helpers here implement Bibo's friendly rules (for example, adding a number
+to a string joins them as text) and keep error messages in one place.
+"""
+
+from __future__ import annotations
+
+from . import bytecode as bc
+from .errors import BiboError, BiboExit, BiboRuntimeError
+
+UNBOUND = object()  # marks a local slot that has not been assigned yet
+MAX_CALL_DEPTH = 1000  # Bibo function calls can be nested this many times
+
+
+# ---------------------------------------------------------------------------
+# Runtime values
+# ---------------------------------------------------------------------------
+
+def is_number(value: Any) -> bool:
+    """True for int/float but not bool (in Python, bool is a subclass of int)."""
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+class Frame:
+    """One function call: local slots plus a link to the enclosing frame."""
+
+    __slots__ = ("locals", "parent")
+
+    def __init__(self, locals_: list[Any], parent: "Frame | None") -> None:
+        self.locals = locals_
+        self.parent = parent
+
+
+class Function:
+    """A function defined with 'fn' in Bibo code."""
+
+    __slots__ = ("name", "params", "code", "closure", "globals", "defaults", "min_args", "max_args")
+
+    def __init__(
+        self, code: Code, closure: "Frame | None", globals_: dict[str, Any], defaults: tuple[Any, ...] = ()
+    ) -> None:
+        self.name = code.name
+        self.params = code.params
+        self.code = code
+        self.closure = closure
+        # The global names of the module where this function was defined.
+        self.globals = globals_
+        # Values for the last len(defaults) parameters.
+        self.defaults = tuple(defaults)
+        self.max_args = len(code.params)
+        self.min_args = self.max_args - len(self.defaults)
+
+
+class FastFunction:
+    """A Bibo function compiled to Python by pybackend.py.
+
+    func is the generated Python function. Defaults live in func.__defaults__,
+    so checking the argument count here is enough before calling it.
+    """
+
+    __slots__ = ("name", "params", "func", "min_args", "max_args")
+
+    def __init__(self, func: Callable[..., Any], name: str, params: list[str], min_args: int) -> None:
+        self.name = name
+        self.params = list(params)
+        self.func = func
+        self.min_args = min_args
+        self.max_args = len(self.params)
+
+
+class Module:
+    """A loaded Bibo module: its public top-level names and its file."""
+
+    __slots__ = ("name", "members", "path")
+
+    def __init__(self, name: str, members: dict[str, Any], path: Path) -> None:
+        self.name = name
+        self.members = members
+        self.path = path
+
+    def get_member(self, name: str, line: int, col: int) -> Any:
+        if name in self.members:
+            return self.members[name]
+        available = ", ".join(sorted(self.members))
+        hint = f" Available: {available}." if available else ""
+        suggestion = ""
+        if name.startswith("_"):
+            hint = " Names starting with '_' are private to the module."
+        else:
+            import difflib
+
+            close = difflib.get_close_matches(name, list(self.members), n=1, cutoff=0.7)
+            if close:
+                suggestion = f" Did you mean '{close[0]}'?"
+        raise BiboRuntimeError(f"Module '{self.name}' has no member '{name}'.{suggestion}{hint}", line, col)
+
+
+class BuiltinFunction:
+    """A function built into the language (print, input, ...)."""
+
+    __slots__ = ("name", "func")
+
+    def __init__(self, name, func) -> None:
+        self.name = name
+        self.func = func
+
+
+_FUNCTION_CLASSES = (BuiltinFunction, FastFunction, Function)
+
+
+def type_label(value: Any) -> str:
+    """Human-readable type name used in error messages."""
+    if value is None:
+        return "null"
+    if isinstance(value, bool):
+        return "a boolean"
+    if is_number(value):
+        return "a number"
+    if isinstance(value, str):
+        return "a string"
+    if isinstance(value, list):
+        return "a list"
+    if isinstance(value, dict):
+        return "a map"
+    if isinstance(value, _FUNCTION_CLASSES):
+        return "a function"
+    if isinstance(value, Module):
+        return "a module"
+    return "an unknown value"
+
+
+def format_number(value: int | float) -> str:
+    if isinstance(value, float):
+        # Show 6 / 2 as 3 instead of 3.0, but keep 2.5 as 2.5.
+        if value.is_integer() and abs(value) < 1e16:
+            return str(int(value))
+        return str(value)
+    return str(value)
+
+
+def format_value(value: Any) -> str:
+    """How a value looks on screen. Used by 'print' and 'str()'."""
+    if value is None:
+        return "null"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if is_number(value):
+        return format_number(value)
+    if isinstance(value, str):
+        return value
+    if isinstance(value, (list, dict)):
+        return format_repr(value)
+    if isinstance(value, BuiltinFunction):
+        return f"<function {value.name}>"
+    if isinstance(value, (Function, FastFunction)):
+        return f"<function {value.name}({', '.join(value.params)})>"
+    if isinstance(value, Module):
+        return f"<module {value.name}>"
+    return str(value)
+
+
+def format_repr(value: Any) -> str:
+    """How a value looks inside a list or map, or as a REPL result: strings get quotes."""
+    if isinstance(value, str):
+        return quote_string(value)
+    if isinstance(value, list):
+        return "[" + ", ".join(format_repr(item) for item in value) + "]"
+    if isinstance(value, dict):
+        return "{" + ", ".join(f"{quote_string(k)}: {format_repr(v)}" for k, v in value.items()) + "}"
+    return format_value(value)
+
+
+def quote_string(value: str) -> str:
+    escaped = (
+        value.replace("\\", "\\\\")
+        .replace('"', '\\"')
+        .replace("\n", "\\n")
+        .replace("\t", "\\t")
+        .replace("\r", "\\r")
+    )
+    return f'"{escaped}"'
+
+
+def echo_value(value: Any) -> str:
+    """How the REPL echoes a value. Strings are shown in quotes."""
+    if isinstance(value, str):
+        return quote_string(value)
+    return format_value(value)
+
+
+def values_equal(a: Any, b: Any) -> bool:
+    """Equality in Bibo: values of different types are never equal (1 == true is false)."""
+    if a is None or b is None:
+        return a is None and b is None
+    if isinstance(a, bool) or isinstance(b, bool):
+        return isinstance(a, bool) and isinstance(b, bool) and a == b
+    if is_number(a) and is_number(b):
+        return a == b
+    if isinstance(a, str) and isinstance(b, str):
+        return a == b
+    if isinstance(a, list) or isinstance(b, list):
+        if not (isinstance(a, list) and isinstance(b, list)):
+            return False
+        if len(a) != len(b):
+            return False
+        return all(values_equal(x, y) for x, y in zip(a, b))
+    if isinstance(a, dict) or isinstance(b, dict):
+        if not (isinstance(a, dict) and isinstance(b, dict)):
+            return False
+        if len(a) != len(b) or a.keys() != b.keys():
+            return False
+        return all(values_equal(a[key], b[key]) for key in a)
+    if isinstance(a, (*_FUNCTION_CLASSES, Module)) or isinstance(b, (*_FUNCTION_CLASSES, Module)):
+        return a is b
+    return False
+
+
+# ---------------------------------------------------------------------------
+# Operators with Bibo's friendly rules
+# ---------------------------------------------------------------------------
+# (line and col are 0 here; the VM fills them in when an error reaches it)
+
+def add_values(left: Any, right: Any, line: int, col: int) -> Any:
+    """Numbers add, lists join, and if either side is a string both become text."""
+    if is_number(left) and is_number(right):
+        return left + right
+    if isinstance(left, str) or isinstance(right, str):
+        return format_value(left) + format_value(right)
+    if isinstance(left, list) and isinstance(right, list):
+        return left + right
+    raise BiboRuntimeError(
+        f"'+' cannot combine {type_label(left)} and {type_label(right)}. "
+        "Use two numbers, two lists, or a string to join values as text.",
+        line,
+        col,
+    )
+
+
+def repeat_count(value: int | float, line: int, col: int) -> int:
+    if isinstance(value, float):
+        if not value.is_integer():
+            raise BiboRuntimeError(
+                f"'*' cannot repeat a value {format_number(value)} times. Use a whole number.",
+                line,
+                col,
+            )
+        return int(value)
+    return value
+
+
+def mul_values(left: Any, right: Any, line: int, col: int) -> Any:
+    """Numbers multiply; strings and lists can be repeated with a whole number."""
+    if is_number(left) and is_number(right):
+        return left * right
+    if isinstance(left, str) and is_number(right):
+        return left * repeat_count(right, line, col)
+    if is_number(left) and isinstance(right, str):
+        return right * repeat_count(left, line, col)
+    if isinstance(left, list) and is_number(right):
+        return left * repeat_count(right, line, col)
+    if is_number(left) and isinstance(right, list):
+        return right * repeat_count(left, line, col)
+    raise BiboRuntimeError(
+        f"'*' needs two numbers, or a string or list and a whole number, "
+        f"but got {type_label(left)} and {type_label(right)}.",
+        line,
+        col,
+    )
+
+
+def sub_values(left: Any, right: Any, line: int, col: int) -> Any:
+    if is_number(left) and is_number(right):
+        return left - right
+    raise BiboRuntimeError(
+        f"'-' needs two numbers, but got {type_label(left)} and {type_label(right)}.", line, col
+    )
+
+
+def div_values(left: Any, right: Any, line: int, col: int) -> Any:
+    if not (is_number(left) and is_number(right)):
+        raise BiboRuntimeError(
+            f"'/' needs two numbers, but got {type_label(left)} and {type_label(right)}.", line, col
+        )
+    if right == 0:
+        raise BiboRuntimeError("Division by zero is not allowed.", line, col)
+    return left / right
+
+
+def mod_values(left: Any, right: Any, line: int, col: int) -> Any:
+    if not (is_number(left) and is_number(right)):
+        raise BiboRuntimeError(
+            f"'%' needs two numbers, but got {type_label(left)} and {type_label(right)}.", line, col
+        )
+    if right == 0:
+        raise BiboRuntimeError("Cannot take a modulo (%) with a divisor of 0.", line, col)
+    return left % right
+
+
+def compare_values(op: str, left: Any, right: Any, line: int, col: int) -> bool:
+    both_numbers = is_number(left) and is_number(right)
+    both_strings = isinstance(left, str) and isinstance(right, str)
+    if not (both_numbers or both_strings):
+        hint = ""
+        if isinstance(left, str) or isinstance(right, str):
+            hint = " To join values as text, use '+'."
+        raise BiboRuntimeError(
+            f"'{op}' needs two numbers or two strings to compare, "
+            f"but got {type_label(left)} and {type_label(right)}.{hint}",
+            line,
+            col,
+        )
+    if op == "<":
+        return left < right
+    if op == "<=":
+        return left <= right
+    if op == ">":
+        return left > right
+    return left >= right
+
+
+_CMP_TEXT = {bc.LT: "<", bc.LE: "<=", bc.GT: ">", bc.GE: ">="}
+
+
+def compare_op(sub: int, left: Any, right: Any, line: int, col: int) -> bool:
+    """Comparison opcode for the fused compare-and-jump instructions."""
+    if sub == bc.EQ:
+        return values_equal(left, right)
+    if sub == bc.NE:
+        return not values_equal(left, right)
+    return compare_values(_CMP_TEXT[sub], left, right, line, col)
+
+
+def neg_value(value: Any, line: int, col: int) -> Any:
+    if not is_number(value):
+        raise BiboRuntimeError(f"Unary '-' works only on numbers, but got {type_label(value)}.", line, col)
+    return -value
+
+
+def resolve_index(index: Any, length: int, kind: str, line: int, col: int) -> int:
+    """Check an index against a list or string and turn negative indices positive."""
+    if not is_number(index):
+        raise BiboRuntimeError(f"{kind} indices must be numbers, but got {type_label(index)}.", line, col)
+    if isinstance(index, float):
+        if not index.is_integer():
+            raise BiboRuntimeError(
+                f"{kind} indices must be whole numbers, but got {format_number(index)}.", line, col
+            )
+        index = int(index)
+    original = index
+    if index < 0:
+        index += length
+    if index < 0 or index >= length:
+        raise BiboRuntimeError(
+            f"{kind} index {original} is out of range for a {kind.lower()} of length {length}.", line, col
+        )
+    return index
+
+
+def map_key(key: Any, line: int, col: int) -> str:
+    """Map keys in Bibo are always strings."""
+    if not isinstance(key, str):
+        raise BiboRuntimeError(f"Map keys must be strings, but got {type_label(key)}.", line, col)
+    return key
+
+
+def index_value(target: Any, index: Any, line: int, col: int) -> Any:
+    if isinstance(target, list):
+        return target[resolve_index(index, len(target), "List", line, col)]
+    if isinstance(target, str):
+        return target[resolve_index(index, len(target), "String", line, col)]
+    if isinstance(target, dict):
+        key = map_key(index, line, col)
+        if key not in target:
+            raise BiboRuntimeError(f"Key '{key}' was not found in the map.", line, col)
+        return target[key]
+    raise BiboRuntimeError(
+        f"Cannot index {type_label(target)}. Only lists, strings and maps can be indexed.", line, col
+    )
+
+
+def store_index(target: Any, index: Any, value: Any, line: int, col: int) -> None:
+    if isinstance(target, list):
+        target[resolve_index(index, len(target), "List", line, col)] = value
+        return
+    if isinstance(target, dict):
+        target[map_key(index, line, col)] = value
+        return
+    if isinstance(target, str):
+        raise BiboRuntimeError(
+            "Strings cannot be changed. Index assignment works only on lists and maps.", line, col
+        )
+    raise BiboRuntimeError(
+        f"Cannot assign to an index of {type_label(target)}. Only lists and maps support index assignment.",
+        line,
+        col,
+    )
+
+
+def store_index_ordered(value: Any, target: Any, index: Any, line: int, col: int) -> None:
+    """Like store_index, but takes arguments in Bibo's evaluation order (value first)."""
+    store_index(target, index, value, line, col)
+
+
+def _slice_bound(value: Any, line: int, col: int) -> int | None:
+    if value is None:
+        return None
+    if not is_number(value):
+        raise BiboRuntimeError(f"Slice bounds must be whole numbers, but got {type_label(value)}.", line, col)
+    if isinstance(value, float):
+        if not value.is_integer():
+            raise BiboRuntimeError(f"Slice bounds must be whole numbers, but got {format_number(value)}.", line, col)
+        return int(value)
+    return value
+
+
+def slice_value(target: Any, start: Any, end: Any, line: int, col: int) -> Any:
+    """Return target[start:end] for a list or a string (negative positions allowed)."""
+    if not isinstance(target, (list, str)):
+        raise BiboRuntimeError(
+            f"Cannot slice {type_label(target)}. Only lists and strings can be sliced.", line, col
+        )
+    start_index = _slice_bound(start, line, col)
+    end_index = _slice_bound(end, line, col)
+    return target[start_index:end_index]
+
+
+def power_values(left: Any, right: Any, line: int, col: int) -> Any:
+    if not (is_number(left) and is_number(right)):
+        raise BiboRuntimeError(
+            f"'**' needs two numbers, but got {type_label(left)} and {type_label(right)}.", line, col
+        )
+    try:
+        result = left ** right
+    except ZeroDivisionError:
+        raise BiboRuntimeError("Cannot raise 0 to a negative power.", line, col) from None
+    if isinstance(result, complex):
+        raise BiboRuntimeError("'**' cannot take a negative number to a fractional power.", line, col)
+    return result
+
+
+def contains_values(left: Any, right: Any, line: int, col: int, op_label: str = "in") -> bool:
+    """Check left in right for lists, strings and maps."""
+    if isinstance(right, list):
+        return any(values_equal(item, left) for item in right)
+    if isinstance(right, str):
+        if not isinstance(left, str):
+            raise BiboRuntimeError(
+                f"'{op_label}' needs a string on the left when the right side is a string, "
+                f"but got {type_label(left)}.",
+                line,
+                col,
+            )
+        return left in right
+    if isinstance(right, dict):
+        return isinstance(left, str) and left in right
+    raise BiboRuntimeError(
+        f"'{op_label}' needs a list, a string or a map on the right, but got {type_label(right)}.", line, col
+    )
+
+
+def _suggestion(name: str, candidates: Any) -> str:
+    import difflib
+
+    names = candidates.keys() if isinstance(candidates, dict) else candidates
+    close = difflib.get_close_matches(name, [c for c in names if not c.startswith("_")], n=1, cutoff=0.7)
+    return f" Did you mean '{close[0]}'?" if close else ""
+
+
+def undefined_variable_message(name: str, global_values: Any) -> str:
+    return (
+        f"Variable '{name}' is not defined. Create it first with '{name} = ...'."
+        + _suggestion(name, global_values)
+    )
+
+
+def undefined_function_message(name: str, global_values: Any) -> str:
+    public = [b for b in BUILTINS if not b.startswith("_")]
+    return (
+        f"Function '{name}' is not defined. Built-in functions: {', '.join(public)}"
+        + _suggestion(name, global_values)
+    )
+
+
+# Fast paths for the fused superinstructions. Each one handles plain integers
+# directly (the common case) and falls back to the general rules above.
+
+def op_add(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
+    if type(left) is int and type(right) is int:
+        return left + right
+    return add_values(left, right, line, col)
+
+
+def op_sub(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
+    if type(left) is int and type(right) is int:
+        return left - right
+    return sub_values(left, right, line, col)
+
+
+def op_mul(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
+    if type(left) is int and type(right) is int:
+        return left * right
+    return mul_values(left, right, line, col)
+
+
+def op_div(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
+    if type(left) is int and type(right) is int and right != 0:
+        return left / right
+    return div_values(left, right, line, col)
+
+
+def op_mod(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
+    if type(left) is int and type(right) is int and right != 0:
+        return left % right
+    return mod_values(left, right, line, col)
+
+
+def op_pow(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
+    if type(left) is int and type(right) is int and right >= 0:
+        return left ** right
+    return power_values(left, right, line, col)
+
+
+def op_neg(value: Any, line: int = 0, col: int = 0) -> Any:
+    if type(value) is int:
+        return -value
+    return neg_value(value, line, col)
+
+
+def op_eq(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
+    if type(left) is int and type(right) is int:
+        return left == right
+    return values_equal(left, right)
+
+
+def op_ne(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
+    if type(left) is int and type(right) is int:
+        return left != right
+    return not values_equal(left, right)
+
+
+def op_lt(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
+    if type(left) is int and type(right) is int:
+        return left < right
+    return compare_values("<", left, right, line, col)
+
+
+def op_le(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
+    if type(left) is int and type(right) is int:
+        return left <= right
+    return compare_values("<=", left, right, line, col)
+
+
+def op_gt(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
+    if type(left) is int and type(right) is int:
+        return left > right
+    return compare_values(">", left, right, line, col)
+
+
+def op_ge(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
+    if type(left) is int and type(right) is int:
+        return left >= right
+    return compare_values(">=", left, right, line, col)
+
+
+def op_in(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
+    if isinstance(right, list):
+        return any(values_equal(item, left) for item in right)
+    return contains_values(left, right, line, col, "in")
+
+
+def op_not_in(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
+    if isinstance(right, list):
+        return not any(values_equal(item, left) for item in right)
+    return not contains_values(left, right, line, col, "not in")
+
+
+_BINOP_FUNCS: dict[int, Callable[[Any, Any], Any]] = {
+    bc.ADD: op_add,
+    bc.SUB: op_sub,
+    bc.MUL: op_mul,
+    bc.EQ: op_eq,
+    bc.NE: op_ne,
+    bc.LT: op_lt,
+    bc.LE: op_le,
+    bc.GT: op_gt,
+    bc.GE: op_ge,
+}
+
+
+# ---------------------------------------------------------------------------
+# Built-in functions
+# ---------------------------------------------------------------------------
+
+def _check_argc(name: str, args: list[Any], line: int, col: int, count: int) -> None:
+    if len(args) != count:
+        plural = "" if count == 1 else "s"
+        raise BiboRuntimeError(
+            f"'{name}' expects exactly {count} argument{plural}, but got {len(args)}.", line, col
+        )
+
+
+def builtin_print(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    """print(...) -> write the arguments separated by spaces, then a newline."""
+    vm.write(" ".join(format_value(arg) for arg in args) + "\n")
+    return None
+
+
+def builtin_input(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    """input(prompt?) -> read one line from the user and return it as a string."""
+    if len(args) > 1:
+        raise BiboRuntimeError(f"'{name}' accepts at most 1 argument, but got {len(args)}.", line, col)
+    if args:
+        vm.write(format_value(args[0]))
+        vm.flush()
+    text = vm.stdin.readline()
+    if text == "":
+        raise BiboRuntimeError(
+            "'input()' expected a line of text, but the input ended (EOF).", line, col
+        )
+    return text.rstrip("\r\n")
+
+
+def builtin_len(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    """len(text, list or map) -> number of characters, items or keys."""
+    _check_argc(name, args, line, col, 1)
+    value = args[0]
+    if isinstance(value, (str, list, dict)):
+        return len(value)
+    raise BiboRuntimeError(f"'len' expects a string, a list or a map, but got {type_label(value)}.", line, col)
+
+
+def builtin_type(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    """type(value) -> 'number', 'string', 'bool', 'null', 'list', 'map', 'function' or 'module'."""
+    _check_argc(name, args, line, col, 1)
+    value = args[0]
+    if value is None:
+        return "null"
+    if isinstance(value, bool):
+        return "bool"
+    if is_number(value):
+        return "number"
+    if isinstance(value, str):
+        return "string"
+    if isinstance(value, list):
+        return "list"
+    if isinstance(value, dict):
+        return "map"
+    if isinstance(value, _FUNCTION_CLASSES):
+        return "function"
+    if isinstance(value, Module):
+        return "module"
+    return "unknown"
+
+
+def builtin_str(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    """str(value) -> the printed form of a value, as a string."""
+    _check_argc(name, args, line, col, 1)
+    return format_value(args[0])
+
+
+def _parse_number_text(value: str) -> int | float | None:
+    """Parse a string the same way num() does, or return None when it is not a number."""
+    text = value.strip()
+    try:
+        if any(ch in text for ch in ".eE"):
+            return float(text)
+        return int(text)
+    except ValueError:
+        return None
+
+
+def builtin_num(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    """num(value) -> convert a string (or number) to a number."""
+    _check_argc(name, args, line, col, 1)
+    value = args[0]
+    if is_number(value):
+        return value
+    if isinstance(value, str):
+        parsed = _parse_number_text(value)
+        if parsed is not None:
+            return parsed
+        raise BiboRuntimeError(
+            f"Cannot convert {quote_string(value)} to a number. Examples: num(\"42\") or num(\"3.14\")",
+            line,
+            col,
+        )
+    raise BiboRuntimeError(
+        f"'num' can only convert numbers and strings, but got {type_label(value)}.", line, col
+    )
+
+
+def builtin_is_number(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    """is_number(value) -> true if value is a number or a string that num() accepts."""
+    _check_argc(name, args, line, col, 1)
+    value = args[0]
+    if is_number(value):
+        return True
+    if isinstance(value, str):
+        return _parse_number_text(value) is not None
+    return False
+
+
+def builtin_exit(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    """exit(code?) -> stop the program with the given exit code (0 by default)."""
+    if len(args) > 1:
+        raise BiboRuntimeError(f"'exit' accepts at most 1 argument, but got {len(args)}.", line, col)
+    code = 0
+    if args:
+        code = _whole_number(args[0], "exit", line, col)
+    raise BiboExit(code)
+
+
+def builtin_append(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    """append(list, value) -> add value to the end of the list (changes the list in place)."""
+    _check_argc(name, args, line, col, 2)
+    target, value = args
+    if not isinstance(target, list):
+        raise BiboRuntimeError(
+            f"'append' expects a list as its first argument, but got {type_label(target)}.", line, col
+        )
+    target.append(value)
+    return None
+
+
+def builtin_pop(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    """pop(list) -> remove the last item from the list and return it."""
+    _check_argc(name, args, line, col, 1)
+    target = args[0]
+    if not isinstance(target, list):
+        raise BiboRuntimeError(f"'pop' expects a list, but got {type_label(target)}.", line, col)
+    if not target:
+        raise BiboRuntimeError("Cannot pop from an empty list.", line, col)
+    return target.pop()
+
+
+def _whole_number(value: Any, func_name: str, line: int, col: int) -> int:
+    if not is_number(value):
+        raise BiboRuntimeError(f"'{func_name}' expects numbers, but got {type_label(value)}.", line, col)
+    if isinstance(value, float):
+        if not value.is_integer():
+            raise BiboRuntimeError(
+                f"'{func_name}' expects whole numbers, but got {format_number(value)}.", line, col
+            )
+        return int(value)
+    return value
+
+
+def _range_triple(args: list[Any], line: int, col: int) -> tuple[int, int, int]:
+    if not (1 <= len(args) <= 3):
+        raise BiboRuntimeError(f"'range' expects 1 to 3 arguments, but got {len(args)}.", line, col)
+    numbers = [_whole_number(arg, "range", line, col) for arg in args]
+    if len(numbers) == 1:
+        start, stop, step = 0, numbers[0], 1
+    elif len(numbers) == 2:
+        start, stop, step = numbers[0], numbers[1], 1
+    else:
+        start, stop, step = numbers
+    if step == 0:
+        raise BiboRuntimeError("'range' step cannot be 0.", line, col)
+    return start, stop, step
+
+
+def builtin_range(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    """range(stop), range(start, stop) or range(start, stop, step) -> a list of numbers."""
+    start, stop, step = _range_triple(args, line, col)
+    return list(range(start, stop, step))
+
+
+def builtin_error(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    """error(message) -> stop the program with a RuntimeError that shows message."""
+    _check_argc(name, args, line, col, 1)
+    raise BiboRuntimeError(format_value(args[0]), line, col)
+
+
+# --- File helpers used by the files module ----------------------------------
+
+def _path_arg(value: Any, name: str, line: int, col: int) -> str:
+    if not isinstance(value, str):
+        raise BiboRuntimeError(
+            f"'{name}' expects a file path as a string, but got {type_label(value)}.", line, col
+        )
+    return value
+
+
+def builtin_read_file(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    """_read_file(path) -> the whole file as text (UTF-8)."""
+    _check_argc(name, args, line, col, 1)
+    path = _path_arg(args[0], "files.read", line, col)
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            return handle.read()
+    except FileNotFoundError:
+        raise BiboRuntimeError(f"File '{path}' was not found.", line, col) from None
+    except UnicodeDecodeError:
+        raise BiboRuntimeError(f"File '{path}' is not valid UTF-8 text.", line, col) from None
+    except OSError as error:
+        raise BiboRuntimeError(
+            f"Could not read file '{path}': {error.strerror or error}.", line, col
+        ) from None
+
+
+def _write_file_text(args: list[Any], name: str, line: int, col: int) -> tuple[str, str]:
+    _check_argc(name, args, line, col, 2)
+    path = _path_arg(args[0], name, line, col)
+    if not isinstance(args[1], str):
+        raise BiboRuntimeError(
+            f"'{name}' expects text as a string, but got {type_label(args[1])}.", line, col
+        )
+    return path, args[1]
+
+
+def builtin_write_file(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    """_write_file(path, text) -> create or replace a file with the given text (UTF-8)."""
+    path, text = _write_file_text(args, "files.write", line, col)
+    try:
+        with open(path, "w", encoding="utf-8", newline="") as handle:
+            handle.write(text)
+    except OSError as error:
+        raise BiboRuntimeError(
+            f"Could not write file '{path}': {error.strerror or error}.", line, col
+        ) from None
+    return None
+
+
+def builtin_append_file(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    """_append_file(path, text) -> add text to the end of a file, creating it if needed."""
+    path, text = _write_file_text(args, "files.append", line, col)
+    try:
+        with open(path, "a", encoding="utf-8", newline="") as handle:
+            handle.write(text)
+    except OSError as error:
+        raise BiboRuntimeError(
+            f"Could not write file '{path}': {error.strerror or error}.", line, col
+        ) from None
+    return None
+
+
+def builtin_file_exists(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    """_file_exists(path) -> true when the path exists."""
+    import os
+
+    _check_argc(name, args, line, col, 1)
+    path = _path_arg(args[0], "files.exists", line, col)
+    try:
+        return os.path.exists(path)
+    except OSError:
+        return False
+
+
+# --- Map helpers used by the maps module ------------------------------------
+
+def _map_arg(value: Any, name: str, line: int, col: int) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise BiboRuntimeError(f"'{name}' expects a map, but got {type_label(value)}.", line, col)
+    return value
+
+
+def builtin_map_keys(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    _check_argc(name, args, line, col, 1)
+    return list(_map_arg(args[0], "maps.keys", line, col).keys())
+
+
+def builtin_map_values(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    _check_argc(name, args, line, col, 1)
+    return list(_map_arg(args[0], "maps.values", line, col).values())
+
+
+def builtin_map_items(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    _check_argc(name, args, line, col, 1)
+    return [[key, value] for key, value in _map_arg(args[0], "maps.items", line, col).items()]
+
+
+def builtin_map_remove(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    _check_argc(name, args, line, col, 2)
+    target = _map_arg(args[0], "maps.remove", line, col)
+    key = map_key(args[1], line, col)
+    if key not in target:
+        raise BiboRuntimeError(f"Key '{key}' was not found in the map.", line, col)
+    return target.pop(key)
+
+
+BUILTINS: dict[str, Callable[["VM", list[Any], int, int, str], Any]] = {
+    "print": builtin_print,
+    "input": builtin_input,
+    "len": builtin_len,
+    "type": builtin_type,
+    "str": builtin_str,
+    "num": builtin_num,
+    "is_number": builtin_is_number,
+    "append": builtin_append,
+    "pop": builtin_pop,
+    "range": builtin_range,
+    "error": builtin_error,
+    "exit": builtin_exit,
+    # Private helpers for the standard library modules.
+    "_read_file": builtin_read_file,
+    "_write_file": builtin_write_file,
+    "_append_file": builtin_append_file,
+    "_file_exists": builtin_file_exists,
+    "_map_keys": builtin_map_keys,
+    "_map_values": builtin_map_values,
+    "_map_items": builtin_map_items,
+    "_map_remove": builtin_map_remove,
+}
+
+
+# ---------------------------------------------------------------------------
+# The virtual machine
+# ---------------------------------------------------------------------------
+
+def _arity_error(func: Function, got: int, line: int, col: int) -> None:
+    """Raise the Bibo error for a function called with the wrong number of arguments."""
+    min_args = func.min_args
+    max_args = func.max_args
+    if min_args == max_args:
+        plural = "" if max_args == 1 else "s"
+        raise BiboRuntimeError(
+            f"Function '{func.name}' expects {max_args} argument{plural}, but got {got}.",
+            line,
+            col,
+        )
+    if got < min_args:
+        plural = "" if min_args == 1 else "s"
+        raise BiboRuntimeError(
+            f"Function '{func.name}' expects at least {min_args} argument{plural}, but got {got}.",
+            line,
+            col,
+        )
+    plural = "" if max_args == 1 else "s"
+    raise BiboRuntimeError(
+        f"Function '{func.name}' expects at most {max_args} argument{plural}, but got {got}.",
+        line,
+        col,
+    )
+
+
+def check_user_args(func: Function, args: list[Any], line: int, col: int) -> list[Any]:
+    """Check a call to a Bibo function and fill in default parameter values."""
+    got = len(args)
+    if got < func.min_args or got > func.max_args:
+        _arity_error(func, got, line, col)
+    if got < func.max_args:
+        args = list(args) + list(func.defaults[got - func.min_args :])
+    return args
+
+
+# ---------------------------------------------------------------------------
+# Helpers used by the generated Python code (pybackend.py)
+# ---------------------------------------------------------------------------
+
+def make_function(func: Callable[..., Any], name: str, params: list[str], min_args: int) -> FastFunction:
+    """Wrap a generated Python function as a first-class Bibo function."""
+    return FastFunction(func, name, params, min_args)
+
+
+def call_value(
+    engine: Any, callee: Any, args: tuple[Any, ...], call_name: str | None, line: int, col: int
+) -> Any:
+    """Call any Bibo value from generated Python code."""
+    if type(callee) is FastFunction:
+        nargs = len(args)
+        if nargs < callee.min_args or nargs > callee.max_args:
+            _arity_error(callee, nargs, line, col)
+        depth = engine.depth + 1
+        if depth > MAX_CALL_DEPTH:
+            raise BiboRuntimeError(
+                "Maximum recursion depth exceeded. Check that your function has a base case "
+                "that stops the recursion.",
+                line,
+                col,
+            )
+        engine.depth = depth
+        try:
+            return callee.func(*args)
+        finally:
+            engine.depth = depth - 1
+    if isinstance(callee, BuiltinFunction):
+        return callee.func(engine, args, line, col, call_name or callee.name)  # type: ignore[arg-type]
+    target = f"'{call_name}'" if call_name else "This value"
+    raise BiboRuntimeError(
+        f"{target} is not a function (it is {type_label(callee)}). Only functions can be called.",
+        line,
+        col,
+    )
+
+
+def iter_for(value: Any, line: int, col: int) -> Any:
+    """Iterator for a Bibo for loop over a list, string or map."""
+    if isinstance(value, (list, str, dict)):
+        return iter(value)
+    raise BiboRuntimeError(
+        f"'for' can only loop over a list, a string or a map, but got {type_label(value)}.",
+        line,
+        col,
+    )
+
+
+def range_iter(line: int, col: int, *args: Any) -> Any:
+    """Lazy range iterator for the optimized 'for n in range(...)' path."""
+    start, stop, step = _range_triple(list(args), line, col)
+    return iter(range(start, stop, step))
+
+
+def unpack(value: Any, count: int, line: int, col: int) -> Any:
+    if not isinstance(value, list):
+        raise BiboRuntimeError(
+            f"Only a list can be unpacked into variables, but got {type_label(value)}.",
+            line,
+            col,
+        )
+    if len(value) != count:
+        raise BiboRuntimeError(
+            f"Cannot unpack a list of {len(value)} items into {count} variables.",
+            line,
+            col,
+        )
+    return value
+
+
+def build_map(pairs: tuple[tuple[Any, Any], ...], line: int, col: int) -> dict[str, Any]:
+    new_map: dict[str, Any] = {}
+    for key, value in pairs:
+        new_map[map_key(key, line, col)] = value
+    return new_map

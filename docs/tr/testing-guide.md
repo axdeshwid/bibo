@@ -10,10 +10,10 @@ Bu rehber Bibo'yu kendi bilgisayarında adım adım denemen için yazıldı. Ter
 python tools/self_check.py
 ```
 
-Bu script sırayla Python sürümünü, 516 otomatik testi, dilin özelliklerini (v0.5'ten modüller ve standart kütüphane, v0.6'dan map'ler, dilimleme, `try` / `catch`, f-string'ler ve dosyalar dahil), örnek dosyaları ve REPL'i kontrol eder. Her satırın başında `[OK]` görürsen iş tamamdır:
+Bu script sırayla Python sürümünü, 546 otomatik testi, dilin özelliklerini (v0.5'ten modüller ve standart kütüphane, v0.6'dan map'ler, dilimleme, `try` / `catch`, f-string'ler ve dosyalar dahil), örnek dosyaları ve REPL'i kontrol eder. Her satırın başında `[OK]` görürsen iş tamamdır:
 
 ```text
-Bibo 0.6.0 - self check
+Bibo 0.7.0 - self check
 ========================================
 
 1) Python version
@@ -38,7 +38,7 @@ On bir `ok` satırı ve `All 11 extension checks passed.` görmelisin. Bu kontro
 python -m unittest
 ```
 
-Son satırlarda `Ran 516 tests in ...` ve `OK` görmelisin. Tek bir grubu görmek istersen:
+Son satırlarda `Ran 546 tests in ...` ve `OK` görmelisin. Tek bir grubu görmek istersen:
 
 ```powershell
 python -m unittest tests.test_bibo.TestLists -v           # liste testleri
@@ -51,6 +51,9 @@ python -m unittest tests.test_bibo.TestModules -v         # modüller ve import
 python -m unittest tests.test_bibo.TestStandardLibrary -v # standart kütüphane
 python -m unittest tests.test_bibo.TestErrorBuiltin -v    # error() hazır fonksiyonu
 python -m unittest tests.test_v06 -v                      # v0.6: map, try/catch, f-string, dosya ...
+python -m unittest tests.test_v07 -v                      # v0.7: hızlı arka uç, VM eşdeğerliği, CLI seçenekleri
+python -m bibo --emit-python examples/hello.bibo           # hızlı arka ucun ürettiği Python kodu
+python -m bibo --vm examples/hello.bibo                    # referans VM ile çalıştır
 ```
 
 Testler `tests/test_bibo.py` dosyasında. Kendi testini eklemek için dosyanın sonundaki `if __name__ == "__main__":` satırının üstüne şunu ekle:
@@ -598,7 +601,7 @@ Start-Process "dist\BiboSetup.exe" -ArgumentList "/S", "/D=$test", "/NOPATH", "/
 Start-Process "$test\uninstall.exe" -ArgumentList "/UNINSTALL", "/S", "/D=$test", "/NOVSCODE" -Wait
 ```
 
-İlk komut kurulumun bitmesini bekler; `bibo.cmd --version` `Bibo 0.6.0` yazmalı. Son komut kaldırıcıyı çalıştırır ve birkaç saniye içinde test klasörü silinir. Kurulumu `/NOREG` ile yaptığımız için kayıt defterinde kayıtlı bir klasör yok; bu yüzden kaldırıcıya klasörü `/D=$test` ile tekrar söylüyoruz. Sessiz kurulum başarısız olursa hata `%TEMP%\BiboSetup-error.log` dosyasına yazılır.
+İlk komut kurulumun bitmesini bekler; `bibo.cmd --version` `Bibo 0.7.0` yazmalı. Son komut kaldırıcıyı çalıştırır ve birkaç saniye içinde test klasörü silinir. Kurulumu `/NOREG` ile yaptığımız için kayıt defterinde kayıtlı bir klasör yok; bu yüzden kaldırıcıya klasörü `/D=$test` ile tekrar söylüyoruz. Sessiz kurulum başarısız olursa hata `%TEMP%\BiboSetup-error.log` dosyasına yazılır.
 
 Eklentinin otomatik kurulumunu da denemek istersen aynı komutlardan `/NOVSCODE` seçeneğini çıkar. Kurulumdan sonra `code --list-extensions --show-versions` çıktısında `axdeshwid.bibo@0.3.0` görünür; kaldırıcı çalıştıktan sonra bu satır kaybolur. Bu deneme eklentiyi kendi VS Code'una kurup kaldırır.
 

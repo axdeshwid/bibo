@@ -98,7 +98,27 @@ class _Loop:
 # the same logical instruction.
 
 _JUMP_OPS = {bc.JUMP, bc.POP_JUMP_IF_FALSE, bc.JUMP_IF_FALSE, bc.JUMP_IF_TRUE, bc.FOR_ITER, bc.SETUP_TRY}
+_CMP_JUMP_OPS = {
+    bc.LOCAL_CONST_CMP_JUMP, bc.GLOBAL_CONST_CMP_JUMP,
+    bc.LOCAL_LOCAL_CMP_JUMP, bc.GLOBAL_GLOBAL_CMP_JUMP,
+}
 _FUSABLE_BINOPS = {bc.ADD, bc.SUB, bc.MUL, bc.EQ, bc.NE, bc.LT, bc.LE, bc.GE, bc.GT}
+_CMP_SUBS = {bc.EQ, bc.NE, bc.LT, bc.LE, bc.GT, bc.GE}
+
+
+def _jump_target(op: int, arg: object) -> int | None:
+    """Instruction index a jump points to, or None for normal instructions."""
+    if op in _JUMP_OPS:
+        return int(arg)  # type: ignore[arg-type]
+    if op in _CMP_JUMP_OPS:
+        return int(arg[-1])  # type: ignore[index]
+    return None
+
+
+def _with_target(op: int, arg: object, target: int) -> object:
+    if op in _CMP_JUMP_OPS:
+        return tuple(arg)[:-1] + (target,)  # type: ignore[arg-type]
+    return target
 
 
 def _try_fuse(
@@ -113,6 +133,45 @@ def _try_fuse(
     def clear(width: int) -> bool:
         # No jump may point into the middle of a fused instruction.
         return all((i + k) not in targets for k in range(1, width))
+
+    # LOAD A; LOAD B; COMPARE; POP_JUMP_IF_FALSE -> one compare-and-jump.
+    if i + 3 < n and clear(4) and ops[i + 3][0] == bc.POP_JUMP_IF_FALSE:
+        a, b, cmp_op, jump_op = ops[i], ops[i + 1], ops[i + 2], ops[i + 3]
+        sub = cmp_op[0]
+        target = jump_op[1]
+        if sub in _CMP_SUBS:
+            if a[0] == bc.LOAD_LOCAL and b[0] == bc.LOAD_CONST:
+                return (4, bc.LOCAL_CONST_CMP_JUMP, (sub, a[1], b[1], target), i + 2)
+            if a[0] == bc.LOAD_GLOBAL and b[0] == bc.LOAD_CONST:
+                return (4, bc.GLOBAL_CONST_CMP_JUMP, (sub, a[1], b[1], target), i + 2)
+            if a[0] == bc.LOAD_LOCAL and b[0] == bc.LOAD_LOCAL:
+                return (4, bc.LOCAL_LOCAL_CMP_JUMP, (sub, a[1], b[1], target), i + 2)
+            if a[0] == bc.LOAD_GLOBAL and b[0] == bc.LOAD_GLOBAL:
+                return (4, bc.GLOBAL_GLOBAL_CMP_JUMP, (sub, a[1], b[1], target), i + 2)
+
+    # comparison + POP_JUMP_IF_FALSE -> one compare-and-jump instruction.
+    if i + 1 < n and clear(2) and ops[i + 1][0] == bc.POP_JUMP_IF_FALSE:
+        op0, arg0 = ops[i]
+        target = ops[i + 1][1]
+        if op0 == bc.LOCAL_CONST_BINOP and arg0[0] in _CMP_SUBS:
+            sub, slot, k = arg0
+            return (2, bc.LOCAL_CONST_CMP_JUMP, (sub, slot, k, target), i)
+        if op0 == bc.GLOBAL_CONST_BINOP and arg0[0] in _CMP_SUBS:
+            sub, name, k = arg0
+            return (2, bc.GLOBAL_CONST_CMP_JUMP, (sub, name, k, target), i)
+        if op0 == bc.LOCAL_LOCAL_BINOP and arg0[0] in _CMP_SUBS:
+            sub, slot_a, slot_b = arg0
+            return (2, bc.LOCAL_LOCAL_CMP_JUMP, (sub, slot_a, slot_b, target), i)
+        if op0 == bc.GLOBAL_GLOBAL_BINOP and arg0[0] in _CMP_SUBS:
+            sub, name_a, name_b = arg0
+            return (2, bc.GLOBAL_GLOBAL_CMP_JUMP, (sub, name_a, name_b, target), i)
+
+    # return local[slot] / return const[k]
+    if i + 1 < n and clear(2) and ops[i + 1] == (bc.RETURN, None):
+        if ops[i][0] == bc.LOAD_LOCAL:
+            return (2, bc.RETURN_LOCAL, ops[i][1], i)
+        if ops[i][0] == bc.LOAD_CONST:
+            return (2, bc.RETURN_CONST, ops[i][1], i)
 
     # Calls to a global function with no argument or a simple argument.
     if ops[i][0] == bc.LOAD_GLOBAL_CALL:
@@ -175,8 +234,9 @@ def _optimize(
     n = len(ops)
     targets: set[int] = set()
     for op, arg in ops:
-        if op in _JUMP_OPS:
-            targets.add(int(arg))  # type: ignore[arg-type]
+        target = _jump_target(op, arg)
+        if target is not None:
+            targets.add(target)
 
     new_ops: list[tuple[int, object]] = []
     new_positions: list[tuple[int, int]] = []
@@ -199,8 +259,9 @@ def _optimize(
     mapping[n] = len(new_ops)
 
     for index, (op, arg) in enumerate(new_ops):
-        if op in _JUMP_OPS:
-            new_ops[index] = (op, mapping[int(arg)])  # type: ignore[arg-type]
+        target = _jump_target(op, arg)
+        if target is not None:
+            new_ops[index] = (op, _with_target(op, arg, mapping[target]))
     return new_ops, new_positions
 
 
@@ -344,6 +405,7 @@ class Compiler:
             consts=self.consts,
             functions=self.functions,
             is_global=self.is_global,
+            needs_frame=bool(self.functions),
         )
 
     # --- statements -------------------------------------------------------------

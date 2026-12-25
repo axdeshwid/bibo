@@ -378,6 +378,17 @@ print(low, high)             # 2 9
 
 **Hız:** `for n in range(10000000)` artık önce listeyi oluşturmaz.
 
+### v0.7.0 ile gelenler (hız)
+
+v0.7.0 yeni bir dil özelliği eklemez; programlarını hızlandırır. Varsayılan olarak AST'yi Python kaynağına çeviren hızlı arka uç kullanılır; eski bytecode VM `--vm` ile çalışmaya devam eder. Ne üretildiğini görmek için:
+
+```powershell
+python -m bibo --emit-python examples/hello.bibo
+python -m bibo --vm examples/hello.bibo
+```
+
+Benchmark'ta `fib(25)` yaklaşık 9 kat, 200.000 turluk döngü 6 kat hızlandı; başlangıç da kısaldı. Ayrıntılı sayılar `README.tr.md` ve `benchmarks/README.md` dosyalarında.
+
 ## 7. Sık takıldığın yerler ve çözümleri
 
 | Ne görüyorsun? | Sebebi | Çözümü |
@@ -412,7 +423,7 @@ Hata mesajının tamamını oku: içinde dosya adı, satır (`line`) ve sütun (
 Bibo/
 ├── first_program.bibo       ← ilk kendi programın (düzenle ve çalıştır)
 ├── bibo.cmd                 ← çift tıkla: Bibo kabuğu açılır (her klasörden çalışır)
-├── bibo/                    ← dilin motoru (lexer, parser, derleyici, sanal makine)
+├── bibo/                    ← dilin motoru (lexer, parser, derleyici, referans VM, hızlı Python arka ucu)
 │   └── lib/                 ← Bibo ile yazılmış standart kütüphane (math, text, lists, random)
 ├── installer/
 │   └── BiboSetup.cs         ← Windows kurulum dosyasının kaynağı
@@ -428,9 +439,10 @@ Bibo/
 ├── README.tr.md             ← dilin tam dokümantasyonu (Türkçe)
 ├── README.md                ← İngilizce dokümantasyon
 ├── pyproject.toml           ← pip ile kurulum ve bibo komutu
-├── tests/                   ← otomatik testler (516 test: test_bibo.py ve test_v06.py)
+├── tests/                   ← otomatik testler (546 test: test_bibo.py, test_v06.py ve test_v07.py)
 ├── tools/
 │   ├── self_check.py        ← tek komutla kontrol aracı
+│   ├── profile_bibo.py      ← iki motor için aşama süreleri ve cProfile
 │   ├── build_vscode_extension.py ← dist/bibo-0.3.0.vsix dosyasını üretir
 │   ├── build_installer.py   ← dist/BiboSetup.exe dosyasını (ve vsix'i) üretir
 │   └── test_vscode_extension.js  ← eklenti kontrolleri (Node.js)

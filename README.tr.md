@@ -8,24 +8,35 @@
 
 Bibo, Python ile sıfırdan yazdığım küçük bir programlama dili. Bir dilin nasıl çalıştığını öğrenmek için başladım ve her sürümde biraz daha büyütüyorum.
 
-Uygulama, harici bağımlılık olmadan Python 3.10+ ile yazılmış yaklaşık 4.400 satır: lexer, parser, bytecode derleyici, yığın sanal makinesi, REPL ve modül yükleyici. Standart kütüphane `bibo/lib/` içinde Bibo ile yazılmış altı modülden (`math`, `text`, `lists`, `random`, `maps`, `files`) ve yaklaşık 1.030 satırdan oluşuyor; test sayısı 516. `vscode/` klasöründeki VS Code eklentisinin de Node.js ile çalışan 11 kontrolü var.
+Uygulama, harici bağımlılık olmadan Python 3.10+ ile yazılmış yaklaşık 6.600 satır: lexer, parser, bytecode derleyici, referans yığın sanal makinesi, hızlı Python arka ucu, REPL ve modül yükleyici. Standart kütüphane `bibo/lib/` içinde Bibo ile yazılmış altı modülden (`math`, `text`, `lists`, `random`, `maps`, `files`) ve yaklaşık 1.030 satırdan oluşuyor; test sayısı 546. `vscode/` klasöründeki VS Code eklentisinin de Node.js ile çalışan 11 kontrolü var.
 
-**Güncel sürüm: v0.6.0** (map'ler, dilimleme, `try` / `catch`, dosyalar, `args` ve daha fazlası; yeni anahtar kelimeleri renklendiren VS Code eklentisi 0.3.0). Sürümlerde ne değiştiğini [CHANGELOG.md](CHANGELOG.md) dosyasında bulabilirsin.
+**Güncel sürüm: v0.7.0** (varsayılan hızlı Python arka ucu, iyileştirilmiş referans VM, `--vm` yedeği, `--emit-python`, daha hızlı başlangıç; v0.6'daki tüm dil özellikleri dahil; VS Code eklentisi 0.3.0). Sürümlerde ne değiştiğini [CHANGELOG.md](CHANGELOG.md) dosyasında bulabilirsin.
 
 ## Bu proje hakkında
 
 Bibo'yu dillerin nasıl yapıldığını öğrenmek için geliştiriyorum; bu yüzden kodu baştan sona okunabilecek kadar küçük tutuyorum. Bazı tercihler bu hedeften geliyor:
 
-- Uygulama on bir küçük Python dosyasından oluşuyor; sade kod var, parser üreteci yok.
-- Standart kütüphane Bibo'nun kendisiyle (`bibo/lib/`) yazıldı; programlarınla aynı derleyici ve sanal makinede çalışır, aynı zamanda okuma malzemesi olur.
+- Uygulama on üç küçük Python dosyasından oluşuyor; sade kod var, parser üreteci yok.
+- Standart kütüphane Bibo'nun kendisiyle (`bibo/lib/`) yazıldı; programlarınla aynı motorlarda çalışır, aynı zamanda okuma malzemesi olur.
 - Bloklar yalnızca `{ }` ile yazılır, girinti önemli değildir. Bir satır işlemden sonra, `( )` / `[ ]` içinde ya da bir map yazımının `{ }` parantezleri içinde alt satıra devam edebilir.
 - Bibo küçük konularda Python'dan daha rahattır: her değer koşul olabilir (`0`, `""`, `[]`, `{}` ve `null` yanlış sayılır), `+` metinle sayıyı birleştirir, `*` metni ve listeyi tekrarlar.
 - Hatalar dosyayı, satırı, sütunu, ilgili kaynak satırını ve tam karakteri gösterir. Hata içe aktarılan bir modülün içindeyse gösterilen dosya o modülün dosyasıdır.
 - Her sürümde testler, örnekler ve bir benchmark var; dokümanlardaki sayılar gerçekten ölçülen sayılar.
 
-Bibo hâlâ CPython'dan yavaş (aşağıdaki benchmark'larda yaklaşık 9 ile 20 kat) ve yeni bir programlama yaklaşımı getirmiyor. Bugün hız ya da geniş bir ekosistem gerekiyorsa Python, JavaScript veya Rust daha iyi birer araç. Bibo öğrenmek, küçük script'ler yazmak ve bir derleyici ile sanal makinenin nasıl çalıştığını merak edenler için.
+Varsayılan hızlı arka uçla Bibo, aşağıdaki benchmark'larda CPython'dan yaklaşık 2 ile 4 kat yavaş (süreç başlangıcı dahil); v0.6.0'da bu fark 9 ile 20 kattı. Yine de yeni bir programlama yaklaşımı getirmiyor. Bugün en yüksek hız ya da geniş bir ekosistem gerekiyorsa Python, JavaScript veya Rust daha iyi birer araç. Bibo öğrenmek, küçük script'ler yazmak ve bir derleyicinin, sanal makinenin ve ikinci bir çalıştırma arka ucunun nasıl çalıştığını merak edenler için.
 
-## v0.6.0'da neler var?
+## v0.7.0'da neler var?
+
+- **Varsayılan hızlı Python arka ucu:** AST, Python kaynak koduna derlenir ve CPython tarafından çalıştırılır (`bibo/pybackend.py`). Sade tam sayı aritmetiği, karşılaştırmalar ve Bibo fonksiyon çağrıları korumalı hızlı yollar kullanır; diğer her şey (metin birleştirme, katı eşitlik, liste ve map kontrolleri, `try` / `catch`) hata mesajlarının aynı kalması için `bibo/runtime.py` içindeki ortak yardımcılardan geçer
+- **Referans VM oracle olarak kalıyor:** `bibo --vm dosya.bibo`, `run(..., backend="vm")` ve testlerdeki karşılaştırmalar yığın VM'ini çalıştırır. VM de v0.7.0'da hızlandı: karşılaştırma ve atlamayı birleştiren komutlar, gömülü tam sayı yolları, önceden hesaplanan fonksiyon argüman sayısı ve yaprak fonksiyonlarda `Frame` ayırmama
+- **`bibo --emit-python dosya.bibo`** hızlı arka ucun ürettiği Python kodunu yazdırır; derleyicinin ne ürettiğini okuyabilirsin
+- **Daha hızlı başlangıç:** tembel içe aktarmalar, `dataclasses` yerine düz yuvalı AST ve token sınıfları ve varsayılan başlangıç yolunda `pathlib`, `dataclasses`, `typing` yükü yok. Benchmark'ta başlangıç 0,187 s'den 0,104 s'ye indi
+- **Hata eşdeğerliği:** hızlı arka uç üretilen her Python satırı için bir kaynak haritası tutar; böylece çalışma zamanı hataları VM ile aynı mesajı, satırı, sütunu, çağrı zincirini, modül dosyasını ve kaynak satırını bildirir. Python `NameError` ve özyineleme hatalarını da Bibo hatalarına çevirir
+- **Eşdeğerlik testleri ve rastgele ifade testi:** `tests/test_v07.py` iki motoru tüm örneklerde, benchmark'larda, hata durumlarında, modül hatalarında, değerlendirme sırası durumlarında ve 120 belirli rastgele ifadede karşılaştırır
+- **Yeni benchmark aracı:** yedi program ve bir başlangıç kontrolü, ısınma turları, medyan ve MAD, süreç başlangıcı dahil, `--json` ile JSON çıktısı ve `--backend python|vm`. Sonuçlar `benchmarks/results/` klasöründe
+- **Benchmark sonuçları:** `fib(25)` 1,644 s'den 0,177 s'ye (9,3 kat hızlı), 200.000 turluk döngü 1,092 s'den 0,172 s'ye (6,4 kat hızlı) indi; ikisi de artık CPython'dan yaklaşık 2 ile 2,4 kat yavaş
+
+Bibo v0.7.0, v0.6.0'daki tüm dil özelliklerini içerir:
 
 - Map'ler: `{"name": "Sam", "age": 18}`, `user["name"]`, `user["age"] = 19`, `len(user)`, `"name" in user`, `for key in user`, eşitlik ve doğruluk değeri. Anahtarlar metindir. `maps` modülü `keys`, `values`, `items`, `get` ve `remove` ekler
 - Dilimleme: listelerde ve metinlerde `items[1:3]`, `items[:2]`, `items[2:]` ve negatif konumlar. `items[::2]` gibi adımlar henüz desteklenmiyor
@@ -59,7 +70,7 @@ Bibo hâlâ CPython'dan yavaş (aşağıdaki benchmark'larda yaklaşık 9 ile 20
 - `{ ... }` bloklarıyla `if`, `elif`, `else if`, `else`; girinti serbest, ifadeler işlemden sonra ya da parantez içinde satırlara bölünebilir
 - `break` ve `continue` destekli `while` döngüleri ve `for x in liste { ... }` döngüleri (listeler, metinler ve map'ler)
 - Fonksiyonlar: `fn ad(a, b, c = 1) { ... return ... }`, varsayılan parametreler, değer olarak kullanılabilen fonksiyonlar, 1.000 çağrıya kadar özyineleme, closure'lar, yerel kapsamlar
-- Bytecode derleyici ve sık kullanılan kalıpları birleştiren komutlara sahip yığın sanal makinesi
+- Bytecode derleyici, sık kullanılan kalıpları birleştiren komutlara sahip referans yığın sanal makinesi ve varsayılan hızlı Python arka ucu
 - Hazır fonksiyonlar: `print`, `input`, `len`, `type`, `str`, `num`, `is_number`, `append`, `pop`, `range`, `error`, `exit`; `args` betik argümanlarını tutar
 - Satır sonundaki işlem ya da anahtar kelimeden sonra devam eden ve `import` kabul eden etkileşimli kabuk (REPL)
 - Dosya, satır, sütun ve `^` işaretçisi gösteren hata mesajları
@@ -129,8 +140,15 @@ bibo.cmd examples\hello.bibo
 # Testleri çalıştır
 python -m unittest
 
+# Hızlı arka ucun ürettiği Python kodunu yazdır
+python -m bibo --emit-python examples/hello.bibo
+
+# Referans yığın VM'iyle çalıştır
+python -m bibo --vm examples/hello.bibo
+
 # CPython ile hızı karşılaştır
 python benchmarks/run_benchmarks.py
+python benchmarks/run_benchmarks.py --backend vm --repeats 5
 ```
 
 Windows'ta `python` komutu tanınmıyorsa `py -m bibo ...` deneyebilirsin. Kaynak klasörde `bibo.cmd` senin yerine `bibo` paketini çağırır; yani hiçbir şey kurmadan `bibo.cmd examples\hello.bibo` çalışır.
@@ -863,7 +881,7 @@ Standart kütüphane argümanlarını kontrol eder ve hataları sade bir dille a
 `bibo` komutunu (ya da kaynak klasörde `python -m bibo` komutunu) argümansız çalıştırınca REPL açılır. Yazdığın her satırı hemen çalıştırır ve ifadelerin sonucunu ekrana yazar:
 
 ```text
-Bibo 0.6.0 - interactive shell
+Bibo 0.7.0 - interactive shell
 Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit.
 Try: print("Hello!")   or   2 + 3 * 4   or   import math
 Tip: blocks use { }, indentation is free, and a line ending in an
@@ -967,7 +985,7 @@ try {
 
 Hata mesajları dilin hedef kitlesi uluslararası olduğu için İngilizcedir.
 
-### Bilinen sınırlar (v0.6.0)
+### Bilinen sınırlar (v0.7.0)
 
 - Editör desteği şimdilik yalnızca VS Code eklentisiyle var; diğer editörlerde `.bibo` dosyaları düz metin görünür.
 - Küme (set) ve tuple yok. Map'ler her zaman metin anahtarı kullanır. `maps.items` tuple yerine `[anahtar, deger]` listeleri döndürür.
@@ -988,7 +1006,8 @@ Hata mesajları dilin hedef kitlesi uluslararası olduğu için İngilizcedir.
 - REPL, bitmiş bir bloğun ardından yeni satırda `elif`, `else` ya da `catch` kabul etmez.
 - Atama bir deyimdir: `x = y = 1` çalışmaz ve `=` ifade içinde kullanılamaz.
 - Sayılarda ondalık ayırıcı noktadır: `3,14` değil `3.14`.
-- Özyineleme 1.000 iç içe çağrıyla sınırlıdır.
+- Özyineleme korumalıdır; sonsuz özyineleme temiz bir hata verir. Referans VM 1.000 iç içe çağrıda durur; hızlı arka uç CPython'un özyineleme sınırına dayanır ve aynı Bibo hatasını bildirir.
+- Hızlı arka uç yalnızca program çalıştırmada ve `run()` çağrısında varsayılandır. Etkileşimli REPL hâlâ referans VM'i kullanır.
 
 ## Örnekler
 
@@ -1026,18 +1045,28 @@ bibo examples/lists.bibo
 
 ## Performans
 
-[`benchmarks/run_benchmarks.py`](benchmarks/run_benchmarks.py) aynı iki programı Bibo ve CPython ile çalıştırır. Aşağıdaki sonuçlar Windows'ta Python 3.11.6 ile alındı (3 çalıştırmanın en iyisi, süreç başlangıcı dahil):
+[`benchmarks/run_benchmarks.py`](benchmarks/run_benchmarks.py) aynı programları Bibo ve CPython ile yeni süreçlerde çalıştırır. Aşağıdaki sonuçlar Windows'ta Python 3.11.6 ile alındı: en iyi süreler, süreç başlangıcı dahil. v0.6.0 sütunu v0.7.0 öncesi referans VM'dir; v0.7.0 için hızlı arka uçta 7, VM'de 5 ölçüm yapıldı; ısınma turları ve MAD değerleri [`benchmarks/results/`](benchmarks/results/) klasöründe.
 
-| Benchmark | Bibo v0.5.0 | Bibo v0.6.0 | CPython 3.11 | Oran (v0.6.0) |
-|---|---|---|---|---|
-| Özyinelemeli `fib(25)` (242.785 çağrı) | 1,431 sn | 1,657 sn | 0,081 sn | ~20 kat yavaş |
-| `while` döngüsü, 200.000 tur | 0,758 sn | 0,886 sn | 0,094 sn | ~9 kat yavaş |
+| Benchmark | v0.6.0 VM | v0.7.0 VM | v0.7.0 hızlı arka uç | CPython 3.11 | Hızlı / CPython |
+|---|---|---|---|---|---|
+| Özyinelemeli `fib(25)` (242.785 çağrı) | 1,644 sn | 1,185 sn | 0,177 sn | 0,074 sn | 2,4 kat yavaş |
+| `while` döngüsü, 200.000 tur | 1,092 sn | 0,930 sn | 0,172 sn | 0,084 sn | 2,0 kat yavaş |
+| Fonksiyon içindeki `while` döngüsü (yereller) | 1,391 sn | 0,937 sn | 0,158 sn | 0,072 sn | 2,2 kat yavaş |
+| `range(200000)` üzerinde `for` | 1,244 sn | 0,794 sn | 0,129 sn | 0,077 sn | 1,7 kat yavaş |
+| 100.000 closure çağrısı | 3,831 sn | 2,604 sn | 0,307 sn | 0,078 sn | 3,9 kat yavaş |
+| 8.000 karakterlik metin oluşturma | 0,243 sn | 0,181 sn | 0,109 sn | 0,060 sn | 1,8 kat yavaş |
+| Map doldurma ve okuma, 50.000 anahtar | 1,886 sn | 1,283 sn | 0,303 sn | 0,102 sn | 3,0 kat yavaş |
+| Boş program (başlangıç) | 0,187 sn | 0,161 sn | 0,104 sn | 0,061 sn | 1,7 kat yavaş |
 
-v0.6.0 map'ler, dilimleme, `try` / `catch`, dosya yardımcıları ve daha fazlasını ekliyor; derleyicinin birleşik komutlarını değiştirmiyor. Benchmark programları yalnızca `while`, fonksiyon ve aritmetik kullanır. v0.5.0 ile küçük farklar ölçümden ölçüme değişen gürültüdür; yukarıdaki v0.6.0 sayıları aynı makinede başka programlar açıkken ölçüldü. Derleyici sık kullanılan komut kalıplarını (`total = total + i`, `i = i + 1` gibi) tek birleşik komuta çevirir; fonksiyon çağrıları Python özyinelemesi yerine açık bir çağrı yığını kullanır.
+v0.6.0'a göre varsayılan arka uç `fib(25)` testinde 9,3 kat, genel döngüde 6,4 kat, yerel döngüde 8,8 kat, `for`/`range` döngüsünde 9,6 kat, closure'larda 12,5 kat ve map işlemlerinde 6,2 kat daha hızlı. v0.6.0 sayıları benzer makine yüküyle 3 ölçümde alınmıştı; küçük ölçüm farklarından çok CPython'a oranlara bakmak daha doğru.
 
-Her Bibo komutu hâlâ Python koduyla çalıştırılır; CPython ise C ile derlenmiş bytecode çalıştırır. Bu yüzden saf hesaplamada Bibo hâlâ daha yavaş. [`benchmarks/README.md`](benchmarks/README.md) içindeki sayılar derleyici, sanal makine ya da standart kütüphane değiştiğinde yeniden ölçülür.
+Hız nasıl elde edildi:
 
-Bibo öğrenmek ve zamanının çoğunu girdi bekleyerek geçiren küçük script'ler için yeterli. Ağır sayısal hesaplar için henüz uygun değil.
+- Hızlı arka uç AST'yi okunabilir Python kaynağına çevirir (`--emit-python` bunu gösterir). Python yerelleri, çağrıları, döngüleri ve closure'ları CPython bytecode'una dönüşür. Basit tam sayı `+ - * / % ** < <= > >=` ifadeleri satır içinde `type(x) is int` hızlı yolunu kullanır; diğer tüm tipler için ortak runtime yardımcısına düşer. Tam parametre sayısıyla çağrılan Bibo fonksiyonları üretilen Python fonksiyonunu doğrudan çağırır; hazır fonksiyonlar, varsayılanlar ve hata durumları yardımcıdan geçer.
+- `bibo/vm.py` içindeki referans VM karşılaştırma ve atlamayı birleştiren komutlar (`if i <= n` tek adımda), aritmetik ve karşılaştırmalarda gömülü tam sayı hızlı yolları, önceden hesaplanan fonksiyon argüman sayısı kazandı; yaprak fonksiyonlar artık `Frame` ayırmıyor.
+- Başlangıç, `bibo/__init__.py` içindeki tembel içe aktarmalarla, `dataclasses` yerine düz yuvalı AST ve token sınıflarıyla ve `pathlib`, `re`, `typing`, `difflib` modüllerini varsayılan başlangıç yolundan uzak tutarak kısaltıldı. Benchmark programlarında lex, parse, kod üretimi ve Python derlemesi toplam 1,5 ms'nin altında sürdüğü için kalıcı bir disk önbelleği karmaşıklığa ve gizlilik maliyetine değmedi.
+
+[`benchmarks/README.md`](benchmarks/README.md) içindeki sayılar derleyici, bir arka uç ya da standart kütüphane değiştiğinde yeniden ölçülür.
 
 ## Proje Yapısı
 
@@ -1052,7 +1081,9 @@ Bibo/
 │   ├── parser.py        # token'lar -> AST
 │   ├── bytecode.py      # komut kodları ve Code nesneleri
 │   ├── compiler.py      # AST -> bytecode, yerel yuvalar, peephole iyileştirici
-│   ├── vm.py            # yığın sanal makinesi, değerler, modüller, hazır fonksiyonlar
+│   ├── runtime.py       # ortak değerler, işlemler, hazır fonksiyonlar, hatalar, çağrı yardımcıları
+│   ├── vm.py            # referans yığın VM, modül yükleyici, try/catch işleyicileri
+│   ├── pybackend.py     # hızlı arka uç: AST -> Python kaynağı, motor ve hata eşleme
 │   ├── repl.py          # etkileşimli kabuk
 │   ├── errors.py        # hata sınıfları ve hata biçimlendirme
 │   └── lib/             # Bibo ile yazılmış standart kütüphane
@@ -1071,10 +1102,11 @@ Bibo/
 │   ├── syntaxes/bibo.tmLanguage.json
 │   └── media/           # oynat düğmesi simgeleri
 ├── examples/            # örnek Bibo programları
-├── benchmarks/          # CPython ile hız karşılaştırmaları
-├── tests/               # otomatik testler (unittest): test_bibo.py ve test_v06.py
+├── benchmarks/          # CPython ile hız karşılaştırmaları, JSON sonuç dosyaları
+├── tests/               # otomatik testler (unittest): test_bibo.py, test_v06.py ve test_v07.py
 ├── tools/
 │   ├── self_check.py    # tek komutla kontrol aracı
+│   ├── profile_bibo.py  # iki arka uç için aşama süreleri ve cProfile
 │   ├── build_vscode_extension.py # dist/bibo-0.3.0.vsix dosyasını üretir
 │   ├── build_installer.py # dist/BiboSetup.exe dosyasını (ve vsix'i) üretir
 │   └── test_vscode_extension.js # eklenti yardımcıları için kontroller (Node.js)
@@ -1099,16 +1131,19 @@ Bibo/
 Kaynak kod şu aşamalardan geçer:
 
 ```text
-dosya.bibo -> [Lexer] -> token'lar -> [Parser] -> AST -> [Compiler] -> bytecode -> [VM] -> çıktı
+dosya.bibo -> [Lexer] -> token'lar -> [Parser] -> AST
+    AST -> [Compiler] -> bytecode -> [VM] -> çıktı                   (referans, --vm)
+    AST -> [PythonCodeGen] -> Python kaynağı -> [CPython] -> çıktı   (hızlı, varsayılan)
 ```
 
 1. Lexer (`lexer.py`) metni token'lara böler: sayılar, metinler, isimler, işleçler, anahtar kelimeler ve satır sonları. `age = 18` → `IDENT("age")`, `OP("=")`, `NUMBER(18)`, `NEWLINE`. `#` ve `//` işaretlerini yorum sayar; `( )` ve `[ ]` içindeki satır sonlarını atlar.
 2. Parser (`parser.py`) token'lardan bir ağaç (AST) kurar; dilin grameri dosyanın en başında yazılı. Her düğüm bir işi temsil eder: değer atamak, fonksiyon tanımlamak, döngü çalıştırmak, modül içe aktarmak ya da `.` ile üye okumak gibi.
-3. Derleyici (`compiler.py`) AST'yi `Code` nesnelerine (`bytecode.py`) çevirir: her komut için `(opcode, argüman)` çiftlerinden oluşan düz bir liste ve her komutun kaynak satırı ile sütunu. Hangi isimlerin bir fonksiyonda yerel olduğuna derleme sırasında karar verir, yerellere yuva numarası verir ve closure'lar için dıştaki yerelleri hücrelerde saklar. Bir peephole (göz dikizleme) adımı, `total = total + i` gibi sık kalıpları birleşik komutlarla değiştirir. `import` ve `from ... import` içe aktarma komutlarına, `ad.üye` ise üye okuma komutuna derlenir.
-4. VM (`vm.py`) bytecode'u bir operand yığınıyla çalıştırır. Her komut için bir Python fonksiyonu vardır; Bibo'nun çağrı yığınını bir Python listesinde tutar (böylece Bibo özyinelemesi Python özyinelemesini kullanmaz) ve Bibo listeleri için sıradan Python listelerini kullanır. Listeler referansla paylaşılır; `append` ve indeks ataması aynı liste nesnesini değiştirir. `print`, `len`, `range` ve `error` gibi hazır fonksiyonlar da aynı dosyadadır.
-5. Modüller VM tarafından ilk `import` sırasında yüklenir. VM önce `bibo/lib/` klasörüne, sonra program dosyasının yanına bakar; modülü derler, kendi genel isimlerinde bir kez çalıştırır ve `Module` nesnesini VM'deki bir önbellekte tutar. Böylece ikinci `import` aynı nesneyi döndürür. Modül fonksiyonları modülün genel isimlerine bağlı kalır; `random` modülünün çağrılar arasında durumunu hatırlaması böyle olur. `bibo/lib/` içindeki standart kütüphane dosyaları Bibo ile yazılmıştır ve senin kodunla aynı VM'de çalışır.
+3. `runtime.py` iki motorun paylaştığı değerleri ve kuralları tutar: Bibo fonksiyonları, hazır fonksiyonlar, Bibo'nun rahat işlem kuralları (sayı ile metni toplamak metne çevirir, `==` asla `true` ile `1`i eşit saymaz), indeksleme, dilimleme, map'ler, hata mesajları ve çağrı yardımcıları.
+4. Referans yol AST'yi `Code` nesnelerine (`compiler.py`, `bytecode.py`) çevirir: her komut için `(opcode, argüman)` çiftlerinden oluşan düz bir liste ve her komutun kaynak satırı ile sütunu. Hangi isimlerin yerel olduğuna derleme sırasında karar verir, yerellere yuva numarası verir ve closure'lar için dıştaki yerelleri çerçevelerde saklar. Bir peephole adımı `total = total + i` ve karşılaştırma-artlama gibi sık kalıpları birleşik komutlarla değiştirir. VM (`vm.py`) bytecode'u bir operand yığınıyla çalıştırır, Bibo'nun çağrı yığınını bir Python listesinde tutar ve `try` / `catch` ile özyineleme sınırını uygular. Anlamsal referans ve `--vm` yedeği budur.
+5. Hızlı yol (`pybackend.py`) aynı AST'yi gezip Python kaynağı yazar. Bibo fonksiyonları Python fonksiyonlarına, Bibo yerelleri Python yerellerine, closure'lar Python closure'larına dönüşür; genel isimler modül genel isimleri olarak kalır. Üretilen her satırın bir kaynak haritası kaydı vardır. Bibo işlemleri `runtime.py` yardımcılarını çağırır; sade tam sayı işlemleri ve tam argüman sayılı Bibo çağrıları korumalı satır içi hızlı yollar kullanır. Python `NameError`, `UnboundLocalError` ya da `RecursionError` fırlattığında motor kaynak haritasıyla bunu VM'in üreteceği aynı `BiboRuntimeError` mesajına, satırına, sütununa, çağrı zincirine ve modül kaynağına çevirir.
+6. Modüller ilk `import` sırasında hangi motor etkinse onun tarafından yüklenir. İkisi de önce `bibo/lib/` klasörüne, sonra program dosyasının yanına bakar; modülü derler, kendi genel isimlerinde bir kez çalıştırır ve bir `Module` nesnesini önbellekte tutar. Modül fonksiyonları modülün genel isimlerine bağlı kalır; `random` modülünün çağrılar arasında durumunu hatırlaması böyle olur. `bibo/lib/` Bibo ile yazılmıştır ve senin programlarınla aynı motorlarda çalışır.
 
-Bir şey ters giderse lexer, parser ya da VM bir `BiboSyntaxError` veya `BiboRuntimeError` fırlatır. `errors.py` bunu dosya, satır, sütun, kaynak satırı ve hatalı karakterin altındaki bir `^` ile biçimlendirir. İçe aktarılan bir modül çalışırken oluşan hatalar o modülün dosya adını ve kaynak metnini taşır; böylece mesaj hata veren modül satırını gösterir.
+Bir şey ters giderse lexer, parser ya da motor bir `BiboSyntaxError` veya `BiboRuntimeError` fırlatır. `errors.py` bunu dosya, satır, sütun, kaynak satırı ve hatalı karakterin altındaki bir `^` ile biçimlendirir. İçe aktarılan bir modül çalışırken oluşan hatalar o modülün dosya adını ve kaynak metnini taşır; böylece mesaj hata veren modül satırını gösterir.
 
 ## Test Etme
 
@@ -1116,20 +1151,23 @@ Proje klasöründe:
 
 ```bash
 python tools/self_check.py                                 # tek komutla kontrol
-python -m unittest                                         # 516 testin hepsi, ~7 saniye
+python -m unittest                                         # 546 testin hepsi, ~11 saniye
 python -m unittest tests.test_v06 -v                       # map, try/catch, f-string, dosya testleri ...
+python -m unittest tests.test_v07 -v                       # hızlı arka uç, VM eşdeğerliği, sıra, rastgele ifadeler, CLI
 python -m unittest tests.test_bibo.TestModules -v          # modül ve import testleri
 python -m unittest tests.test_bibo.TestStandardLibrary -v  # standart kütüphane testleri
 python -m unittest tests.test_bibo.TestBytecodeFusion -v   # birleşik bytecode komutları
 python -m bibo examples/maps.bibo                          # tek bir örneği çalıştır
 python -m bibo                                             # REPL'i aç
-python benchmarks/run_benchmarks.py                        # CPython ile hızı karşılaştır
+python benchmarks/run_benchmarks.py                        # CPython ile hızı karşılaştır (hızlı arka uç)
+python benchmarks/run_benchmarks.py --backend vm           # aynısı referans VM ile
+python tools/profile_bibo.py benchmarks/fib.bibo           # aşama süreleri ve cProfile
 node tools/test_vscode_extension.js                        # VS Code eklentisi için 11 kontrol
 python tools/build_vscode_extension.py                     # dist/bibo-0.3.0.vsix oluştur
 python tools/build_installer.py                            # dist/BiboSetup.exe oluştur (ve vsix)
 ```
 
-Testler aritmetiği, metinleri, değişkenleri, mantığı, `if` / `else if`, `while`, fonksiyonları, closure'ları, kapsamları, `break` / `continue`'yu, listeleri, indekslemeyi, `for` döngülerini, liste fonksiyonlarını, sözdizimi ve çalışma zamanı hatalarını, REPL'i, tüm örnek dosyaları, benchmark çıktılarını ve komut satırını denetler. v0.5 testleri ayrıca import ve takma adları, `from ... import`, modül önbelleği ve özel isimleri, eksik modül ve üyeleri, döngüsel importları, modül içindeki hata konumlarını, her standart kütüphane modülünü, `error()` hazır fonksiyonunu, çağrı sonucunu çağırmayı ve yeni örnekleri kapsar. `tests/test_v06.py` içindeki v0.6 testleri map'leri ve `maps` modülünü, dilimlemeyi, birleşik atamayı, `in` / `not in`, `**`, zincirleme karşılaştırmaları, `try` / `catch` (içinde `break`, `continue`, `return` dahil), varsayılan parametreleri, liste ayırmayı, f-string'leri, üç tırnaklı metinleri, tembel `range` döngülerini, `files`, `args`, `exit`, `is_number`, çağrı zinciri satırlarını, yazım önerilerini ve yeni standart kütüphane yardımcılarını denetler. VS Code eklentisinin `tools/test_vscode_extension.js` dosyasında Node.js ile çalışan 11 kontrolü vardır; başlatıcı seçimini, PATH aramasını, argüman tırnaklamasını ve Code Runner kurulumunu denetler. Code Runner kurulumu ayrıca VS Code içinde geçici bir profille test edildi (bir `.bibo` dosyası, Code Runner'ın kendi eşlemelerini silmeden `.bibo` çalıştırıcısını alıyor).
+Testler aritmetiği, metinleri, değişkenleri, mantığı, `if` / `else if`, `while`, fonksiyonları, closure'ları, kapsamları, `break` / `continue`'yu, listeleri, indekslemeyi, `for` döngülerini, liste fonksiyonlarını, sözdizimi ve çalışma zamanı hatalarını, REPL'i, tüm örnek dosyaları, benchmark çıktılarını ve komut satırını denetler. `tests/test_v06.py` içindeki v0.6 testleri map'leri ve `maps` modülünü, dilimlemeyi, birleşik atamayı, `in` / `not in`, `**`, zincirleme karşılaştırmaları, `try` / `catch` (içinde `break`, `continue`, `return` dahil), varsayılan parametreleri, liste ayırmayı, f-string'leri, üç tırnaklı metinleri, tembel `range` döngülerini, `files`, `args`, `exit`, `is_number`, çağrı zinciri satırlarını, yazım önerilerini ve yeni standart kütüphane yardımcılarını denetler. `tests/test_v07.py` içindeki v0.7 testleri hızlı arka uçla VM'i tüm örnekler, benchmark'lar, hatalar, modül hataları, echo modu ve değerlendirme sırası durumlarında karşılaştırır; 120 belirli rastgele ifadeyi iki motorda dener; Python anahtar kelimesi ve Unicode isimleri, motorun tekrar kullanımını, `--emit-python`, `--vm`, `--python` ve dosyadan sonra gelen tireli argümanları denetler. VS Code eklentisinin `tools/test_vscode_extension.js` dosyasında Node.js ile çalışan 11 kontrolü vardır; başlatıcı seçimini, PATH aramasını, argüman tırnaklamasını ve Code Runner kurulumunu denetler. Code Runner kurulumu ayrıca VS Code içinde geçici bir profille test edildi (bir `.bibo` dosyası, Code Runner'ın kendi eşlemelerini silmeden `.bibo` çalıştırıcısını alıyor).
 
 Aynı testler ve self check her `main` push'unda GitHub Actions'ta da çalışır: Ubuntu'da Python 3.10-3.14, Windows'ta Python 3.13 ile birlikte eklenti kontrolleri ve eklenti derlemesi (`.github/workflows/ci.yml`).
 
@@ -1147,7 +1185,8 @@ Türkçe anlatımlar: [`docs/tr/getting-started.md`](docs/tr/getting-started.md)
 | **v0.5.1** | VS Code eklentisi (sözdizimi renklendirme, çalıştırma düğmesi, REPL komutu); Windows kurulum dosyası eklentiyi otomatik kurar | Bitti |
 | **v0.5.2** | VS Code eklentisi 0.2.0: Code Runner desteği ve Bibo eksikse indirme uyarısı | Bitti |
 | **v0.6.0** | Map'ler, dilimleme, `+=` / `in` / `**`, zincirleme karşılaştırmalar, çağrı zincirli `try` / `catch`, varsayılan parametreler, liste ayırma, f-string'ler, üç tırnaklı metinler, tembel `range` döngüleri, `files`, `args`, `exit`, `is_number`, daha fazla liste ve metin yardımcısı, VS Code eklentisi 0.3.0 | Bitti |
-| **v0.7.0** | Web oyun alanı, kümeler ve daha fazla rehber | Sırada |
+| **v0.7.0** | Performans: hızlı Python arka ucu (varsayılan), iyileştirilmiş referans VM, `--vm` yedeği, `--emit-python`, daha hızlı başlangıç, eşdeğerlik ve rastgele ifade testleri, yeni benchmark aracı | Bitti |
+| **v0.8.0** | Web oyun alanı, kümeler ve daha fazla rehber | Sırada |
 | **v1.0.0** | Kararlı dil ve eksiksiz dokümantasyon | Uzun vadeli hedef |
 
 ## Katkı

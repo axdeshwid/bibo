@@ -1,7 +1,7 @@
 # Bibo örnekleri
 
 `examples/` klasöründeki bütün örnekler, tam kodları ve çıktılarıyla.
-Aşağıdaki çıktılar Bibo 0.6.0 ile her dosya `python -m bibo` komutuyla
+Aşağıdaki çıktılar Bibo 0.7.0 ile her dosya `python -m bibo` komutuyla
 çalıştırılarak alındı. Girdi isteyen örnekler, kendi bölümlerinde yazan örnek
 girdiyle çalıştırıldı.
 

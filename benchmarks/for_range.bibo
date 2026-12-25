@@ -1,0 +1,6 @@
+// Sum 1..200000 with a for loop over range.
+total = 0
+for i in range(1, 200001) {
+    total = total + i
+}
+print(total)

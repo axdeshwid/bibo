@@ -1,78 +1,80 @@
-# Sürüm duyurusu: v0.6.0 (Türkçe)
+# Sürüm duyurusu: v0.7.0 (Türkçe)
 
 GitHub Discussions -> Announcements kategorisine yapıştırabilirsin. İngilizcesi: [docs/github/announcement.md](../github/announcement.md)
 
-**Başlık:** Bibo v0.6.0: map'ler, dilimleme, try/catch, f-string'ler ve dosyalar
+**Başlık:** Bibo v0.7.0: daha hızlı arka uç, 9 kat hızlı fib ve 6 kat hızlı döngüler
 
 ---
 
 Merhaba, ben Axdesh. Programlama dillerinin nasıl çalıştığını öğrenmek için
-Python ile sıfırdan bir dil yazıyorum. Son sürüm v0.6.0; şimdiye kadarki en
-büyük dil güncellemesi.
+Python ile sıfırdan bir dil yazıyorum. Son sürüm v0.7.0 ve bu sürüm hızla
+ilgili. Yeni dil özelliği yok; v0.6.0'daki bütün programlar çalışmaya devam
+ediyor.
 
-Bibo'nun hâlâ nesi eksik diye yazınca liste uzundu: map'ler, dilimleme,
-`+=`, `in`, `**`, varsayılan parametreler, liste ayırma, f-string'ler, çok
-satırlı metinler, hata yakalama ve dosya okuma/yazma. v0.6.0 hepsini içeriyor.
+Şimdiye kadar her Bibo programı bytecode'a derleniyor ve Python ile yazılmış
+bir yığın sanal makinesinde çalışıyordu. O VM okunması kolay ve dil kurallarını
+tek yerde tutuyor, ama yavaş: her komut bir Python döngüsünden geçiyor. v0.7.0
+için aynı AST'yi Python kaynak koduna çeviren ikinci bir arka uç ekledim ve
+CPython'un çalıştırmasına bıraktım. Artık varsayılan bu.
 
-```bibo
-import maps
-
-scores = {"Ada": 90, "Sam": 75, "Lee": 84}
-scores["Sam"] = 80
-scores["Kai"] = 88
-
-for name in scores {
-    print(f"{name}: {scores[name]}")
-}
-print("names:", maps.keys(scores))
+```text
+kaynak -> token'lar -> AST -> Python kaynağı -> CPython      (varsayılan)
+                           -> bytecode -> yığın VM           (--vm)
 ```
 
-Map'ler metin anahtarı kullanır ve eklenme sırasını korur. `maps` modülü
-`keys`, `values`, `items`, `get` ve `remove` ekler. Dilimleme listelerde ve
-metinlerde çalışır (`items[1:3]`, `text[:2]`, negatif konumlar).
-`for n in range(...)` artık tembel gezer, önce liste oluşturmaz.
+Bibo fonksiyonları, yerel değişkenleri, döngüleri ve closure'ları Python
+fonksiyonlarına, yerellerine, döngülerine ve closure'larına dönüşüyor. Basit
+tam sayı aritmetiği ve karşılaştırmalar korumalı bir satır içi hızlı yol
+kullanıyor. Doğru argüman sayısıyla çağrılan Bibo fonksiyonları doğrudan
+üretilen Python fonksiyonuna gidiyor. Metinle sayıyı toplamak, katı eşitlik,
+map'ler, listeler ve `try` / `catch` gibi diğer her şey ortak yardımcıları
+çağırıyor; böylece hata mesajları aynı kalıyor.
 
-Hatalar yakalanabilir:
+Eski VM anlamsal referans ve `--vm` yedeği olarak duruyor. O da hızlandı:
+karşılaştırma ve atlamayı birleştiren komutlar, gömülü tam sayı işlemleri ve
+yaprak fonksiyonlarda çerçeve ayırmama. İki motor artık `bibo/runtime.py`
+dosyasını paylaşıyor.
 
-```bibo
-try {
-    print(10 / 0)
-} catch err {
-    print("Error:", err)   # Error: Division by zero is not allowed.
-}
+Yeni arka ucun ne ürettiğine bakabilirsin:
+
+```bash
+bibo --emit-python examples/hello.bibo
+bibo --vm examples/hello.bibo
 ```
 
-Yakalanmayan hatalar artık oraya gelen çağrıları (`called from line 5, in
-run`) ve yazım hatalarında yakın bir adı (`Did you mean 'total'?`) gösteriyor.
+Hızlı arka uç üretilen her Python satırı için bir kaynak haritası tutuyor.
+Program hata verdiğinde VM ile aynı mesajı, satırı, sütunu, çağrı zincirini ve
+modül kaynağını bildiriyor. `tests/test_v07.py` bunu her örnekte, benchmark'ta,
+hata ve modül durumunda denetliyor; 120 belirli rastgele ifadeyi iki motorda
+çalıştırıyor ve zor değerlendirme sırası durumlarını sınıyor. Artık 546 Python
+testi var.
 
-Diğer yenilikler: varsayılan parametreler (`fn greet(name, greeting =
-"Hello")`), liste ayırma (`a, b = [1, 2]`), f-string'ler (`f"Hello,
-{name}!"`), satırlara yayılan üç tırnaklı metinler, `files` modülü (`read`,
-`write`, `append`, `exists`), betik adından sonraki argümanları tutan `args`,
-`exit(code)` ve `is_number(value)`. Standart kütüphane
-`lists.map/filter/reduce/zip`, `text.slice/count/title/pad_left/pad_right/lines`
-ve `math.idiv` ile büyüdü.
+Windows'ta Python 3.11.6 ile benchmark'lar (en iyi süreler, süreç başlangıcı
+dahil):
 
-Etrafından dolaşmadığım bir çakışma var: Bibo ilk sürümden beri `//` işaretini
-yorum için kullanıyor; bu yüzden `7 // 2` bir yorum olarak kalıyor ve taban
-bölme `math.idiv(7, 2)` ile yapılıyor. Dilim adımı (`items[::2]`) ve dilime
-atama da bu sürümde yok. Kalan bütün sınırları README.tr.md listeliyor.
+| Benchmark | Bibo v0.6.0 | Bibo v0.7.0 hızlı | CPython 3.11 |
+|---|---|---|---|
+| Özyinelemeli `fib(25)` | 1,644 sn | 0,177 sn | 0,074 sn |
+| `while` döngüsü, 200.000 tur | 1,092 sn | 0,172 sn | 0,084 sn |
+| 100.000 closure çağrısı | 3,831 sn | 0,307 sn | 0,078 sn |
+| Map doldurma ve okuma, 50.000 anahtar | 1,886 sn | 0,303 sn | 0,102 sn |
+| Boş program (başlangıç) | 0,187 sn | 0,104 sn | 0,061 sn |
 
-Artık 516 Python testi var; 123'ü `tests/test_v06.py` içinde yeni. Windows
-kurulum dosyası VS Code eklentisi 0.3.0'ı içeriyor; eklenti `try`, `catch`,
-`is_number`, `exit`, `**` ve `+=` gibi işlemleri renklendiriyor.
+`fib(25)` v0.6.0'a göre 9,3 kat, 200.000 turluk döngü 6,4 kat daha hızlı.
+Bibo bu programlarda CPython'dan artık 9 ile 20 kat değil, yaklaşık 2 ile 4
+kat yavaş. Başlangıç da ağır içe aktarmaları ve `dataclasses` kullanımını
+başlangıç yolundan çıkararak 0,187 saniyeden 0,104 saniyeye indi.
 
-Windows'ta Python 3.11.6 ile benchmark'lar (3 çalıştırmanın en iyisi, süreç
-başlangıcı dahil): özyinelemeli `fib(25)` Bibo'da 1,657 saniye, CPython
-3.11'de 0,081 saniye (yaklaşık 20 kat yavaş); 200.000 turluk `while` döngüsü
-Bibo'da 0,886 saniye, CPython'da 0,094 saniye (yaklaşık 9 kat yavaş).
-Benchmark programları yalnızca `while`, fonksiyon ve aritmetik kullanıyor;
-ölçüm aynı makinede başka programlar açıkken yapıldı.
+Dene ve bana ne düşündüğünü söyle:
 
-Denersen şunları merak ediyorum:
-
-1. Hangi özellik programını daha kısa ya da daha anlaşılır yaptı?
-2. Yazarken neyin eksikliğini hissettin?
+1. Hızlı arka uç programlarında VM ile aynı sonucu veriyor mu? Vermiyorsa
+   `--vm` ile karşılaştırabilirsin; küçük bir örnek içeren bir issue çok
+   yardımcı olur.
+2. En çok hangi işlemleri kullanıyorsun ve sırada hangileri hızlandırılmalı?
 
 Repo: https://github.com/axdeshwid/bibo
-Sürüm: https://github.com/axdeshwid/bibo/releases/tag/v0.6.0
+Sürüm: https://github.com/axdeshwid/bibo/releases/tag/v0.7.0
+
+---
+
+Bu yazının İngilizcesi [docs/github/announcement.md](../github/announcement.md) dosyasında.

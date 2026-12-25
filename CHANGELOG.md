@@ -3,6 +3,53 @@
 Notable changes to Bibo are recorded in this file. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.7.0] - 2026-12-26
+
+### Added
+
+- Fast Python backend (`bibo/pybackend.py`), now the default for running
+  programs and `run()`: the AST is compiled to Python source and executed by
+  CPython. Plain integer arithmetic and comparisons use guarded inline fast
+  paths; exact-arity Bibo calls call the generated Python function directly;
+  everything else uses shared helpers so Bibo's rules and error messages stay
+  the same.
+- Shared runtime module (`bibo/runtime.py`) for values, operators, built-ins,
+  error messages and call helpers used by both engines.
+- `--emit-python <file>` prints the generated Python code and exits.
+- `--vm` and `--python` command-line options (also `run(..., backend="vm")`)
+  select the reference VM or the fast backend. The REPL continues to use the
+  VM.
+- Source maps and error translation in the fast backend: message, line,
+  column, call trace, module filename and module source match the VM,
+  including `NameError`, `UnboundLocalError` and recursion errors.
+- Exact-order evaluation tests, module/error parity tests, CLI option tests
+  and 120 deterministic random expression comparisons in `tests/test_v07.py`.
+  The suite now has 546 tests.
+- `tools/profile_bibo.py` now profiles either backend (phase timings and
+  cProfile).
+
+### Changed
+
+- The reference VM is faster: fused compare-and-jump instructions, inlined
+  integer fast paths for arithmetic and comparisons, precomputed function
+  arity, fewer stack operations on calls and returns, and no `Frame`
+  allocation for leaf functions.
+- Startup is faster: lazy imports in `bibo/__init__.py`, plain slot-based AST
+  and token classes instead of dataclasses, slot-based bytecode `Code`, and
+  `pathlib`, `re`, `typing` and `difflib` stay off the default startup path.
+- `benchmarks/run_benchmarks.py` now has seven programs plus a startup check,
+  warm-ups, median and MAD, JSON output and `--backend python|vm`. Baseline
+  and v0.7.0 results live in `benchmarks/results/`.
+- Benchmarks on the same Windows machine with Python 3.11.6 (best times,
+  process startup included): `fib(25)` went from 1.644 s to 0.177 s (9.3x
+  faster, 2.4x slower than CPython 3.11), the 200,000-iteration loop from
+  1.092 s to 0.172 s (6.4x faster, 2.0x slower than CPython), closures from
+  3.831 s to 0.307 s, map operations from 1.886 s to 0.303 s and startup
+  from 0.187 s to 0.104 s.
+- Documentation, README.md, README.tr.md and benchmarks/README.md updated for
+  the two engines, new CLI options and measured v0.7.0 numbers.
+- Version bumped to 0.7.0. The VS Code extension stays at 0.3.0.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added

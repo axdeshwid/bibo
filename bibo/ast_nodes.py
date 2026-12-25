@@ -8,14 +8,15 @@ The pipeline looks like this:
 For example, ``x = 1 + 2`` becomes an Assign node whose value is
 BinOp("+", NumberLit(1), NumberLit(2)). The compiler turns this tree into
 bytecode instructions; the virtual machine (vm.py) runs them.
+
+The node classes are plain Python classes with slots, so importing them is
+fast and creating nodes is cheap.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 
 
-@dataclass
 class Node:
     """Common base of all nodes.
 
@@ -23,258 +24,361 @@ class Node:
     messages can say where something went wrong.
     """
 
-    line: int = field(default=1, kw_only=True)
-    col: int = field(default=1, kw_only=True)
+    __slots__ = ("line", "col")
+
+    def __init__(self, *, line: int = 1, col: int = 1) -> None:
+        self.line = line
+        self.col = col
 
 
-@dataclass
+
 class Program(Node):
     """An ordered list of statements to execute."""
+    __slots__ = ('statements',)
 
-    statements: list[Node]
+    def __init__(self, statements, *, line: int = 1, col: int = 1) -> None:
+        self.statements = statements
+        self.line = line
+        self.col = col
 
 
-# --- Values (expressions) ----------------------------------------------------
-
-@dataclass
 class NumberLit(Node):
-    value: int | float
+    __slots__ = ('value',)
+
+    def __init__(self, value, *, line: int = 1, col: int = 1) -> None:
+        self.value = value
+        self.line = line
+        self.col = col
 
 
-@dataclass
 class StringLit(Node):
-    value: str
+    __slots__ = ('value',)
+
+    def __init__(self, value, *, line: int = 1, col: int = 1) -> None:
+        self.value = value
+        self.line = line
+        self.col = col
 
 
-@dataclass
 class BoolLit(Node):
-    value: bool
+    __slots__ = ('value',)
+
+    def __init__(self, value, *, line: int = 1, col: int = 1) -> None:
+        self.value = value
+        self.line = line
+        self.col = col
 
 
-@dataclass
 class NullLit(Node):
     """The 'null' value."""
+    __slots__ = ()
+
+    def __init__(self, *, line: int = 1, col: int = 1) -> None:
+        self.line = line
+        self.col = col
 
 
-@dataclass
 class Var(Node):
     """Reading a variable: ``age``."""
+    __slots__ = ('name',)
 
-    name: str
+    def __init__(self, name, *, line: int = 1, col: int = 1) -> None:
+        self.name = name
+        self.line = line
+        self.col = col
 
 
-@dataclass
 class BinOp(Node):
     """Binary operation: ``a + b``, ``x < 5``, ``true and false``."""
+    __slots__ = ('op', 'left', 'right')
 
-    op: str
-    left: Node
-    right: Node
+    def __init__(self, op, left, right, *, line: int = 1, col: int = 1) -> None:
+        self.op = op
+        self.left = left
+        self.right = right
+        self.line = line
+        self.col = col
 
 
-@dataclass
 class UnaryOp(Node):
     """Unary operation: ``-x`` or ``not x``."""
+    __slots__ = ('op', 'operand')
 
-    op: str
-    operand: Node
+    def __init__(self, op, operand, *, line: int = 1, col: int = 1) -> None:
+        self.op = op
+        self.operand = operand
+        self.line = line
+        self.col = col
 
 
-@dataclass
 class Compare(Node):
     """Chained comparison: ``0 <= x < 10`` or ``a in b == c``.
 
-    operands has one more item than ops: a < b < c is Compare([a, b, c], ["<", "<"]).
-    Each operand is evaluated once, from left to right, and later operands are
-    only evaluated while the comparisons so far are true.
+        operands has one more item than ops: a < b < c is Compare([a, b, c], ["<", "<"]).
+        Each operand is evaluated once, from left to right, and later operands are
+        only evaluated while the comparisons so far are true.
+        
     """
+    __slots__ = ('operands', 'ops')
 
-    operands: list[Node]
-    ops: list[str]
+    def __init__(self, operands, ops, *, line: int = 1, col: int = 1) -> None:
+        self.operands = operands
+        self.ops = ops
+        self.line = line
+        self.col = col
 
 
-@dataclass
 class Call(Node):
     """Function call: ``print("Hello")`` or ``math.sqrt(16)``.
 
-    callee is usually a Var (a plain name) or an Attribute (module.member),
-    but any expression can be called, for example ``make_adder(5)(3)``.
+        callee is usually a Var (a plain name) or an Attribute (module.member),
+        but any expression can be called, for example ``make_adder(5)(3)``.
+        
     """
+    __slots__ = ('callee', 'args')
 
-    callee: Node
-    args: list[Node]
+    def __init__(self, callee, args, *, line: int = 1, col: int = 1) -> None:
+        self.callee = callee
+        self.args = args
+        self.line = line
+        self.col = col
 
 
-@dataclass
 class Attribute(Node):
     """Reading a member of a module: ``math.pi`` or ``text.trim``."""
+    __slots__ = ('obj', 'name')
 
-    obj: Node
-    name: str
+    def __init__(self, obj, name, *, line: int = 1, col: int = 1) -> None:
+        self.obj = obj
+        self.name = name
+        self.line = line
+        self.col = col
 
 
-@dataclass
 class ListLit(Node):
     """List literal: ``[1, 2, 3]``."""
+    __slots__ = ('elements',)
 
-    elements: list[Node]
+    def __init__(self, elements, *, line: int = 1, col: int = 1) -> None:
+        self.elements = elements
+        self.line = line
+        self.col = col
 
 
-@dataclass
 class Index(Node):
     """Indexing: ``items[0]``, ``matrix[1][2]`` or ``"hello"[1]``."""
+    __slots__ = ('obj', 'index')
 
-    obj: Node
-    index: Node
+    def __init__(self, obj, index, *, line: int = 1, col: int = 1) -> None:
+        self.obj = obj
+        self.index = index
+        self.line = line
+        self.col = col
 
 
-@dataclass
 class Slice(Node):
     """Slicing: ``items[1:3]``, ``text[:2]`` or ``items[2:]``.
 
-    start and end are None when that side is left out.
+        start and end are None when that side is left out.
+        
     """
+    __slots__ = ('obj', 'start', 'end')
 
-    obj: Node
-    start: Node | None
-    end: Node | None
+    def __init__(self, obj, start, end, *, line: int = 1, col: int = 1) -> None:
+        self.obj = obj
+        self.start = start
+        self.end = end
+        self.line = line
+        self.col = col
 
 
-@dataclass
 class MapLit(Node):
     """Map literal: ``{"name": "Sam", "age": 18}``. Keys must be strings."""
+    __slots__ = ('entries',)
 
-    entries: list[tuple[Node, Node]]
+    def __init__(self, entries, *, line: int = 1, col: int = 1) -> None:
+        self.entries = entries
+        self.line = line
+        self.col = col
 
 
-# --- Statements (things that get executed) -----------------------------------
-
-@dataclass
 class Assign(Node):
     """Assign a value to a variable: ``age = 18``."""
+    __slots__ = ('name', 'value')
 
-    name: str
-    value: Node
+    def __init__(self, name, value, *, line: int = 1, col: int = 1) -> None:
+        self.name = name
+        self.value = value
+        self.line = line
+        self.col = col
 
 
-@dataclass
 class IndexAssign(Node):
     """Assigning to a list or map element: ``items[0] = 5``. target is an Index node."""
+    __slots__ = ('target', 'value')
 
-    target: Index
-    value: Node
+    def __init__(self, target, value, *, line: int = 1, col: int = 1) -> None:
+        self.target = target
+        self.value = value
+        self.line = line
+        self.col = col
 
 
-@dataclass
 class AugAssign(Node):
     """Augmented assignment: ``total += 1`` or ``items[0] *= 2``."""
+    __slots__ = ('target', 'op', 'value')
 
-    target: Node
-    op: str
-    value: Node
+    def __init__(self, target, op, value, *, line: int = 1, col: int = 1) -> None:
+        self.target = target
+        self.op = op
+        self.value = value
+        self.line = line
+        self.col = col
 
 
-@dataclass
 class UnpackAssign(Node):
     """Unpacking a list into variables: ``first, second = pair``."""
+    __slots__ = ('names', 'value')
 
-    names: list[str]
-    value: Node
+    def __init__(self, names, value, *, line: int = 1, col: int = 1) -> None:
+        self.names = names
+        self.value = value
+        self.line = line
+        self.col = col
 
 
-@dataclass
 class ExprStmt(Node):
     """An expression whose value is not used, usually a function call: ``print(1)``."""
+    __slots__ = ('expr',)
 
-    expr: Node
+    def __init__(self, expr, *, line: int = 1, col: int = 1) -> None:
+        self.expr = expr
+        self.line = line
+        self.col = col
 
 
-@dataclass
 class If(Node):
     """``if condition { ... } else if ... { ... } else { ... }``
 
-    An 'else if' chain is stored as a single If statement inside else_branch.
+        An 'else if' chain is stored as a single If statement inside else_branch.
+        
     """
+    __slots__ = ('condition', 'then_branch', 'else_branch')
 
-    condition: Node
-    then_branch: list[Node]
-    else_branch: list[Node] | None
+    def __init__(self, condition, then_branch, else_branch, *, line: int = 1, col: int = 1) -> None:
+        self.condition = condition
+        self.then_branch = then_branch
+        self.else_branch = else_branch
+        self.line = line
+        self.col = col
 
 
-@dataclass
 class While(Node):
     """``while condition { ... }``"""
+    __slots__ = ('condition', 'body')
 
-    condition: Node
-    body: list[Node]
+    def __init__(self, condition, body, *, line: int = 1, col: int = 1) -> None:
+        self.condition = condition
+        self.body = body
+        self.line = line
+        self.col = col
 
 
-@dataclass
 class For(Node):
     """``for name in iterable { ... }`` where iterable is a list or a string."""
+    __slots__ = ('name', 'iterable', 'body')
 
-    name: str
-    iterable: Node
-    body: list[Node]
+    def __init__(self, name, iterable, body, *, line: int = 1, col: int = 1) -> None:
+        self.name = name
+        self.iterable = iterable
+        self.body = body
+        self.line = line
+        self.col = col
 
 
-@dataclass
 class FunctionDef(Node):
     """Function definition: ``fn add(a, b) { ... }``
 
-    defaults holds one expression for each parameter that has a default.
-    Defaults always belong to the last parameters, so len(defaults) tells how
-    many trailing parameters are optional.
+        defaults holds one expression for each parameter that has a default.
+        Defaults always belong to the last parameters, so len(defaults) tells how
+        many trailing parameters are optional.
+        
     """
+    __slots__ = ('name', 'params', 'body', 'defaults')
 
-    name: str
-    params: list[str]
-    body: list[Node]
-    defaults: list[Node] = field(default_factory=list)
+    def __init__(self, name, params, body, defaults=None, *, line: int = 1, col: int = 1) -> None:
+        self.name = name
+        self.params = params
+        self.body = body
+        self.defaults = [] if defaults is None else defaults
+        self.line = line
+        self.col = col
 
 
-@dataclass
 class Try(Node):
     """``try { ... } catch err { ... }``. Errors in try_branch are caught."""
+    __slots__ = ('try_branch', 'catch_name', 'catch_branch')
 
-    try_branch: list[Node]
-    catch_name: str
-    catch_branch: list[Node]
+    def __init__(self, try_branch, catch_name, catch_branch, *, line: int = 1, col: int = 1) -> None:
+        self.try_branch = try_branch
+        self.catch_name = catch_name
+        self.catch_branch = catch_branch
+        self.line = line
+        self.col = col
 
 
-@dataclass
 class Return(Node):
     """``return value`` or plain ``return`` (value is None, meaning null)."""
+    __slots__ = ('value',)
 
-    value: Node | None
+    def __init__(self, value, *, line: int = 1, col: int = 1) -> None:
+        self.value = value
+        self.line = line
+        self.col = col
 
 
-@dataclass
 class Break(Node):
     """``break``: leave the innermost loop."""
+    __slots__ = ()
+
+    def __init__(self, *, line: int = 1, col: int = 1) -> None:
+        self.line = line
+        self.col = col
 
 
-@dataclass
 class Continue(Node):
     """``continue``: jump to the next iteration of the innermost loop."""
+    __slots__ = ()
+
+    def __init__(self, *, line: int = 1, col: int = 1) -> None:
+        self.line = line
+        self.col = col
 
 
-@dataclass
 class Import(Node):
     """``import math`` or ``import math as m``.
 
-    names holds (module_name, alias_or_None) pairs.
+        names holds (module_name, alias_or_None) pairs.
+        
     """
+    __slots__ = ('names',)
 
-    names: list[tuple[str, str | None]]
+    def __init__(self, names, *, line: int = 1, col: int = 1) -> None:
+        self.names = names
+        self.line = line
+        self.col = col
 
 
-@dataclass
 class ImportFrom(Node):
     """``from math import sqrt, pi as circle_ratio``.
 
-    names holds (member_name, alias_or_None) pairs.
+        names holds (member_name, alias_or_None) pairs.
+        
     """
+    __slots__ = ('module', 'names')
 
-    module: str
-    names: list[tuple[str, str | None]]
+    def __init__(self, module, names, *, line: int = 1, col: int = 1) -> None:
+        self.module = module
+        self.names = names
+        self.line = line
+        self.col = col

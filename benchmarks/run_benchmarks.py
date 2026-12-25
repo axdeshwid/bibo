@@ -1,16 +1,27 @@
 """Compare Bibo with CPython on the same programs.
 
-Run from the project root:
+Usage (from the project root):
 
     python benchmarks/run_benchmarks.py
+    python benchmarks/run_benchmarks.py --repeats 9 --json benchmarks/results/latest.json
+    python benchmarks/run_benchmarks.py --filter fib --repeats 3 --warmups 0
+    python benchmarks/run_benchmarks.py --backend vm --repeats 5 --json benchmarks/results/vm.json
 
-Each program is run 3 times and the best time is reported. Startup time of
-the Python process is included for both sides, so the numbers reflect what a
-user actually waits for when running a small script.
+Each program is run in a fresh process: a number of warm-up runs, then the
+requested number of measured runs. Process startup is included in every time,
+so the numbers show what a user waits for when running a small script. The
+runner reports the best and median times, the median absolute deviation (MAD,
+a robust spread measure) and checks that the program prints the expected
+output.
 """
 
 from __future__ import annotations
 
+import argparse
+import datetime
+import json
+import platform
+import statistics
 import subprocess
 import sys
 import time
@@ -19,31 +30,114 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 HERE = Path(__file__).resolve().parent
 
-BENCHMARKS = [
-    ("fib(25)", "fib.bibo", "fib.py"),
-    ("loop 200000", "loop.bibo", "loop.py"),
+CASES = [
+    {"label": "fib(25)", "bibo": "fib.bibo", "python": "fib.py", "expected": "75025"},
+    {"label": "loop 200000", "bibo": "loop.bibo", "python": "loop.py", "expected": "20000100000"},
+    {"label": "loop local 200000", "bibo": "loop_local.bibo", "python": "loop_local.py", "expected": "20000100000"},
+    {"label": "for range 200000", "bibo": "for_range.bibo", "python": "for_range.py", "expected": "20000100000"},
+    {"label": "closures 100000", "bibo": "closures.bibo", "python": "closures.py", "expected": "5000050000"},
+    {"label": "string build 4000", "bibo": "string_build.bibo", "python": "string_build.py", "expected": "8000"},
+    {"label": "map ops 50000", "bibo": "map_ops.bibo", "python": "map_ops.py", "expected": "1249975000"},
+    {"label": "startup", "bibo": "startup_empty.bibo", "python": "startup_empty.py", "expected": ""},
 ]
 
 
-def best_time(command: list[str], repeat: int = 3) -> float:
-    best = float("inf")
-    for _ in range(repeat):
-        start = time.perf_counter()
-        result = subprocess.run(command, cwd=str(ROOT), capture_output=True, text=True, timeout=600)
-        elapsed = time.perf_counter() - start
-        if result.returncode != 0:
-            raise RuntimeError(f"Command failed: {' '.join(command)}\n{result.stderr}")
-        best = min(best, elapsed)
-    return best
+def run_once(command: list[str], expected: str) -> float:
+    start = time.perf_counter()
+    result = subprocess.run(command, cwd=str(ROOT), capture_output=True, text=True, timeout=600)
+    elapsed = time.perf_counter() - start
+    if result.returncode != 0:
+        raise RuntimeError(f"Command failed: {' '.join(command)}\n{result.stderr}")
+    got = result.stdout.strip()
+    if got != expected.strip():
+        raise RuntimeError(f"Unexpected output from {' '.join(command)}: {got!r}, expected {expected!r}")
+    return elapsed
 
 
-def main() -> int:
-    print(f"{'Benchmark':<12}{'Bibo':>10}{'CPython':>10}{'ratio':>9}")
-    print("-" * 41)
-    for label, bibo_file, py_file in BENCHMARKS:
-        bibo_time = best_time([sys.executable, "-m", "bibo", str(HERE / bibo_file)])
-        py_time = best_time([sys.executable, str(HERE / py_file)])
-        print(f"{label:<12}{bibo_time:>9.3f}s{py_time:>9.3f}s{bibo_time / py_time:>8.0f}x")
+def measure(command: list[str], expected: str, repeats: int, warmups: int) -> dict:
+    for _ in range(warmups):
+        run_once(command, expected)
+    times = [run_once(command, expected) for _ in range(repeats)]
+    median = statistics.median(times)
+    mad = statistics.median(abs(value - median) for value in times)
+    return {
+        "best": min(times),
+        "median": median,
+        "mad": mad,
+        "times": [round(value, 4) for value in times],
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Compare Bibo with CPython on the benchmark programs.")
+    parser.add_argument("--repeats", type=int, default=7, help="measured runs per program (default: 7)")
+    parser.add_argument("--warmups", type=int, default=1, help="warm-up runs per program (default: 1)")
+    parser.add_argument("--filter", default="", help="only run cases whose label contains this text")
+    parser.add_argument(
+        "--backend", choices=("python", "vm"), default="python",
+        help="Bibo engine to measure: the fast Python backend (default) or the reference VM",
+    )
+    parser.add_argument("--json", dest="json_path", default="", help="also write the results to this JSON file")
+    args = parser.parse_args(argv)
+    if args.repeats < 1 or args.warmups < 0:
+        parser.error("--repeats must be at least 1 and --warmups cannot be negative")
+
+    cases = [case for case in CASES if args.filter.lower() in case["label"].lower()]
+    if not cases:
+        print("No benchmark matches --filter.", file=sys.stderr)
+        return 2
+
+    print(f"Python {platform.python_version()} on {platform.system()} {platform.machine()}")
+    print(f"Bibo engine: {args.backend}")
+    print(f"Runs per program: {args.warmups} warm-up, {args.repeats} measured (fresh process each time)\n")
+    header = (
+        f"{'Benchmark':<22}{'Bibo best':>11}{'Bibo med':>11}{'MAD':>8}"
+        f"{'CPython best':>13}{'CPython med':>13}{'ratio':>8}"
+    )
+    print(header)
+    print("-" * len(header))
+    results = []
+    for case in cases:
+        bibo_prefix = [sys.executable, "-m", "bibo"] + (["--vm"] if args.backend == "vm" else [])
+        bibo_command = bibo_prefix + [str(HERE / case["bibo"])]
+        python_command = [sys.executable, str(HERE / case["python"])]
+        bibo = measure(bibo_command, case["expected"], args.repeats, args.warmups)
+        cpython = measure(python_command, case["expected"], args.repeats, args.warmups)
+        ratio = bibo["best"] / cpython["best"]
+        print(
+            f"{case['label']:<22}{bibo['best']:>10.3f}s{bibo['median']:>10.3f}s{bibo['mad']:>7.3f}s"
+            f"{cpython['best']:>12.3f}s{cpython['median']:>12.3f}s{ratio:>7.1f}x"
+        )
+        results.append(
+            {
+                "label": case["label"],
+                "bibo_file": case["bibo"],
+                "python_file": case["python"],
+                "bibo": bibo,
+                "cpython": cpython,
+                "ratio_best": round(ratio, 2),
+                "ratio_median": round(bibo["median"] / cpython["median"], 2),
+            }
+        )
+
+    payload = {
+        "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+        "platform": platform.platform(),
+        "machine": platform.machine(),
+        "processor": platform.processor(),
+        "python": platform.python_version(),
+        "backend": args.backend,
+        "repeats": args.repeats,
+        "warmups": args.warmups,
+        "results": results,
+    }
+    if args.json_path:
+        target = Path(args.json_path)
+        if not target.is_absolute():
+            target = ROOT / target
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+        print(f"\nResults written to {target}")
     return 0
 
 

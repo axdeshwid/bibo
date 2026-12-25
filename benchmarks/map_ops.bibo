@@ -1,0 +1,10 @@
+// Fill a map with 50,000 keys and look every key up again.
+m = {}
+for i in range(50000) {
+    m["k" + i] = i
+}
+total = 0
+for i in range(50000) {
+    total = total + m["k" + i]
+}
+print(total)

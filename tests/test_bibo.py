@@ -1,4 +1,4 @@
-"""Bibo v0.6.0 test suite.
+"""Bibo test suite (v0.1 to v0.6 language features).
 
 Run from the project root with:
 
@@ -2909,7 +2909,7 @@ class TestCommandLine(unittest.TestCase):
     def test_version(self):
         result = run_cli("--version")
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout, "Bibo 0.6.0\n")
+        self.assertEqual(result.stdout, "Bibo 0.7.0\n")
 
     def test_help(self):
         result = run_cli("--help")
