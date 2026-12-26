@@ -115,7 +115,16 @@ class WebsiteTests(unittest.TestCase):
                 self.assertIn("Unreleased", timeline)
             else:
                 self.assertIn(f'v{release["version"]}', timeline)
+        # Nested changelog bullets become nested list items instead of one long line.
+        nested = releases[[r["version"] for r in releases].index("0.9.0")]
+        self.assertIn("<ul><li><code>{{ value }}</code> output with HTML escaping by default", nested["html"])
+        self.assertIn("<li>Template engine (<code>bibo/webtemplate.py</code>)", nested["html"])
+        self.assertNotIn(": - <code>{{ value }}</code>", nested["html"])
         tests = self.builder.test_count(releases)
+        latest = next(release for release in releases if re.match(r"^\d", release["version"]))
+        match = re.search(r"(?:suite now has|suite has|has)\s+(\d+)\s+tests", " ".join(latest["lines"]))
+        if match and match.group(1) != tests:
+            self.assertIn("the count when that version shipped", self.pages["index.html"])
         self.assertRegex(tests, r"^\d+$")
         self.assertIn(f"<strong>{tests}</strong>", self.pages["index.html"])
         comparisons = self.pages["comparisons.html"]

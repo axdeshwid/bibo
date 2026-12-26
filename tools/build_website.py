@@ -201,21 +201,33 @@ def render_changelog_body(lines: list[str]) -> str:
             out.append("<pre><code>" + esc("\n".join(code_lines)) + "</code></pre>")
             continue
         if line.startswith("- "):
-            items: list[str] = []
+            items: list[tuple[str, list[str]]] = []
             while i < len(lines):
                 current = lines[i]
                 if current.startswith("- "):
-                    items.append(current[2:].strip())
+                    items.append((current[2:].strip(), []))
+                    i += 1
+                elif current.startswith("  - ") and items:
+                    items[-1][1].append(current[4:].strip())
                     i += 1
                 elif current.startswith("  ") and current.strip() and items:
-                    items[-1] += " " + current.strip()
+                    text, subs = items[-1]
+                    if subs:
+                        subs[-1] += " " + current.strip()
+                    else:
+                        items[-1] = (text + " " + current.strip(), subs)
                     i += 1
                 elif not current.strip():
-                    i += 1
                     break
                 else:
                     break
-            out.append("<ul>" + "".join("<li>" + inline_md(item) + "</li>" for item in items) + "</ul>")
+            parts = []
+            for text, subs in items:
+                html_item = "<li>" + inline_md(text)
+                if subs:
+                    html_item += "<ul>" + "".join("<li>" + inline_md(sub) + "</li>" for sub in subs) + "</ul>"
+                parts.append(html_item + "</li>")
+            out.append("<ul>" + "".join(parts) + "</ul>")
             continue
         paragraph = [line.strip()]
         i += 1
@@ -457,6 +469,18 @@ def build_index(version: str, stats: dict, releases: list[dict], speed: list[dic
     latest_html = latest_release["html"] if latest_release else ""
     if latest_release and len(latest_html) > 5200:
         latest_html = latest_html[:5200].rsplit("</li>", 1)[0] + "</li></ul>"
+    testing_note = ""
+    if latest_release:
+        match = re.search(
+            r"(?:suite now has|suite has|has)\s+(\d+)\s+tests",
+            " ".join(latest_release["lines"]),
+        )
+        shipped_tests = match.group(1) if match else ""
+        if shipped_tests and shipped_tests != tests:
+            testing_note = (
+                f'<p class="muted" style="margin:.45rem 0 0;font-size:.9rem">The v{esc(latest_release["version"])} notes below mention {esc(shipped_tests)} tests, the count when that version shipped. '
+                f"The current main branch has {esc(tests)} tests, including the website and self-check tests added afterwards.</p>"
+            )
     hero_code = """<span class="kw">fn</span> <span class="fn">hello</span>(req) {
     name = web.<span class="fn">input</span>(req, <span class="str">"name"</span>, <span class="str">"world"</span>)
     body = web.<span class="fn">render</span>(<span class="str">"&lt;h1&gt;Hello, {{ name }}!&lt;/h1&gt;"</span>, {<span class="str">"name"</span>: name})
@@ -569,6 +593,7 @@ web.<span class="fn">serve</span>(app, <span class="num">8080</span>)"""
             <p class="eyebrow">Latest release</p>
             <h2>Bibo v{esc(version)}</h2>
             <p>{esc(latest_release["date"]) if latest_release and latest_release["date"] else ""} · everything from the language to the web toolkit is in one release.</p>
+            {testing_note}
         </div>
         <div class="release" open style="box-shadow:var(--shadow)">
             <details open>
