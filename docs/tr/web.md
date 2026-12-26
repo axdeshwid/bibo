@@ -1,6 +1,6 @@
 # Bibo ile web uygulamaları
 
-Bibo v0.12.0 standart kütüphanede eksiksiz ve öğrenmesi kolay bir web araç
+Bibo v1.0.0 standart kütüphanede eksiksiz ve öğrenmesi kolay bir web araç
 seti sunar. Yalnızca Bibo ve Python standart kütüphanesiyle çalışır; ek paket
 kurmak gerekmez:
 

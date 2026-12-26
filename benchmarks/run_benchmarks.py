@@ -39,6 +39,13 @@ CASES = [
     {"label": "string build 4000", "bibo": "string_build.bibo", "python": "string_build.py", "expected": "8000"},
     {"label": "map ops 50000", "bibo": "map_ops.bibo", "python": "map_ops.py", "expected": "1249975000"},
     {"label": "startup", "bibo": "startup_empty.bibo", "python": "startup_empty.py", "expected": ""},
+    {
+        "label": "startup (python -m)",
+        "bibo": "startup_empty.bibo",
+        "python": "startup_empty.py",
+        "expected": "",
+        "python_m": True,
+    },
 ]
 
 
@@ -89,6 +96,7 @@ def main(argv: list[str] | None = None) -> int:
 
     print(f"Python {platform.python_version()} on {platform.system()} {platform.machine()}")
     print(f"Bibo engine: {args.backend}")
+    print("Bibo command: python -S bibo_launcher.py (launcher; the python -m row is kept for comparison)")
     print(f"Runs per program: {args.warmups} warm-up, {args.repeats} measured (fresh process each time)\n")
     header = (
         f"{'Benchmark':<22}{'Bibo best':>11}{'Bibo med':>11}{'MAD':>8}"
@@ -98,7 +106,12 @@ def main(argv: list[str] | None = None) -> int:
     print("-" * len(header))
     results = []
     for case in cases:
-        bibo_prefix = [sys.executable, "-m", "bibo"] + (["--vm"] if args.backend == "vm" else [])
+        if case.get("python_m"):
+            bibo_prefix = [sys.executable, "-m", "bibo"]
+        else:
+            bibo_prefix = [sys.executable, "-S", str(ROOT / "bibo_launcher.py")]
+        if args.backend == "vm":
+            bibo_prefix = bibo_prefix + ["--vm"]
         bibo_command = bibo_prefix + [str(HERE / case["bibo"])]
         python_command = [sys.executable, str(HERE / case["python"])]
         bibo = measure(bibo_command, case["expected"], args.repeats, args.warmups)
@@ -115,6 +128,7 @@ def main(argv: list[str] | None = None) -> int:
                 "python_file": case["python"],
                 "bibo": bibo,
                 "cpython": cpython,
+                "bibo_runner": "python -m" if case.get("python_m") else "launcher",
                 "ratio_best": round(ratio, 2),
                 "ratio_median": round(bibo["median"] / cpython["median"], 2),
             }

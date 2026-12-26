@@ -10,10 +10,10 @@ Bu rehber Bibo'yu kendi bilgisayarında adım adım denemen için yazıldı. Ter
 python tools/self_check.py
 ```
 
-Bu script sırayla Python sürümünü, 643 otomatik testi, dilin özelliklerini (v0.5'ten modüller ve standart kütüphane, v0.6'dan map'ler, dilimleme, `try` / `catch`, f-string'ler ve dosyalar, v0.8'den `web` modülü, v0.9'dan şablonlar, statik dosyalar, oturumlar ve `sqlite`, v0.11'den kümeler, bit düzeyi işlemler, `finally` ile `json` ve `time`, v0.12'den gövde sınırı, CSRF, `for-else` ve şifre yardımcıları dahil), örnek dosyaları, Bibo'nun kendi ürettiği proje sitesinin derlemesini ve REPL'i kontrol eder. Her satırın başında `[OK]` görürsen iş tamamdır:
+Bu script sırayla Python sürümünü, 646 otomatik testi, dilin özelliklerini (v0.5'ten modüller ve standart kütüphane, v0.6'dan map'ler, dilimleme, `try` / `catch`, f-string'ler ve dosyalar, v0.8'den `web` modülü, v0.9'dan şablonlar, statik dosyalar, oturumlar ve `sqlite`, v0.11'den kümeler, bit düzeyi işlemler, `finally` ile `json` ve `time`, v0.12'den gövde sınırı, CSRF, `for-else` ve şifre yardımcıları dahil), örnek dosyaları, Bibo'nun kendi ürettiği proje sitesinin derlemesini ve REPL'i kontrol eder. Her satırın başında `[OK]` görürsen iş tamamdır:
 
 ```text
-Bibo 0.12.0 - self check
+Bibo 1.0.0 - self check
 ========================================
 
 1) Python version
@@ -38,7 +38,7 @@ On bir `ok` satırı ve `All 11 extension checks passed.` görmelisin. Bu kontro
 .\bibo.cmd test
 ```
 
-Son satırlarda `Ran 643 tests in ...` ve `OK` görmelisin. Bibo'nun kendi test komutu budur; `pip install .` ile kurduysan `bibo test`, kurmadan Windows'ta `bibo.cmd test`, Linux/macOS'ta ya da kaynak klasörde `python -m bibo test` aynı işi yapar. Tek bir grubu ya da tek bir testi görmek istersen:
+Son satırlarda `Ran 646 tests in ...` ve `OK` görmelisin. Bibo'nun kendi test komutu budur; `pip install .` ile kurduysan `bibo test`, kurmadan Windows'ta `bibo.cmd test`, Linux/macOS'ta ya da kaynak klasörde `python -m bibo test` aynı işi yapar. Tek bir grubu ya da tek bir testi görmek istersen:
 
 ```powershell
 .\bibo.cmd test tests.test_bibo.TestLists -v           # liste testleri
@@ -610,7 +610,7 @@ Start-Process "dist\BiboSetup.exe" -ArgumentList "/S", "/D=$test", "/NOPATH", "/
 Start-Process "$test\uninstall.exe" -ArgumentList "/UNINSTALL", "/S", "/D=$test", "/NOVSCODE" -Wait
 ```
 
-İlk komut kurulumun bitmesini bekler; `bibo.cmd --version` `Bibo 0.12.0` yazmalı. Son komut kaldırıcıyı çalıştırır ve birkaç saniye içinde test klasörü silinir. Kurulumu `/NOREG` ile yaptığımız için kayıt defterinde kayıtlı bir klasör yok; bu yüzden kaldırıcıya klasörü `/D=$test` ile tekrar söylüyoruz. Sessiz kurulum başarısız olursa hata `%TEMP%\BiboSetup-error.log` dosyasına yazılır.
+İlk komut kurulumun bitmesini bekler; `bibo.cmd --version` `Bibo 1.0.0` yazmalı. Son komut kaldırıcıyı çalıştırır ve birkaç saniye içinde test klasörü silinir. Kurulumu `/NOREG` ile yaptığımız için kayıt defterinde kayıtlı bir klasör yok; bu yüzden kaldırıcıya klasörü `/D=$test` ile tekrar söylüyoruz. Sessiz kurulum başarısız olursa hata `%TEMP%\BiboSetup-error.log` dosyasına yazılır.
 
 Eklentinin otomatik kurulumunu da denemek istersen aynı komutlardan `/NOVSCODE` seçeneğini çıkar. Kurulumdan sonra `code --list-extensions --show-versions` çıktısında `axdeshwid.bibo@0.5.0` görünür; kaldırıcı çalıştıktan sonra bu satır kaybolur. Bu deneme eklentiyi kendi VS Code'una kurup kaldırır.
 

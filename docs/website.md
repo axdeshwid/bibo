@@ -52,6 +52,8 @@ browser, so they work on GitHub Pages without a server. The real apps live in
   the official GitHub Pages actions.
 
 All HTML pages, including the preview shells, are rendered by Bibo templates.
+The comparison pages read the current `benchmarks/results/v1.0.0-python.json`
+and `v1.0.0-vm.json` files; the fast-backend rows use the `bibo` launcher.
 CSS and JavaScript stay static assets, as on any static website.
 
 ## Build it yourself

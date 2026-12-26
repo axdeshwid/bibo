@@ -1,78 +1,74 @@
-# Sürüm duyurusu: v0.12.0 (Türkçe)
+# Sürüm duyurusu: v1.0.0 (Türkçe)
 
 GitHub Discussions -> Announcements kategorisine yapıştırabilirsin. İngilizcesi: [docs/github/announcement.md](../github/announcement.md)
 
-**Başlık:** Bibo v0.12.0: gövde sınırları, CSRF koruması, for-else, şifre yardımcıları ve files.is_file
+**Başlık:** Bibo v1.0.0 çıktı: ilk kararlı sürüm, daha hızlı launcher ve eksiksiz dokümanlar
 
 ---
 
 Merhaba, ben Axdesh. Programlama dillerinin nasıl çalıştığını öğrenmek için
-Python ile sıfırdan bir dil yazıyorum. Son sürüm v0.12.0, web sıkılaştırma
-sürümü.
+Python ile sıfırdan bir dil yazıyorum. Bugün Bibo **v1.0.0** ile ilk kararlı
+sürümüne ulaştı.
 
-v0.12.0 küçük Bibo web araç setini, küçük uygulamaların genelde açık bıraktığı
-konularda sıkılaştırıyor; hepsi hızlı arka uçta ve referans VM'de aynı
-davranışı veriyor:
+Bibo küçük, okunabilir ve bağımlılıksız bir dil. Parser, bytecode derleyici,
+referans VM, hızlı Python arka ucu, standart kütüphane, web araç seti,
+şablonlar ve proje sitesi bile repoda; her özellik iki motorda test ediliyor.
 
-- **İstek gövdesi sınırları:** `web.max_body_size(app, bayt)` istek
-  gövdelerini ve yüklemeleri sınırlar (varsayılan 2 MB; `0` ya da `null`
-  sınırı kapatır). Sunucu önce `Content-Length` başlığına bakar ve gövdeyi
-  okumadan `413 Payload too large` yanıtı verir; `web.handle` testlerde aynı
-  kuralı uygular.
-- **CSRF yardımcıları:** `web.csrf_token(req)`, `web.csrf_field(req)` ve
-  `web.check_csrf(req)` oturumlu formları korur. Token form alanından, JSON
-  gövdesindeki `_csrf` alanından ya da `X-CSRF-Token` başlığından gelebilir
-  ve karşılaştırma sabit zamanlıdır. Bibo Notes bunları kullanıyor ve artık
-  bir 403 hata sayfası var.
-- **Şifre yardımcıları:** `web.password_hash(password, iterations = 200000)`
-  ve `web.verify_password(password, stored)` rastgele tuzla
-  PBKDF2-HMAC-SHA256 kullanır. Kendi giriş tablon için yapı taşlarıdır;
-  eksiksiz bir hesap sistemi değildir.
-- **Şablon `for-else`:** `{% for item in items %}...{% else %}...{% endfor %}`
-  `else` dalını yalnızca döngü boşsa işler.
-- **Dosya yardımcıları:** `files.is_file(path)` ve `files.is_dir(path)`.
-- **VS Code eklentisi 0.5.0:** yeni yardımcı adlarını v0.11.0 sözdizimiyle
-  birlikte renklendirir.
+1.0'da neler var:
 
-Küçük bir tat:
+- **Daha hızlı launcher:** `bibo_launcher.py` CLI'yi `python -S` ile çalıştırır;
+  Python'un `runpy` ve `site` başlangıç yükü yoktur. `bibo.cmd` bunu kullanır
+  ve kurulum dosyası PATH'e bu başlatıcıyı ekler.
+- **v1.0 hız sonuçları:** launcher ile hızlı arka uç benchmark programlarını
+  CPython 3.11'in 0,8-1,1 katında çalıştırıyor (başlangıç dahil) ve 0,055 sn'de
+  açılıyor (CPython 0,057 sn). `python -m bibo` yedeği duruyor; `runpy`
+  yüzünden başlangıcı 0,094 sn (1,6 kat) ve dokümanlar iki satırı da açıkça
+  gösteriyor.
+- **Eksiksiz dil:** map'ler, adımlı dilimleme, kümeler, bit düzeyi işlemler,
+  `try` / `catch` / `finally`, closure'lar, varsayılan parametreler, liste
+  ayırma, f-string'ler, tembel `range` döngüleri ve modüller.
+- **Bibo ile yazılmış on standart kütüphane modülü:** `math`, `text`, `lists`,
+  `random`, `maps`, `files`, `json`, `time`, `web` ve `sqlite`.
+- **Küçük web araç seti:** rota map'leri, kalıtımlı ve kaçışlı güvenli
+  şablonlar, filtreler ve `{% for %}...{% else %}`, statik dosyalar, imzalı
+  oturumlar, flash mesajları, ara katmanlar, özel hata sayfaları, yüklemeler,
+  413 yanıtlı gövde sınırları, CSRF yardımcıları, şifre hash'leme/denetleme,
+  SQLite ve Bibo Notes örnek uygulaması.
+- **Araçlar:** VS Code eklentisi 0.5.0, Windows kurulum dosyası
+  `BiboSetup.exe`, Bibo'nun kendisiyle üretilen
+  https://axdeshwid.github.io/bibo/ sitesi, 646 test ve sürümleri, dokümanları,
+  benchmark'ları ve dosyaları doğrulayan sürüm kontrolü.
+
+Dilden küçük bir tat:
 
 ```bibo
-import web
+import json
 
-fn kaydet(req) {
-    if not web.check_csrf(req) {
-        return web.text("Formun süresi dolmuş.", 403)
+fn guvenli_bol(a, b) {
+    try {
+        return a / b
+    } catch err {
+        return "hata: " + err
+    } finally {
+        print("denetlendi")
     }
-    return web.text("kaydedildi: " + web.input(req, "baslik", ""))
 }
 
-app = web.app({"POST /kaydet": kaydet})
-web.sessions(app, "sessions", "bu-sirri-degistir")
-web.max_body_size(app, 100000)
+etiketler = {"bibo", "web", "bibo", 1 << 3}
+print(etiketler | {"ogrenme"})
+print(guvenli_bol(10, 2))
+print(json.stringify({"dilimler": "abcdef"[::2]}))
 ```
-
-Şablonda:
-
-```html
-{% for not in notlar %}
-  <h2>{{ not.baslik }}</h2>
-{% else %}
-  <p>Henüz not yok.</p>
-{% endfor %}
-```
-
-v0.11.0 dil paketi (kümeler, bit düzeyi işlemler, dilim adımları, `finally`,
-`json` ve `time`) ve Bibo'nun kendisiyle üretilen site aynen burada. Site
-vitrinine kendi önizlemesi ve gerçek notes, web ve files kaynaklarıyla yeni
-v0.12.0 girişi `web-hardening` eklendi.
 
 ### Nasıl alınır?
 
 - Windows kurulum dosyası: `BiboSetup.exe` (Python 3.10 veya üzeri gerekir) ve
   `bibo-0.5.0.vsix` VS Code eklentisi sürüm sayfasında.
-- Kaynaktan: `bibo test` bütün 643 testi çalıştırır; `bibo test v12 -v` yeni
-  sıkılaştırma grubunu iki motorda çalıştırır.
-- Not defterini dene: `bibo serve examples/web/notes_site.bibo 8080`.
+- Kaynaktan: `python -S bibo_launcher.py run examples/hello.bibo` ya da yedek
+  olarak `python -m bibo`.
+- Her şeyi çalıştır: `bibo test` bütün 646 testi çalıştırır; site
+  `bibo run website/site.bibo build _site` ile yeniden üretilir.
 
-Takip ettiğin için teşekkürler. Geri bildirim, hata bildirimi ve küçük
-örnekler memnuniyetle karşılanır.
+Takip eden, dili deneyen, kodu okuyan ya da hatayı gösteren herkese teşekkürler.
+1.0'a girmeyen fikirler v1 sonrası park alanında duruyor; kararlı çekirdek
+kullanıma ve öğrenmeye hazır.

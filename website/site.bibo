@@ -458,8 +458,8 @@ fn number_or_zero(m, key) {
 fn load_benchmarks() {
     # Read the raw benchmark results and build one row per benchmark.
     base = json.parse(files.read("benchmarks/results/v0.6.0.json"))
-    fast = json.parse(files.read("benchmarks/results/v0.10.0-python.json"))
-    virtual = json.parse(files.read("benchmarks/results/v0.10.0-vm.json"))
+    fast = json.parse(files.read("benchmarks/results/v1.0.0-python.json"))
+    virtual = json.parse(files.read("benchmarks/results/v1.0.0-vm.json"))
     base_map = index_by_label(base["results"])
     fast_map = index_by_label(fast["results"])
     vm_map = index_by_label(virtual["results"])
@@ -526,6 +526,13 @@ fn prepare_speed_rows(rows) {
         item["cpython_s"] = fmt3(row["cpython"])
         item["speedup_s"] = fmt1(row["speedup"])
         item["ratio_s"] = fmt1(row["ratio"])
+        if row["ratio"] < 0.97 {
+            item["ratio_note"] = "faster"
+        } else if row["ratio"] > 1.03 {
+            item["ratio_note"] = "slower"
+        } else {
+            item["ratio_note"] = "about equal"
+        }
         item["median_s"] = fmt3(row["median"])
         item["mad_s"] = fmt3(row["mad"])
         item["bar_width_s"] = fmt1(width)
@@ -996,7 +1003,7 @@ import json
 import web
 
 web.set_templates("website/templates")
-data = json.parse(files.read("benchmarks/results/v0.10.0-python.json"))
+data = json.parse(files.read("benchmarks/results/v1.0.0-python.json"))
 html = web.render_file("page.html", {"rows": data["results"]})
 files.make_dir("_site")
 files.write("_site/page.html", html)"""

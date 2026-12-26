@@ -1,6 +1,6 @@
 # Web apps with Bibo
 
-Bibo v0.12.0 has a full, beginner-friendly web toolkit in its standard library,
+Bibo v1.0.0 has a full, beginner-friendly web toolkit in its standard library,
 built with only Bibo and Python's standard library. No packages need to be
 installed. It includes:
 

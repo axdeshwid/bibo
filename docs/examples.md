@@ -2,7 +2,7 @@
 
 Every example in the `examples/` folder, with its full code and output.
 The outputs below were re-run with Bibo's command line (`bibo run` or
-`python -m bibo`) on Bibo 0.12.0. Examples that ask for input were run with the sample input
+`python -m bibo`) on Bibo 1.0.0. Examples that ask for input were run with the sample input
 listed in their section.
 
 To run one from the project root:
@@ -15,7 +15,7 @@ python -m bibo examples/hello.bibo
 ```
 
 Bibo's own commands work from the project root too: `bibo test` runs the
-whole suite (643 tests, about a minute), `bibo test v12 -v` runs one group
+whole suite (646 tests, about a minute), `bibo test v12 -v` runs one group
 with each test name, and `bibo serve examples/web/notes_site.bibo 8080`
 starts a web example (see [Web examples](#web-examples)).
 
@@ -58,7 +58,7 @@ install. Start each one from the project root and open
 | `guestbook.bibo` | Forms, redirects, HTML escaping and a file-backed guestbook | `bibo serve examples/web/guestbook.bibo 8080` |
 | `notes_site.bibo` | Templates with inheritance, static CSS/JS, SQLite, signed sessions, CSRF-protected forms, a body limit, flash messages, search, a JSON API and custom 404 and 403 pages | `bibo serve examples/web/notes_site.bibo 8080` |
 
-`hello_site.bibo` responds like this (checked with Bibo 0.12.0):
+`hello_site.bibo` responds like this (checked with Bibo 1.0.0):
 
 ```text
 GET /api/greet?name=Ada -> 200 {"message": "Hello, Ada!"}

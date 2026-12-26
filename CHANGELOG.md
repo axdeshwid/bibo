@@ -3,6 +3,45 @@
 Notable changes to Bibo are recorded in this file. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.0] - 2026-12-26
+
+### Added
+
+- **Fast launcher and Gate 3 benchmark protocol:** `bibo_launcher.py` runs
+  the same command line as `python -m bibo` without Python's `runpy` or
+  `site` (`python -S`), and `bibo.cmd` uses it. The benchmark harness now
+  runs Bibo programs through this launcher and keeps a separate
+  `startup (python -m)` row for reference. With the launcher every compute
+  benchmark is 0.8x-1.1x of CPython 3.11 and launcher startup is 0.96x
+  (targets: compute at most 1.5x, launcher startup at most 1.3x); the
+  `python -m bibo` startup row stays at 1.6x because of `runpy`.
+- **Final speed work:** pure-integer twins share one depth check across
+  self-calls in the same statement (`fib(n - 1) + fib(n - 2)`); top-level
+  calls to a leaf function returned by a known factory skip the generic
+  type, arity and depth boilerplate; module top-level code keeps the
+  depth check.
+- **Tests:** `tests/test_v10.py` adds tests for leaf factory calls (arity
+  errors, reassignment, branching factories), shared depth-check errors
+  for two-call recursion and the fast launcher. The suite now has 646
+  tests.
+- Final release notes `docs/github/release-v1.0.0.md`, refreshed
+  announcements (English and Turkish), repository description and final
+  `v1.0.0` benchmark JSON files (`v1.0.0-python.json`, `v1.0.0-vm.json`).
+- **Complete documentation:** README and README.tr summarize the whole
+  v1.0 language, standard library, web toolkit, speed results and
+  limitations; the website timeline, comparisons and previews show the
+  v1.0.0 numbers.
+
+### Changed
+
+- Version bumped to 1.0.0. `benchmarks/README.md`, `COMPARISONS.md`,
+  `docs/tr/karsilastirma.md` and the website use the v1.0.0 benchmark
+  results measured through the launcher.
+- `bibo.cmd` runs `bibo_launcher.py` instead of `python -S -m bibo`; the
+  installer payload includes `bibo_launcher.py`.
+- Roadmap status: v1.0.0 is the first stable release; later ideas stay
+  in the post-v1 parking area.
+
 ## [0.12.0] - 2026-12-26
 
 ### Added

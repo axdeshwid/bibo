@@ -1143,6 +1143,134 @@ def _contains_call(node: ast.Node) -> bool:
     return False
 
 
+def _top_level_binding_counts(statements: list[ast.Node]) -> dict[str, int]:
+    """Count bindings in one scope without entering nested function bodies."""
+    counts: dict[str, int] = {}
+
+    def bump(name: str) -> None:
+        counts[name] = counts.get(name, 0) + 1
+
+    def visit(block: list[ast.Node]) -> None:
+        for stmt in block:
+            if isinstance(stmt, ast.Assign):
+                bump(stmt.name)
+            elif isinstance(stmt, ast.UnpackAssign):
+                for name in stmt.names:
+                    bump(name)
+            elif isinstance(stmt, ast.AugAssign):
+                if isinstance(stmt.target, ast.Var):
+                    bump(stmt.target.name)
+            elif isinstance(stmt, ast.For):
+                bump(stmt.name)
+                visit(stmt.body)
+            elif isinstance(stmt, ast.FunctionDef):
+                bump(stmt.name)
+            elif isinstance(stmt, ast.If):
+                visit(stmt.then_branch)
+                if stmt.else_branch is not None:
+                    visit(stmt.else_branch)
+            elif isinstance(stmt, ast.While):
+                visit(stmt.body)
+            elif isinstance(stmt, ast.Try):
+                if stmt.catch_name is not None:
+                    bump(stmt.catch_name)
+                visit(stmt.try_branch)
+                if stmt.catch_branch is not None:
+                    visit(stmt.catch_branch)
+                if stmt.finally_branch is not None:
+                    visit(stmt.finally_branch)
+            elif isinstance(stmt, ast.Import):
+                for module_name, alias in stmt.names:
+                    bump(alias or module_name)
+            elif isinstance(stmt, ast.ImportFrom):
+                for member_name, alias in stmt.names:
+                    bump(alias or member_name)
+
+    visit(statements)
+    return counts
+
+
+def _block_has_call(block: list[ast.Node]) -> bool:
+    """True when any expression in this block contains a function call."""
+    pending: list[Any] = list(block)
+    while pending:
+        value = pending.pop()
+        if isinstance(value, ast.Call):
+            return True
+        if isinstance(value, ast.Node):
+            for slot in value.__slots__:
+                child = getattr(value, slot, None)
+                if isinstance(child, (ast.Node, list)):
+                    pending.append(child)
+        elif isinstance(value, list):
+            for item in value:
+                if isinstance(item, (ast.Node, list)):
+                    pending.append(item)
+    return False
+
+
+def _factory_return_info(node: ast.FunctionDef) -> tuple[int, bool] | None:
+    """(arity, leaf) when a function always returns one of its local functions.
+
+    Only returns of local functions defined directly in the function are
+    recognized, and every return must agree on the same parameter count and
+    call-free (leaf) body. Anything dynamic or uncertain returns None. Calls
+    to a known leaf function can skip the type, argument and recursion checks
+    of the general call path while keeping Bibo's depth-limit error.
+    """
+    local_functions = {
+        stmt.name: stmt for stmt in node.body if isinstance(stmt, ast.FunctionDef)
+    }
+    if not local_functions or not node.body or not isinstance(node.body[-1], ast.Return):
+        return None
+    params = set(node.params)
+    if any(name in params for name in local_functions):
+        return None
+    outer_counts = _top_level_binding_counts(node.body)
+    if any(outer_counts.get(name) != 1 for name in local_functions):
+        return None
+    returns: list[ast.Return] = []
+    failed = False
+
+    def collect(block: list[ast.Node]) -> None:
+        nonlocal failed
+        for stmt in block:
+            if failed:
+                return
+            if isinstance(stmt, ast.FunctionDef):
+                continue
+            if isinstance(stmt, ast.Return):
+                returns.append(stmt)
+            elif isinstance(stmt, ast.If):
+                collect(stmt.then_branch)
+                if stmt.else_branch is not None:
+                    collect(stmt.else_branch)
+            elif isinstance(stmt, ast.While):
+                collect(stmt.body)
+            elif isinstance(stmt, ast.For):
+                collect(stmt.body)
+            elif isinstance(stmt, ast.Try):
+                failed = True
+                return
+
+    collect(node.body)
+    if failed or not returns:
+        return None
+    info: tuple[int, bool] | None = None
+    for ret in returns:
+        if not isinstance(ret.value, ast.Var) or ret.value.name not in local_functions:
+            return None
+        local = local_functions[ret.value.name]
+        if local.defaults:
+            return None
+        current = (len(local.params), not _block_has_call(local.body))
+        if info is None:
+            info = current
+        elif info != current:
+            return None
+    return info
+
+
 class LineRecord:
     """What one generated Python line corresponds to in the Bibo source.
 
@@ -1178,9 +1306,10 @@ class GeneratedCode:
 
 
 class PythonCodeGen:
-    def __init__(self, program: ast.Program, echo: bool = False) -> None:
+    def __init__(self, program: ast.Program, echo: bool = False, module: bool = False) -> None:
         self.program = program
         self.echo = echo
+        self.module = module
         self.range_fast = not echo and not _assigns_name(program.statements, "range")
         self.lines: list[str] = ["# Generated by the Bibo Python backend."]
         self.line_map: list[LineRecord | None] = [None]
@@ -1217,6 +1346,17 @@ class PythonCodeGen:
         }
         self.current_arity: tuple[int, int] | None = None
         self.int_name = ""
+        self.int_depth_temp: str | None = None
+        self.top_bindings = _top_level_binding_counts(program.statements)
+        self.factory_infos: dict[str, tuple[int, bool]] = {}
+        for stmt in program.statements:
+            if isinstance(stmt, ast.FunctionDef) and stmt.name in self.stable_functions:
+                info = _factory_return_info(stmt)
+                if info is not None:
+                    self.factory_infos[stmt.name] = info
+        # Top-level names that hold the local function returned by a known
+        # factory. A call to such a leaf function skips the general call path.
+        self.known_leaf_functions: dict[str, int] = {}
 
     # --- emitting ---------------------------------------------------------
     def new_temp(self) -> str:
@@ -1276,6 +1416,12 @@ class PythonCodeGen:
         if isinstance(node, ast.Assign):
             value = self.compile_expr(node.value)
             self.emit(f"{py_identifier(node.name)} = {value}", node.line, node.col)
+            if self.is_top and self.indent == 1 and self.top_bindings.get(node.name) == 1:
+                self.known_leaf_functions.pop(node.name, None)
+                if isinstance(node.value, ast.Call) and isinstance(node.value.callee, ast.Var):
+                    info = self.factory_infos.get(node.value.callee.name)
+                    if info is not None and info[1]:
+                        self.known_leaf_functions[node.name] = info[0]
         elif isinstance(node, ast.IndexAssign):
             # The value is evaluated first, then the target object and its index.
             obj_node = node.target.obj
@@ -1631,6 +1777,8 @@ class PythonCodeGen:
         params = ", ".join(py_params + [helper("depth")])
         old_func, old_top, old_arity = self.current_func, self.is_top, self.current_arity
         old_int = self.int_name
+        old_depth_temp = self.int_depth_temp
+        self.int_depth_temp = None
         self.current_func = node.name
         self.is_top = False
         self.current_arity = None
@@ -1645,9 +1793,11 @@ class PythonCodeGen:
         finally:
             self.current_func, self.is_top, self.current_arity = old_func, old_top, old_arity
             self.int_name = old_int
+            self.int_depth_temp = old_depth_temp
 
     def emit_int_block(self, block: list[ast.Node]) -> None:
         for stmt in block:
+            self.int_depth_temp = None
             if isinstance(stmt, ast.Return):
                 value = self.int_expr(stmt.value)
                 self.emit(f"return {value}", stmt.line, stmt.col)
@@ -1682,6 +1832,7 @@ class PythonCodeGen:
                 self.emit("continue", stmt.line, stmt.col)
             else:
                 raise AssertionError(f"Unexpected int function statement: {type(stmt).__name__}")
+            self.int_depth_temp = None
 
     def int_expr(self, node: ast.Node) -> str:
         """Compile an expression of a validated int function (calls emit statements)."""
@@ -1710,10 +1861,18 @@ class PythonCodeGen:
         raise AssertionError(f"Unexpected int function expression: {type(node).__name__}")
 
     def int_self_call(self, node: ast.Call, args: list[str]) -> str:
-        """Call the int twin directly, checking Bibo's recursion limit at the call site."""
+        """Call the int twin directly, checking Bibo's recursion limit at the call site.
+
+        Calls from one invocation all run at the same depth, so once the first
+        guarded call in a statement passes, later calls in that statement reuse
+        its depth value without another check (fib(n - 1) + fib(n - 2)).
+        """
         line, col = node.line, node.col
-        depth = self.new_temp()
         tmp = self.new_temp()
+        if self.int_depth_temp is not None:
+            self.emit(f"{tmp} = {self.int_name}({', '.join(args)}, {self.int_depth_temp})", line, col)
+            return tmp
+        depth = self.new_temp()
         self.emit(f"{depth} = {helper('depth')} + 1", line, col)
         self.emit(f"if {depth} <= {MAX_CALL_DEPTH}:", line, col)
         self.indent += 1
@@ -1723,6 +1882,7 @@ class PythonCodeGen:
         self.indent += 1
         self.emit(f"{helper('depth_error')}({line}, {col})", line, col)
         self.indent -= 1
+        self.int_depth_temp = depth
         return tmp
 
     # --- expression helpers ----------------------------------------------
@@ -2162,7 +2322,7 @@ class PythonCodeGen:
                 self.emit(f"{result} = {right}", line, col)
                 self.indent -= 1
                 return result
-            parts = self.compile_ordered_children([node.left, node.right], line, col)
+            parts = list(self.compile_ordered_children([node.left, node.right], line, col))
             result = self.new_temp()
             value = f"{helper(_HELPERS[node.op])}({parts[0]}, {parts[1]}, {line}, {col})"
             # Call results have already been stored in temporaries, so an
@@ -2171,6 +2331,14 @@ class PythonCodeGen:
             if node.op == "+":
                 left_safe = _contains_call(node.left) or self.is_simple_atom(node.left)
                 right_safe = _contains_call(node.right) or self.is_simple_atom(node.right)
+                if left_safe and not right_safe:
+                    # The left side is already a value or temp, so evaluating
+                    # the right side into a temp now keeps left-to-right order
+                    # and lets an index read join the inline integer path once.
+                    locked = self.new_temp()
+                    self.emit(f"{locked} = {parts[1]}", node.right.line, node.right.col)
+                    parts[1] = locked
+                    right_safe = True
                 if left_safe and right_safe:
                     value = (
                         f"(({parts[0]} + {parts[1]}) "
@@ -2271,6 +2439,36 @@ class PythonCodeGen:
     def compile_call(self, node: ast.Call) -> str:
         line, col = node.line, node.col
         label = _callee_label(node.callee)
+        if (
+            isinstance(node.callee, ast.Var)
+            and self.is_top
+            and node.callee.name in self.known_leaf_functions
+            and not self.is_local_or_free(node.callee.name)
+            and len(node.args) == self.known_leaf_functions[node.callee.name]
+        ):
+            args = self.compile_ordered_children(list(node.args), line, col)
+            tmp = self.new_temp()
+            callee_name = py_identifier(node.callee.name)
+            if not self.module:
+                # Top-level code of the main program always runs at depth 0:
+                # a leaf function cannot recurse, so no depth bookkeeping is
+                # needed at all.
+                self.emit(f"{tmp} = {callee_name}({', '.join(args)})", line, col)
+                return tmp
+            arg_tuple = "(" + ", ".join(args) + ("," if len(args) == 1 else "") + ")"
+            self.emit(f"if {helper('engine')}.depth < {MAX_CALL_DEPTH}:", line, col)
+            self.indent += 1
+            self.emit(f"{tmp} = {callee_name}({', '.join(args)})", line, col)
+            self.indent -= 1
+            self.emit("else:", line, col)
+            self.indent += 1
+            self.emit(
+                f"{tmp} = {helper('call')}({helper('engine')}, {callee_name}, {arg_tuple}, "
+                f"{label!r}, {line}, {col})",
+                line, col,
+            )
+            self.indent -= 1
+            return tmp
         self_recursive = (
             isinstance(node.callee, ast.Var)
             and node.callee.name == self.current_func
@@ -2372,9 +2570,9 @@ class PythonCodeGen:
         return tmp
 
 
-def generate_python(program: ast.Program, echo: bool = False) -> GeneratedCode:
+def generate_python(program: ast.Program, echo: bool = False, module: bool = False) -> GeneratedCode:
     """Compile a parsed Bibo program to Python source plus its source map."""
-    return PythonCodeGen(program, echo=echo).compile()
+    return PythonCodeGen(program, echo=echo, module=module).compile()
 
 
 def emit_python(source: str) -> str:
@@ -2593,7 +2791,7 @@ class PyBackend:
             except BiboError as error:
                 self._attach_module_source(error, path, source)
                 raise
-            generated = generate_python(program, echo=False)
+            generated = generate_python(program, echo=False, module=True)
             info = self._register_info(generated, source, str(path), False)
             module_globals = self._new_namespace(include_args=False)
             try:

@@ -48,6 +48,7 @@ CSC_CANDIDATES = (
 
 TOP_LEVEL_FILES = (
     "bibo.cmd",
+    "bibo_launcher.py",
     "README.md",
     "README.tr.md",
     "CHANGELOG.md",

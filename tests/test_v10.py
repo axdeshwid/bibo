@@ -392,6 +392,90 @@ class FastBackendOptimizationTests(unittest.TestCase):
         self.assertEqual(len(trace), 1000)
         self.assertEqual(trace[-1], ("main", 5, 0))
 
+    def test_leaf_factory_calls_keep_errors_and_arity_checks(self):
+        source = (
+            "fn make_counter() {\n"
+            "    state = [0]\n"
+            "    fn next_value() {\n"
+            "        state[0] = state[0] + 1\n"
+            "        return state[0]\n"
+            "    }\n"
+            "    return next_value\n"
+            "}\n"
+            "next_value = make_counter()\n"
+            "total = 0\n"
+            "for i in range(5) { total = total + next_value() }\n"
+            "print(total, next_value())\n"
+        )
+        self.assertEqual(run_both(self, source), "15 6\n")
+        bad = (
+            "fn make() {\n"
+            "    fn add_one(x) { return x + 1 }\n"
+            "    return add_one\n"
+            "}\n"
+            "add = make()\n"
+            "print(add(4), add(1, 2))\n"
+        )
+        message, _line, _col, _trace = both_errors(self, bad)
+        self.assertIn("Function 'add_one' expects 1 argument, but got 2.", message)
+        changed = (
+            "fn make() {\n"
+            "    fn f() { return 1 }\n"
+            "    return f\n"
+            "}\n"
+            "g = make()\n"
+            "g = 5\n"
+            "print(g())\n"
+        )
+        message, _line, _col, _trace = both_errors(self, changed)
+        self.assertIn("not a function", message)
+        branch = (
+            "fn pick(flag) {\n"
+            "    fn one() { return 1 }\n"
+            "    fn two() { return 2 }\n"
+            "    if flag { return one }\n"
+            "    return two\n"
+            "}\n"
+            "a = pick(true)\n"
+            "b = pick(false)\n"
+            "print(a(), b())\n"
+        )
+        self.assertEqual(run_both(self, branch), "1 2\n")
+        nested_call = (
+            "fn make() {\n"
+            "    fn show() { return str(5) }\n"
+            "    return show\n"
+            "}\n"
+            "show = make()\n"
+            "print(show())\n"
+        )
+        self.assertEqual(run_both(self, nested_call), "5\n")
+
+    def test_two_self_calls_share_one_depth_check_safely(self):
+        tree = (
+            "fn tree(n) {\n"
+            "    if n <= 0 { return 1 }\n"
+            "    return tree(n - 1) + tree(n - 1)\n"
+            "}\n"
+        )
+        self.assertEqual(run_both(self, tree + "print(tree(5))\n"), "32\n")
+        message, line, col, trace = both_errors(self, tree + "print(tree(5000))\n")
+        self.assertIn("Maximum recursion depth exceeded", message)
+        self.assertEqual((line, col), (3, 12))
+        self.assertEqual(len(trace), 1000)
+        # A conditional second call still checks depth when the first is skipped.
+        guarded = (
+            "fn choose(n, flag) {\n"
+            "    if n <= 0 { return 0 }\n"
+            "    if flag { return choose(n - 1, flag) }\n"
+            "    return 1 + choose(n - 1, flag)\n"
+            "}\n"
+        )
+        self.assertEqual(run_both(self, guarded + "print(choose(10, false))\n"), "10\n")
+        message, line, col, _trace = both_errors(self, guarded + "print(choose(5000, false))\n")
+        self.assertIn("Maximum recursion depth exceeded", message)
+        self.assertEqual((line, col), (4, 16))
+
     def test_reused_engine_keeps_published_globals(self):
         source_one = "x = 10\nx\n"
         source_two = "x + 5\n"
@@ -414,6 +498,21 @@ class CliTargetTests(unittest.TestCase):
 
 
 class TestBiboCommandsV10(unittest.TestCase):
+    def test_fast_launcher_runs_programs_and_version(self):
+        launcher = str(PROJECT_ROOT / "bibo_launcher.py")
+        version = subprocess.run(
+            [sys.executable, "-S", launcher, "--version"],
+            cwd=str(PROJECT_ROOT), capture_output=True, text=True, encoding="utf-8",
+        )
+        self.assertEqual(version.returncode, 0, msg=version.stderr)
+        self.assertIn("Bibo 1.0.0", version.stdout)
+        result = subprocess.run(
+            [sys.executable, "-S", launcher, "run", "examples/hello.bibo"],
+            cwd=str(PROJECT_ROOT), capture_output=True, text=True, encoding="utf-8",
+        )
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertIn("Hello", result.stdout)
+
     def test_help_lists_bibo_commands(self):
         result = run_cli("--help")
         self.assertEqual(result.returncode, 0, msg=result.stderr)

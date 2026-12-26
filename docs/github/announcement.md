@@ -1,77 +1,76 @@
-# Release post for v0.12.0 (GitHub Discussions -> Announcements)
+# Release post for v1.0.0 (GitHub Discussions -> Announcements)
 
 Create it at: repository -> Discussions -> New discussion -> Announcements.
 If the Discussions tab is missing, enable it in Settings -> Features.
 
-**Title:** Bibo v0.12.0: body limits, CSRF protection, for-else, password helpers and files.is_file
+**Title:** Bibo v1.0.0 is here: first stable release, faster launcher and complete docs
 
 ---
 
 Hi, I'm Axdesh. I'm learning how programming languages work by building one
-from scratch in Python. The latest release is v0.12.0, a web hardening
+from scratch in Python. Today Bibo reaches **v1.0.0**, its first stable
 release.
 
-v0.12.0 makes the little Bibo web toolkit stricter about the places small
-apps usually leave open, with the same behaviour on the fast backend and the
-reference VM:
+Bibo is a small, readable language with no dependencies. The parser, bytecode
+compiler, reference VM, fast Python backend, standard library, web toolkit,
+templates and even the project website are in the repository, and every
+feature is tested on both engines.
 
-- **Request body limits:** `web.max_body_size(app, bytes)` caps request
-  bodies and uploads (default 2 MB; `0` or `null` turns it off). The server
-  checks `Content-Length` first and answers `413 Payload too large` without
-  reading the body; `web.handle` follows the same rule in tests.
-- **CSRF helpers:** `web.csrf_token(req)`, `web.csrf_field(req)` and
-  `web.check_csrf(req)` protect session forms. The token can come from a form
-  field, a JSON body's `_csrf` or the `X-CSRF-Token` header, and comparison is
-  constant-time. Bibo Notes uses them and now has a 403 error page.
-- **Password helpers:** `web.password_hash(password, iterations = 200000)`
-  and `web.verify_password(password, stored)` use PBKDF2-HMAC-SHA256 with a
-  random salt. They are helpers for your own login table, not a complete
-  account system.
-- **Template `for-else`:** `{% for item in items %}...{% else %}...{% endfor %}`
-  renders the `else` branch only when the loop had nothing to show.
-- **Files helpers:** `files.is_file(path)` and `files.is_dir(path)`.
-- **VS Code extension 0.5.0:** highlights the new helper names along with the
-  v0.11.0 syntax.
+What is in 1.0:
 
-A small taste:
+- **A faster launcher:** `bibo_launcher.py` runs the CLI with `python -S`,
+  without Python's `runpy` and `site` startup work. `bibo.cmd` uses it, and
+  the installer puts it on PATH.
+- **v1.0 speed results:** through the launcher, the fast backend runs the
+  benchmark programs in 0.8x to 1.1x of CPython 3.11 (including startup) and
+  starts in 0.055 s vs 0.057 s. The `python -m bibo` fallback is still there;
+  its startup is 0.094 s (1.6x) because of `runpy`, and the docs report both
+  rows.
+- **The complete language:** maps, slicing with steps, sets, bitwise
+  operators, `try` / `catch` / `finally`, closures, default parameters,
+  unpacking, f-strings, lazy `range` loops and modules.
+- **Ten standard library modules written in Bibo:** `math`, `text`, `lists`,
+  `random`, `maps`, `files`, `json`, `time`, `web` and `sqlite`.
+- **A small web toolkit:** route maps, safe escaping templates with
+  inheritance, filters and `{% for %}...{% else %}`, static files, signed
+  sessions, flash messages, middleware, custom error pages, uploads, body
+  limits with 413 responses, CSRF helpers, password hashing/verification,
+  SQLite and the Bibo Notes example app.
+- **Tools:** VS Code extension 0.5.0, Windows installer `BiboSetup.exe`, the
+  website built by Bibo itself at https://axdeshwid.github.io/bibo/, 646
+  tests, and a release check that validates versions, docs, benchmarks and
+  assets.
+
+A small taste of the language:
 
 ```bibo
-import web
+import json
 
-fn save(req) {
-    if not web.check_csrf(req) {
-        return web.text("That form expired.", 403)
+fn safe_divide(a, b) {
+    try {
+        return a / b
+    } catch err {
+        return "error: " + err
+    } finally {
+        print("checked")
     }
-    return web.text("saved: " + web.input(req, "title", ""))
 }
 
-app = web.app({"POST /save": save})
-web.sessions(app, "sessions", "change-this-secret")
-web.max_body_size(app, 100000)
+tags = {"bibo", "web", "bibo", 1 << 3}
+print(tags | {"learning"})
+print(safe_divide(10, 2))
+print(json.stringify({"slices": "abcdef"[::2]}))
 ```
-
-And in a template:
-
-```html
-{% for note in notes %}
-  <h2>{{ note.title }}</h2>
-{% else %}
-  <p>No notes yet.</p>
-{% endfor %}
-```
-
-The v0.11.0 language pack (sets, bitwise operators, slice steps, `finally`,
-`json` and `time`) and the Bibo-built website are all still here. The website
-showcase gets a new v0.12.0 entry, `web-hardening`, with its own preview and
-the real notes, web and files sources.
 
 ### Get it
 
 - Windows installer: `BiboSetup.exe` (needs Python 3.10 or newer) and the
   `bibo-0.5.0.vsix` VS Code extension from the release page.
-- From source: `bibo test` runs all 643 tests; `bibo test v12 -v` runs the
-  new hardening group on both engines.
-- Try the notebook: `bibo serve examples/web/notes_site.bibo 8080`.
+- From source: `python -S bibo_launcher.py run examples/hello.bibo`, or the
+  fallback `python -m bibo`.
+- Run everything: `bibo test` runs all 646 tests; the website is rebuilt with
+  `bibo run website/site.bibo build _site`.
 
-Thanks for following along. Feedback, bug reports and small examples are
-welcome.
+Thank you to everyone who followed along, tried the language, read the code
+or pointed out mistakes. Ideas that are not part of 1.0 stay in the post-v1
+parking area; the stable core is ready to use and learn from.

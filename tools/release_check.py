@@ -54,6 +54,7 @@ EXPECTED_FILES = [
     "bibo/lib/time.bibo",
     "bibo/lib/web.bibo",
     "bibo.cmd",
+    "bibo_launcher.py",
     "docs/web.md",
     "docs/tr/web.md",
     "docs/website.md",
@@ -81,6 +82,8 @@ EXPECTED_FILES = [
     "benchmarks/run_benchmarks.py",
     "benchmarks/results/v0.10.0-python.json",
     "benchmarks/results/v0.10.0-vm.json",
+    "benchmarks/results/v1.0.0-python.json",
+    "benchmarks/results/v1.0.0-vm.json",
     "tools/build_installer.py",
     "installer/BiboSetup.cs",
     "vscode/package.json",
@@ -183,8 +186,8 @@ def main(argv: list[str] | None = None) -> int:
     check.ok(match is not None and int(match.group(1).replace(".", "")) == rounded, f"README.tr.md Python line count is about {rounded}")
 
     print("\nBenchmark tables")
-    fast = json.loads(read("benchmarks/results/v0.10.0-python.json"))["results"]
-    virtual = json.loads(read("benchmarks/results/v0.10.0-vm.json"))["results"]
+    fast = json.loads(read("benchmarks/results/v1.0.0-python.json"))["results"]
+    virtual = json.loads(read("benchmarks/results/v1.0.0-vm.json"))["results"]
     benchmarks_readme = read("benchmarks/README.md")
     comparisons = read("COMPARISONS.md")
     turkish = read("docs/tr/karsilastirma.md")

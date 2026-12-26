@@ -6,8 +6,8 @@ bölüm var: ölçülen hız ve günlük kullanım kolaylığı. Ayrıntılı ko
 [`comparisons/`](../../comparisons/) klasörüne, ham ölçümler için
 [`benchmarks/README.md`](../../benchmarks/README.md) dosyasına bakabilirsin.
 
-Bibo, Python'un yerini almak için yazılmadı. Python daha hızlı, çok daha geniş
-bir ekosisteme sahip ve büyük programlar için daha uygun. Bibo öğrenmek, küçük
+Bibo, Python'un yerini almak için yazılmadı. Python çok daha geniş bir
+ekosisteme sahip, başka programlarda sıklıkla daha hızlı ve büyük programlar için daha uygun. Bibo öğrenmek, küçük
 script'ler yazmak ve okunabilir web uygulamaları yapmak için sıfırdan
 geliştirilen küçük bir dil. Aşağıdaki karşılaştırma iki tarafın da
 eksiklerini saklamıyor.
@@ -16,33 +16,42 @@ eksiklerini saklamıyor.
 
 Aynı programlar Bibo ve CPython 3.11.6 ile yeni süreçlerde, Windows'ta
 çalıştırıldı. Süreç başlangıcı sürelere dahil. Süreler en iyi (best) saniye
-değerleri. Aşağıdaki sayılar ana daldaki güncel ölçümlerdir (v0.10.0 sürümü).
+değerleri. Aşağıdaki sayılar v1.0.0 ölçümleridir. Hızlı arka uç satırları
+`bibo` launcher'ını kullanır (`python -S bibo_launcher.py`, `bibo.cmd` ile aynı
+giriş noktası); CPython ilgili `.py` dosyasını doğrudan çalıştırır.
+`python -m bibo` başlangıç satırı karşılaştırma için duruyor ve Python'un
+`runpy` yükünü gösteriyor.
 
-| Benchmark | Bibo v0.6.0 VM | Bibo ana dal hızlı | CPython 3.11 | Hızlı / CPython | v0.6.0'a göre |
+| Benchmark | Bibo v0.6.0 VM | Bibo v1.0 hızlı | CPython 3.11 | Hızlı süre / CPython | v0.6.0'a göre |
 |---|---:|---:|---:|---:|---:|
-| Özyinelemeli `fib(25)` (242.785 çağrı) | 1,644 sn | **0,119 sn** | 0,072 sn | 1,7 kat yavaş | **13,8 kat hızlı** |
-| `while` döngüsü, 200.000 tur | 1,092 sn | **0,102 sn** | 0,081 sn | 1,3 kat yavaş | **10,7 kat hızlı** |
-| Fonksiyon içindeki `while` (yereller) | 1,391 sn | **0,104 sn** | 0,069 sn | 1,5 kat yavaş | **13,4 kat hızlı** |
-| `range(200000)` üzerinde `for` | 1,244 sn | **0,095 sn** | 0,070 sn | 1,3 kat yavaş | **13,2 kat hızlı** |
-| 100.000 closure çağrısı | 3,831 sn | **0,119 sn** | 0,072 sn | 1,6 kat yavaş | **32,3 kat hızlı** |
-| 8.000 karakterlik metin oluşturma | 0,243 sn | **0,086 sn** | 0,055 sn | 1,6 kat yavaş | **2,8 kat hızlı** |
-| Map doldurma ve okuma, 50.000 anahtar | 1,886 sn | **0,126 sn** | 0,090 sn | 1,4 kat yavaş | **14,9 kat hızlı** |
-| Boş program (başlangıç) | 0,187 sn | **0,085 sn** | 0,052 sn | 1,6 kat yavaş | **2,2 kat hızlı** |
+| Özyinelemeli `fib(25)` (242.785 çağrı) | 1,644 sn | **0,086 sn** | 0,077 sn | 1,1 kat yavaş | **19,1 kat hızlı** |
+| `while` döngüsü, 200.000 tur | 1,092 sn | **0,074 sn** | 0,088 sn | 0,8 kat (daha hızlı) | **14,8 kat hızlı** |
+| Fonksiyon içindeki `while` (yereller) | 1,391 sn | **0,075 sn** | 0,074 sn | 1,0 kat (başa baş) | **18,5 kat hızlı** |
+| `range(200000)` üzerinde `for` | 1,244 sn | **0,065 sn** | 0,076 sn | 0,9 kat (daha hızlı) | **19,1 kat hızlı** |
+| 100.000 closure çağrısı | 3,831 sn | **0,081 sn** | 0,080 sn | 1,0 kat (başa baş) | **47,3 kat hızlı** |
+| 8.000 karakterlik metin oluşturma | 0,243 sn | **0,058 sn** | 0,058 sn | 1,0 kat (başa baş) | **4,2 kat hızlı** |
+| Map doldurma ve okuma, 50.000 anahtar | 1,886 sn | **0,103 sn** | 0,102 sn | 1,0 kat (başa baş) | **18,3 kat hızlı** |
+| Boş program (başlangıç, launcher) | 0,187 sn | **0,055 sn** | 0,057 sn | 1,0 kat (başa baş) | **3,4 kat hızlı** |
+| Boş program (başlangıç, `python -m bibo`, referans) | 0,187 sn | **0,094 sn** | 0,057 sn | 1,6 kat yavaş | **2,0 kat hızlı** |
 
 Kendin ölçmek için:
 
 ```bash
-python benchmarks/run_benchmarks.py
-python benchmarks/run_benchmarks.py --backend vm --repeats 5
+python benchmarks/run_benchmarks.py --repeats 9 --warmups 2 --json benchmarks/results/v1.0.0-python.json
+python benchmarks/run_benchmarks.py --backend vm --repeats 5 --warmups 1 --json benchmarks/results/v1.0.0-vm.json
 ```
 
 Ham sonuçlar, medyanlar ve MAD değerleri `benchmarks/results/` klasöründe:
 `v0.6.0.json`, `v0.10.0-baseline-python.json`, `v0.10.0-baseline-vm.json`,
-`v0.10.0-python.json`, `v0.10.0-vm.json`. v0.7.0 dosyaları tarih için duruyor.
-Bu çalışmanın başında CPython'a olan fark 1,9-3,6 kattı; şimdi 1,3-1,7 kat.
-Sekiz benchmark'tan dördü 1,5 kat veya daha iyi (yerel döngü tam sınırda);
-v1.0 hedefi tüm benchmark'larda 1,5 kat veya daha iyi olduğu için hız
-çalışmaları sürüyor (`fib(25)` ve closure'lar hâlâ en büyük fark).
+`v0.10.0-python.json`, `v0.10.0-vm.json`, `v1.0.0-python.json`,
+`v1.0.0-vm.json`. v0.7.0 dosyaları tarih için duruyor.
+
+v0.10.0 çalışmasının başında CPython'a olan fark 1,9-3,6 kattı; v0.10.0
+hızlı arka ucu bunu 1,3-1,7 kata indirdi. v1.0'da launcher protokolüyle
+hesaplama benchmark'ları CPython süresinin 0,8-1,1 katı (hedef 1,5 kat) ve
+launcher başlangıcı 0,055 sn'ye karşı 0,057 sn (hedef 1,3 kat). `python -m bibo`
+yedeği `runpy` yükü yüzünden başlangıçta 0,094 sn (1,6 kat) kalıyor ve
+dokümanlarda referans satırı olarak açıkça gösteriliyor.
 
 ## 2. Kolaylık karşılaştırması
 
@@ -94,8 +103,9 @@ bakabilirsin.
 
 - **Kütüphaneler ve ekosistem:** Python'da neredeyse her iş için paket var.
   Bibo'da on standart kütüphane modülü var.
-- **Hız:** Bibo yukarıdaki testlerde CPython'dan yaklaşık 1,3 ile 1,7 kat
-  yavaş; CPython da en hızlı Python çalıştırıcısı değil.
+- **Hız:** v1.0 testlerinde launcher ile Bibo'nun hızlı arka ucu CPython
+  süresinin 0,8-1,1 katında çalışıyor; ancak CPython başka programlarda sıklıkla
+  daha hızlı ve optimize çalıştırıcılara sahip.
 - **Büyük programlar:** Sınıflar, tip ipuçları, paketleme, async ve olgun
   hata ayıklayıcılar Python'u büyük kod tabanlarında daha güçlü yapar. Bibo
   küçük programlar ve öğrenme içindir.

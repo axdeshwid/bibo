@@ -242,8 +242,8 @@ class WebsiteTests(unittest.TestCase):
         self.assertIn("This website builds itself with Bibo", website_html)
         self.assertIn("bibo run website/site.bibo build _site", website_html)
         self.assertIn("{{ stats.py_lines_s }}", website_html)
-        self.assertIn("10,588", website_html)
-        self.assertIn("643", website_html)
+        self.assertIn("10,786", website_html)
+        self.assertIn("646", website_html)
         self.assertIn("../../code/v10/site.bibo", website_html)
         self.assertIn("../../showcase.html", website_html)
         hardening_html = (self.output / "showcase" / "web-hardening" / "index.html").read_text(encoding="utf-8")
@@ -285,8 +285,8 @@ class WebsiteTests(unittest.TestCase):
             self.assertIn("the count when that version shipped", self.pages["index.html"])
         results_dir = PROJECT_ROOT / "benchmarks" / "results"
         base = {item["label"]: item for item in json.loads((results_dir / "v0.6.0.json").read_text(encoding="utf-8"))["results"]}
-        fast = {item["label"]: item for item in json.loads((results_dir / "v0.10.0-python.json").read_text(encoding="utf-8"))["results"]}
-        virtual = {item["label"]: item for item in json.loads((results_dir / "v0.10.0-vm.json").read_text(encoding="utf-8"))["results"]}
+        fast = {item["label"]: item for item in json.loads((results_dir / "v1.0.0-python.json").read_text(encoding="utf-8"))["results"]}
+        virtual = {item["label"]: item for item in json.loads((results_dir / "v1.0.0-vm.json").read_text(encoding="utf-8"))["results"]}
         comparisons = self.pages["comparisons.html"]
         for label, display in SPEED_LABELS:
             b = base[label]["bibo"]["best"]
@@ -297,7 +297,14 @@ class WebsiteTests(unittest.TestCase):
             for value in (b, f, c, v):
                 self.assertIn(f"{value:.3f} s", comparisons)
             self.assertIn(f"{b / f:.1f}x", comparisons)
-            self.assertIn(f"{f / c:.1f}x slower", comparisons)
+            ratio = f / c
+            if ratio < 0.97:
+                note = "faster"
+            elif ratio > 1.03:
+                note = "slower"
+            else:
+                note = "about equal"
+            self.assertIn(f"{ratio:.1f}x {note}", comparisons)
         for label, _display in SPEED_LABELS[:3]:
             median = fast[label]["bibo"]["median"]
             mad = fast[label]["bibo"]["mad"]
