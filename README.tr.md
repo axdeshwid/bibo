@@ -150,7 +150,7 @@ Python 3.10 veya üzeri gerekir.
 - Python 3.10 veya üzerinin kurulu olup olmadığını kontrol eder (`py -3` ya da `python`); yoksa python.org'u açan bir düğme gösterir;
 - Bibo'yu standart kütüphane, örnekler, Türkçe rehberler ve bu README ile birlikte `%LOCALAPPDATA%\Programs\Bibo` klasörüne çıkarır;
 - Bu klasörü kullanıcı PATH'ine ekler, böylece yeni bir terminalde `bibo` komutu çalışır;
-- Başlat menüsüne "Bibo" kısayolu koyar ve Windows Ayarlar → Uygulamalar listesine kaldırıcıyı kaydeder;
+- Başlat menüsüne "Bibo" kısayolu koyar ve Windows Ayarlar → Yüklü uygulamalar listesine **Bibo Language 1.0.0** olarak kaydeder (`bibo` diye aratınca çıkar), Bibo ikonu ve çalışan bir kaldırma girdisiyle birlikte;
 - VS Code kuruluysa (stable ya da Insiders) Bibo eklentisini VS Code'a kurar; böylece `.bibo` dosyaları renklenir ve oynat düğmesiyle çalışır.
 
 Kurduktan sonra **yeni** bir terminal aç ve şunları çalıştır:

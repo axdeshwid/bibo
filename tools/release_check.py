@@ -106,6 +106,7 @@ EXPECTED_FILES = [
     "tools/benchmarks/results/v1.0.0-vm.json",
     "tools/build_installer.py",
     "tools/installer/BiboSetup.cs",
+    "tools/installer/bibo.ico",
     "tools/vscode/package.json",
     "tools/vscode/extension.js",
     ".github/workflows/ci.yml",

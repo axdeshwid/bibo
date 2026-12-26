@@ -18,46 +18,73 @@
     <meta name="twitter:description" content="{{ description }}">
     <meta name="twitter:image" content="{{ og_image }}">
 {% endif %}    <link rel="icon" href="{{ assets }}favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ assets }}release.css">
     <link rel="stylesheet" href="{{ assets }}site.css">
+    <script src="{{ assets }}release-theme.js" defer></script>
 </head>
 <body>
-    <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header">
-        <div class="wrap header-inner">
-            <a class="brand" href="{{ home_href }}" aria-label="Bibo home">
-                <img src="{{ assets }}logo.svg" alt="">
-                <span>Bibo<em>.</em></span>
-            </a>
-            <nav class="site-nav" aria-label="Main navigation">
-                <a href="{{ home_href }}"{% if active == "home" %} class="active"{% endif %}>Home</a>
-                <a href="{{ timeline_href }}"{% if active == "timeline" %} class="active"{% endif %}>Releases</a>
-                <a href="{{ showcase_href }}"{% if active == "showcase" %} class="active"{% endif %}>Web showcase</a>
-                <a href="{{ comparisons_href }}"{% if active == "comparisons" %} class="active"{% endif %}>Comparisons</a>
-                <a href="{{ learn_href }}"{% if active == "learn" %} class="active"{% endif %}>Learn</a>
-                <a href="{{ blog_href }}"{% if active == "blog" %} class="active"{% endif %}>Blog</a>
-                <a class="nav-lang" href="{{ lang_href }}" hreflang="{{ alternate_lang }}" lang="{{ alternate_lang }}">{{ lang_label }}</a>
-                <a class="nav-github" href="{{ github }}" rel="noopener">GitHub</a>
-            </nav>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <nav class="blog-nav site-main-nav">
+        <div class="blog-brand">
+            <a href="{{ home_href }}" aria-label="Bibo home"><img src="{{ assets }}logo.svg" alt=""><span>Bibo<em>.</em></span></a>
         </div>
-    </header>
-    <main id="main">
+        <ul class="blog-nav-links">
+            <li><a href="{{ home_href }}"{% if active == "home" %} class="active"{% endif %}>Home</a></li>
+            <li><a href="{{ timeline_href }}"{% if active == "timeline" %} class="active"{% endif %}>Releases</a></li>
+            <li><a href="{{ blog_href }}"{% if active == "blog" %} class="active"{% endif %}>Blog</a></li>
+            <li><a href="{{ showcase_href }}"{% if active == "showcase" %} class="active"{% endif %}>Showcase</a></li>
+            <li><a href="{{ comparisons_href }}"{% if active == "comparisons" %} class="active"{% endif %}>Compare</a></li>
+            <li><a href="{{ learn_href }}"{% if active == "learn" %} class="active"{% endif %}>Learn</a></li>
+            <li><a href="{{ github }}" rel="noopener">GitHub</a></li>
+            <li><a href="{{ lang_href }}" hreflang="{{ alternate_lang }}" lang="{{ alternate_lang }}">{{ lang_label }}</a></li>
+            <li class="theme-menu">
+                <button type="button" class="theme-button" data-theme-button aria-haspopup="true" aria-expanded="false" aria-label="Theme">🖌</button>
+                <ul class="theme-choice" data-theme-menu>
+                    <li><button type="button" data-theme-choice="light">Light</button></li>
+                    <li><button type="button" data-theme-choice="dark">Dark</button></li>
+                    <li><button type="button" data-theme-choice="system">System</button></li>
+                </ul>
+            </li>
+        </ul>
+    </nav>
+    <main id="main-content">
 {% block content %}{% endblock %}
     </main>
-    <footer class="site-footer">
-        <div class="wrap footer-grid">
-            <div>
-                <a class="brand" href="{{ home_href }}" style="font-size:1.1rem"><img src="{{ assets }}logo.svg" alt="" style="width:1.6rem;height:1.6rem">Bibo<em>.</em></a>
-                <p style="margin:.5rem 0 0;max-width:26rem">A small, beginner-friendly language written from scratch in Python. Small enough to read, real enough to build things.</p>
-                <p style="margin:.4rem 0 0">v{{ version }} · {{ year }}{% if footer_note %} · {{ footer_note }}{% endif %}</p>
-                <p style="margin:.4rem 0 0;max-width:26rem">This website is built by Bibo itself: <code>docs/website/site.bibo</code> fills the templates in <code>docs/website/templates/</code> and writes these static pages.</p>
+    <footer class="blog-footer">
+        <div class="footer-wrap">
+            <div class="footer-row">
+                <div>
+                    <a class="footer-brand" href="{{ home_href }}"><img src="{{ assets }}logo.svg" alt="">Bibo.</a>
+                    <p style="margin:.6rem 0 0;max-width:26rem">A small, beginner-friendly language written from scratch. Small enough to read, real enough to build things.</p>
+                    <p style="margin:.45rem 0 0">v{{ version }} &middot; {{ year }}{% if footer_note %} &middot; {{ footer_note }}{% endif %}</p>
+                    <p style="margin:.45rem 0 0;max-width:26rem">This website is built by Bibo itself: <code>docs/website/site.bibo</code> fills the templates in <code>docs/website/templates/</code> and writes these static pages.</p>
+                </div>
+                <div>
+                    <h4>Get help!</h4>
+                    <ul>
+                        <li><a href="{{ github }}/blob/main/README.md" rel="noopener">Documentation</a></li>
+                        <li><a href="{{ learn_href }}">Learn Bibo</a></li>
+                        <li><a href="{{ github }}/issues" rel="noopener">Report an issue</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Project</h4>
+                    <ul>
+                        <li><a href="{{ blog_href }}">Bibo Blog</a></li>
+                        <li><a href="{{ timeline_href }}">Release timeline</a></li>
+                        <li><a href="{{ showcase_href }}">Web showcase</a></li>
+                        <li><a href="{{ comparisons_href }}">Comparisons</a></li>
+                        <li><a href="{{ github }}/blob/main/CHANGELOG.md" rel="noopener">Changelog</a></li>
+                    </ul>
+                    <h4 class="footer-subhead">Social</h4>
+                    <div class="social-row">
+                        <a href="{{ github }}" rel="noopener" aria-label="GitHub"><img src="{{ assets }}icons/github.svg" alt="GitHub"></a>
+                        <a href="https://bsky.app/profile/bibo-lang.bsky.social" rel="me noopener" aria-label="Bluesky"><img src="{{ assets }}icons/bluesky.svg" alt="Bluesky"></a>
+                    </div>
+                </div>
             </div>
-            <div class="footer-links">
-                <a href="{{ github }}" rel="noopener">GitHub</a>
-                <a href="{{ releases }}" rel="noopener">Releases</a>
-                <a href="{{ showcase_href }}">Web showcase</a>
-                <a href="{{ comparisons_href }}">Comparisons</a>
-                <a href="{{ github }}/blob/main/docs/web.md" rel="noopener">Web guide</a>
-                <a href="{{ github }}/blob/main/CHANGELOG.md" rel="noopener">Changelog</a>
+            <div class="footer-attribution">
+                Built by Bibo itself. See a typo? <a href="{{ github }}/edit/main/docs/website/templates/base.html" rel="noopener">Send a fix here</a>!
             </div>
         </div>
     </footer>

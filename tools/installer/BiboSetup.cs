@@ -616,13 +616,28 @@ namespace BiboSetup
                 if (key == null)
                     return;
                 string uninstaller = Path.Combine(installDir, "uninstall.exe");
-                key.SetValue("DisplayName", "Bibo " + Program.Version);
+                int major = 0;
+                int minor = 0;
+                string[] parts = Program.Version.Split('.');
+                if (parts.Length > 0)
+                    int.TryParse(parts[0], out major);
+                if (parts.Length > 1)
+                    int.TryParse(parts[1], out minor);
+                key.SetValue("DisplayName", "Bibo Language " + Program.Version);
                 key.SetValue("DisplayVersion", Program.Version);
-                key.SetValue("Publisher", "Axdesh");
+                key.SetValue("Publisher", "Bibo Language");
                 key.SetValue("InstallLocation", installDir);
                 key.SetValue("DisplayIcon", uninstaller + ",0");
                 key.SetValue("UninstallString", "\"" + uninstaller + "\" /UNINSTALL");
                 key.SetValue("QuietUninstallString", "\"" + uninstaller + "\" /UNINSTALL /S");
+                key.SetValue("InstallDate", DateTime.Now.ToString("yyyyMMdd"));
+                key.SetValue("URLInfoAbout", "https://axdeshwid.github.io/bibo/");
+                key.SetValue("HelpLink", "https://github.com/axdeshwid/bibo");
+                key.SetValue("Comments", "A small, beginner-friendly programming language written from scratch.");
+                key.SetValue("Contact", "https://github.com/axdeshwid/bibo/issues");
+                key.SetValue("AppPublisher", "Bibo Language");
+                key.SetValue("VersionMajor", major, RegistryValueKind.DWord);
+                key.SetValue("VersionMinor", minor, RegistryValueKind.DWord);
                 key.SetValue("NoModify", 1, RegistryValueKind.DWord);
                 key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
                 long bytes = 0;
@@ -695,45 +710,67 @@ namespace BiboSetup
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             Rectangle rect = new Rectangle(2, 2, Width - 5, Height - 5);
-            Color startColor = Success ? Color.FromArgb(16, 124, 16) : Color.FromArgb(15, 118, 110);
-            Color endColor = Success ? Color.FromArgb(10, 92, 10) : Color.FromArgb(11, 91, 85);
-            using (GraphicsPath shape = RoundedRect(rect, 11))
-            using (LinearGradientBrush brush = new LinearGradientBrush(rect, startColor, endColor, 45F))
+            using (GraphicsPath shape = RoundedRect(rect, 12))
+            using (LinearGradientBrush brush = new LinearGradientBrush(
+                rect, Color.FromArgb(15, 118, 110), Color.FromArgb(11, 77, 72), 45F))
             {
                 g.FillPath(brush, shape);
             }
+            float scaleX = rect.Width / 64F;
+            float scaleY = rect.Height / 64F;
+            using (Pen bracket = new Pen(Color.FromArgb(217, 242, 238), Math.Max(2.5F, 4F * scaleX)))
+            {
+                bracket.StartCap = LineCap.Round;
+                bracket.EndCap = LineCap.Round;
+                bracket.LineJoin = LineJoin.Round;
+                PointF[] left =
+                {
+                    new PointF(rect.X + 22F * scaleX, rect.Y + 17F * scaleY),
+                    new PointF(rect.X + 16F * scaleX, rect.Y + 17F * scaleY),
+                    new PointF(rect.X + 16F * scaleX, rect.Y + 47F * scaleY),
+                    new PointF(rect.X + 22F * scaleX, rect.Y + 47F * scaleY)
+                };
+                PointF[] right =
+                {
+                    new PointF(rect.X + 42F * scaleX, rect.Y + 17F * scaleY),
+                    new PointF(rect.X + 48F * scaleX, rect.Y + 17F * scaleY),
+                    new PointF(rect.X + 48F * scaleX, rect.Y + 47F * scaleY),
+                    new PointF(rect.X + 42F * scaleX, rect.Y + 47F * scaleY)
+                };
+                g.DrawLines(bracket, left);
+                g.DrawLines(bracket, right);
+            }
+            using (Font font = new Font("Segoe UI", Math.Max(8F, 25F * scaleY), FontStyle.Bold, GraphicsUnit.Pixel))
+            using (StringFormat format = new StringFormat())
+            {
+                format.Alignment = StringAlignment.Center;
+                format.LineAlignment = StringAlignment.Center;
+                g.DrawString("B", font, Brushes.White,
+                    new RectangleF(rect.X, rect.Y - rect.Height * 0.05F, rect.Width, rect.Height), format);
+            }
             if (Success)
             {
-                using (Pen pen = new Pen(Color.White, 4F))
+                float radius = rect.Width * 0.22F;
+                float cx = rect.Right - radius * 0.95F;
+                float cy = rect.Bottom - radius * 0.95F;
+                RectangleF badge = new RectangleF(cx - radius, cy - radius, radius * 2F, radius * 2F);
+                using (Brush green = new SolidBrush(Color.FromArgb(22, 163, 74)))
+                using (Pen outline = new Pen(Color.White, Math.Max(1.5F, radius * 0.18F)))
                 {
-                    pen.StartCap = LineCap.Round;
-                    pen.EndCap = LineCap.Round;
-                    pen.LineJoin = LineJoin.Round;
-                    int left = Width / 4;
-                    int middle = Width / 2;
-                    int right = Width * 3 / 4;
-                    int top = Height * 2 / 5;
-                    int bottom = Height * 2 / 3;
-                    g.DrawLines(pen, new Point[]
+                    g.FillEllipse(green, badge);
+                    g.DrawEllipse(outline, badge);
+                }
+                using (Pen check = new Pen(Color.White, Math.Max(1.8F, radius * 0.22F)))
+                {
+                    check.StartCap = LineCap.Round;
+                    check.EndCap = LineCap.Round;
+                    check.LineJoin = LineJoin.Round;
+                    g.DrawLines(check, new PointF[]
                     {
-                        new Point(left, Height / 2),
-                        new Point(middle - 2, bottom),
-                        new Point(right, top)
+                        new PointF(cx - radius * 0.45F, cy + radius * 0.02F),
+                        new PointF(cx - radius * 0.12F, cy + radius * 0.32F),
+                        new PointF(cx + radius * 0.5F, cy - radius * 0.34F)
                     });
-                }
-            }
-            else
-            {
-                using (Font font = new Font("Segoe UI", 25F, FontStyle.Bold, GraphicsUnit.Pixel))
-                using (StringFormat format = new StringFormat())
-                {
-                    format.Alignment = StringAlignment.Center;
-                    format.LineAlignment = StringAlignment.Center;
-                    g.DrawString("B", font, Brushes.White, new RectangleF(0, 1, Width, Height), format);
-                }
-                using (Brush dot = new SolidBrush(Color.FromArgb(252, 211, 77)))
-                {
-                    g.FillEllipse(dot, Width - 15, 6, 8, 8);
                 }
             }
         }
@@ -792,6 +829,13 @@ namespace BiboSetup
         public SetupForm()
         {
             Text = "Bibo " + Program.Version + " Setup";
+            try
+            {
+                Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            }
+            catch
+            {
+            }
             ClientSize = new Size(640, 480);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;

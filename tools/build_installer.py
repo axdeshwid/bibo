@@ -41,6 +41,7 @@ DIST_DIR = ROOT / "dist"
 PAYLOAD_NAME = "bibo_payload.zip"
 RESOURCE_NAME = "bibo_payload.zip"
 VSIX_RESOURCE = "bibo_vscode.vsix"
+ICON_PATH = TOOLS_DIR / "installer" / "bibo.ico"
 CSC_CANDIDATES = (
     Path(r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"),
     Path(r"C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe"),
@@ -150,6 +151,7 @@ def compile_installer(source: Path, zip_path: Path, vsix_path: Path, exe_path: P
         f"/out:{exe_path}",
         f"/resource:{zip_path},{RESOURCE_NAME}",
         f"/resource:{vsix_path},{VSIX_RESOURCE}",
+        f"/win32icon:{ICON_PATH}",
         "/r:System.Windows.Forms.dll",
         "/r:System.Drawing.dll",
         "/r:System.IO.Compression.dll",

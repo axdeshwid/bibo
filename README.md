@@ -149,7 +149,7 @@ Download `BiboSetup.exe` from the [latest release](https://github.com/axdeshwid/
 - checks whether Python 3.10 or newer is available (`py -3` or `python`) and offers a button to open python.org if it is missing;
 - extracts Bibo to `%LOCALAPPDATA%\Programs\Bibo`, including the standard library, examples, Turkish guides and this README;
 - adds that folder to your user PATH, so `bibo` works in a new terminal window;
-- creates a "Bibo" shortcut in the Start Menu and registers an uninstaller in Windows Settings -> Apps;
+- creates a "Bibo" shortcut in the Start Menu and registers **Bibo Language 1.0.0** in Windows Settings -> Installed apps (search for `bibo`), with the Bibo icon and a working uninstall entry;
 - installs the Bibo extension into VS Code when VS Code is found (stable or Insiders), so `.bibo` files get syntax highlighting and a play button.
 
 Open a **new** terminal after installing, then run:

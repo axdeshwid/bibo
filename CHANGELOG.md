@@ -36,6 +36,23 @@
   location with Browse), a progress page with a step log, and a green-check
   **Setup was successful** page. Silent install (`/S`, `/D=`, `/NOPATH`,
   `/NOSTARTMENU`, `/NOREG`, `/NOVSCODE`) keeps the same behavior.
+- **Bibo logo in the installer and Installed apps:** the setup header now
+  draws the real teal `[B]` Bibo logo instead of the old single letter with a
+  yellow dot, with a green success badge on the finish page. `BiboSetup.exe`
+  and `uninstall.exe` use the new multi-size `tools/installer/bibo.ico`, and
+  the per-user uninstall entry is now **Bibo Language 1.0.0** under publisher
+  **Bibo Language**, with install date, URL, help link, comments, contact,
+  version fields and the Bibo icon, so searching for `bibo` in Windows
+  Settings -> Installed apps finds it. The uninstaller still removes the
+  entry cleanly.
+- **Rust Blog style across the whole website:** every main page (home,
+  releases, showcase, comparisons, learn, 404) now extends the new
+  `base.html` with the `release.css` design system and `site.css`: the Bibo
+  Blog header and navigation with a Blog link, Light/Dark/System theme switch,
+  Fira Sans text, yellow highlight bar under the home title, restyled cards,
+  stats, tables, timeline, code browser, snippets, callouts and dark footer.
+  The theme choice is shared between the main site and the blog, and the
+  Turkish pages use the same design.
 - **Release blog and social card:** the website now has a separate blog
   section styled after a release blog. `blog/index.html` and
   `tr/blog/index.html` list the release posts by year, and the v1.0.0

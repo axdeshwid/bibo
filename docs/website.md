@@ -14,6 +14,13 @@ names. Every page has a language switch in the navigation bar; the
 Turkish pages use their own templates in `docs/website/templates/tr/` and
 share the same data, assets, previews and copied showcase sources.
 
+The whole site uses the Rust Blog inspired design system from
+`docs/website/assets/release.css`. Main pages extend `base.html` and load
+`release.css` plus `site.css`: the same Bibo Blog header, navigation, theme
+switch, Fira Sans body text, display headings, yellow accents, card/table/code
+styles and dark footer as the blog. `release-theme.js` stores the
+Light/Dark/System choice once for the main site and the blog.
+
 ## What the site shows
 
 - **Home:** current version, project numbers, a short web sample, speed and
@@ -89,7 +96,10 @@ browser, so they work on GitHub Pages without a server. The real apps live in
   switch and footer; `release-redirect.html` is the small redirect page used
   by both `/releases/v1.0.0.html` URLs.
 - `docs/website/assets/`: shared CSS, JavaScript, logo, favicon, the
-  `release-v1.0.0-card.png` social card, `release.css`, `release-theme.js`,
+  `release-v1.0.0-card.png` social card, `release.css` (the shared Rust Blog
+  style header, theme variables, fonts, blog index, release post and footer),
+  `site.css` (cards, hero, stats, showcase, tables, timeline, code browser and
+  snippets for the main pages in the same palette), `release-theme.js`,
   `icons/` (`github.svg`, `bluesky.svg`) and `fonts/` (Alfa Slab One and Fira
   Sans woff2 subsets plus `OFL-AlfaSlabOne.txt` and `OFL-FiraSans.txt`). The
   card is 1200x630 with a dark teal gradient, the `[B]` logo on the left and
