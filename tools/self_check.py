@@ -9,7 +9,8 @@ It checks, in order:
   2. The automated test suite (python -m unittest)
   3. Language features (VM, modules, standard library, ...)
   4. Example files
-  5. The REPL
+  5. The project website build
+  6. The REPL
 
 The exit code is 0 when everything passes. Step-by-step Turkish test guide:
 docs/tr/testing-guide.md
@@ -20,6 +21,7 @@ from __future__ import annotations
 import io
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -227,6 +229,27 @@ def main() -> int:
             == "200 <h1>&lt;Ada&gt;</h1>\n",
         ),
         (
+            "Template engine escapes values and runs loops and filters",
+            lambda: run_source(
+                "import web\n"
+                "tpl = \"{% for n in items %}{{ n | upper }}{% endfor %}\"\n"
+                "print(web.render(tpl, {\"items\": [\"a\", \"<b>\"]}))\n"
+            )
+            == "A&lt;B&gt;\n",
+        ),
+        (
+            "SQLite module stores and reads rows",
+            lambda: run_source(
+                "import sqlite\n"
+                "db = sqlite.open(\":memory:\")\n"
+                "sqlite.execute(db, \"CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT)\")\n"
+                "sqlite.execute(db, \"INSERT INTO t (name) VALUES (?)\", [\"Ada\"])\n"
+                "print(sqlite.query(db, \"SELECT name FROM t\")[0][\"name\"])\n"
+                "sqlite.close(db)\n"
+            )
+            == "Ada\n",
+        ),
+        (
             "Fast backend and reference VM agree",
             lambda: _run_with_backend("print(1 + 2, [1, 2][1:])", "python")
             == _run_with_backend("print(1 + 2, [1, 2][1:])", "vm")
@@ -338,7 +361,29 @@ def main() -> int:
         f"missing: {sorted(present - listed)} extra: {sorted(listed - present)}",
     )
 
-    print("\n5) REPL (interactive shell)")
+    print("\n5) Project website")
+    try:
+        with tempfile.TemporaryDirectory() as website_dir:
+            result = subprocess.run(
+                [sys.executable, "tools/build_website.py", "--output", website_dir],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+            )
+            built = (Path(website_dir) / "index.html").is_file() and (Path(website_dir) / "showcase.html").is_file()
+            passed &= check(
+                "tools/build_website.py builds the GitHub Pages site",
+                result.returncode == 0 and built,
+                (result.stdout + result.stderr).strip()[-200:],
+            )
+    except Exception as error:  # noqa: BLE001
+        passed &= check(
+            "tools/build_website.py builds the GitHub Pages site",
+            False,
+            f"-> {type(error).__name__}: {error}",
+        )
+
+    print("\n6) REPL (interactive shell)")
     repl_output = run_repl_text(
         [
             "numbers = [1, 2, 3]\n",

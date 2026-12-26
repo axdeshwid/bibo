@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bibo Notes preview</title>
+    <link rel="stylesheet" href="notes.css">
+    <style>
+        .preview-banner {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: .5rem;
+            padding: .55rem .9rem;
+            background: #16202b;
+            color: #dbe7ef;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+            font-size: .78rem;
+            line-height: 1.4;
+        }
+        .preview-banner a { color: #7dd3fc; font-weight: 700; text-decoration: none; }
+        .preview-banner strong { color: #fff; }
+        .brand { cursor: pointer; }
+        .topbar a.button { text-decoration: none; }
+        .card h2 a, .link { text-decoration: none; }
+        #app { min-height: 55vh; }
+    </style>
+</head>
+<body>
+    <div class="preview-banner">
+        <span><strong>Static browser preview of Bibo Notes.</strong> This demo keeps notes in localStorage. The real Bibo app uses SQLite, server sessions and templates.</span>
+        <a href="../../showcase.html">Back to the web showcase</a>
+    </div>
+    <header class="topbar">
+        <div class="wrap topbar-inner">
+            <a class="brand" href="#/">Bibo <span>Notes</span></a>
+            <nav>
+                <a href="#/">All notes</a>
+                <a class="button small" href="#/new">New note</a>
+            </nav>
+        </div>
+    </header>
+    <main class="wrap" id="app" aria-live="polite"></main>
+    <footer class="wrap footer">
+        Static preview of <code>examples/web/notes_site.bibo</code>. Run the real app with
+        <code>python -m bibo examples/web/notes_site.bibo 8080</code>.
+    </footer>
+    <script src="preview.js"></script>
+</body>
+</html>

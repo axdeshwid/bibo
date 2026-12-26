@@ -7,12 +7,18 @@ and topics. Update this file at the same time so it stays in sync.
 ## Description (About)
 
 ```text
-A small programming language written from scratch in Python: lexer, parser, bytecode compiler, reference stack VM, fast Python backend, maps, modules, a Bibo stdlib with a full web toolkit and SQLite, REPL and tests. No dependencies. v0.9.0 adds templates, static files, sessions, uploads and a complete notes website.
+A small programming language written from scratch in Python: lexer, parser, bytecode compiler, reference VM, fast backend, maps, modules, a Bibo stdlib with a web toolkit and SQLite, REPL and tests. No dependencies. v0.9.0 adds templates, sessions and a notes website. Site: https://axdeshwid.github.io/bibo/
 ```
 
 ## Website
 
-Leave empty for now. Add a playground or docs page here when one exists.
+```text
+https://axdeshwid.github.io/bibo/
+```
+
+Set as the "Website" field on the GitHub About panel. The site is built by
+`tools/build_website.py` and deployed by `.github/workflows/pages.yml`
+(GitHub Pages source: GitHub Actions).
 
 ## Topics
 
@@ -45,5 +51,5 @@ GitHub allows up to 20 topics and recommends lowercase names with hyphens.
 
 Optional: upload a screenshot of the REPL, of `examples/recursion.bibo`
 output, of a `.bibo` file open in VS Code with highlighting, or of the notes
-example running in a browser (Settings -> General -> Social preview). A real
-screenshot is fine; there is no need to design a logo for v0.9.0.
+example running in a browser (Settings -> General -> Social preview). Real
+screenshots of the website pages are also good candidates.

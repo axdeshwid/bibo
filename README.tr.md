@@ -6,9 +6,11 @@
 
 > **Bibo'yu ilk kez kullanacaksan:** sıfırdan adım adım anlatan [docs/tr/getting-started.md](docs/tr/getting-started.md) rehberinden başla (Türkçe). İçinde hazır bir `first_program.bibo` dosyası ve çift tıklamalık `bibo.cmd` başlatıcısı da var.
 
+**Website: [axdeshwid.github.io/bibo](https://axdeshwid.github.io/bibo/)** her web sürümünü canlı tarayıcı önizlemesi ve kaynak koduyla, tüm sürüm zaman çizelgesini, hız ve kolaylık karşılaştırmalarını ve kısa bir dil turunu gösterir. Bu repodan üretiliyor ve `main` dalına her gönderimde güncelleniyor.
+
 Bibo, Python ile sıfırdan yazdığım küçük bir programlama dili. Bir dilin nasıl çalıştığını öğrenmek için başladım ve her sürümde biraz daha büyütüyorum.
 
-Uygulama, harici bağımlılık olmadan Python 3.10+ ile yazılmış yaklaşık 7.950 satır: lexer, parser, bytecode derleyici, referans yığın sanal makinesi, hızlı Python arka ucu, `web` ve `sqlite` standart kütüphane motorları, şablon motoru, REPL ve modül yükleyici. Standart kütüphane `bibo/lib/` içinde Bibo ile yazılmış sekiz modülden (`math`, `text`, `lists`, `random`, `maps`, `files`, `web`, `sqlite`) ve yaklaşık 1.700 satırdan oluşuyor; test sayısı 575. `vscode/` klasöründeki VS Code eklentisinin de Node.js ile çalışan 11 kontrolü var.
+Uygulama, harici bağımlılık olmadan Python 3.10+ ile yazılmış yaklaşık 7.950 satır: lexer, parser, bytecode derleyici, referans yığın sanal makinesi, hızlı Python arka ucu, `web` ve `sqlite` standart kütüphane motorları, şablon motoru, REPL ve modül yükleyici. Standart kütüphane `bibo/lib/` içinde Bibo ile yazılmış sekiz modülden (`math`, `text`, `lists`, `random`, `maps`, `files`, `web`, `sqlite`) ve yaklaşık 1.700 satırdan oluşuyor; test sayısı 582. `vscode/` klasöründeki VS Code eklentisinin de Node.js ile çalışan 11 kontrolü var.
 
 **Güncel sürüm: v0.9.0** (eksiksiz web araç seti: kalıtımlı, döngülü ve filtreli şablonlar, statik dosyalar, oturumlar ve flash mesajları, ara katmanlar, özel hata sayfaları, dosya yükleme, SQLite veritabanı modülü ve tam Bibo Notes örnek sitesi; v0.8 web temelleri, v0.7 performans çalışmaları ve tüm v0.6 dil özellikleri dahil; VS Code eklentisi 0.3.0). Sürümlerde ne değiştiğini [CHANGELOG.md](CHANGELOG.md) dosyasında bulabilirsin.
 
@@ -54,9 +56,10 @@ Varsayılan hızlı arka uçla Bibo, aşağıdaki benchmark'larda CPython'dan ya
 - **SQLite standart kütüphane modülü:** `sqlite.open`, `sqlite.execute`, `sqlite.query`, `sqlite.last_id`, `sqlite.close`; güvenli `?` parametreleri ve Bibo dostu hatalar
 - **Bibo Notes örnek sitesi:** [`examples/web/notes_site.bibo`](examples/web/notes_site.bibo); şablonlar, statik CSS/JS, SQLite, oturumlar, flash mesajları, arama, düzenleme/silme, JSON API ve özel 404 sayfası. `python -m bibo examples/web/notes_site.bibo 8080` ile çalıştır
 - **Hâlâ sade ve bağımlılıksız:** rotalar Bibo map'i, handler'lar sıradan fonksiyon. `web.app({...})`, `web.input`, `web.html`, `web.text`, `web.json`, `web.redirect`, `web.handle`, `web.serve`, `web.get`, `web.post`, `web.fetch` aynen çalışmaya devam ediyor
-- **İki motor:** tüm yeni web özellikleri ve SQLite modülü hem hızlı Python arka ucunda hem referans VM'de `tests/test_v08.py` ve `tests/test_v09.py` ile test ediliyor. Test sayısı artık 575
+- **İki motor:** tüm yeni web özellikleri ve SQLite modülü hem hızlı Python arka ucunda hem referans VM'de `tests/test_v08.py` ve `tests/test_v09.py` ile test ediliyor. Test sayısı artık 582; statik proje sitesi için `tests/test_website.py` de var
 - **Rehberler:** Türkçe [`docs/tr/web.md`](docs/tr/web.md) ve İngilizce [`docs/web.md`](docs/web.md) her özelliği örneklerle anlatır
 - **Karşılaştırma merkezi:** [`docs/tr/karsilastirma.md`](docs/tr/karsilastirma.md), [`COMPARISONS.md`](COMPARISONS.md), [`comparisons/ease.md`](comparisons/ease.md) ve çalıştırılabilir karşılaştırma uygulamaları README'nin üstünde kalıyor
+- **Proje sitesi:** [axdeshwid.github.io/bibo](https://axdeshwid.github.io/bibo/) `tools/build_website.py` ile repodaki changelog, benchmark, karşılaştırma, önizleme ve kaynak dosyalardan üretiliyor ve `.github/workflows/pages.yml` ile yayınlanıyor. Yeni web sürümleri build script'indeki `SHOWCASE` listesine ekleniyor; ayrıntılar [`docs/website.md`](docs/website.md) dosyasında
 
 ### v0.7.0 performansı (hâlâ güncel)
 
@@ -1281,11 +1284,12 @@ Proje klasöründe:
 
 ```bash
 python tools/self_check.py                                 # tek komutla kontrol
-python -m unittest                                         # 575 testin hepsi, ~30 saniye
+python -m unittest                                         # 582 testin hepsi, ~30 saniye
 python -m unittest tests.test_v06 -v                       # map, try/catch, f-string, dosya testleri ...
 python -m unittest tests.test_v07 -v                       # hızlı arka uç, VM eşdeğerliği, sıra, rastgele ifadeler, CLI
 python -m unittest tests.test_v08 -v                       # web handle/sunucu, şablon, JSON, defter, fetch
 python -m unittest tests.test_v09 -v                       # şablonlar, statik, oturum, yükleme, sqlite, notes sitesi
+python -m unittest tests.test_website -v                   # site derleme, vitrin önizlemeleri, kaynak kopyaları, Pages workflow
 python -m unittest tests.test_bibo.TestModules -v          # modül ve import testleri
 python -m unittest tests.test_bibo.TestStandardLibrary -v  # standart kütüphane testleri
 python -m unittest tests.test_bibo.TestBytecodeFusion -v   # birleşik bytecode komutları

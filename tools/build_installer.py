@@ -56,6 +56,7 @@ TOP_LEVEL_FILES = (
     "first_program.bibo",
     "docs/web.md",
     "docs/examples.md",
+    "docs/website.md",
 )
 
 TOP_LEVEL_FOLDERS = (

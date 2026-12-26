@@ -387,6 +387,16 @@ project root:
 python -m bibo examples/web/notes_site.bibo 8080 notes.db notes_sessions
 ```
 
+## The project website
+
+The project website at https://axdeshwid.github.io/bibo/ is generated from
+this repository by `tools/build_website.py` and deployed by
+`.github/workflows/pages.yml`. It shows every web release with a browser
+preview and its source code, including the v0.8.0 first web module and the
+v0.9.0 Bibo Notes website, plus the changelog timeline and the speed and
+ease comparisons. See [`docs/website.md`](website.md) for what the site
+shows and how future web releases are added.
+
 ## Limitations
 
 - The server is single-threaded and meant for learning, local tools and
@@ -412,6 +422,8 @@ python -m bibo examples/web/notes_site.bibo 8080 notes.db notes_sessions
 - `bibo/sqlitemodule.py`: SQLite helpers.
 - All parts run on both engines (the fast Python backend and the reference
   VM), and `tests/test_v08.py` plus `tests/test_v09.py` check them.
+- `tools/build_website.py` turns the examples, comparisons and changelog
+  into the static GitHub Pages site in `website/`.
 
 See [`COMPARISONS.md`](../COMPARISONS.md) for speed and ease comparisons with
 Python.

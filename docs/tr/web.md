@@ -332,6 +332,17 @@ verebilirsin:
 python -m bibo examples/web/notes_site.bibo 8080 notes.db notes_sessions
 ```
 
+## Proje sitesi
+
+Proje sitesi https://axdeshwid.github.io/bibo/ adresinde yayında. Bu
+repodan `tools/build_website.py` ile üretiliyor ve
+`.github/workflows/pages.yml` ile GitHub Pages'e gönderiliyor. v0.8.0'daki
+ilk web modülü ve v0.9.0'daki Bibo Notes sitesi dahil her web sürümü canlı
+tarayıcı önizlemesi ve kaynak koduyla sitede duruyor; sürüm zaman
+çizelgesi, hız ve kolaylık karşılaştırmaları da sitede var. Sitenin
+neleri gösterdiği ve yeni web sürümlerinin nasıl ekleneceği
+[`docs/website.md`](../website.md) dosyasında anlatılıyor.
+
 ## Sınırlar
 
 - Sunucu tek iş parçacıklıdır; öğrenme, yerel araçlar ve prototipler içindir.
@@ -357,6 +368,8 @@ python -m bibo examples/web/notes_site.bibo 8080 notes.db notes_sessions
 - `bibo/sqlitemodule.py`: SQLite yardımcıları
 - Tüm parçalar iki motorda (hızlı Python arka ucu ve referans VM) çalışır;
   `tests/test_v08.py` ve `tests/test_v09.py` bunları dener.
+- `tools/build_website.py` örnekleri, karşılaştırmaları ve changelog'u
+  `website/` klasöründeki statik GitHub Pages sitesine dönüştürür.
 
 Python ile hız ve kolaylık karşılaştırması için
 [`docs/tr/karsilastirma.md`](karsilastirma.md) ve

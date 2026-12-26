@@ -6,9 +6,11 @@
 
 > New to Bibo and speak Turkish? [`docs/tr/getting-started.md`](docs/tr/getting-started.md) is a step-by-step beginner guide (in Turkish), with a ready-to-edit `first_program.bibo` and a double-clickable `bibo.cmd` launcher.
 
+**Website: [axdeshwid.github.io/bibo](https://axdeshwid.github.io/bibo/)** shows every web release with a live browser preview and its source code, the full release timeline, speed and ease comparisons and a short language tour. It is generated from this repository and updated with every push to `main`.
+
 Bibo is a small programming language written from scratch in Python. I started it to learn how programming languages work, and I am growing it in public one version at a time.
 
-The implementation is about 7,950 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a reference stack VM, a fast Python backend, `web` and `sqlite` standard library engines, a template engine, a REPL and a module loader. The standard library is about 1,700 lines of Bibo in eight modules (`math`, `text`, `lists`, `random`, `maps`, `files`, `web`, `sqlite`), and the test suite has 575 tests. The VS Code extension in `vscode/` has its own 11 Node.js checks.
+The implementation is about 7,950 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a reference stack VM, a fast Python backend, `web` and `sqlite` standard library engines, a template engine, a REPL and a module loader. The standard library is about 1,700 lines of Bibo in eight modules (`math`, `text`, `lists`, `random`, `maps`, `files`, `web`, `sqlite`), and the test suite has 582 tests. The VS Code extension in `vscode/` has its own 11 Node.js checks.
 
 **Current version: v0.9.0** (full web toolkit: templates with inheritance, loops and filters, static files, sessions and flash messages, middleware, custom error pages, uploads, SQLite database module, and the complete Bibo Notes example website; includes v0.8 web basics, v0.7 performance work and all v0.6 language features; VS Code extension 0.3.0). Changes for each release are listed in [CHANGELOG.md](CHANGELOG.md).
 
@@ -53,9 +55,10 @@ With the default fast backend, Bibo is about 2 to 4 times slower than CPython on
 - **SQLite standard library module:** `sqlite.open`, `sqlite.execute`, `sqlite.query`, `sqlite.last_id` and `sqlite.close` wrap Python's built-in `sqlite3` with safe `?` parameters and Bibo-friendly errors
 - **Bibo Notes example website:** [`examples/web/notes_site.bibo`](examples/web/notes_site.bibo) with templates, static CSS/JS, SQLite storage, sessions, flash messages, search, edit/delete, a JSON API and a custom 404 page. Run `python -m bibo examples/web/notes_site.bibo 8080`
 - **Still simple and dependency-free:** routes remain a Bibo map and handlers remain ordinary functions. `web.app({...})`, `web.input`, `web.html`, `web.text`, `web.json`, `web.redirect`, `web.handle`, `web.serve`, `web.get`, `web.post` and `web.fetch` all keep working
-- **Both engines:** every new web feature and the SQLite module are tested on the fast Python backend and the reference VM in `tests/test_v08.py` and `tests/test_v09.py`. The suite now has 575 tests
+- **Both engines:** every new web feature and the SQLite module are tested on the fast Python backend and the reference VM in `tests/test_v08.py` and `tests/test_v09.py`. The suite now has 582 tests, including `tests/test_website.py` for the project website
 - **Guides:** [`docs/web.md`](docs/web.md) in English and [`docs/tr/web.md`](docs/tr/web.md) in Turkish cover every feature with examples
 - **Comparison hub:** [`COMPARISONS.md`](COMPARISONS.md), [`comparisons/ease.md`](comparisons/ease.md) and runnable [`comparisons/bibo/hello_web.bibo`](comparisons/bibo/hello_web.bibo) vs [`comparisons/python/hello_web.py`](comparisons/python/hello_web.py) stay near the top of this README
+- **Project website:** [axdeshwid.github.io/bibo](https://axdeshwid.github.io/bibo/) is built by `tools/build_website.py` from the repository changelog, benchmarks, comparisons, previews and source files and deployed by `.github/workflows/pages.yml`. Future web releases are added to the `SHOWCASE` list in the build script; see [`docs/website.md`](docs/website.md)
 
 ### Performance from v0.7.0 (still current)
 
@@ -1278,11 +1281,12 @@ From the project root:
 
 ```bash
 python tools/self_check.py                                 # one-command check
-python -m unittest                                         # all 575 tests, about 30 seconds
+python -m unittest                                         # all 582 tests, about 30 seconds
 python -m unittest tests.test_v06 -v                       # tests for maps, try/catch, f-strings, files ...
 python -m unittest tests.test_v07 -v                       # fast backend, VM parity, eval order, fuzzing, CLI options
 python -m unittest tests.test_v08 -v                       # web handle/server, templates, JSON, guestbook, fetch
 python -m unittest tests.test_v09 -v                       # templates, static, sessions, uploads, sqlite, notes site
+python -m unittest tests.test_website -v                   # website build, showcase previews, source copies, Pages workflow
 python -m unittest tests.test_bibo.TestModules -v          # modules and import tests
 python -m unittest tests.test_bibo.TestStandardLibrary -v  # standard library tests
 python -m unittest tests.test_bibo.TestBytecodeFusion -v   # fused bytecode instructions

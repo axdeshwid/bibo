@@ -43,5 +43,9 @@ jobs:
         run: python tools/self_check.py
       - name: Check the VS Code extension helpers
         run: node tools/test_vscode_extension.js
+      - name: Check the website scripts
+        run: |
+          node --check website/assets/site.js
+          node --check website/previews/notes/preview.js
       - name: Build the VS Code extension
         run: python tools/build_vscode_extension.py

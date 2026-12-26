@@ -470,9 +470,11 @@ Bibo/
 ├── COMPARISONS.md           ← hız ve kolaylık karşılaştırma merkezi (İngilizce)
 ├── comparisons/             ← çalıştırılabilir Bibo ve Python karşılaştırma uygulamaları
 ├── pyproject.toml           ← pip ile kurulum ve bibo komutu
-├── tests/                   ← otomatik testler (575 test: test_bibo.py, test_v06.py, test_v07.py, test_v08.py ve test_v09.py)
+├── tests/                   ← otomatik testler (582 test: test_bibo.py, test_v06.py, test_v07.py, test_v08.py, test_v09.py ve test_website.py)
+├── website/                 ← GitHub Pages sitesinin önizlemeleri, CSS'i ve JS'i (site: https://axdeshwid.github.io/bibo/)
 ├── tools/
 │   ├── self_check.py        ← tek komutla kontrol aracı
+│   ├── build_website.py     ← GitHub Pages sitesini _site klasörüne derler
 │   ├── profile_bibo.py      ← iki motor için aşama süreleri ve cProfile
 │   ├── build_vscode_extension.py ← dist/bibo-0.3.0.vsix dosyasını üretir
 │   ├── build_installer.py   ← dist/BiboSetup.exe dosyasını (ve vsix'i) üretir

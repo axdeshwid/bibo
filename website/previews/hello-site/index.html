@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>v0.8 hello_site preview | Bibo</title>
+    <style>
+        :root { color-scheme: light; }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+            color: #16202b;
+            background: #fffdf8;
+            line-height: 1.55;
+        }
+        .banner {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .5rem;
+            align-items: center;
+            justify-content: space-between;
+            padding: .55rem .9rem;
+            background: #16202b;
+            color: #dbe7ef;
+            font-size: .78rem;
+        }
+        .banner a { color: #7dd3fc; font-weight: 700; text-decoration: none; }
+        main {
+            max-width: 44rem;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+        .eyebrow {
+            margin: 0 0 .4rem;
+            font-size: .72rem;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            font-weight: 800;
+            color: #0b5b55;
+        }
+        h1 { margin: 0 0 .5rem; font-size: clamp(1.8rem, 6vw, 2.6rem); letter-spacing: -.04em; }
+        p { color: #5e6b7a; }
+        form { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0 1.2rem; }
+        input {
+            flex: 1 1 14rem;
+            padding: .65rem .8rem;
+            border: 1px solid #dfd8ca;
+            border-radius: .6rem;
+            font: inherit;
+        }
+        button {
+            padding: .65rem 1rem;
+            border: 0;
+            border-radius: .6rem;
+            background: #0f766e;
+            color: #fff;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .panel {
+            padding: 1rem 1.1rem;
+            margin: .8rem 0;
+            background: #fbf7ef;
+            border: 1px solid #dfd8ca;
+            border-radius: .8rem;
+        }
+        .panel h2 { margin: 0 0 .4rem; font-size: .85rem; text-transform: uppercase; letter-spacing: .08em; color: #5e6b7a; }
+        code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+        pre {
+            margin: 0;
+            padding: .8rem;
+            overflow: auto;
+            background: #131c26;
+            color: #dbe7ef;
+            border-radius: .6rem;
+            font-size: .82rem;
+        }
+        .routes { display: grid; gap: .45rem; margin: 0; padding: 0; list-style: none; }
+        .routes li { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; font-size: .9rem; }
+        .method {
+            display: inline-block;
+            min-width: 3.2rem;
+            text-align: center;
+            padding: .1rem .4rem;
+            border-radius: .35rem;
+            background: #d9f2ee;
+            color: #0b5b55;
+            font-size: .72rem;
+            font-weight: 800;
+        }
+        .note { font-size: .85rem; color: #5e6b7a; margin-top: 1.2rem; }
+    </style>
+</head>
+<body>
+    <div class="banner">
+        <span><strong>v0.8 archive preview.</strong> This is the first simple Bibo website, recreated as a static browser demo.</span>
+        <a href="../../showcase.html">Back to the web showcase</a>
+    </div>
+    <main>
+        <p class="eyebrow">Bibo web demo · v0.8.0</p>
+        <h1 id="greeting">Hello, world!</h1>
+        <p>This page was rendered safely with Bibo templates. The real v0.8 example also exposed a JSON API.</p>
+
+        <form id="form">
+            <label class="sr-only" for="name" style="position:absolute;left:-999px">Your name</label>
+            <input id="name" name="name" value="Ada" placeholder="Your name" autocomplete="off">
+            <button type="submit">Greet me</button>
+        </form>
+
+        <div class="panel">
+            <h2>HTML result</h2>
+            <div id="html-result"></div>
+        </div>
+        <div class="panel">
+            <h2>GET /api/greet?name=...</h2>
+            <pre id="json-result"></pre>
+        </div>
+
+        <div class="panel">
+            <h2>Routes in the v0.8 example</h2>
+            <ul class="routes">
+                <li><span class="method">GET</span> <code>/</code> HTML page with a safely escaped <code>{{ name }}</code></li>
+                <li><span class="method">GET</span> <code>/api/greet</code> JSON greeting</li>
+                <li><span class="method">POST</span> <code>/api/echo</code> JSON echo</li>
+            </ul>
+        </div>
+
+        <p class="note">Static preview: the real files are <code>examples/web/hello_site.bibo</code> and <code>examples/web/guestbook.bibo</code>. The full source is on the showcase page.</p>
+    </main>
+    <script>
+        const input = document.getElementById("name");
+        const greeting = document.getElementById("greeting");
+        const htmlResult = document.getElementById("html-result");
+        const jsonResult = document.getElementById("json-result");
+
+        function escapeHtml(value) {
+            return value
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#x27;");
+        }
+
+        function render() {
+            const name = input.value || "world";
+            greeting.textContent = "Hello, " + name + "!";
+            htmlResult.innerHTML = "<h1>Hello, " + escapeHtml(name) + "!</h1>";
+            jsonResult.textContent = JSON.stringify({ message: "Hello, " + name + "!" }, null, 2);
+        }
+
+        document.getElementById("form").addEventListener("submit", (event) => {
+            event.preventDefault();
+            render();
+        });
+        input.addEventListener("input", render);
+        render();
+    </script>
+</body>
+</html>

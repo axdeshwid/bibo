@@ -3,6 +3,26 @@
 Notable changes to Bibo are recorded in this file. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Project website at https://axdeshwid.github.io/bibo/ built by
+  `tools/build_website.py` and deployed by `.github/workflows/pages.yml`.
+  The site shows the release timeline from this changelog, speed and ease
+  comparisons, a language tour, and a web showcase with live browser previews
+  and source code for both the v0.8.0 first web module and the v0.9.0 Bibo
+  Notes website. Future website releases are added to the `SHOWCASE` list in
+  the build script and deployed automatically.
+- `tests/test_website.py` with 7 tests builds the site in a temporary
+  folder, checks that every showcase entry has a preview and copied source
+  files, verifies the timeline and comparison numbers come from the
+  repository, syntax-checks the preview scripts with Node.js when it is
+  installed, scans the built site for personal data and validates the
+  Pages workflow. The suite now has 582 tests.
+- `tools/self_check.py` now also checks template rendering, the SQLite
+  module and the website build. CI checks the website scripts on Windows.
+
 ## [0.9.0] - 2026-12-26
 
 ### Added
