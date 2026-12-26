@@ -1,11 +1,13 @@
-"""Tests for the v0.10.0 work.
+"""Tests for the v0.10.0 work and the v1.0.0 additions.
 
-These tests cover the v0.10.0 additions and optimizations:
+These tests cover the v0.10.0 additions and optimizations and the v1.0.0
+fast-backend and launcher work:
 
 - files.make_dir, list_dir, copy and remove
 - web.escape, web.json_parse and web.today
 - the bibo run, bibo serve and bibo test commands
 - fast-backend optimizations and the release check script
+- leaf factory calls, shared depth checks and the fast launcher
 """
 
 from __future__ import annotations

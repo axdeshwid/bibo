@@ -1032,12 +1032,12 @@ fn build_timeline(version, releases, lang = "en") {
     }
     links = normal_links("timeline.html")
     title = "Releases - Bibo"
-    description = "The full release history of Bibo, from v0.1.0 to the latest web toolkit."
+    description = "The full release history of Bibo, from v0.1.0 to v" + version + "."
     template = "timeline.html"
     if lang == "tr" {
         links = turkish_links("timeline.html")
         title = "Sürümler - Bibo"
-        description = "Bibo'nun v0.1.0'dan güncel web araç setine kadar tüm sürüm geçmişi."
+        description = "Bibo'nun v0.1.0'dan v" + version + "'a kadar tüm sürüm geçmişi."
         template = "tr/timeline.html"
     }
     values = page_values(links, title, description, "timeline", version)
@@ -1048,12 +1048,12 @@ fn build_timeline(version, releases, lang = "en") {
 fn build_showcase(version, entries, lang = "en") {
     links = normal_links("showcase.html")
     title = "Web showcase - Bibo"
-    description = "Browser previews and source code for every Bibo website release, from the first web module to the complete notes site."
+    description = "Browser previews and source code for Bibo's web milestones, from the first web module to the hardened web toolkit. All of them are included in v" + version + "."
     template = "showcase.html"
     if lang == "tr" {
         links = turkish_links("showcase.html")
         title = "Web vitrini - Bibo"
-        description = "İlk web modülünden eksiksiz not defteri sitesine kadar her Bibo web sürümü için tarayıcı önizlemeleri ve kaynak kodu."
+        description = "İlk web modülünden sıkılaştırılmış web araç setine kadar Bibo'nun web kilometre taşları için tarayıcı önizlemeleri ve kaynak kodu. Hepsi v" + version + " sürümünde var."
         template = "tr/showcase.html"
     }
     values = page_values(links, title, description, "showcase", version)

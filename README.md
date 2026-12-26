@@ -14,6 +14,8 @@ The implementation is about 10,800 lines of Python 3.10+ with no dependencies: a
 
 **Current version: v1.0.0** is the first stable release. It adds the fast `bibo/launcher.py` (used by `bibo.cmd`), the final speed work and benchmark protocol that meet the v1.0 targets (0.8x-1.1x of CPython on the compute benchmarks and 0.055 s launcher startup through the launcher; the `python -m bibo` startup row stays as a 1.6x reference), and complete documentation for the whole language, the ten standard library modules, the hardened web toolkit (body limits, CSRF, passwords, `for-else`), the sets/bitwise/slice-step/`finally` language pack, the Bibo-built website and the VS Code extension 0.5.0. Changes for each release are listed in [CHANGELOG.md](CHANGELOG.md).
 
+Version labels such as v0.10.0 and v0.12.0 elsewhere in the repository are historical: they mark the release that introduced a web feature, the old release notes in `docs/github/` and the benchmark files kept for comparison. They are not the current version. v1.0.0 includes all of those features, and the current results are in `tools/benchmarks/results/v1.0.0-python.json` and `v1.0.0-vm.json`. The VS Code extension is versioned separately (0.5.0); the language and installer report `1.0.0`.
+
 ## Bibo vs Python at a glance
 
 Want to compare Bibo with Python quickly? Start here:

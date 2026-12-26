@@ -14,6 +14,8 @@ Uygulama, harici bağımlılık olmadan Python 3.10+ ile yazılmış yaklaşık 
 
 **Güncel sürüm: v1.0.0** ilk kararlı sürüm. Hızlı `bibo/launcher.py` (`bibo.cmd` kullanır), v1.0 hız hedeflerini tutan son hız çalışması ve benchmark protokolü (launcher ile hesaplama benchmark'ları CPython'un 0,8-1,1 katı, launcher başlangıcı 0,055 sn; `python -m bibo` başlangıç satırı 1,6 kat referans olarak kalır) ve tüm dil, on standart kütüphane modülü, sıkılaştırılmış web araç seti (gövde sınırı, CSRF, şifreler, `for-else`), kümeler/bit düzeyi/dilim adımı/`finally` dil paketi, Bibo ile üretilen site ve VS Code eklentisi 0.5.0 için eksiksiz dokümantasyon içeriyor. Sürümlerde ne değiştiğini [CHANGELOG.md](CHANGELOG.md) dosyasında bulabilirsin.
 
+Repodaki v0.10.0 ve v0.12.0 gibi sürüm etiketleri tarihseldir: bir web özelliğinin hangi sürümde geldiğini, `docs/github/` içindeki eski sürüm notlarını ve karşılaştırma için saklanan benchmark dosyalarını gösterir. Güncel sürüm değildir; v1.0.0 bu özelliklerin hepsini içerir ve güncel sonuçlar `tools/benchmarks/results/v1.0.0-python.json` ile `v1.0.0-vm.json` dosyalarındadır. VS Code eklentisinin sürümü ayrıdır (0.5.0); dil ve kurulum dosyası `1.0.0` bildirir.
+
 ## Bibo ve Python: hızlı karşılaştırma
 
 Bibo ile Python'u hızlıca karşılaştırmak için buradan başla:

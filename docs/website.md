@@ -20,10 +20,13 @@ share the same data, assets, previews and copied showcase sources.
   ease highlights, website previews and the latest release (English at
   `index.html`, Turkish at `tr/index.html`).
 - **Releases (`timeline.html`):** every entry read from `CHANGELOG.md`.
-- **Web showcase (`showcase.html`):** every website release with a live
-  browser preview, a feature list and a tabbed source browser. The v0.8.0
-  first web module, the v0.9.0 Bibo Notes website, the v0.10.0
-  `bibo-website` entry and the v0.12.0 `web-hardening` entry are included.
+- **Web showcase (`showcase.html`):** every website milestone with a live
+  browser preview, a feature list and a tabbed source browser. Each card keeps
+  the version that introduced the web feature, not the current release: the
+  v0.8.0 first web module, the v0.9.0 Bibo Notes website, the v0.10.0
+  `bibo-website` entry and the v0.12.0 `web-hardening` entry are all included
+  in v1.0.0. The home page version pill, footer and timeline latest badge are
+  read from `bibo/__init__.py` when the site is built.
   The v0.10.0 preview explains the build pipeline itself (repository ->
   `site.bibo` -> templates -> `_site/`) with real template and output
   samples, and its code browser lists `docs/website/site.bibo` and the seven

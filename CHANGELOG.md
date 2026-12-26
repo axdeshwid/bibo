@@ -43,6 +43,16 @@
 - Also includes the v1.0.0 README/tr `bibo/launcher.py` documentation and
   the English/Turkish `README` website link fixes.
 
+### Changed
+
+- **Version labels clarified:** README and README.tr now explain that version
+  labels such as v0.10.0 and v0.12.0 in old release notes, showcase entries,
+  benchmark files and test group names are historical and that v1.0.0 includes
+  all of those features. The website timeline and showcase meta descriptions
+  use the current version from `bibo/__init__.py`; the showcase intro lists
+  all four web entries and says they are included in v1.0.0, and
+  `tests/test_v10.py` now describes both the v0.10.0 and v1.0.0 tests it holds.
+
 Notable changes to Bibo are recorded in this file. Versions follow
 [Semantic Versioning](https://semver.org/).
 
