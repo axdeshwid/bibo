@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import os
 import sys
-from pathlib import Path
 
 from . import __version__
 from .errors import BiboError, BiboExit, format_error
@@ -71,6 +70,7 @@ TEST_GROUPS = {
 
 def _run_test_command(arguments: list[str]) -> int:
     import unittest
+    from pathlib import Path
 
     target = None
     verbosity = 1

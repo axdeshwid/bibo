@@ -16,18 +16,19 @@ honest about both sides.
 
 The same programs are run in fresh processes, in Bibo and in CPython 3.11.6,
 on Windows. Process startup is included. Times are best wall-clock seconds;
-the Bibo engine is unchanged since v0.7.0.
+the numbers below are current main-branch measurements from the v0.10.0
+speed work (still version 0.9.0 until the next release).
 
-| Benchmark | Bibo v0.6.0 VM | Bibo v0.9.0 fast | CPython 3.11 | Fast vs CPython | Faster than v0.6.0 by |
+| Benchmark | Bibo v0.6.0 VM | Bibo main fast | CPython 3.11 | Fast vs CPython | Faster than v0.6.0 by |
 |---|---:|---:|---:|---:|---:|
-| Recursive `fib(25)` (242,785 calls) | 1.644 s | **0.217 s** | 0.078 s | 2.8x slower | **7.6x** |
-| `while` loop, 200,000 iterations | 1.092 s | **0.189 s** | 0.090 s | 2.1x slower | **5.8x** |
-| `while` loop in a function (locals) | 1.391 s | **0.171 s** | 0.077 s | 2.2x slower | **8.1x** |
-| `for` over `range(200000)` | 1.244 s | **0.139 s** | 0.080 s | 1.7x slower | **8.9x** |
-| 100,000 closure calls | 3.831 s | **0.340 s** | 0.081 s | 4.2x slower | **11.3x** |
-| Building an 8,000-character string | 0.243 s | **0.118 s** | 0.060 s | 2.0x slower | **2.1x** |
-| Map fill and lookup, 50,000 keys | 1.886 s | **0.305 s** | 0.104 s | 2.9x slower | **6.2x** |
-| Empty program (startup) | 0.187 s | **0.106 s** | 0.062 s | 1.7x slower | **1.8x** |
+| Recursive `fib(25)` (242,785 calls) | 1.644 s | **0.175 s** | 0.074 s | 2.4x slower | **9.4x** |
+| `while` loop, 200,000 iterations | 1.092 s | **0.119 s** | 0.086 s | 1.4x slower | **9.2x** |
+| `while` loop in a function (locals) | 1.391 s | **0.125 s** | 0.071 s | 1.8x slower | **11.1x** |
+| `for` over `range(200000)` | 1.244 s | **0.109 s** | 0.072 s | 1.5x slower | **11.4x** |
+| 100,000 closure calls | 3.831 s | **0.180 s** | 0.075 s | 2.4x slower | **21.2x** |
+| Building an 8,000-character string | 0.243 s | **0.102 s** | 0.056 s | 1.8x slower | **2.4x** |
+| Map fill and lookup, 50,000 keys | 1.886 s | **0.154 s** | 0.096 s | 1.6x slower | **12.3x** |
+| Empty program (startup) | 0.187 s | **0.102 s** | 0.056 s | 1.8x slower | **1.8x** |
 
 What changed in v0.7.0:
 
@@ -39,16 +40,30 @@ What changed in v0.7.0:
 - Startup dropped from 0.187 s to 0.106 s through lazy imports and avoiding
   heavy modules such as `dataclasses` on the startup path.
 
+What changed on the main branch after v0.7.0 (v0.10.0 work in progress):
+
+- Bibo functions are plain Python functions called directly; top-level
+  variables that no function reads are Python locals; local variables whose
+  type is always `int` or always `str` skip runtime type guards; constant
+  list indexes and string/number joins have inline fast paths; self-recursive
+  calls go straight to the generated function.
+- The gap to CPython fell from 1.9x-3.6x at the start of this work (see
+  `v0.10.0-baseline-python.json`) to 1.4x-2.4x; `fib(25)` and closure calls
+  are still the largest gaps. The v1.0 target is 1.5x or better on every
+  benchmark, so the speed work continues.
+
 Reproduce it:
 
 ```bash
-python benchmarks/run_benchmarks.py
-python benchmarks/run_benchmarks.py --backend vm --repeats 5
+python benchmarks/run_benchmarks.py --repeats 9 --warmups 2 --json benchmarks/results/v0.10.0-python.json
+python benchmarks/run_benchmarks.py --backend vm --repeats 5 --warmups 1 --json benchmarks/results/v0.10.0-vm.json
 ```
 
 Raw results, medians and MAD are in
 [`benchmarks/results/`](benchmarks/results/): `v0.6.0.json`,
-`v0.7.0-python.json` and `v0.7.0-vm.json`.
+`v0.10.0-baseline-python.json`, `v0.10.0-baseline-vm.json`,
+`v0.10.0-python.json` and `v0.10.0-vm.json`. The earlier v0.7.0 files are
+kept for history.
 
 ## 2. Ease comparison
 
@@ -99,8 +114,8 @@ implementation you can study and whose web tools are built in.
 ## Where Python is still better
 
 - **Libraries and ecosystem:** Python has packages for almost everything.
-  Bibo has six standard library modules plus the new `web` module.
-- **Speed:** Bibo is about 1.7 to 4.2 times slower than CPython on the
+  Bibo has eight standard library modules.
+- **Speed:** Bibo is about 1.4 to 2.4 times slower than CPython on the
   benchmarks above, and CPython itself is not the fastest Python runtime.
 - **Big programs:** classes, type hints, packaging, async and mature debuggers
   make Python better for large codebases. Bibo is for small programs and

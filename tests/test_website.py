@@ -245,8 +245,8 @@ class WebsiteTests(unittest.TestCase):
             self.assertIn("the count when that version shipped", self.pages["index.html"])
         results_dir = PROJECT_ROOT / "benchmarks" / "results"
         base = {item["label"]: item for item in json.loads((results_dir / "v0.6.0.json").read_text(encoding="utf-8"))["results"]}
-        fast = {item["label"]: item for item in json.loads((results_dir / "v0.7.0-python.json").read_text(encoding="utf-8"))["results"]}
-        virtual = {item["label"]: item for item in json.loads((results_dir / "v0.7.0-vm.json").read_text(encoding="utf-8"))["results"]}
+        fast = {item["label"]: item for item in json.loads((results_dir / "v0.10.0-python.json").read_text(encoding="utf-8"))["results"]}
+        virtual = {item["label"]: item for item in json.loads((results_dir / "v0.10.0-vm.json").read_text(encoding="utf-8"))["results"]}
         comparisons = self.pages["comparisons.html"]
         for label, display in SPEED_LABELS:
             b = base[label]["bibo"]["best"]

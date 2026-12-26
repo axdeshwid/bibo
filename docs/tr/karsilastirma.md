@@ -16,18 +16,19 @@ eksiklerini saklamıyor.
 
 Aynı programlar Bibo ve CPython 3.11.6 ile yeni süreçlerde, Windows'ta
 çalıştırıldı. Süreç başlangıcı sürelere dahil. Süreler en iyi (best) saniye
-değerleri. Bibo'nun hızlı motoru v0.7.0'dan beri aynı.
+değerleri. Aşağıdaki sayılar ana daldaki güncel ölçümlerdir (v0.10.0 hız
+çalışması; sonraki sürüme kadar sürüm numarası 0.9.0).
 
-| Benchmark | Bibo v0.6.0 VM | Bibo v0.9.0 hızlı | CPython 3.11 | Hızlı / CPython | v0.6.0'a göre |
+| Benchmark | Bibo v0.6.0 VM | Bibo ana dal hızlı | CPython 3.11 | Hızlı / CPython | v0.6.0'a göre |
 |---|---:|---:|---:|---:|---:|
-| Özyinelemeli `fib(25)` (242.785 çağrı) | 1,644 sn | **0,217 sn** | 0,078 sn | 2,8 kat yavaş | **7,6 kat hızlı** |
-| `while` döngüsü, 200.000 tur | 1,092 sn | **0,189 sn** | 0,090 sn | 2,1 kat yavaş | **5,8 kat hızlı** |
-| Fonksiyon içindeki `while` (yereller) | 1,391 sn | **0,171 sn** | 0,077 sn | 2,2 kat yavaş | **8,1 kat hızlı** |
-| `range(200000)` üzerinde `for` | 1,244 sn | **0,139 sn** | 0,080 sn | 1,7 kat yavaş | **8,9 kat hızlı** |
-| 100.000 closure çağrısı | 3,831 sn | **0,340 sn** | 0,081 sn | 4,2 kat yavaş | **11,3 kat hızlı** |
-| 8.000 karakterlik metin oluşturma | 0,243 sn | **0,118 sn** | 0,060 sn | 2,0 kat yavaş | **2,1 kat hızlı** |
-| Map doldurma ve okuma, 50.000 anahtar | 1,886 sn | **0,305 sn** | 0,104 sn | 2,9 kat yavaş | **6,2 kat hızlı** |
-| Boş program (başlangıç) | 0,187 sn | **0,106 sn** | 0,062 sn | 1,7 kat yavaş | **1,8 kat hızlı** |
+| Özyinelemeli `fib(25)` (242.785 çağrı) | 1,644 sn | **0,175 sn** | 0,074 sn | 2,4 kat yavaş | **9,4 kat hızlı** |
+| `while` döngüsü, 200.000 tur | 1,092 sn | **0,119 sn** | 0,086 sn | 1,4 kat yavaş | **9,2 kat hızlı** |
+| Fonksiyon içindeki `while` (yereller) | 1,391 sn | **0,125 sn** | 0,071 sn | 1,8 kat yavaş | **11,1 kat hızlı** |
+| `range(200000)` üzerinde `for` | 1,244 sn | **0,109 sn** | 0,072 sn | 1,5 kat yavaş | **11,4 kat hızlı** |
+| 100.000 closure çağrısı | 3,831 sn | **0,180 sn** | 0,075 sn | 2,4 kat yavaş | **21,2 kat hızlı** |
+| 8.000 karakterlik metin oluşturma | 0,243 sn | **0,102 sn** | 0,056 sn | 1,8 kat yavaş | **2,4 kat hızlı** |
+| Map doldurma ve okuma, 50.000 anahtar | 1,886 sn | **0,154 sn** | 0,096 sn | 1,6 kat yavaş | **12,3 kat hızlı** |
+| Boş program (başlangıç) | 0,187 sn | **0,102 sn** | 0,056 sn | 1,8 kat yavaş | **1,8 kat hızlı** |
 
 Kendin ölçmek için:
 
@@ -37,7 +38,11 @@ python benchmarks/run_benchmarks.py --backend vm --repeats 5
 ```
 
 Ham sonuçlar, medyanlar ve MAD değerleri `benchmarks/results/` klasöründe:
-`v0.6.0.json`, `v0.7.0-python.json`, `v0.7.0-vm.json`.
+`v0.6.0.json`, `v0.10.0-baseline-python.json`, `v0.10.0-baseline-vm.json`,
+`v0.10.0-python.json`, `v0.10.0-vm.json`. v0.7.0 dosyaları tarih için duruyor.
+Ana daldaki ilk tur çalışmada CPython'a olan fark 1,9-3,6 kattan 1,4-2,4 kata
+indi; v1.0 hedefi tüm benchmark'larda 1,5 kat veya daha iyi olduğu için hız
+çalışmaları sürüyor (`fib(25)` ve closure'lar en büyük fark).
 
 ## 2. Kolaylık karşılaştırması
 
@@ -88,8 +93,8 @@ bakabilirsin.
 ## Python'un hâlâ daha iyi olduğu yerler
 
 - **Kütüphaneler ve ekosistem:** Python'da neredeyse her iş için paket var.
-  Bibo'da altı standart kütüphane modülü ve yeni `web` modülü var.
-- **Hız:** Bibo yukarıdaki testlerde CPython'dan yaklaşık 1,7 ile 4,2 kat
+  Bibo'da sekiz standart kütüphane modülü var.
+- **Hız:** Bibo yukarıdaki testlerde CPython'dan yaklaşık 1,4 ile 2,4 kat
   yavaş; CPython da en hızlı Python çalıştırıcısı değil.
 - **Büyük programlar:** Sınıflar, tip ipuçları, paketleme, async ve olgun
   hata ayıklayıcılar Python'u büyük kod tabanlarında daha güçlü yapar. Bibo

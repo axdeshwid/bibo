@@ -115,7 +115,7 @@ Bibo web server: http://127.0.0.1:8080</div>
         </div>
         <div class="table-wrap mt-2">
             <table>
-                <thead><tr><th>Benchmark</th><th class="num">v0.6.0 VM</th><th class="num">v{{ version }} fast</th><th class="num">CPython 3.11</th><th class="num">Faster than v0.6</th><th class="num">vs CPython</th></tr></thead>
+                <thead><tr><th>Benchmark</th><th class="num">v0.6.0 VM</th><th class="num">current fast</th><th class="num">CPython 3.11</th><th class="num">Faster than v0.6</th><th class="num">vs CPython</th></tr></thead>
                 <tbody>
 {% for row in quick_rows %}
                     <tr><td>{{ row.display }}</td><td class="num">{{ row.v06_s }} s</td><td class="num"><strong>{{ row.v09_s }} s</strong></td><td class="num">{{ row.cpython_s }} s</td><td class="num"><strong>{{ row.speedup_s }}x</strong></td><td class="num">{{ row.ratio_s }}x slower</td></tr>

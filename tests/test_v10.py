@@ -139,6 +139,135 @@ class WebHelperTests(unittest.TestCase):
         self.assertEqual(run_both(self, source), expected)
 
 
+def both_errors(test: unittest.TestCase, source: str):
+    """Run a program that must fail on both engines and compare the errors."""
+    results = []
+    for backend in ("python", "vm"):
+        out = io.StringIO()
+        try:
+            run(source, stdout=out, stdin=io.StringIO(""), base_dir=PROJECT_ROOT, backend=backend)
+        except BiboError as error:
+            results.append((error.message, error.line, error.col, list(error.trace)))
+        else:
+            results.append(("no error", out.getvalue()))
+    test.assertEqual(results[0], results[1], msg=source)
+    return results[0]
+
+
+class FastBackendOptimizationTests(unittest.TestCase):
+    def test_top_level_locals_are_published_to_module_members(self):
+        source = "a = 2\nb = 3\ntotal = a + b\nprint(total)\n"
+        self.assertEqual(run_both(self, source), "5\n")
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "helper.bibo").write_text(
+                "value = 21\nfn double(n) { return n * 2 }\ndoubled = double(value)\n",
+                encoding="utf-8",
+            )
+            program = "import helper\nprint(helper.value, helper.doubled, helper.double(4))\n"
+            outputs = []
+            for backend in ("python", "vm"):
+                out = io.StringIO()
+                run(program, stdout=out, stdin=io.StringIO(""), base_dir=folder, backend=backend)
+                outputs.append(out.getvalue())
+        self.assertEqual(outputs, ["21 42 8\n", "21 42 8\n"])
+
+    def test_top_level_unassigned_names_still_error_clearly(self):
+        cases = (
+            ("print(x)\nx = 1\n", 1),
+            ("if false { x = 1 }\nprint(x)\n", 2),
+            ("x = x + 1\n", 1),
+        )
+        for source, expected_line in cases:
+            results = []
+            for backend in ("python", "vm"):
+                try:
+                    run(source, stdout=io.StringIO(), stdin=io.StringIO(""), base_dir=PROJECT_ROOT, backend=backend)
+                except BiboError as error:
+                    results.append((error.message, error.line))
+            self.assertEqual(len(results), 2)
+            for message, line in results:
+                self.assertIn("Variable 'x' is not defined", message)
+                self.assertEqual(line, expected_line)
+        message, line, _col, _trace = both_errors(self, "print(g())\nfn g() { return 1 }\n")
+        self.assertIn("Function 'g' is not defined", message)
+        self.assertEqual(line, 1)
+
+    def test_inferred_local_types_fall_back_when_types_mix(self):
+        cases = {
+            'x = 1\nx = x + 1.5\nprint(x)\n': "2.5\n",
+            'x = 1\nx = x + "a"\nprint(x)\n': "1a\n",
+            "total = 0\nfor i in range(3) {\n    total = total + i\n}\nprint(total, i)\n": "3 2\n",
+            'fn join_parts(n) {\n    text = ""\n    for i in range(n) {\n        text = text + i\n    }\n    return text\n}\nprint(join_parts(4))\n': "0123\n",
+            'v = "a"\nv = v * 3\nprint(v)\n': "aaa\n",
+            "fn f(flag) {\n    x = 1\n    if flag { x = \"many\" }\n    return x + \"!\"\n}\nprint(f(true), f(false))\n": "many! 1!\n",
+        }
+        for source, expected in cases.items():
+            with self.subTest(source=source.splitlines()[0]):
+                self.assertEqual(run_both(self, source), expected)
+
+    def test_self_recursive_calls_keep_bibo_arity_errors_and_closures(self):
+        message, _line, _col, _trace = both_errors(
+            self, "fn f(n) {\n    return f(n, 1)\n}\nf(1)\n"
+        )
+        self.assertIn("Function 'f' expects 1 argument, but got 2.", message)
+        source = (
+            "fn outer() {\n"
+            "    fn down(n) {\n"
+            "        if n <= 0 { return 0 }\n"
+            "        return n + down(n - 1)\n"
+            "    }\n"
+            "    return down(10)\n"
+            "}\n"
+            "print(outer())\n"
+        )
+        self.assertEqual(run_both(self, source), "55\n")
+        source = (
+            "fn make_counter() {\n"
+            "    state = [0]\n"
+            "    fn next_value() {\n"
+            "        state[0] = state[0] + 1\n"
+            "        return state[0]\n"
+            "    }\n"
+            "    return next_value\n"
+            "}\n"
+            "next_value = make_counter()\n"
+            "total = 0\n"
+            "for i in range(5) {\n"
+            "    total = total + next_value()\n"
+            "}\n"
+            "print(total)\n"
+        )
+        self.assertEqual(run_both(self, source), "15\n")
+
+    def test_inline_index_and_string_fast_paths_keep_errors(self):
+        self.assertEqual(
+            run_both(self, 'items = [10, 20]\nprint(items[0], items[1], items[-1])\n'),
+            "10 20 20\n",
+        )
+        self.assertEqual(run_both(self, 'print("ab"[1], "k" + 4, 4 + "k")\n'), "b k4 4k\n")
+        message, _line, _col, _trace = both_errors(self, "x = []\nprint(x[0])\n")
+        self.assertIn("List index 0 is out of range for a list of length 0.", message)
+        message, _line, _col, _trace = both_errors(self, "x = [1]\nx[0] = 2\nprint(x[5])\n")
+        self.assertIn("List index 5 is out of range for a list of length 1.", message)
+        message, _line, _col, _trace = both_errors(self, "print(true + 1)\n")
+        self.assertIn("'+' cannot combine a boolean and a number.", message)
+
+    def test_reused_engine_keeps_published_globals(self):
+        source_one = "x = 10\nx\n"
+        source_two = "x + 5\n"
+        from bibo.lexer import Lexer
+        from bibo.parser import Parser
+        from bibo.pybackend import PyBackend
+
+        out = io.StringIO()
+        engine = PyBackend(stdout=out, stdin=io.StringIO(""), echo=True)
+        engine.run(Parser(Lexer(source_one).tokenize()).parse(), source_one)
+        engine.run(Parser(Lexer(source_two).tokenize()).parse(), source_two)
+        self.assertIn("10\n", out.getvalue())
+        self.assertIn("15\n", out.getvalue())
+        self.assertEqual(engine.globals["x"], 10)
+
+
 class CliTargetTests(unittest.TestCase):
     def test_one_plus_one(self):
         self.assertEqual(1 + 1, 2)

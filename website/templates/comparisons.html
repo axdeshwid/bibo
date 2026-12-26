@@ -8,14 +8,14 @@
             <p>Honest measurements and the same small web app in both languages. Bibo is not trying to replace Python; it is a small, readable language for learning and small projects.</p>
         </div>
         <div class="compare-grid">
-            <div class="compare-card"><h3>Speed improvement</h3><p class="big-number">{{ best_speedup_s }}x <small>faster than v0.6.0 on {{ best_benchmark }} (best benchmark)</small></p><p>The v0.7.0 fast backend compiles Bibo to Python source, with guarded integer fast paths and direct Bibo function calls. The reference VM also got faster.</p></div>
-            <div class="compare-card"><h3>Gap to CPython</h3><p class="big-number">{{ best_ratio_s }}&ndash;{{ worst_ratio_s }}x <small>slower than CPython 3.11</small></p><p>CPython is still faster and has a huge ecosystem. Bibo's fast backend is about 2 to 4 times slower on these programs, instead of 9 to 20 times slower in v0.6.0.</p></div>
+            <div class="compare-card"><h3>Speed improvement</h3><p class="big-number">{{ best_speedup_s }}x <small>faster than v0.6.0 on {{ best_benchmark }} (best benchmark)</small></p><p>The fast backend compiles Bibo to Python source. The main branch adds typed locals, fast top-level locals, direct Python function calls and inline list/string/index fast paths on top of the v0.7.0 work; the reference VM also got faster.</p></div>
+            <div class="compare-card"><h3>Gap to CPython</h3><p class="big-number">{{ best_ratio_s }}&ndash;{{ worst_ratio_s }}x <small>slower than CPython 3.11</small></p><p>CPython is still faster and has a huge ecosystem. On the current main branch Bibo's fast backend is about {{ best_ratio_s }} to {{ worst_ratio_s }} times slower on these programs, instead of about 3 to 40 times slower in v0.6.0.</p></div>
         </div>
         <h3 class="mt-3" style="font-size:1.35rem;letter-spacing:-.03em">Speed comparison</h3>
-        <p class="muted" style="margin-top:.2rem">Best wall-clock time in fresh processes, Windows with Python 3.11.6, process startup included. The engine is unchanged since v0.7.0.</p>
+        <p class="muted" style="margin-top:.2rem">Best wall-clock time in fresh processes, Windows with Python 3.11.6, process startup included. Current main-branch measurements: benchmarks/results/v0.10.0-python.json and v0.10.0-vm.json (v0.7.0 was the first version of the fast backend).</p>
         <div class="table-wrap mt-1">
             <table>
-                <thead><tr><th>Benchmark</th><th class="num">v0.6.0 VM</th><th class="num">v{{ version }} VM</th><th class="num">v{{ version }} fast backend</th><th class="num">CPython 3.11</th><th class="num">Faster than v0.6</th><th class="num">Fast vs CPython</th></tr></thead>
+                <thead><tr><th>Benchmark</th><th class="num">v0.6.0 VM</th><th class="num">current VM</th><th class="num">current fast backend</th><th class="num">CPython 3.11</th><th class="num">Faster than v0.6</th><th class="num">Fast vs CPython</th></tr></thead>
                 <tbody>
 {% for row in rows %}
                     <tr><td>{{ row.display }}</td><td class="num">{{ row.v06_s }} s</td><td class="num">{{ row.vm_s }} s</td><td class="num" style="white-space:nowrap"><span class="bar" style="width:{{ row.bar_width_s }}%"></span><strong>{{ row.v09_s }} s</strong></td><td class="num">{{ row.cpython_s }} s</td><td class="num"><strong>{{ row.speedup_s }}x</strong></td><td class="num">{{ row.ratio_s }}x slower</td></tr>

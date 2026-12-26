@@ -11,6 +11,8 @@ to a string joins them as text) and keep error messages in one place.
 
 from __future__ import annotations
 
+from types import FunctionType as _PyFunctionType
+
 from . import bytecode as bc
 from .errors import BiboError, BiboExit, BiboRuntimeError
 
@@ -57,23 +59,6 @@ class Function:
         self.min_args = self.max_args - len(self.defaults)
 
 
-class FastFunction:
-    """A Bibo function compiled to Python by pybackend.py.
-
-    func is the generated Python function. Defaults live in func.__defaults__,
-    so checking the argument count here is enough before calling it.
-    """
-
-    __slots__ = ("name", "params", "func", "min_args", "max_args")
-
-    def __init__(self, func: Callable[..., Any], name: str, params: list[str], min_args: int) -> None:
-        self.name = name
-        self.params = list(params)
-        self.func = func
-        self.min_args = min_args
-        self.max_args = len(self.params)
-
-
 class Module:
     """A loaded Bibo module: its public top-level names and its file."""
 
@@ -111,7 +96,7 @@ class BuiltinFunction:
         self.func = func
 
 
-_FUNCTION_CLASSES = (BuiltinFunction, FastFunction, Function)
+_FUNCTION_CLASSES = (BuiltinFunction, Function, _PyFunctionType)
 
 
 def type_label(value: Any) -> str:
@@ -158,7 +143,11 @@ def format_value(value: Any) -> str:
         return format_repr(value)
     if isinstance(value, BuiltinFunction):
         return f"<function {value.name}>"
-    if isinstance(value, (Function, FastFunction)):
+    if type(value) is _PyFunctionType:
+        # Generated Bibo functions carry their Bibo name and parameter list
+        # as attributes (set by make_function) so calls are plain Python calls.
+        return f"<function {getattr(value, 'name', value.__name__)}({', '.join(getattr(value, 'params', []))})>"
+    if isinstance(value, Function):
         return f"<function {value.name}({', '.join(value.params)})>"
     if isinstance(value, Module):
         return f"<module {value.name}>"
@@ -228,6 +217,17 @@ def values_equal(a: Any, b: Any) -> bool:
 
 def add_values(left: Any, right: Any, line: int, col: int) -> Any:
     """Numbers add, lists join, and if either side is a string both become text."""
+    # The plain cases are checked first: they are by far the most common and
+    # keep '+', '+=' and string building fast on both engines.
+    if type(left) is int and type(right) is int:
+        return left + right
+    if type(left) is str:
+        if type(right) is str:
+            return left + right
+        if type(right) is int:
+            return left + str(right)
+    elif type(left) is int and type(right) is str:
+        return str(left) + right
     if is_number(left) and is_number(right):
         return left + right
     if isinstance(left, str) or isinstance(right, str):
@@ -364,27 +364,61 @@ def resolve_index(index: Any, length: int, kind: str, line: int, col: int) -> in
 
 def map_key(key: Any, line: int, col: int) -> str:
     """Map keys in Bibo are always strings."""
+    if type(key) is str:
+        return key
     if not isinstance(key, str):
         raise BiboRuntimeError(f"Map keys must be strings, but got {type_label(key)}.", line, col)
     return key
 
 
 def index_value(target: Any, index: Any, line: int, col: int) -> Any:
+    # Fast paths for the common exact types: an in-range integer list index or
+    # a string map key. Everything else goes through the full checks below.
+    if type(target) is list:
+        if type(index) is int and 0 <= index < len(target):
+            return target[index]
+        return target[resolve_index(index, len(target), "List", line, col)]
+    if type(target) is dict:
+        if type(index) is str:
+            try:
+                return target[index]
+            except KeyError:
+                raise BiboRuntimeError(f"Key '{index}' was not found in the map.", line, col) from None
+        key = map_key(index, line, col)
+        try:
+            return target[key]
+        except KeyError:
+            raise BiboRuntimeError(f"Key '{key}' was not found in the map.", line, col) from None
+    if type(target) is str:
+        return target[resolve_index(index, len(target), "String", line, col)]
     if isinstance(target, list):
         return target[resolve_index(index, len(target), "List", line, col)]
     if isinstance(target, str):
         return target[resolve_index(index, len(target), "String", line, col)]
     if isinstance(target, dict):
         key = map_key(index, line, col)
-        if key not in target:
-            raise BiboRuntimeError(f"Key '{key}' was not found in the map.", line, col)
-        return target[key]
+        try:
+            return target[key]
+        except KeyError:
+            raise BiboRuntimeError(f"Key '{key}' was not found in the map.", line, col) from None
     raise BiboRuntimeError(
         f"Cannot index {type_label(target)}. Only lists, strings and maps can be indexed.", line, col
     )
 
 
 def store_index(target: Any, index: Any, value: Any, line: int, col: int) -> None:
+    if type(target) is dict:
+        if type(index) is str:
+            target[index] = value
+            return
+        target[map_key(index, line, col)] = value
+        return
+    if type(target) is list:
+        if type(index) is int and 0 <= index < len(target):
+            target[index] = value
+            return
+        target[resolve_index(index, len(target), "List", line, col)] = value
+        return
     if isinstance(target, list):
         target[resolve_index(index, len(target), "List", line, col)] = value
         return
@@ -404,6 +438,12 @@ def store_index(target: Any, index: Any, value: Any, line: int, col: int) -> Non
 
 def store_index_ordered(value: Any, target: Any, index: Any, line: int, col: int) -> None:
     """Like store_index, but takes arguments in Bibo's evaluation order (value first)."""
+    if type(target) is dict and type(index) is str:
+        target[index] = value
+        return
+    if type(target) is list and type(index) is int and 0 <= index < len(target):
+        target[index] = value
+        return
     store_index(target, index, value, line, col)
 
 
@@ -468,7 +508,9 @@ def _suggestion(name: str, candidates: Any) -> str:
     import difflib
 
     names = candidates.keys() if isinstance(candidates, dict) else candidates
-    close = difflib.get_close_matches(name, [c for c in names if not c.startswith("_")], n=1, cutoff=0.7)
+    close = difflib.get_close_matches(
+        name, [c for c in names if not c.startswith("_") and c != name], n=1, cutoff=0.7
+    )
     return f" Did you mean '{close[0]}'?" if close else ""
 
 
@@ -491,8 +533,16 @@ def undefined_function_message(name: str, global_values: Any) -> str:
 # directly (the common case) and falls back to the general rules above.
 
 def op_add(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
-    if type(left) is int and type(right) is int:
+    left_type = type(left)
+    if left_type is int and type(right) is int:
         return left + right
+    if left_type is str:
+        if type(right) is str:
+            return left + right
+        if type(right) is int:
+            return left + str(right)
+    elif left_type is int and type(right) is str:
+        return str(left) + right
     return add_values(left, right, line, col)
 
 
@@ -1071,16 +1121,25 @@ def check_user_args(func: Function, args: list[Any], line: int, col: int) -> lis
 # Helpers used by the generated Python code (pybackend.py)
 # ---------------------------------------------------------------------------
 
-def make_function(func: Callable[..., Any], name: str, params: list[str], min_args: int) -> FastFunction:
-    """Wrap a generated Python function as a first-class Bibo function."""
-    return FastFunction(func, name, params, min_args)
+def make_function(func: Callable[..., Any], name: str, params: list[str], min_args: int) -> Any:
+    """Mark a generated Python function as a first-class Bibo function.
+
+    The function object itself is returned (no wrapper), so generated call
+    sites can call it directly. Its Bibo name, parameters and arity limits
+    live as attributes on the function.
+    """
+    func.name = name
+    func.params = list(params)
+    func.min_args = min_args
+    func.max_args = len(params)
+    return func
 
 
 def call_value(
     engine: Any, callee: Any, args: tuple[Any, ...], call_name: str | None, line: int, col: int
 ) -> Any:
     """Call any Bibo value from generated Python code."""
-    if type(callee) is FastFunction:
+    if type(callee) is _PyFunctionType:
         nargs = len(args)
         if nargs < callee.min_args or nargs > callee.max_args:
             _arity_error(callee, nargs, line, col)
@@ -1094,7 +1153,7 @@ def call_value(
             )
         engine.depth = depth
         try:
-            return callee.func(*args)
+            return callee(*args)
         finally:
             engine.depth = depth - 1
     if isinstance(callee, BuiltinFunction):

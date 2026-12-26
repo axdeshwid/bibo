@@ -29,11 +29,34 @@ Notable changes to Bibo are recorded in this file. Versions follow
   `bibo test [target] [-v]` to run the test suite (`bibo`, `v06`, `v07`,
   `v08`, `v09`, `website`, `all` or a dotted test name). Plain
   `bibo <file.bibo>` and `python -m bibo` keep working.
-- `tests/test_v10.py` (15 tests) covers the files helpers, the web helpers
-  and the new commands; `tests/test_website.py` (8 tests) builds the site with
-  `website/site.bibo` and checks the pages, local links, showcase previews and
-  copied sources, timeline and benchmark numbers, preview scripts, personal
-  data and the Pages workflow. The suite now has 598 tests.
+- `tests/test_v10.py` (21 tests) covers the files helpers, the web helpers,
+  the new commands and the fast-backend optimizations; `tests/test_website.py`
+  (8 tests) builds the site with `website/site.bibo` and checks the pages,
+  local links, showcase previews and copied sources, timeline and benchmark
+  numbers, preview scripts, personal data and the Pages workflow. The suite
+  now has 604 tests.
+
+### Performance
+
+- Faster fast backend on the main branch: Bibo functions are plain Python
+  functions called directly; top-level variables that no function reads are
+  compiled as Python locals and published at the end; a small static analysis
+  finds locals that always hold an `int` or a `str`, so their arithmetic,
+  comparisons, `+` and `-` skip runtime type checks; constant list indexes and
+  string/number joins have inline fast paths; self-recursive top-level function
+  calls go straight to the generated function. Helpers in `runtime.py` got fast
+  paths for `+`, map keys and list/map indexes. All existing tests stay green
+  and `tests/test_v10.py` adds 6 regression tests that compare both engines.
+- Current benchmark numbers (best times, Windows, Python 3.11.6, startup
+  included, `benchmarks/results/v0.10.0-python.json` and `v0.10.0-vm.json`):
+  `fib(25)` 0.175 s vs CPython 0.074 s (2.4x slower; 0.242 s / 3.0x at the
+  start of this work), `while` loop 0.119 s vs 0.086 s (1.4x; 0.209 s / 2.4x),
+  closures 0.180 s vs 0.075 s (2.4x; 0.330 s / 3.6x), map ops 0.154 s vs
+  0.096 s (1.6x; 0.328 s / 2.9x), startup 0.102 s vs 0.056 s (1.8x; 0.125 s /
+  2.2x). The fast backend is now 1.4x to 2.4x slower than CPython across the
+  eight benchmarks; the v1.0 target is 1.5x or better, so speed work continues.
+  Baseline measurements are kept in
+  `benchmarks/results/v0.10.0-baseline-python.json` and `-vm.json`.
 
 ### Changed
 
@@ -49,6 +72,8 @@ Notable changes to Bibo are recorded in this file. Versions follow
 - The website no longer labels the best benchmark speedup (closure calls) as
   the fib(25) speedup; both the home page and the comparisons page now name
   the actual best benchmark.
+- Undefined-name hints no longer suggest the missing name itself, matching the
+  reference VM.
 
 
 ### Added
