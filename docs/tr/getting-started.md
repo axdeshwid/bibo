@@ -470,7 +470,7 @@ Bibo/
 ├── COMPARISONS.md           ← hız ve kolaylık karşılaştırma merkezi (İngilizce)
 ├── comparisons/             ← çalıştırılabilir Bibo ve Python karşılaştırma uygulamaları
 ├── pyproject.toml           ← pip ile kurulum ve bibo komutu
-├── tests/                   ← otomatik testler (604 test: test_bibo.py, test_v06.py, test_v07.py, test_v08.py, test_v09.py, test_v10.py ve test_website.py)
+├── tests/                   ← otomatik testler (605 test: test_bibo.py, test_v06.py, test_v07.py, test_v08.py, test_v09.py, test_v10.py ve test_website.py)
 ├── website/                 ← Bibo'nun kendisiyle üretilen site: site.bibo, templates/, assets/, previews/ (site: https://axdeshwid.github.io/bibo/)
 ├── tools/
 │   ├── self_check.py        ← tek komutla kontrol aracı

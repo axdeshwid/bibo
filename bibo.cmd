@@ -1,25 +1,28 @@
 @echo off
 rem Bibo launcher.
 rem Double-click this file to open the interactive shell (REPL).
-rem To run a program:  bibo examples\hello.bibo
+rem To run a program:  bibo run examples\hello.bibo
 setlocal
 set "BIBO_HOME=%~dp0"
-set "BIBO_PY="
-py -3 -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else 1)" >nul 2>nul
-if not errorlevel 1 set "BIBO_PY=py -3"
-if not defined BIBO_PY (
-    python -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else 1)" >nul 2>nul
-    if not errorlevel 1 set "BIBO_PY=python"
-)
-if not defined BIBO_PY (
-    echo Bibo needs Python 3.10 or newer. Install it from https://www.python.org/downloads/
-    echo During setup, tick "Add python.exe to PATH".
-    exit /b 1
-)
 if defined PYTHONPATH (
     set "PYTHONPATH=%BIBO_HOME%;%PYTHONPATH%"
 ) else (
     set "PYTHONPATH=%BIBO_HOME%"
 )
-%BIBO_PY% -m bibo %*
+rem Find python.exe (or the py launcher) on PATH with cmd's own lookup instead
+rem of starting another process. -S skips Python's site module: Bibo needs only
+rem the standard library, so this saves startup time.
+set "BIBO_PY="
+for %%I in (python.exe) do if not defined BIBO_PY if exist "%%~$PATH:I" set "BIBO_PY=%%~$PATH:I"
+if defined BIBO_PY goto run_python
+for %%I in (py.exe) do if exist "%%~$PATH:I" set "BIBO_PY=%%~$PATH:I"
+if not defined BIBO_PY goto no_python
+"%BIBO_PY%" -3 -S -m bibo %*
 exit /b %errorlevel%
+:run_python
+"%BIBO_PY%" -S -m bibo %*
+exit /b %errorlevel%
+:no_python
+echo Bibo needs Python 3.10 or newer. Install it from https://www.python.org/downloads/
+echo During setup, tick "Add python.exe to PATH".
+exit /b 1

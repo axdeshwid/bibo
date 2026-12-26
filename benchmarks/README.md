@@ -43,47 +43,47 @@ main branch (still version 0.9.0 until the next release), Windows, Python
 
 | Benchmark | v0.6.0 VM | current VM | current fast | CPython 3.11 | Fast vs CPython |
 |---|---|---|---|---|---|
-| `fib(25)` recursive, 242,785 calls | 1.644 | 1.180 | 0.175 | 0.074 | 2.4x slower |
-| `while` loop, 200,000 iterations | 1.092 | 0.870 | 0.119 | 0.086 | 1.4x slower |
-| `while` loop in a function, 200,000 iterations | 1.391 | 0.913 | 0.125 | 0.071 | 1.8x slower |
-| `for` over `range(200000)` | 1.244 | 0.797 | 0.109 | 0.072 | 1.5x slower |
-| 100,000 closure calls | 3.831 | 2.519 | 0.180 | 0.075 | 2.4x slower |
-| Building an 8,000-character string, 4,000 steps | 0.243 | 0.178 | 0.102 | 0.056 | 1.8x slower |
-| Map fill and lookup, 50,000 keys | 1.886 | 1.154 | 0.154 | 0.096 | 1.6x slower |
-| Empty program (startup) | 0.187 | 0.156 | 0.102 | 0.056 | 1.8x slower |
+| `fib(25)` recursive, 242,785 calls | 1.644 | 1.169 | 0.163 | 0.071 | 2.3x slower |
+| `while` loop, 200,000 iterations | 1.092 | 0.854 | 0.110 | 0.081 | 1.4x slower |
+| `while` loop in a function, 200,000 iterations | 1.391 | 0.883 | 0.111 | 0.069 | 1.6x slower |
+| `for` over `range(200000)` | 1.244 | 0.778 | 0.102 | 0.070 | 1.5x slower |
+| 100,000 closure calls | 3.831 | 2.437 | 0.171 | 0.072 | 2.4x slower |
+| Building an 8,000-character string, 4,000 steps | 0.243 | 0.163 | 0.093 | 0.053 | 1.7x slower |
+| Map fill and lookup, 50,000 keys | 1.886 | 1.159 | 0.144 | 0.090 | 1.6x slower |
+| Empty program (startup) | 0.187 | 0.145 | 0.091 | 0.051 | 1.8x slower |
 
 Median and MAD for the fast backend, from `v0.10.0-python.json`:
 
 | Benchmark | Median | MAD |
 |---|---|---|
-| `fib(25)` | 0.178 | 0.002 |
-| `while` loop, 200,000 | 0.121 | 0.001 |
-| `while` loop in a function | 0.128 | 0.002 |
-| `for` over `range(200000)` | 0.112 | 0.002 |
-| 100,000 closure calls | 0.183 | 0.002 |
-| String build 4,000 | 0.106 | 0.003 |
-| Map ops 50,000 | 0.161 | 0.002 |
-| Startup | 0.103 | 0.001 |
+| `fib(25)` | 0.166 | 0.003 |
+| `while` loop, 200,000 | 0.146 | 0.003 |
+| `while` loop in a function | 0.113 | 0.000 |
+| `for` over `range(200000)` | 0.104 | 0.001 |
+| 100,000 closure calls | 0.175 | 0.002 |
+| String build 4,000 | 0.095 | 0.002 |
+| Map ops 50,000 | 0.146 | 0.001 |
+| Startup | 0.091 | 0.000 |
 
-Compared with v0.6.0, the current fast backend is 9.4x faster on `fib(25)`,
-9.2x on the global loop, 11.1x on the local loop, 11.4x on the `for`/`range`
-loop, 21.2x on closures, 2.4x on string building, 12.3x on map operations and
-1.8x at startup. The v0.6.0 baseline was measured with other programs open
+Compared with v0.6.0, the current fast backend is 10.1x faster on `fib(25)`,
+9.9x on the global loop, 12.5x on the local loop, 12.2x on the `for`/`range`
+loop, 22.4x on closures, 2.6x on string building, 13.1x on map operations and
+2.1x at startup. The v0.6.0 baseline was measured with other programs open
 (CPython was slower too), so the ratios to CPython are more meaningful than
 small differences between the absolute numbers.
 
 First pass of the v0.10.0 work (`baseline -> current`): `fib(25)` 0.242 s ->
-0.175 s, global loop 0.209 s -> 0.119 s, local loop 0.186 s -> 0.125 s,
-`for`/`range` 0.155 s -> 0.109 s, closures 0.330 s -> 0.180 s, string build
-0.136 s -> 0.102 s, map ops 0.328 s -> 0.154 s and startup 0.125 s -> 0.102 s.
+0.163 s, global loop 0.209 s -> 0.110 s, local loop 0.186 s -> 0.111 s,
+`for`/`range` 0.155 s -> 0.102 s, closures 0.330 s -> 0.171 s, string build
+0.136 s -> 0.093 s, map ops 0.328 s -> 0.144 s and startup 0.125 s -> 0.091 s.
 The gap to CPython went from 1.9x-3.6x to 1.4x-2.4x across the suite. The
 v1.0 target is 1.5x or better on every benchmark, so more optimization work
 is planned (closures and `fib(25)` are the largest remaining gaps).
 
 The reference VM numbers in `v0.10.0-vm.json` also improved slightly because
-the shared runtime helpers got faster: `fib(25)` 1.259 s -> 1.180 s,
-closures 2.834 s -> 2.519 s, map operations 1.632 s -> 1.154 s, startup
-0.176 s -> 0.156 s.
+the shared runtime helpers got faster: `fib(25)` 1.259 s -> 1.169 s,
+closures 2.834 s -> 2.437 s, map operations 1.632 s -> 1.159 s, startup
+0.176 s -> 0.145 s.
 
 ### Earlier releases (`fib` and loop only)
 
@@ -96,7 +96,7 @@ closures 2.834 s -> 2.519 s, map operations 1.632 s -> 1.154 s, startup
 | v0.6.0 | 1.644 s | 1.092 s | Reference VM; new language features, same fused instructions |
 | v0.7.0 VM | 1.259 s | 0.942 s | Reference VM with compare-jump fusion and inlined integer paths |
 | v0.7.0 fast | 0.217 s | 0.189 s | AST compiled to Python source, run by CPython |
-| v0.10.0 dev fast | 0.175 s | 0.119 s | Typed locals, direct Python calls, inline fast paths |
+| v0.10.0 dev fast | 0.163 s | 0.110 s | Typed locals, direct Python calls, inline fast paths |
 
 v0.8.0 and v0.9.0 added web features, templates and SQLite without changing
 the compiler or the engines, so the v0.7.0 numbers applied to them. The
@@ -135,8 +135,13 @@ runs it with CPython's `compile`/`exec`:
   operations; unknown or mixed types keep the guarded
   `type(x) is int` fast path and the shared helper fallback.
 - Constant list indexes (`state[0]`), string/number joins and self-recursive
-  calls have inline fast paths. The shared helpers in `bibo/runtime.py` also
-  check the common exact types first.
+  calls have inline fast paths. A loop-invariant local's int type check in a
+  `while` condition is evaluated once before the loop. The shared helpers in
+  `bibo/runtime.py` also check the common exact types first, and the startup
+  path uses a lightweight token type without importing `enum`, `types` or
+  `keyword`.
+- On Windows, `bibo.cmd` finds Python with cmd's own PATH lookup and runs one
+  `-S` process instead of starting a separate version-check process.
 - Every generated line has a source-map record. Python `NameError`,
   `UnboundLocalError` and recursion errors are translated back into the same
   Bibo error message, line, column, call trace and module source that the VM

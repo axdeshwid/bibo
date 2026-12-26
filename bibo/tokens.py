@@ -5,17 +5,32 @@ The lexer splits source text into these small pieces; the parser reads them.
 
 from __future__ import annotations
 
-from enum import Enum
+
+class TokenType:
+    """The kind of a token.
+
+    A tiny class with singleton members instead of enum.Enum keeps the
+    interpreter's startup path light; the members are compared by identity
+    and have .name and .value like an enum member.
+    """
+
+    __slots__ = ("name", "value")
+
+    def __init__(self, name: str) -> None:
+        self.name = name
+        self.value = name
+
+    def __repr__(self) -> str:
+        return f"<TokenType.{self.name}: {self.value!r}>"
 
 
-class TokenType(Enum):
-    NUMBER = "NUMBER"
-    STRING = "STRING"
-    IDENT = "IDENT"
-    KEYWORD = "KEYWORD"
-    OP = "OP"
-    NEWLINE = "NEWLINE"
-    EOF = "EOF"
+TokenType.NUMBER = TokenType("NUMBER")
+TokenType.STRING = TokenType("STRING")
+TokenType.IDENT = TokenType("IDENT")
+TokenType.KEYWORD = TokenType("KEYWORD")
+TokenType.OP = TokenType("OP")
+TokenType.NEWLINE = TokenType("NEWLINE")
+TokenType.EOF = TokenType("EOF")
 
 
 class Token:

@@ -11,13 +11,13 @@ to a string joins them as text) and keep error messages in one place.
 
 from __future__ import annotations
 
-from types import FunctionType as _PyFunctionType
-
 from . import bytecode as bc
 from .errors import BiboError, BiboExit, BiboRuntimeError
 
 UNBOUND = object()  # marks a local slot that has not been assigned yet
 MAX_CALL_DEPTH = 1000  # Bibo function calls can be nested this many times
+# The Python function type, without importing the types module on startup.
+_PyFunctionType = type(lambda: None)
 
 
 # ---------------------------------------------------------------------------

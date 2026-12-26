@@ -11,7 +11,12 @@ Example:
 
 from __future__ import annotations
 
-import importlib
+import sys
+
+if sys.version_info < (3, 10):
+    raise SystemExit(
+        "Bibo needs Python 3.10 or newer. Install it from https://www.python.org/downloads/"
+    )
 
 __version__ = "0.9.0"
 
@@ -49,6 +54,8 @@ def __getattr__(name: str):
     target = _LAZY_NAMES.get(name)
     if target is None:
         raise AttributeError(f"module 'bibo' has no attribute {name!r}")
+    import importlib
+
     module = importlib.import_module(target[0])
     value = getattr(module, target[1])
     globals()[name] = value

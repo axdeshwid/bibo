@@ -21,14 +21,14 @@ speed work (still version 0.9.0 until the next release).
 
 | Benchmark | Bibo v0.6.0 VM | Bibo main fast | CPython 3.11 | Fast vs CPython | Faster than v0.6.0 by |
 |---|---:|---:|---:|---:|---:|
-| Recursive `fib(25)` (242,785 calls) | 1.644 s | **0.175 s** | 0.074 s | 2.4x slower | **9.4x** |
-| `while` loop, 200,000 iterations | 1.092 s | **0.119 s** | 0.086 s | 1.4x slower | **9.2x** |
-| `while` loop in a function (locals) | 1.391 s | **0.125 s** | 0.071 s | 1.8x slower | **11.1x** |
-| `for` over `range(200000)` | 1.244 s | **0.109 s** | 0.072 s | 1.5x slower | **11.4x** |
-| 100,000 closure calls | 3.831 s | **0.180 s** | 0.075 s | 2.4x slower | **21.2x** |
-| Building an 8,000-character string | 0.243 s | **0.102 s** | 0.056 s | 1.8x slower | **2.4x** |
-| Map fill and lookup, 50,000 keys | 1.886 s | **0.154 s** | 0.096 s | 1.6x slower | **12.3x** |
-| Empty program (startup) | 0.187 s | **0.102 s** | 0.056 s | 1.8x slower | **1.8x** |
+| Recursive `fib(25)` (242,785 calls) | 1.644 s | **0.163 s** | 0.071 s | 2.3x slower | **10.1x** |
+| `while` loop, 200,000 iterations | 1.092 s | **0.110 s** | 0.081 s | 1.4x slower | **9.9x** |
+| `while` loop in a function (locals) | 1.391 s | **0.111 s** | 0.069 s | 1.6x slower | **12.5x** |
+| `for` over `range(200000)` | 1.244 s | **0.102 s** | 0.070 s | 1.5x slower | **12.2x** |
+| 100,000 closure calls | 3.831 s | **0.171 s** | 0.072 s | 2.4x slower | **22.4x** |
+| Building an 8,000-character string | 0.243 s | **0.093 s** | 0.053 s | 1.7x slower | **2.6x** |
+| Map fill and lookup, 50,000 keys | 1.886 s | **0.144 s** | 0.090 s | 1.6x slower | **13.1x** |
+| Empty program (startup) | 0.187 s | **0.091 s** | 0.051 s | 1.8x slower | **2.1x** |
 
 What changed in v0.7.0:
 
@@ -47,6 +47,9 @@ What changed on the main branch after v0.7.0 (v0.10.0 work in progress):
   type is always `int` or always `str` skip runtime type guards; constant
   list indexes and string/number joins have inline fast paths; self-recursive
   calls go straight to the generated function.
+- A `while` condition now checks the int type of a loop-invariant local
+  once before the loop, startup imports got lighter, and `bibo.cmd` runs one
+  `-S` process after cmd's own PATH lookup instead of an extra version check.
 - The gap to CPython fell from 1.9x-3.6x at the start of this work (see
   `v0.10.0-baseline-python.json`) to 1.4x-2.4x; `fib(25)` and closure calls
   are still the largest gaps. The v1.0 target is 1.5x or better on every

@@ -29,12 +29,12 @@ Notable changes to Bibo are recorded in this file. Versions follow
   `bibo test [target] [-v]` to run the test suite (`bibo`, `v06`, `v07`,
   `v08`, `v09`, `website`, `all` or a dotted test name). Plain
   `bibo <file.bibo>` and `python -m bibo` keep working.
-- `tests/test_v10.py` (21 tests) covers the files helpers, the web helpers,
+- `tests/test_v10.py` (22 tests) covers the files helpers, the web helpers,
   the new commands and the fast-backend optimizations; `tests/test_website.py`
   (8 tests) builds the site with `website/site.bibo` and checks the pages,
   local links, showcase previews and copied sources, timeline and benchmark
   numbers, preview scripts, personal data and the Pages workflow. The suite
-  now has 604 tests.
+  now has 605 tests.
 
 ### Performance
 
@@ -44,19 +44,27 @@ Notable changes to Bibo are recorded in this file. Versions follow
   finds locals that always hold an `int` or a `str`, so their arithmetic,
   comparisons, `+` and `-` skip runtime type checks; constant list indexes and
   string/number joins have inline fast paths; self-recursive top-level function
-  calls go straight to the generated function. Helpers in `runtime.py` got fast
-  paths for `+`, map keys and list/map indexes. All existing tests stay green
-  and `tests/test_v10.py` adds 6 regression tests that compare both engines.
+  calls go straight to the generated function. A `while` condition caches the
+  int type check of a loop-invariant local once before the loop. Helpers in
+  `runtime.py` got fast paths for `+`, map keys and list/map indexes.
+- Lighter startup: a small `TokenType` class replaces `enum.Enum`, the
+  runtime gets the function type without importing `types`, `pybackend.py`
+  uses a keyword set instead of importing `keyword`, `bibo/__init__.py`
+  imports `importlib` lazily, and `bibo.cmd` finds Python with cmd's own PATH
+  lookup and runs one `-S` process instead of an extra version-check process.
+  `bibo test v10` is also available as a test group.
 - Current benchmark numbers (best times, Windows, Python 3.11.6, startup
   included, `benchmarks/results/v0.10.0-python.json` and `v0.10.0-vm.json`):
-  `fib(25)` 0.175 s vs CPython 0.074 s (2.4x slower; 0.242 s / 3.0x at the
-  start of this work), `while` loop 0.119 s vs 0.086 s (1.4x; 0.209 s / 2.4x),
-  closures 0.180 s vs 0.075 s (2.4x; 0.330 s / 3.6x), map ops 0.154 s vs
-  0.096 s (1.6x; 0.328 s / 2.9x), startup 0.102 s vs 0.056 s (1.8x; 0.125 s /
-  2.2x). The fast backend is now 1.4x to 2.4x slower than CPython across the
-  eight benchmarks; the v1.0 target is 1.5x or better, so speed work continues.
-  Baseline measurements are kept in
-  `benchmarks/results/v0.10.0-baseline-python.json` and `-vm.json`.
+  `fib(25)` 0.163 s vs CPython 0.071 s (2.3x slower; 0.242 s / 3.0x at the
+  start of this work), `while` loop 0.110 s vs 0.081 s (1.4x; 0.209 s / 2.4x),
+  local loop 0.111 s vs 0.069 s (1.6x; 0.186 s / 2.6x), closures 0.171 s vs
+  0.072 s (2.4x; 0.330 s / 3.6x), map ops 0.144 s vs 0.090 s (1.6x; 0.328 s /
+  2.9x), startup 0.091 s vs 0.051 s (1.8x; 0.125 s / 2.2x). The fast backend
+  is now 1.4x to 2.4x slower than CPython across the eight benchmarks; the
+  v1.0 target is 1.5x or better, so speed work continues. Baseline
+  measurements are kept in `benchmarks/results/v0.10.0-baseline-python.json`
+  and `-vm.json`. All existing tests stay green and `tests/test_v10.py` adds
+  7 regression tests that compare both engines.
 
 ### Changed
 

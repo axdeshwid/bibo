@@ -21,14 +21,14 @@ değerleri. Aşağıdaki sayılar ana daldaki güncel ölçümlerdir (v0.10.0 h�
 
 | Benchmark | Bibo v0.6.0 VM | Bibo ana dal hızlı | CPython 3.11 | Hızlı / CPython | v0.6.0'a göre |
 |---|---:|---:|---:|---:|---:|
-| Özyinelemeli `fib(25)` (242.785 çağrı) | 1,644 sn | **0,175 sn** | 0,074 sn | 2,4 kat yavaş | **9,4 kat hızlı** |
-| `while` döngüsü, 200.000 tur | 1,092 sn | **0,119 sn** | 0,086 sn | 1,4 kat yavaş | **9,2 kat hızlı** |
-| Fonksiyon içindeki `while` (yereller) | 1,391 sn | **0,125 sn** | 0,071 sn | 1,8 kat yavaş | **11,1 kat hızlı** |
-| `range(200000)` üzerinde `for` | 1,244 sn | **0,109 sn** | 0,072 sn | 1,5 kat yavaş | **11,4 kat hızlı** |
-| 100.000 closure çağrısı | 3,831 sn | **0,180 sn** | 0,075 sn | 2,4 kat yavaş | **21,2 kat hızlı** |
-| 8.000 karakterlik metin oluşturma | 0,243 sn | **0,102 sn** | 0,056 sn | 1,8 kat yavaş | **2,4 kat hızlı** |
-| Map doldurma ve okuma, 50.000 anahtar | 1,886 sn | **0,154 sn** | 0,096 sn | 1,6 kat yavaş | **12,3 kat hızlı** |
-| Boş program (başlangıç) | 0,187 sn | **0,102 sn** | 0,056 sn | 1,8 kat yavaş | **1,8 kat hızlı** |
+| Özyinelemeli `fib(25)` (242.785 çağrı) | 1,644 sn | **0,163 sn** | 0,071 sn | 2,3 kat yavaş | **10,1 kat hızlı** |
+| `while` döngüsü, 200.000 tur | 1,092 sn | **0,110 sn** | 0,081 sn | 1,4 kat yavaş | **9,9 kat hızlı** |
+| Fonksiyon içindeki `while` (yereller) | 1,391 sn | **0,111 sn** | 0,069 sn | 1,6 kat yavaş | **12,5 kat hızlı** |
+| `range(200000)` üzerinde `for` | 1,244 sn | **0,102 sn** | 0,070 sn | 1,5 kat yavaş | **12,2 kat hızlı** |
+| 100.000 closure çağrısı | 3,831 sn | **0,171 sn** | 0,072 sn | 2,4 kat yavaş | **22,4 kat hızlı** |
+| 8.000 karakterlik metin oluşturma | 0,243 sn | **0,093 sn** | 0,053 sn | 1,7 kat yavaş | **2,6 kat hızlı** |
+| Map doldurma ve okuma, 50.000 anahtar | 1,886 sn | **0,144 sn** | 0,090 sn | 1,6 kat yavaş | **13,1 kat hızlı** |
+| Boş program (başlangıç) | 0,187 sn | **0,091 sn** | 0,051 sn | 1,8 kat yavaş | **2,1 kat hızlı** |
 
 Kendin ölçmek için:
 

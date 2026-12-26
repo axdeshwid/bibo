@@ -252,6 +252,36 @@ class FastBackendOptimizationTests(unittest.TestCase):
         message, _line, _col, _trace = both_errors(self, "print(true + 1)\n")
         self.assertIn("'+' cannot combine a boolean and a number.", message)
 
+    def test_loop_condition_type_cache_keeps_fallbacks(self):
+        source = (
+            "fn sum_to(limit) {\n"
+            "    total = 0\n"
+            "    i = 1\n"
+            "    while i <= limit {\n"
+            "        total = total + i\n"
+            "        i = i + 1\n"
+            "    }\n"
+            "    return total\n"
+            "}\n"
+            "print(sum_to(4), sum_to(2.5), sum_to(4.5))\n"
+        )
+        self.assertEqual(run_both(self, source), "10 3 10\n")
+        source = (
+            "fn shrink() {\n"
+            "    limit = 3\n"
+            "    i = 0\n"
+            "    while i < limit {\n"
+            "        limit = limit - 1\n"
+            "        i = i + 1\n"
+            "    }\n"
+            "    return i\n"
+            "}\n"
+            "print(shrink())\n"
+        )
+        self.assertEqual(run_both(self, source), "2\n")
+        source = 'while false and missing < 1 { print("no") }\nprint("ok")\n'
+        self.assertEqual(run_both(self, source), "ok\n")
+
     def test_reused_engine_keeps_published_globals(self):
         source_one = "x = 10\nx\n"
         source_two = "x + 5\n"
@@ -282,6 +312,7 @@ class TestBiboCommandsV10(unittest.TestCase):
         test_help = run_cli("test", "--help")
         self.assertEqual(test_help.returncode, 0, msg=test_help.stderr)
         self.assertIn("bibo test v08 -v", test_help.stdout)
+        self.assertIn("v10", test_help.stdout)
         self.assertIn("website", test_help.stdout)
 
     def test_run_command_passes_arguments(self):

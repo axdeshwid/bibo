@@ -17,7 +17,6 @@ identifiers cannot contain, so user code can never shadow them.
 
 from __future__ import annotations
 
-import keyword
 import os
 import sys
 
@@ -64,6 +63,15 @@ from .runtime import (
 
 # A middle dot (U+00B7) is valid inside a Python identifier but not in a Bibo
 # identifier. Every internal name uses it, which prevents collisions.
+_PY_KEYWORDS = frozenset(
+    {
+        "False", "None", "True", "and", "as", "assert", "async", "await", "break",
+        "class", "continue", "def", "del", "elif", "else", "except", "finally",
+        "for", "from", "global", "if", "import", "in", "is", "lambda", "nonlocal",
+        "not", "or", "pass", "raise", "return", "try", "while", "with", "yield",
+    }
+)
+
 _DOT = "\u00b7"
 _RT = "_bibo" + _DOT
 _PY_TYPE = type
@@ -126,7 +134,7 @@ def py_identifier(name: str) -> str:
     if (
         name.isascii()
         and name.isidentifier()
-        and not keyword.iskeyword(name)
+        and name not in _PY_KEYWORDS
         and not name.startswith("__")
     ):
         return name
@@ -549,6 +557,45 @@ def _binding_counts(statements: list[ast.Node]) -> dict[str, int]:
     return counts
 
 
+def _assigned_names(statements: list[ast.Node]) -> set[str]:
+    """Names assigned directly in this block (and its nested blocks)."""
+    names: set[str] = set()
+
+    def visit(block: list[ast.Node]) -> None:
+        for stmt in block:
+            if isinstance(stmt, ast.Assign):
+                names.add(stmt.name)
+            elif isinstance(stmt, ast.UnpackAssign):
+                names.update(stmt.names)
+            elif isinstance(stmt, ast.AugAssign):
+                if isinstance(stmt.target, ast.Var):
+                    names.add(stmt.target.name)
+            elif isinstance(stmt, ast.For):
+                names.add(stmt.name)
+                visit(stmt.body)
+            elif isinstance(stmt, ast.While):
+                visit(stmt.body)
+            elif isinstance(stmt, ast.If):
+                visit(stmt.then_branch)
+                if stmt.else_branch is not None:
+                    visit(stmt.else_branch)
+            elif isinstance(stmt, ast.Try):
+                names.add(stmt.catch_name)
+                visit(stmt.try_branch)
+                visit(stmt.catch_branch)
+            elif isinstance(stmt, ast.FunctionDef):
+                names.add(stmt.name)
+            elif isinstance(stmt, ast.Import):
+                for module_name, alias in stmt.names:
+                    names.add(alias or module_name)
+            elif isinstance(stmt, ast.ImportFrom):
+                for member_name, alias in stmt.names:
+                    names.add(alias or member_name)
+
+    visit(statements)
+    return names
+
+
 def _callee_label(node: ast.Node) -> str | None:
     if isinstance(node, ast.Var):
         return node.name
@@ -629,6 +676,7 @@ class PythonCodeGen:
         self.temp_index = 0
         self.func_scopes: list[set[str]] = []
         self.type_scopes: list[dict[str, str]] = []
+        self.loop_type_cache: list[dict[str, str]] = []
         self.current_func = "main"
         self.is_top = True
         self.top_names = collect_scope_names(program.statements)
@@ -789,7 +837,30 @@ class PythonCodeGen:
                 self.indent -= 1
         elif isinstance(node, ast.While):
             if not _contains_call(node.condition):
-                condition = self.compile_pure(node.condition)
+                cache: dict[str, str] = {}
+                if not self.has_short_circuit(node.condition):
+                    assigned = _assigned_names(node.body)
+                    candidates: list[tuple[str, ast.Node]] = []
+                    self.collect_condition_vars(node.condition, candidates)
+                    for name, operand in candidates:
+                        if name in assigned or not self.can_cache_in_loop(name):
+                            continue
+                        if self.lookup_loop_type(name) is not None:
+                            continue
+                        temp = self.new_temp()
+                        self.emit(
+                            f"{temp} = {helper('type')}({py_identifier(name)}) is {helper('int')}",
+                            operand.line,
+                            operand.col,
+                            "var",
+                            name,
+                        )
+                        cache[name] = temp
+                self.loop_type_cache.append(cache)
+                try:
+                    condition = self.compile_pure(node.condition)
+                finally:
+                    self.loop_type_cache.pop()
                 self.emit(f"while {condition}:", node.condition.line, node.condition.col)
                 self.indent += 1
                 self.compile_block(node.body, node.line, node.col)
@@ -1058,7 +1129,7 @@ class PythonCodeGen:
                 fallback = f"{helper('neg')}({operand}, {line}, {col})"
                 if isinstance(operand_node, ast.Var):
                     return (
-                        f"(-{operand} if {self.int_type_check(operand)} else {fallback})"
+                        f"(-{operand} if {self.int_type_check(operand, operand_node)} else {fallback})"
                     )
                 return fallback
             return f"(not {operand})"
@@ -1123,8 +1194,60 @@ class PythonCodeGen:
             f"{helper('engine')} = {helper('engine_obj')}"
         )
 
-    @staticmethod
-    def int_type_check(expression: str) -> str:
+    def has_short_circuit(self, node: ast.Node) -> bool:
+        """True when a condition uses and/or/not (checks must not be hoisted past them)."""
+        if isinstance(node, ast.BinOp):
+            if node.op in ("and", "or"):
+                return True
+            return self.has_short_circuit(node.left) or self.has_short_circuit(node.right)
+        if isinstance(node, ast.UnaryOp):
+            return node.op == "not" or self.has_short_circuit(node.operand)
+        if isinstance(node, ast.Compare):
+            return any(self.has_short_circuit(operand) for operand in node.operands)
+        return False
+
+    def can_cache_in_loop(self, name: str) -> bool:
+        """A local (or localized top-level) variable whose value a loop body cannot rebind."""
+        if any(name in scope for scope in self.func_scopes):
+            return True
+        return not self.func_scopes and name in self.localized_top
+
+    def lookup_loop_type(self, name: str) -> str | None:
+        for cache in reversed(self.loop_type_cache):
+            temp = cache.get(name)
+            if temp is not None:
+                return temp
+        return None
+
+    def collect_condition_vars(self, node: ast.Node, out: list[tuple[str, ast.Node]]) -> None:
+        """Variables whose int type check in a while condition can be hoisted."""
+        if isinstance(node, ast.BinOp):
+            if node.op in ("+", "-", "*", "/", "%", "**", "==", "!=", "<", "<=", ">", ">="):
+                for operand in (node.left, node.right):
+                    if isinstance(operand, ast.Var):
+                        if self.known_type(operand) is None and all(operand.name != n for n, _ in out):
+                            out.append((operand.name, operand))
+                    elif isinstance(operand, (ast.BinOp, ast.Compare, ast.UnaryOp)):
+                        self.collect_condition_vars(operand, out)
+        elif isinstance(node, ast.Compare):
+            for operand in node.operands:
+                if isinstance(operand, ast.Var):
+                    if self.known_type(operand) is None and all(operand.name != n for n, _ in out):
+                        out.append((operand.name, operand))
+                elif isinstance(operand, (ast.BinOp, ast.Compare, ast.UnaryOp)):
+                    self.collect_condition_vars(operand, out)
+        elif isinstance(node, ast.UnaryOp):
+            if node.op == "-" and isinstance(node.operand, ast.Var):
+                if self.known_type(node.operand) is None and all(node.operand.name != n for n, _ in out):
+                    out.append((node.operand.name, node.operand))
+            else:
+                self.collect_condition_vars(node.operand, out)
+
+    def int_type_check(self, expression: str, node: ast.Node | None = None) -> str:
+        if isinstance(node, ast.Var):
+            cached = self.lookup_loop_type(node.name)
+            if cached is not None:
+                return cached
         return f"{helper('type')}({expression}) is {helper('int')}"
 
     def int_fast_binop(
@@ -1173,9 +1296,9 @@ class PythonCodeGen:
             return fallback
         checks: list[str] = []
         if not left_lit and left_known != "int":
-            checks.append(self.int_type_check(left))
+            checks.append(self.int_type_check(left, left_node))
         if not right_lit and right_known != "int":
-            checks.append(self.int_type_check(right))
+            checks.append(self.int_type_check(right, right_node))
         if op in ("/", "%"):
             if right_lit:
                 if right_node.value == 0:  # type: ignore[attr-defined]
@@ -1217,9 +1340,9 @@ class PythonCodeGen:
             return fallback
         checks: list[str] = []
         if not left_lit and left_known != "int":
-            checks.append(self.int_type_check(left))
+            checks.append(self.int_type_check(left, left_node))
         if not right_lit and right_known != "int":
-            checks.append(self.int_type_check(right))
+            checks.append(self.int_type_check(right, right_node))
         direct = f"({left} {op} {right})"
         guard = " and ".join(checks)
         if not guard:
