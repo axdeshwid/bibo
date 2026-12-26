@@ -1078,15 +1078,15 @@ fn build_release(version, lang = "en") {
         return ""
     }
     links = release_links("en")
-    title = "Bibo " + version + " has been released | Bibo"
+    title = "Announcing Bibo " + version + " | Bibo Blog"
     description = "Bibo " + version + " is out: a fast launcher, final speed work, a complete web toolkit with templates and SQLite, a website built with Bibo itself and 647 tests."
     template = "release-v1.0.0.html"
     footer_note = "Bibo " + version + " release"
     page_path = "releases/v1.0.0.html"
-    release_date = "December 26, 2026"
+    release_date = "Dec. 26, 2026"
     if lang == "tr" {
         links = release_links("tr")
-        title = "Bibo " + version + " çıktı | Bibo"
+        title = "Bibo " + version + " duyuruldu | Bibo Blog"
         description = "Bibo " + version + " çıktı: hızlı launcher, son hız çalışması, şablonlar ve SQLite içeren eksiksiz web araç seti, Bibo ile üretilen site ve 647 test."
         template = "tr/release-v1.0.0.html"
         footer_note = "Bibo " + version + " sürümü"
@@ -1290,8 +1290,14 @@ fn build_site(output) {
     clean_output(output)
 
     # CSS, JavaScript, images, preview scripts and the showcase source files.
-    for name in ["site.css", "site.js", "logo.svg", "favicon.svg", "release-v1.0.0-card.png"] {
+    for name in ["site.css", "site.js", "logo.svg", "favicon.svg", "release-v1.0.0-card.png", "release.css", "release-theme.js"] {
         files.copy("docs/website/assets/" + name, output + "/assets/" + name)
+    }
+    for name in files.list_dir("docs/website/assets/fonts") {
+        files.copy("docs/website/assets/fonts/" + name, output + "/assets/fonts/" + name)
+    }
+    for name in files.list_dir("docs/website/assets/icons") {
+        files.copy("docs/website/assets/icons/" + name, output + "/assets/icons/" + name)
     }
     files.copy("docs/website/previews/notes/preview.js", output + "/showcase/notes/preview.js")
     files.copy("examples/web/notes_static/style.css", output + "/showcase/notes/notes.css")

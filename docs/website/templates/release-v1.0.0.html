@@ -1,81 +1,166 @@
-{% extends "base.html" %}
-{% block content %}
-<section class="release-hero">
-    <div class="wrap">
-        <div class="release-hero-panel">
-            <div>
-                <p class="eyebrow release-eyebrow">Release · v{{ release_version }} · {{ release_date }}</p>
-                <h1>Bibo <span>{{ release_version }}</span> has been released.</h1>
-                <p class="release-lead">A small programming language written from scratch: a fast launcher, the final speed work, a complete web toolkit and a website built with Bibo itself.</p>
-                <div class="button-row">
-                    <a class="button amber" href="{{ releases }}/tag/v{{ release_version }}" rel="noopener">Download on GitHub</a>
-                    <a class="button release-ghost" href="{{ home_href }}">Explore Bibo</a>
-                    <a class="button release-ghost" href="{{ timeline_href }}">All releases</a>
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Announcing Bibo {{ release_version }} | Bibo Blog</title>
+    <meta name="description" content="Bibo {{ release_version }} is out: a fast launcher, final speed work, a complete web toolkit with templates and SQLite, a website built with Bibo itself and 647 tests.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Announcing Bibo {{ release_version }} | Bibo Blog">
+    <meta name="twitter:description" content="Bibo {{ release_version }} is out: a fast launcher, final speed work, a complete web toolkit with templates and SQLite, a website built with Bibo itself and 647 tests.">
+    <meta name="twitter:image" content="{{ og_image }}">
+    <meta property="og:title" content="Announcing Bibo {{ release_version }} | Bibo Blog">
+    <meta property="og:description" content="Bibo {{ release_version }} is out: a fast launcher, final speed work, a complete web toolkit with templates and SQLite, a website built with Bibo itself and 647 tests.">
+    <meta property="og:image" content="{{ og_image }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="{{ og_image_alt }}">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="{{ page_url }}">
+    <meta property="og:locale" content="en_US">
+    <link rel="icon" href="{{ assets }}favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ assets }}release.css">
+    <script src="{{ assets }}release-theme.js" defer></script>
+</head>
+<body>
+    <nav class="blog-nav">
+        <div class="blog-brand">
+            <a href="{{ home_href }}"><img src="{{ assets }}logo.svg" alt=""><span>Bibo Blog</span></a>
+        </div>
+        <ul class="blog-nav-links">
+            <li><a href="{{ home_href }}">Home</a></li>
+            <li><a href="{{ timeline_href }}">Releases</a></li>
+            <li><a href="{{ showcase_href }}">Showcase</a></li>
+            <li><a href="{{ learn_href }}">Learn</a></li>
+            <li><a href="{{ github }}" rel="noopener">GitHub</a></li>
+            <li><a href="{{ lang_href }}" hreflang="{{ alternate_lang }}" lang="{{ alternate_lang }}">{{ lang_label }}</a></li>
+            <li class="theme-menu">
+                <button type="button" class="theme-button" data-theme-button aria-haspopup="true" aria-expanded="false" aria-label="Theme">🖌</button>
+                <ul class="theme-choice" data-theme-menu>
+                    <li><button type="button" data-theme-choice="light">Light</button></li>
+                    <li><button type="button" data-theme-choice="dark">Dark</button></li>
+                    <li><button type="button" data-theme-choice="system">System</button></li>
+                </ul>
+            </li>
+        </ul>
+    </nav>
+
+    <main id="main-content">
+        <section class="post-section" id="announcing-bibo-{{ release_version }}">
+            <div class="post-wrap">
+                <header>
+                    <h2>Announcing Bibo {{ release_version }}</h2>
+                    <div class="highlight"></div>
+                </header>
+
+                <div class="publish-date-author">{{ release_date }} &middot; The Bibo Team</div>
+
+                <div class="post">
+                    <p>The Bibo team is happy to announce a new version of Bibo, {{ release_version }}. Bibo is a small programming language written from scratch, with a fast backend, a complete web toolkit and a website built with Bibo itself.</p>
+
+                    <p>If you already have Bibo installed, you can get {{ release_version }} with the new installer from the release page, or check your version in a new terminal:</p>
+
+<pre><code>$ bibo --version
+Bibo {{ release_version }}</code></pre>
+
+                    <p>If you don't have it yet, download <a href="{{ latest_download }}/BiboSetup.exe"><code>BiboSetup.exe</code></a> from the release page, and check out the <a href="{{ releases }}/tag/v{{ release_version }}">detailed release notes for {{ release_version }}</a>.</p>
+
+                    <p>If you'd like to follow future releases, the <a href="{{ github }}">source code</a>, the <a href="{{ timeline_href }}">release timeline</a> and the <a href="{{ github }}/blob/main/CHANGELOG.md">changelog</a> stay in the repository. Please <a href="{{ github }}/issues">report</a> any bugs you come across!</p>
+
+                    <h2 id="what-s-in-1-0-0-stable">What's in {{ release_version }} stable</h2>
+
+                    <h3 id="a-fast-launcher">A fast launcher</h3>
+                    <p>Bibo {{ release_version }} adds the fast <code>bibo/launcher.py</code> entry point. <code>bibo.cmd</code> and the benchmark harness run the CLI with it, so small scripts start in about 0.055 seconds instead of paying extra startup work.</p>
+                    <p>The <code>bibo</code> module command keeps working as a fallback and is reported as a separate reference row. To run a program through the launcher:</p>
+<pre><code>$ bibo run examples\hello.bibo
+Hello, Bibo!</code></pre>
+
+                    <h3 id="speed-work-on-the-fast-backend">Speed work on the fast backend</h3>
+                    <p>Bibo {{ release_version }} finishes the speed work on the fast backend. Pure-integer twins share one depth check across self-calls in the same statement, and top-level calls to a leaf function returned by a known factory skip the generic type, arity and depth checks.</p>
+                    <p>Every compute benchmark now runs in 0.8x to 1.1x of the reference runtime through the launcher, while error lines, columns, traces and recursion limits stay identical to the reference VM. A tiny example:</p>
+<pre><code><span class="tok-kw">fn</span> <span class="tok-fn">fib</span>(n) {
+    <span class="tok-kw">if</span> n &lt; <span class="tok-num">2</span> { <span class="tok-kw">return</span> n }
+    <span class="tok-kw">return</span> <span class="tok-fn">fib</span>(n - <span class="tok-num">1</span>) + <span class="tok-fn">fib</span>(n - <span class="tok-num">2</span>)
+}
+
+<span class="tok-fn">print</span>(<span class="tok-fn">fib</span>(<span class="tok-num">25</span>))</code></pre>
+
+                    <h3 id="a-complete-web-toolkit">A complete web toolkit</h3>
+                    <p>The web toolkit is included with no extra packages: route maps, templates with inheritance and escaping, static files, sessions, flash messages, middleware, multipart uploads, CSRF helpers, body limits, password helpers and SQLite.</p>
+                    <p>Templates gain a <code>&#123;% for item in items %&#125;...&#123;% else %&#125;...&#123;% endfor %&#125;</code> branch for empty loops, and Bibo Notes uses the new body limit, CSRF and password helpers in its forms. A complete app stays small:</p>
+<pre><code><span class="tok-kw">fn</span> <span class="tok-fn">hello</span>(req) {
+    name = web.<span class="tok-fn">input</span>(req, <span class="tok-str">"name"</span>, <span class="tok-str">"world"</span>)
+    body = web.<span class="tok-fn">render</span>(<span class="tok-str">"&lt;h1&gt;Hello, &#123;&#123; name &#125;&#125;!&lt;/h1&gt;"</span>, {<span class="tok-str">"name"</span>: name})
+    <span class="tok-kw">return</span> web.<span class="tok-fn">html</span>(web.<span class="tok-fn">page</span>(<span class="tok-str">"Home"</span>, body))
+}
+
+app = web.<span class="tok-fn">app</span>({<span class="tok-str">"GET /"</span>: hello})
+web.<span class="tok-fn">serve</span>(app, <span class="tok-num">8080</span>)</code></pre>
+
+                    <h3 id="a-website-built-with-bibo-itself">A website built with Bibo itself</h3>
+                    <p>The project website is generated by <a href="{{ github }}/blob/main/docs/website/site.bibo"><code>docs/website/site.bibo</code></a>. It reads the changelog, benchmark JSON, examples and templates, then writes every static page, including this release announcement.</p>
+                    <p>The site is bilingual: English pages live at the root and a full Turkish edition lives under <code>tr/</code>. Building it takes one command:</p>
+<pre><code>$ bibo run docs/website/site.bibo build _site</code></pre>
+
+                    <h3 id="vs-code-extension-0-5-0">VS Code extension 0.5.0</h3>
+                    <p>The VS Code extension has its own version number and ships in the installer and as a standalone <code>.vsix</code> file. Opening a <code>.bibo</code> file gives you:</p>
+                    <ul>
+                        <li>syntax highlighting for the whole language,</li>
+                        <li>a Run button in the editor title,</li>
+                        <li>the <strong>Bibo: Open Bibo REPL</strong> command,</li>
+                        <li>Code Runner support for <code>.bibo</code> files,</li>
+                        <li>the Bibo <code>[B]</code> file icon in the Explorer.</li>
+                    </ul>
+
+                    <h2 id="other-changes">Other changes</h2>
+                    <p>Check out everything that changed in the <a href="{{ releases }}/tag/v{{ release_version }}">GitHub release</a>, the <a href="{{ github }}/blob/main/CHANGELOG.md">changelog</a>, and the <a href="{{ timeline_href }}">full release timeline</a>.</p>
+
+                    <h2 id="contributors-to-1-0-0">Contributors to {{ release_version }}</h2>
+                    <p>Bibo grew from a small interpreter to a complete little language in public. Many thanks to everyone who tried it, read the code or sent feedback. If you try Bibo {{ release_version }}, tell us what felt confusing or fun on <a href="https://bsky.app/profile/bibo-lang.bsky.social" rel="me noopener">Bluesky</a> or in the <a href="{{ github }}/issues">issue tracker</a>.</p>
                 </div>
             </div>
-            <figure class="release-card-figure">
-                <img src="{{ assets }}release-v1.0.0-card.png" alt="Bibo 1.0.0 release card: the teal [B] logo and the title Bibo 1.0.0." width="1200" height="630">
-            </figure>
-        </div>
-    </div>
-</section>
+        </section>
+    </main>
 
-<section class="section">
-    <div class="wrap">
-        <div class="section-head">
-            <p class="eyebrow">What is in Bibo 1.0.0</p>
-            <h2>Everything from the language to the website, in one release.</h2>
-            <p>Bibo 1.0.0 is the first stable release. It includes the whole language, ten standard library modules, the web toolkit, the Bibo-built website, the Windows installer and the VS Code extension.</p>
-        </div>
-        <div class="feature-grid">
-            <div class="card"><span class="icon">01</span><h3>Fast launcher</h3><p>Small scripts start in about 0.055 s. <code>bibo.cmd</code> and the benchmark harness run the CLI through <code>bibo/launcher.py</code> without extra startup work.</p></div>
-            <div class="card"><span class="icon">02</span><h3>Final speed work</h3><p>Pure-integer twins share one depth check across self-calls, and leaf factory calls skip generic checks. Error lines, columns, traces and recursion limits stay identical to the reference VM.</p></div>
-            <div class="card"><span class="icon">03</span><h3>Complete web toolkit</h3><p>Route maps, templates with inheritance, static files, sessions, flash messages, middleware, uploads, CSRF helpers, body limits and SQLite, all included without extra packages.</p></div>
-            <div class="card"><span class="icon">04</span><h3>Built with itself</h3><p>The Bibo website is generated by <code>docs/website/site.bibo</code> and Bibo templates on every push to main. The language, the site builder and the docs live in the same repository.</p></div>
-            <div class="card"><span class="icon">05</span><h3>VS Code extension 0.5.0</h3><p>Syntax highlighting, a Run button, a REPL command, Code Runner support and the Bibo <code>[B]</code> file icon for <code>.bibo</code> files in the Explorer.</p></div>
-            <div class="card"><span class="icon">06</span><h3>647 tests, no dependencies</h3><p>The same programs run on the fast backend and the reference VM. Examples, Turkish guides, benchmarks and release checks are part of the repository.</p></div>
-        </div>
-    </div>
-</section>
-
-<section class="wrap" aria-label="Bibo 1.0.0 numbers">
-    <div class="stats">
-        <div class="stat"><strong>0.055 s</strong><span>launcher startup</span></div>
-        <div class="stat"><strong>647</strong><span>automated tests</span></div>
-        <div class="stat"><strong>10</strong><span>stdlib modules</span></div>
-        <div class="stat"><strong>0</strong><span>dependencies</span></div>
-        <div class="stat"><strong>12</strong><span>VS Code checks</span></div>
-    </div>
-</section>
-
-<section class="section">
-    <div class="wrap">
-        <div class="release-try-grid">
-            <div class="card">
-                <h3>Try Bibo on Windows</h3>
-                <p>Download <code>BiboSetup.exe</code> from the GitHub release, run the setup wizard and open a new terminal. The installer adds <code>bibo</code> to PATH, creates a Start Menu shortcut and adds the VS Code extension when VS Code is found.</p>
-                <p class="mt-1 muted">Needs Python 3.10 or newer. Nothing extra is downloaded during installation.</p>
-                <div class="button-row mt-2">
-                    <a class="button" href="{{ latest_download }}/BiboSetup.exe" rel="noopener">Download BiboSetup.exe</a>
-                    <a class="button secondary" href="{{ latest_download }}/{{ vsix_name }}" rel="noopener">VS Code extension</a>
+    <footer class="blog-footer">
+        <div class="footer-wrap">
+            <div class="footer-row">
+                <div>
+                    <h4>Get help!</h4>
+                    <ul>
+                        <li><a href="{{ github }}/blob/main/README.md" rel="noopener">Documentation</a></li>
+                        <li><a href="{{ learn_href }}">Learn Bibo</a></li>
+                        <li><a href="{{ github }}/issues" rel="noopener">Report an issue</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Project</h4>
+                    <ul>
+                        <li><a href="{{ releases }}/tag/v{{ release_version }}" rel="noopener">Release notes</a></li>
+                        <li><a href="{{ timeline_href }}">All releases</a></li>
+                        <li><a href="{{ github }}/blob/main/CHANGELOG.md" rel="noopener">Changelog</a></li>
+                        <li><a href="{{ github }}/blob/main/LICENSE" rel="noopener">License (MIT)</a></li>
+                        <li><a href="{{ github }}" rel="noopener">Source code</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Social</h4>
+                    <div class="social-row">
+                        <a href="{{ home_href }}" aria-label="Website"><img src="{{ assets }}logo.svg" alt="Website"></a>
+                        <a href="{{ github }}" rel="noopener" aria-label="GitHub"><img src="{{ assets }}icons/github.svg" alt="GitHub"></a>
+                        <a href="https://bsky.app/profile/bibo-lang.bsky.social" rel="me noopener" aria-label="Bluesky"><img src="{{ assets }}icons/bluesky.svg" alt="Bluesky"></a>
+                    </div>
+                    <h4 class="footer-subhead">Releases</h4>
+                    <ul>
+                        <li><a href="{{ timeline_href }}">Release timeline</a></li>
+                        <li><a href="{{ releases }}/tag/v{{ release_version }}" rel="noopener">Bibo {{ release_version }}</a></li>
+                    </ul>
                 </div>
             </div>
-            <div class="card">
-                <h3>Or run it from the source folder</h3>
-                <p>Build the website, start the REPL or run a program with the files in the repository:</p>
-<pre class="release-command"><code>bibo --version
-bibo run examples\hello.bibo
-bibo serve examples/web/notes_site.bibo 8080
-bibo run docs/website/site.bibo build _site</code></pre>
-                <p class="mt-1 muted">Full details are in the <a href="{{ github }}/blob/main/README.md" rel="noopener">README</a> and the <a href="{{ github }}/blob/main/docs/tr/getting-started.md" rel="noopener">Turkish getting-started guide</a>.</p>
+            <div class="footer-attribution">
+                Built by Bibo itself. See a typo? <a href="{{ github }}/edit/main/docs/website/templates/release-v1.0.0.html" rel="noopener">Send a fix here</a>!
             </div>
         </div>
-    </div>
-</section>
-
-<section class="section">
-    <div class="wrap">
-        <div class="callout"><div><strong>Full release notes</strong><p>Read the detailed notes in <a href="{{ releases }}/tag/v{{ release_version }}" rel="noopener">GitHub Releases</a> or the <a href="{{ github }}/blob/main/CHANGELOG.md" rel="noopener">changelog</a>. Speed and ease comparisons are on the <a href="{{ comparisons_href }}">comparisons page</a>.</p></div></div>
-    </div>
-</section>
-{% endblock %}
+    </footer>
+</body>
+</html>

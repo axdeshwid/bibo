@@ -37,12 +37,17 @@
   **Setup was successful** page. Silent install (`/S`, `/D=`, `/NOPATH`,
   `/NOSTARTMENU`, `/NOREG`, `/NOVSCODE`) keeps the same behavior.
 - **Release announcement page and social card:** the website now generates
-  `releases/v1.0.0.html` and `tr/releases/v1.0.0.html`, with Open Graph
-  `article` tags and Twitter `summary_large_image` cards pointing at the new
-  1200x630 `docs/website/assets/release-v1.0.0-card.png` (dark teal gradient,
-  the `[B]` logo, **Bibo 1.0.0** and the tagline). The home page links to the
-  announcement, the sitemap lists both pages, and `tests/test_website.py`
-  checks the page, tags, card dimensions and links.
+  standalone release-blog pages at `releases/v1.0.0.html` and
+  `tr/releases/v1.0.0.html`, with Alfa Slab One display headings, a yellow
+  highlight bar, Fira Sans article text, code blocks, a Light/Dark/System
+  theme switch (`release.css`, `release-theme.js`), self-hosted woff2 fonts
+  with OFL license texts and a dark three-column footer. The pages include
+  Open Graph `article` tags and Twitter `summary_large_image` cards pointing at
+  the new 1200x630 `docs/website/assets/release-v1.0.0-card.png` (dark teal
+  gradient, the `[B]` logo, **Bibo 1.0.0** and the tagline). The home page
+  links to the announcement, the sitemap lists both pages, and
+  `tests/test_website.py` checks the page, tags, theme switch, fonts, icons,
+  card dimensions and links.
 - **Website tests and docs:** `tests/test_website.py` checks the Turkish
   pages, language switch, translated content, local links and sitemap.
   The suite now has 648 tests. `docs/website.md` documents the bilingual

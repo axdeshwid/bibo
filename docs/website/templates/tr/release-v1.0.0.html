@@ -1,81 +1,166 @@
-{% extends "base.html" %}
-{% block content %}
-<section class="release-hero">
-    <div class="wrap">
-        <div class="release-hero-panel">
-            <div>
-                <p class="eyebrow release-eyebrow">Sürüm · v{{ release_version }} · {{ release_date }}</p>
-                <h1>Bibo <span>{{ release_version }}</span> çıktı.</h1>
-                <p class="release-lead">Sıfırdan yazılmış küçük bir programlama dili: hızlı launcher, son hız çalışması, eksiksiz web araç seti ve Bibo'nun kendisiyle üretilen site.</p>
-                <div class="button-row">
-                    <a class="button amber" href="{{ releases }}/tag/v{{ release_version }}" rel="noopener">GitHub'dan indir</a>
-                    <a class="button release-ghost" href="{{ home_href }}">Bibo'yu keşfet</a>
-                    <a class="button release-ghost" href="{{ timeline_href }}">Tüm sürümler</a>
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bibo {{ release_version }} duyuruldu | Bibo Blog</title>
+    <meta name="description" content="Bibo {{ release_version }} çıktı: hızlı launcher, son hız çalışması, şablonlar ve SQLite içeren eksiksiz web araç seti, Bibo ile üretilen site ve 647 test.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Bibo {{ release_version }} duyuruldu | Bibo Blog">
+    <meta name="twitter:description" content="Bibo {{ release_version }} çıktı: hızlı launcher, son hız çalışması, şablonlar ve SQLite içeren eksiksiz web araç seti, Bibo ile üretilen site ve 647 test.">
+    <meta name="twitter:image" content="{{ og_image }}">
+    <meta property="og:title" content="Bibo {{ release_version }} duyuruldu | Bibo Blog">
+    <meta property="og:description" content="Bibo {{ release_version }} çıktı: hızlı launcher, son hız çalışması, şablonlar ve SQLite içeren eksiksiz web araç seti, Bibo ile üretilen site ve 647 test.">
+    <meta property="og:image" content="{{ og_image }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="{{ og_image_alt }}">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="{{ page_url }}">
+    <meta property="og:locale" content="tr_TR">
+    <link rel="icon" href="{{ assets }}favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ assets }}release.css">
+    <script src="{{ assets }}release-theme.js" defer></script>
+</head>
+<body>
+    <nav class="blog-nav">
+        <div class="blog-brand">
+            <a href="{{ home_href }}"><img src="{{ assets }}logo.svg" alt=""><span>Bibo Blog</span></a>
+        </div>
+        <ul class="blog-nav-links">
+            <li><a href="{{ home_href }}">Ana Sayfa</a></li>
+            <li><a href="{{ timeline_href }}">Sürümler</a></li>
+            <li><a href="{{ showcase_href }}">Web vitrini</a></li>
+            <li><a href="{{ learn_href }}">Öğren</a></li>
+            <li><a href="{{ github }}" rel="noopener">GitHub</a></li>
+            <li><a href="{{ lang_href }}" hreflang="{{ alternate_lang }}" lang="{{ alternate_lang }}">{{ lang_label }}</a></li>
+            <li class="theme-menu">
+                <button type="button" class="theme-button" data-theme-button aria-haspopup="true" aria-expanded="false" aria-label="Tema">🖌</button>
+                <ul class="theme-choice" data-theme-menu>
+                    <li><button type="button" data-theme-choice="light">Açık</button></li>
+                    <li><button type="button" data-theme-choice="dark">Koyu</button></li>
+                    <li><button type="button" data-theme-choice="system">Sistem</button></li>
+                </ul>
+            </li>
+        </ul>
+    </nav>
+
+    <main id="main-content">
+        <section class="post-section" id="bibo-{{ release_version }}-duyuruldu">
+            <div class="post-wrap">
+                <header>
+                    <h2>Bibo {{ release_version }} duyuruldu</h2>
+                    <div class="highlight"></div>
+                </header>
+
+                <div class="publish-date-author">{{ release_date }} &middot; Bibo Ekibi</div>
+
+                <div class="post">
+                    <p>Bibo ekibi, Bibo'nun yeni sürümü {{ release_version }}'ı duyurmaktan mutluluk duyuyor. Bibo, sıfırdan yazılmış küçük bir programlama dili; hızlı bir arka uca, eksiksiz bir web araç setine ve Bibo'nun kendisiyle üretilen bir siteye sahip.</p>
+
+                    <p>Bibo zaten kuruluysa {{ release_version }} sürümünü release sayfasındaki yeni kurulum dosyasıyla alabilir ya da yeni bir terminalde sürümünü kontrol edebilirsin:</p>
+
+<pre><code>$ bibo --version
+Bibo {{ release_version }}</code></pre>
+
+                    <p>Henüz kurulu değilse release sayfasından <a href="{{ latest_download }}/BiboSetup.exe"><code>BiboSetup.exe</code></a> dosyasını indir ve <a href="{{ releases }}/tag/v{{ release_version }}">{{ release_version }} sürüm notlarına</a> göz at.</p>
+
+                    <p>Gelecek sürümleri takip etmek istersen <a href="{{ github }}">kaynak kodu</a>, <a href="{{ timeline_href }}">sürüm zaman çizelgesi</a> ve <a href="{{ github }}/blob/main/CHANGELOG.md">değişiklik günlüğü</a> repoda kalıyor. Karşılaştığın hataları <a href="{{ github }}/issues">bildirmeyi</a> unutma!</p>
+
+                    <h2 id="1-0-0-kararli-surumunde-neler-var">{{ release_version }} kararlı sürümünde neler var?</h2>
+
+                    <h3 id="hizli-launcher">Hızlı launcher</h3>
+                    <p>Bibo {{ release_version }}, hızlı <code>bibo/launcher.py</code> giriş noktasını ekliyor. <code>bibo.cmd</code> ve benchmark aracı CLI'ı bununla çalıştırıyor; böylece küçük script'ler ek başlangıç yükü ödemeden yaklaşık 0,055 saniyede başlıyor.</p>
+                    <p><code>bibo</code> modül komutu yedek olarak çalışmaya devam ediyor ve ayrı bir referans satırı olarak raporlanıyor. Launcher ile bir program çalıştırmak için:</p>
+<pre><code>$ bibo run examples\hello.bibo
+Hello, Bibo!</code></pre>
+
+                    <h3 id="hizli-arka-ucta-hiz-calismasi">Hızlı arka uçta hız çalışması</h3>
+                    <p>Bibo {{ release_version }}, hızlı arka uçtaki hız çalışmasını tamamlıyor. Saf tam sayı ikizleri aynı ifadedeki kendi kendine çağrılarda tek derinlik kontrolünü paylaşıyor; bilinen bir fabrikanın döndürdüğü yaprak fonksiyona üst düzey çağrılar genel tip, argüman sayısı ve derinlik kontrollerini atlıyor.</p>
+                    <p>Launcher ile her hesaplama benchmark'ı artık referans çalışma zamanının 0,8-1,1 katında çalışıyor; hata satırları, sütunları, çağrı izleri ve özyineleme sınırları referans VM ile aynı kalıyor. Küçük bir örnek:</p>
+<pre><code><span class="tok-kw">fn</span> <span class="tok-fn">fib</span>(n) {
+    <span class="tok-kw">if</span> n &lt; <span class="tok-num">2</span> { <span class="tok-kw">return</span> n }
+    <span class="tok-kw">return</span> <span class="tok-fn">fib</span>(n - <span class="tok-num">1</span>) + <span class="tok-fn">fib</span>(n - <span class="tok-num">2</span>)
+}
+
+<span class="tok-fn">print</span>(<span class="tok-fn">fib</span>(<span class="tok-num">25</span>))</code></pre>
+
+                    <h3 id="eksiksiz-web-arac-seti">Eksiksiz web araç seti</h3>
+                    <p>Web araç seti ek paket olmadan geliyor: rota map'leri, kalıtım ve kaçışlı şablonlar, statik dosyalar, oturumlar, flash mesajları, ara katmanlar, multipart yüklemeler, CSRF yardımcıları, gövde sınırları, şifre yardımcıları ve SQLite.</p>
+                    <p>Şablonlar boş döngüler için <code>&#123;% for item in items %&#125;...&#123;% else %&#125;...&#123;% endfor %&#125;</code> dalını kazanıyor; Bibo Notes formlarında yeni gövde sınırı, CSRF ve şifre yardımcılarını kullanıyor. Eksiksiz bir uygulama küçük kalıyor:</p>
+<pre><code><span class="tok-kw">fn</span> <span class="tok-fn">hello</span>(req) {
+    name = web.<span class="tok-fn">input</span>(req, <span class="tok-str">"name"</span>, <span class="tok-str">"world"</span>)
+    body = web.<span class="tok-fn">render</span>(<span class="tok-str">"&lt;h1&gt;Merhaba, &#123;&#123; name &#125;&#125;!&lt;/h1&gt;"</span>, {<span class="tok-str">"name"</span>: name})
+    <span class="tok-kw">return</span> web.<span class="tok-fn">html</span>(web.<span class="tok-fn">page</span>(<span class="tok-str">"Home"</span>, body))
+}
+
+app = web.<span class="tok-fn">app</span>({<span class="tok-str">"GET /"</span>: hello})
+web.<span class="tok-fn">serve</span>(app, <span class="tok-num">8080</span>)</code></pre>
+
+                    <h3 id="bibonun-kendisiyle-uretilen-site">Bibo'nun kendisiyle üretilen site</h3>
+                    <p>Proje sitesi <a href="{{ github }}/blob/main/docs/website/site.bibo"><code>docs/website/site.bibo</code></a> tarafından üretiliyor. Changelog'u, benchmark JSON'larını, örnekleri ve şablonları okuyor; bu duyuru sayfası dahil her statik sayfayı yazıyor.</p>
+                    <p>Site iki dilli: İngilizce sayfalar kökte, eksiksiz Türkçe sürüm <code>tr/</code> altında. Derlemek tek komut:</p>
+<pre><code>$ bibo run docs/website/site.bibo build _site</code></pre>
+
+                    <h3 id="vs-code-eklentisi-0-5-0">VS Code eklentisi 0.5.0</h3>
+                    <p>VS Code eklentisinin kendi sürüm numarası var; kurulum dosyasında ve ayrı bir <code>.vsix</code> dosyasında geliyor. Bir <code>.bibo</code> dosyasını açınca şunları alırsın:</p>
+                    <ul>
+                        <li>tüm dil için sözdizimi renklendirme,</li>
+                        <li>düzenleyici başlığında oynat düğmesi,</li>
+                        <li><strong>Bibo: Open Bibo REPL</strong> komutu,</li>
+                        <li><code>.bibo</code> dosyaları için Code Runner desteği,</li>
+                        <li>Gezgin'de Bibo <code>[B]</code> dosya ikonu.</li>
+                    </ul>
+
+                    <h2 id="diger-degisiklikler">Diğer değişiklikler</h2>
+                    <p>Değişen her şeye <a href="{{ releases }}/tag/v{{ release_version }}">GitHub sürümünde</a>, <a href="{{ github }}/blob/main/CHANGELOG.md">değişiklik günlüğünde</a> ve <a href="{{ timeline_href }}">tam sürüm zaman çizelgesinde</a> göz at.</p>
+
+                    <h2 id="katkida-bulunanlar">{{ release_version }} sürümüne katkıda bulunanlar</h2>
+                    <p>Bibo, küçük bir yorumlayıcıdan herkese açık şekilde eksiksiz küçük bir dile dönüştü. Deneyen, kodu okuyan ve geri bildirim gönderen herkese çok teşekkürler. Bibo {{ release_version }} sürümünü denersen kafanı karıştıran ya da eğlenceli gelen şeyi <a href="https://bsky.app/profile/bibo-lang.bsky.social" rel="me noopener">Bluesky</a> üzerinden ya da <a href="{{ github }}/issues">issue takipçisinde</a> anlat.</p>
                 </div>
             </div>
-            <figure class="release-card-figure">
-                <img src="{{ assets }}release-v1.0.0-card.png" alt="Bibo 1.0.0 sürüm kartı: teal [B] logosu ve Bibo 1.0.0 başlığı." width="1200" height="630">
-            </figure>
-        </div>
-    </div>
-</section>
+        </section>
+    </main>
 
-<section class="section">
-    <div class="wrap">
-        <div class="section-head">
-            <p class="eyebrow">Bibo 1.0.0 içinde neler var?</p>
-            <h2>Dilden siteye kadar her şey tek sürümde.</h2>
-            <p>Bibo 1.0.0 ilk kararlı sürüm. Tüm dili, on standart kütüphane modülünü, web araç setini, Bibo ile üretilen siteyi, Windows kurulum dosyasını ve VS Code eklentisini içeriyor.</p>
-        </div>
-        <div class="feature-grid">
-            <div class="card"><span class="icon">01</span><h3>Hızlı launcher</h3><p>Küçük script'ler yaklaşık 0,055 sn'de başlar. <code>bibo.cmd</code> ve benchmark aracı CLI'ı <code>bibo/launcher.py</code> üzerinden ek başlangıç yükü olmadan çalıştırır.</p></div>
-            <div class="card"><span class="icon">02</span><h3>Son hız çalışması</h3><p>Saf tam sayı ikizleri kendi kendine çağrılarda tek derinlik kontrolünü paylaşır, yaprak fabrika çağrıları genel kontrolleri atlar. Hata satırları, sütunları, çağrı izleri ve özyineleme sınırları referans VM ile aynı kalır.</p></div>
-            <div class="card"><span class="icon">03</span><h3>Eksiksiz web araç seti</h3><p>Rota map'leri, kalıtımlı şablonlar, statik dosyalar, oturumlar, flash mesajları, ara katmanlar, yüklemeler, CSRF yardımcıları, gövde sınırları ve SQLite, ek paket olmadan birlikte gelir.</p></div>
-            <div class="card"><span class="icon">04</span><h3>Kendisiyle üretiliyor</h3><p>Bibo sitesi her push'ta <code>docs/website/site.bibo</code> ve Bibo şablonlarıyla üretilir. Dil, site üreticisi ve dokümanlar aynı repoda yaşar.</p></div>
-            <div class="card"><span class="icon">05</span><h3>VS Code eklentisi 0.5.0</h3><p>Sözdizimi renklendirme, oynat düğmesi, REPL komutu, Code Runner desteği ve Gezgin'de <code>.bibo</code> dosyaları için Bibo <code>[B]</code> dosya ikonu.</p></div>
-            <div class="card"><span class="icon">06</span><h3>647 test, bağımlılık yok</h3><p>Aynı programlar hızlı arka uçta ve referans VM'de çalışır. Örnekler, Türkçe rehberler, benchmark'lar ve sürüm kontrolleri reponun parçasıdır.</p></div>
-        </div>
-    </div>
-</section>
-
-<section class="wrap" aria-label="Bibo 1.0.0 sayıları">
-    <div class="stats">
-        <div class="stat"><strong>0,055 sn</strong><span>launcher başlangıcı</span></div>
-        <div class="stat"><strong>647</strong><span>otomatik test</span></div>
-        <div class="stat"><strong>10</strong><span>standart kütüphane modülü</span></div>
-        <div class="stat"><strong>0</strong><span>bağımlılık</span></div>
-        <div class="stat"><strong>12</strong><span>VS Code kontrolü</span></div>
-    </div>
-</section>
-
-<section class="section">
-    <div class="wrap">
-        <div class="release-try-grid">
-            <div class="card">
-                <h3>Windows'ta Bibo'yu dene</h3>
-                <p>GitHub sürümünden <code>BiboSetup.exe</code> dosyasını indir, kurulum sihirbazını çalıştır ve yeni bir terminal aç. Kurulum <code>bibo</code> komutunu PATH'e ekler, Başlat menüsüne kısayol koyar ve VS Code bulunduysa eklentiyi kurar.</p>
-                <p class="mt-1 muted">Python 3.10 veya üzeri gerekir. Kurulum sırasında dışarıdan bir şey indirilmez.</p>
-                <div class="button-row mt-2">
-                    <a class="button" href="{{ latest_download }}/BiboSetup.exe" rel="noopener">BiboSetup.exe indir</a>
-                    <a class="button secondary" href="{{ latest_download }}/{{ vsix_name }}" rel="noopener">VS Code eklentisi</a>
+    <footer class="blog-footer">
+        <div class="footer-wrap">
+            <div class="footer-row">
+                <div>
+                    <h4>Yardım al!</h4>
+                    <ul>
+                        <li><a href="{{ github }}/blob/main/README.tr.md" rel="noopener">Dokümantasyon</a></li>
+                        <li><a href="{{ learn_href }}">Bibo'yu öğren</a></li>
+                        <li><a href="{{ github }}/issues" rel="noopener">Hata bildir</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Proje</h4>
+                    <ul>
+                        <li><a href="{{ releases }}/tag/v{{ release_version }}" rel="noopener">Sürüm notları</a></li>
+                        <li><a href="{{ timeline_href }}">Tüm sürümler</a></li>
+                        <li><a href="{{ github }}/blob/main/CHANGELOG.md" rel="noopener">Değişiklik günlüğü</a></li>
+                        <li><a href="{{ github }}/blob/main/LICENSE" rel="noopener">Lisans (MIT)</a></li>
+                        <li><a href="{{ github }}" rel="noopener">Kaynak kod</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Sosyal</h4>
+                    <div class="social-row">
+                        <a href="{{ home_href }}" aria-label="Site"><img src="{{ assets }}logo.svg" alt="Site"></a>
+                        <a href="{{ github }}" rel="noopener" aria-label="GitHub"><img src="{{ assets }}icons/github.svg" alt="GitHub"></a>
+                        <a href="https://bsky.app/profile/bibo-lang.bsky.social" rel="me noopener" aria-label="Bluesky"><img src="{{ assets }}icons/bluesky.svg" alt="Bluesky"></a>
+                    </div>
+                    <h4 class="footer-subhead">Sürümler</h4>
+                    <ul>
+                        <li><a href="{{ timeline_href }}">Sürüm zaman çizelgesi</a></li>
+                        <li><a href="{{ releases }}/tag/v{{ release_version }}" rel="noopener">Bibo {{ release_version }}</a></li>
+                    </ul>
                 </div>
             </div>
-            <div class="card">
-                <h3>Ya da kaynak klasörden çalıştır</h3>
-                <p>Repodaki dosyalarla siteyi derle, REPL'i başlat ya da bir program çalıştır:</p>
-<pre class="release-command"><code>bibo --version
-bibo run examples\hello.bibo
-bibo serve examples/web/notes_site.bibo 8080
-bibo run docs/website/site.bibo build _site</code></pre>
-                <p class="mt-1 muted">Ayrıntılar <a href="{{ github }}/blob/main/README.tr.md" rel="noopener">Türkçe README</a> ve <a href="{{ github }}/blob/main/docs/tr/getting-started.md" rel="noopener">başlangıç rehberinde</a>.</p>
+            <div class="footer-attribution">
+                Bibo'nun kendisiyle üretildi. Bir yazım hatası mı gördün? <a href="{{ github }}/edit/main/docs/website/templates/tr/release-v1.0.0.html" rel="noopener">Düzeltme gönder</a>!
             </div>
         </div>
-    </div>
-</section>
-
-<section class="section">
-    <div class="wrap">
-        <div class="callout"><div><strong>Sürüm notlarının tamamı</strong><p>Ayrıntılı notlar <a href="{{ releases }}/tag/v{{ release_version }}" rel="noopener">GitHub Releases</a> ve <a href="{{ github }}/blob/main/CHANGELOG.md" rel="noopener">CHANGELOG.md</a> içinde. Hız ve kolaylık karşılaştırmaları <a href="{{ comparisons_href }}">karşılaştırma sayfasında</a>.</p></div></div>
-    </div>
-</section>
-{% endblock %}
+    </footer>
+</body>
+</html>

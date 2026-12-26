@@ -21,13 +21,20 @@ share the same data, assets, previews and copied showcase sources.
   `index.html`, Turkish at `tr/index.html`).
 - **Releases (`timeline.html`):** every entry read from `CHANGELOG.md`.
 - **Release announcement (`releases/v1.0.0.html`, `tr/releases/v1.0.0.html`):**
-  a shareable page for the current stable release with the release highlights,
-  install commands, download links and the 1200x630 social card
-  `assets/release-v1.0.0-card.png`. The page includes Open Graph and Twitter
-  `summary_large_image` tags, so posting the English link to Bluesky shows the
-  card with the teal `[B]` logo, the **Bibo 1.0.0** title and the tagline. The
-  home page latest-release box links to the announcement and the sitemap lists
-  both language versions.
+  a standalone release-blog style page for the current stable release, with
+  its own `assets/release.css` rather than the main site header. It has a top
+  bar with the Bibo logo and "Bibo Blog" in Alfa Slab One, navigation links
+  and a Light/Dark/System theme switch, a centered article with the same
+  display heading and yellow highlight bar, date and author line, Fira Sans
+  body text, monospace code blocks, bullet lists and a dark footer. The fonts
+  are self-hosted in `assets/fonts/` (Alfa Slab One and Fira Sans woff2 files
+  with their OFL license texts), `assets/release-theme.js` switches the theme
+  and saves it in local storage, and the footer icons are in `assets/icons/`.
+  The page includes Open Graph and Twitter `summary_large_image` tags that
+  point to the 1200x630 social card `assets/release-v1.0.0-card.png`, so
+  posting the English link to Bluesky shows the card with the teal `[B]` logo,
+  the **Bibo 1.0.0** title and the tagline. The home page latest-release box
+  links to the announcement and the sitemap lists both language versions.
 - **Web showcase (`showcase.html`):** every website milestone with a live
   browser preview, a feature list and a tabbed source browser. Each card keeps
   the version that introduced the web feature, not the current release: the
@@ -68,11 +75,16 @@ browser, so they work on GitHub Pages without a server. The real apps live in
   (`base.html`, `index.html`, `timeline.html`, `showcase.html`,
   `comparisons.html`, `learn.html`, `404.html`, `release-v1.0.0.html`), and
   the preview pages `previews/hello-site.html`, `previews/notes.html`,
-  `previews/bibo-website.html` and `previews/web-hardening.html`.
-- `docs/website/assets/`: shared CSS, JavaScript, logo, favicon and the
-  `release-v1.0.0-card.png` social card. The card is 1200x630 with a dark teal
-  gradient, the `[B]` logo on the left and the **Bibo 1.0.0** title and
-  tagline on the right.
+  `previews/bibo-website.html` and `previews/web-hardening.html`. The two
+  `release-v1.0.0.html` templates are full standalone documents (they do not
+  extend `base.html`) so the release article keeps its own blog-style header,
+  theme switch and footer.
+- `docs/website/assets/`: shared CSS, JavaScript, logo, favicon, the
+  `release-v1.0.0-card.png` social card, `release.css`, `release-theme.js`,
+  `icons/` (`github.svg`, `bluesky.svg`) and `fonts/` (Alfa Slab One and Fira
+  Sans woff2 subsets plus `OFL-AlfaSlabOne.txt` and `OFL-FiraSans.txt`). The
+  card is 1200x630 with a dark teal gradient, the `[B]` logo on the left and
+  the **Bibo 1.0.0** title and tagline on the right.
 - `docs/website/previews/notes/preview.js`: the browser-side script for the static
   Notes preview. The Notes preview HTML shell is
   `docs/website/templates/previews/notes.html`; it uses the real example's
