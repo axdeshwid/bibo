@@ -64,12 +64,13 @@ class _If:
 
 
 class _For:
-    __slots__ = ("variables", "iterable", "body", "line")
+    __slots__ = ("variables", "iterable", "body", "else_body", "line")
 
-    def __init__(self, variables, iterable, body, line):
+    def __init__(self, variables, iterable, body, else_body, line):
         self.variables = variables
         self.iterable = iterable
         self.body = body
+        self.else_body = else_body
         self.line = line
 
 
@@ -267,10 +268,15 @@ def _parse(template: str, tokens=None, index=0, stops=()):
             variables = [piece.strip() for piece in variables_text.split(",") if piece.strip()]
             if not variables or len(variables) > 2:
                 raise TemplateError(f"line {line}: 'for' can use one variable or two variables.")
-            body, stop, index = _parse(template, tokens, index + 1, {"endfor"})
+            body, stop, index = _parse(template, tokens, index + 1, {"endfor", "else"})
+            else_body = None
+            if stop[0] == "else":
+                if stop[1]:
+                    raise TemplateError(f"line {stop[2]}: 'else' takes no arguments.")
+                else_body, stop, index = _parse(template, tokens, index, {"endfor"})
             if stop[0] != "endfor":
                 raise TemplateError(f"line {line}: 'for' was not closed with 'endfor'.")
-            nodes.append(_For(variables, iterable.strip(), body, line))
+            nodes.append(_For(variables, iterable.strip(), body, else_body, line))
             continue
         if tag == "block":
             if not args:
@@ -665,6 +671,8 @@ def _render_nodes(nodes, context, loader, blocks, active_blocks=None) -> str:
 
                 items = list(iterable) if isinstance(iterable, BiboSet) else []
             total = len(items)
+            if total == 0 and node.else_body is not None:
+                parts.append(_render_nodes(node.else_body, context, loader, blocks, active_blocks))
             for index, item in enumerate(items):
                 child = dict(context)
                 if len(node.variables) == 1:

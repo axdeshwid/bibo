@@ -678,6 +678,33 @@ fn showcase_entries() {
                 {"name": "learn.html", "path": "website/templates/learn.html"},
                 {"name": "404.html", "path": "website/templates/404.html"}
             ]
+        },
+        {
+            "version": "v0.12.0",
+            "date": "2026-12-26",
+            "slug": "web-hardening",
+            "title": "Safer forms and smaller surprises",
+            "tagline": "Body limits, CSRF tokens and a template else branch for empty loops.",
+            "summary": "v0.12.0 hardens the web toolkit without adding a framework. web.max_body_size stops oversized request bodies and uploads with a 413 response, web.csrf_token, web.csrf_field and web.check_csrf protect session forms, and templates gain a {% for %}...{% else %}...{% endfor %} branch. Bibo Notes uses all three, adds a 403 error page and stores passwords with web.password_hash and web.verify_password.",
+            "iframe_class": "",
+            "tags": ["max_body_size", "413", "csrf_token", "csrf_field", "check_csrf", "for-else", "password_hash", "verify_password", "files.is_file"],
+            "highlights": [
+                "web.max_body_size(app, bytes) limits bodies and uploads; 0 or null turns the limit off",
+                "Oversized requests get a 413 response, locally in web.handle and in web.serve",
+                "web.csrf_field(req) adds a hidden input; web.check_csrf(req) checks form, JSON or header tokens",
+                "Templates support {% for %}...{% else %}...{% endfor %} for lists, sets and map keys",
+                "web.password_hash and web.verify_password use PBKDF2-HMAC-SHA256 with a random salt",
+                "files.is_file and files.is_dir join the files module"
+            ],
+            "code_version": "v12",
+            "preview_template": "previews/web-hardening.html",
+            "sources": [
+                {"name": "notes_site.bibo", "path": "examples/web/notes_site.bibo"},
+                {"name": "form.html", "path": "examples/web/notes_templates/form.html"},
+                {"name": "403.html", "path": "examples/web/notes_templates/403.html"},
+                {"name": "web.bibo", "path": "bibo/lib/web.bibo"},
+                {"name": "files.bibo", "path": "bibo/lib/files.bibo"}
+            ]
         }
     ]
 }

@@ -72,6 +72,7 @@ EXPECTED_FILES = [
     "website/templates/previews/hello-site.html",
     "website/templates/previews/notes.html",
     "website/templates/previews/bibo-website.html",
+    "website/templates/previews/web-hardening.html",
     "website/assets/site.css",
     "website/assets/site.js",
     "website/assets/logo.svg",

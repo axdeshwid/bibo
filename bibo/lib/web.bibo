@@ -33,7 +33,12 @@
 # JSON, dates and escaping:
 #   json_parse, today, escape
 # Routing and app settings:
-#   app, route, mount, static, handle, serve, before, after, on_error, sessions
+#   app, route, mount, static, handle, serve, before, after, on_error, sessions,
+#   max_body_size
+# Forms and CSRF protection (with sessions):
+#   csrf_token, csrf_field, check_csrf
+# Passwords:
+#   password_hash, verify_password
 # Templates:
 #   set_templates, render, render_file, page
 # Cookies, sessions and uploads:
@@ -46,6 +51,7 @@
 
 import lists
 import maps
+import math
 import text as txt
 
 
@@ -184,7 +190,8 @@ fn app(routes = null) {
         "after": [],
         "errors": {},
         "session_cookie": null,
-        "log_requests": false
+        "log_requests": false,
+        "max_body_size": 2097152
     }
     if routes == null {
         return application
@@ -339,6 +346,21 @@ fn log_requests(application, enabled = true) {
 
 # --- request helpers ---------------------------------------------------------
 
+fn max_body_size(application, limit = 2097152) {
+    # Limit request bodies and uploads to limit bytes (default 2 MB).
+    # 0 or null means no limit.
+    _yes(_is_app(application), "max_body_size needs an app created by web.app.")
+    if limit != null {
+        _yes(
+            type(limit) == "number" and limit >= 0 and math.floor(limit) == limit,
+            "max_body_size needs a whole number of bytes, or null for no limit."
+        )
+    }
+    application["max_body_size"] = limit
+    return application
+}
+
+
 fn input(req, key, default = "") {
     # Find key in route params, query string, form body, then JSON object.
     _yes(_is_map(req), "input needs a request map.")
@@ -410,6 +432,80 @@ fn flash(req, message) {
         session["_flashes"] = messages
     }
     append(messages, str(message))
+}
+
+
+fn csrf_token(req) {
+    # Return this session's CSRF token, creating and storing one when needed.
+    _yes(_is_map(req), "csrf_token needs a request map.")
+    session = maps.get(req, "session", null)
+    _yes(_is_map(session), "csrf_token needs sessions enabled with web.sessions(app).")
+    token = maps.get(session, "_csrf", null)
+    if type(token) != "string" or token == "" {
+        token = _web_secret_token()
+        session["_csrf"] = token
+    }
+    return token
+}
+
+
+fn csrf_field(req) {
+    # Hidden form input for POST forms: put {{ csrf_field | raw }} inside <form>.
+    _yes(_is_map(req), "csrf_field needs a request map.")
+    token = csrf_token(req)
+    return '<input type="hidden" name="_csrf" value="' + escape(token) + '">'
+}
+
+
+fn check_csrf(req) {
+    # True when _csrf in the form or JSON body, or the X-CSRF-Token header,
+    # matches this session's token. Use it in every POST/PUT/PATCH/DELETE
+    # handler and return a 403 response when it is false.
+    _yes(_is_map(req), "check_csrf needs a request map.")
+    session = maps.get(req, "session", null)
+    _yes(_is_map(session), "check_csrf needs sessions enabled with web.sessions(app).")
+    expected = maps.get(session, "_csrf", null)
+    if type(expected) != "string" or expected == "" {
+        return false
+    }
+    sent = ""
+    form = maps.get(req, "form", {})
+    data = maps.get(req, "json", null)
+    headers = maps.get(req, "headers", {})
+    if _is_map(form) and "_csrf" in form {
+        sent = form["_csrf"]
+    } else if _is_map(data) and "_csrf" in data {
+        sent = data["_csrf"]
+    } else if _is_map(headers) {
+        sent = maps.get(headers, "x-csrf-token", "")
+    }
+    if type(sent) != "string" or sent == "" {
+        return false
+    }
+    return _web_tokens_match(sent, expected)
+}
+
+
+fn password_hash(password, iterations = 200000) {
+    # Hash a password with PBKDF2-HMAC-SHA256 and a random salt for storing
+    # in a database. The returned text starts with "pbkdf2_sha256$".
+    _yes(type(password) == "string", "password_hash needs a password string.")
+    _yes(
+        type(iterations) == "number" and iterations >= 1000 and math.floor(iterations) == iterations,
+        "password_hash needs a whole number of iterations (at least 1000)."
+    )
+    return _web_password_hash(password, iterations)
+}
+
+
+fn verify_password(password, stored) {
+    # True when password matches a hash made by web.password_hash.
+    _yes(type(password) == "string", "verify_password needs a password string.")
+    _yes(
+        type(stored) == "string",
+        "verify_password needs the stored hash string from web.password_hash."
+    )
+    return _web_verify_password(password, stored)
 }
 
 
@@ -555,6 +651,9 @@ fn dispatch(application, req) {
     # session when sessions are enabled.
     _yes(_is_app(application), "dispatch needs an app created by web.app.")
     _yes(_is_map(req), "dispatch needs a request map.")
+    if "_body_too_large" in req {
+        return _error_response(application, req, 413, "Payload too large")
+    }
     session_cookie = maps.get(application, "session_cookie", null)
     token = ""
     if session_cookie != null {
@@ -596,6 +695,11 @@ fn dispatch(application, req) {
 fn handle(application, method, path, body = "", headers = {}) {
     # Handle one request inside this process and return its response map.
     _yes(_is_app(application), "handle needs an app created by web.app.")
+    limit = maps.get(application, "max_body_size", 2097152)
+    if limit != null and limit > 0 and type(body) == "string" and _web_body_size(body) > limit {
+        req = _web_request(method, path, "", headers)
+        return _error_response(application, req, 413, "Payload too large")
+    }
     req = _web_request(method, path, body, headers)
     return dispatch(application, req)
 }

@@ -161,6 +161,61 @@ def builtin_request(engine, args, line: int, col: int, name: str):
     return make_request(method.strip().upper(), target, body, headers)
 
 
+def builtin_body_size(engine, args, line: int, col: int, name: str):
+    _check_argc(name, args, line, col, 1)
+    body = args[0]
+    if isinstance(body, (bytes, bytearray)):
+        return len(body)
+    if isinstance(body, str):
+        return len(body.encode("utf-8"))
+    return 0
+
+
+def builtin_secret_token(engine, args, line: int, col: int, name: str):
+    _check_argc(name, args, line, col, 0)
+    return secrets.token_urlsafe(32)
+
+
+def builtin_tokens_match(engine, args, line: int, col: int, name: str):
+    _check_argc(name, args, line, col, 2)
+    left, right = args
+    if not isinstance(left, str) or not isinstance(right, str):
+        return False
+    return hmac.compare_digest(left.encode("utf-8"), right.encode("utf-8"))
+
+
+def builtin_password_hash(engine, args, line: int, col: int, name: str):
+    _check_argc(name, args, line, col, 2)
+    password = _need_string(args[0], "a password", line, col)
+    iterations = args[1]
+    if type(iterations) is not int or isinstance(iterations, bool) or not (1000 <= iterations <= 10_000_000):
+        raise BiboRuntimeError(
+            "web.password_hash needs a whole number of iterations between 1000 and 10000000.", line, col
+        )
+    salt = secrets.token_bytes(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
+    return f"pbkdf2_sha256${iterations}${salt.hex()}${digest.hex()}"
+
+
+def builtin_verify_password(engine, args, line: int, col: int, name: str):
+    _check_argc(name, args, line, col, 2)
+    password = _need_string(args[0], "a password", line, col)
+    stored = _need_string(args[1], "a stored password hash", line, col)
+    parts = stored.split("$")
+    if len(parts) != 4 or parts[0] != "pbkdf2_sha256" or not parts[1].isdigit():
+        return False
+    try:
+        iterations = int(parts[1])
+        salt = bytes.fromhex(parts[2])
+        expected = bytes.fromhex(parts[3])
+    except ValueError:
+        return False
+    if iterations < 1000 or iterations > 10_000_000 or len(salt) != 16 or len(expected) != 32:
+        return False
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
+    return hmac.compare_digest(digest, expected)
+
+
 def builtin_escape(engine, args, line: int, col: int, name: str):
     _check_argc(name, args, line, col, 1)
     return _html.escape(format_value(args[0]), quote=True)
@@ -467,10 +522,18 @@ def builtin_serve(engine, args, line: int, col: int, name: str):
                 length = int(self.headers.get("Content-Length", "0") or "0")
             except ValueError:
                 length = 0
-            raw = self.rfile.read(length) if length > 0 else b""
+            limit = app.get("max_body_size", 2 * 1024 * 1024) if isinstance(app, dict) else None
+            too_large = limit is not None and limit != 0 and length > limit
+            if too_large:
+                raw = b""
+                self.close_connection = True
+            else:
+                raw = self.rfile.read(length) if length > 0 else b""
             headers = {key.lower(): value for key, value in self.headers.items()}
             client = self.client_address[0] if self.client_address else "local"
             request = make_request(self.command, self.path, raw, headers, client)
+            if too_large:
+                request["_body_too_large"] = True
             try:
                 response = engine.call_function(dispatch, [app, request], line, col)
                 status, response_headers, data = _response_map(response, line, col)

@@ -1141,6 +1141,30 @@ def builtin_file_exists(vm: "VM", args: 'list[Any]', line: int, col: int, name: 
         return False
 
 
+def builtin_is_file(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
+    """_is_file(path) -> true when the path is an existing file."""
+    import os
+
+    _check_argc(name, args, line, col, 1)
+    path = _path_arg(args[0], "files.is_file", line, col)
+    try:
+        return os.path.isfile(path)
+    except OSError:
+        return False
+
+
+def builtin_is_dir(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
+    """_is_dir(path) -> true when the path is an existing folder."""
+    import os
+
+    _check_argc(name, args, line, col, 1)
+    path = _path_arg(args[0], "files.is_dir", line, col)
+    try:
+        return os.path.isdir(path)
+    except OSError:
+        return False
+
+
 def builtin_make_dir(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
     """_make_dir(path) -> create a folder and any missing parent folders."""
     import os
@@ -1286,6 +1310,8 @@ BUILTINS: 'dict[str, Callable[["VM", list[Any], int, int, str], Any]]' = {
     "_write_file": builtin_write_file,
     "_append_file": builtin_append_file,
     "_file_exists": builtin_file_exists,
+    "_is_file": builtin_is_file,
+    "_is_dir": builtin_is_dir,
     "_make_dir": builtin_make_dir,
     "_remove_path": builtin_remove_path,
     "_copy_file": builtin_copy_file,
@@ -1310,6 +1336,11 @@ BUILTINS: 'dict[str, Callable[["VM", list[Any], int, int, str], Any]]' = {
     "_web_static": _lazy_web_builtin("builtin_static"),
     "_web_save_upload": _lazy_web_builtin("builtin_save_upload"),
     "_web_upload_text": _lazy_web_builtin("builtin_upload_text"),
+    "_web_body_size": _lazy_web_builtin("builtin_body_size"),
+    "_web_secret_token": _lazy_web_builtin("builtin_secret_token"),
+    "_web_tokens_match": _lazy_web_builtin("builtin_tokens_match"),
+    "_web_password_hash": _lazy_web_builtin("builtin_password_hash"),
+    "_web_verify_password": _lazy_web_builtin("builtin_verify_password"),
     # Private helpers for the json and time modules (loaded lazily).
     "_json_parse": _lazy_module_builtin("jsonmodule", "builtin_parse"),
     "_json_stringify": _lazy_module_builtin("jsonmodule", "builtin_stringify"),

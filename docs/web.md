@@ -1,14 +1,16 @@
 # Web apps with Bibo
 
-Bibo v0.10.0 has a full, beginner-friendly web toolkit in its standard library,
+Bibo v0.12.0 has a full, beginner-friendly web toolkit in its standard library,
 built with only Bibo and Python's standard library. No packages need to be
 installed. It includes:
 
 - route maps, URL parameters, wildcard routes, route groups and static files
-- safe HTML templates with loops, conditions, filters, includes and template
-  inheritance
+- safe HTML templates with loops (including a `for-else` branch for empty loops),
+  conditions, filters, includes and template inheritance
 - HTML, text, JSON and redirect responses
 - cookies, signed server-side sessions and flash messages
+- request body limits with `413` responses and CSRF helpers for session forms
+- password hashing and checking helpers (PBKDF2-HMAC-SHA256, random salt)
 - `before` / `after` middleware and custom error pages
 - file uploads (`multipart/form-data`)
 - a small SQLite module for real database-backed apps
@@ -18,7 +20,8 @@ installed. It includes:
 
 The flagship example is [`examples/web/notes_site.bibo`](../examples/web/notes_site.bibo):
 a complete notebook with templates, static CSS/JS, SQLite storage, sessions,
-flash messages, search, a JSON API and a custom 404 page. Run it from the
+CSRF-protected forms, a 1 MB body limit, flash messages, search, a JSON API
+and custom 404 and 403 pages. Run it from the
 project root:
 
 ```bash
@@ -130,6 +133,8 @@ name = web.input(req, "name", "guest")
 
 Multipart forms are parsed into `req["files"]`. Each upload map has
 `"filename"`, `"content_type"`, `"size"` and `"data"` (raw bytes).
+Uploads are part of the request body, so `web.max_body_size` (below) limits
+them too; a larger request gets `413` before it is parsed.
 
 ```bibo
 fn upload(req) {
@@ -183,7 +188,9 @@ Cookie values are URL-quoted automatically and URL-decoded again in
 
 - `web.json_parse(source)` reads JSON text into Bibo maps, lists, strings,
   numbers, booleans and null. Broken JSON gives an error with the line and
-  column. The project website uses it to read `benchmarks/results/*.json`.
+  column. The `json` module (`json.parse`, `json.stringify`) is the general
+  way to read and write JSON; `web.json_parse` keeps working and the project
+  website now uses `json.parse` to read `benchmarks/results/*.json`.
 - `web.escape(value)` HTML-escapes a value for HTML built by hand in Bibo
   code. `web.render` already escapes template output, so this is only for
   markup you join together yourself.
@@ -237,6 +244,9 @@ Supported features:
 - `{% for item in items %}` over lists, strings, map keys and sets. The
   special `loop` map has `index`, `index0`, `first`, `last` and `length`.
 - `{% for key, value in data %}` over a map (or a list of two-item pairs).
+- `{% for item in items %}...{% else %}...{% endfor %}`: the `else` branch
+  renders only when the loop had nothing to show (an empty list, string,
+  set or map). `{% empty %}` is not a tag; `else` must come before `endfor`.
 - `{% include "partial.html" %}` and `{% block name %}...{% endblock %}` with
   `{% extends "base.html" %}` inheritance. Child blocks override parent
   blocks. Includes and parents must stay inside the templates folder.
@@ -247,6 +257,16 @@ use literals (including set literals such as `{1, 2}`), comparisons,
 boolean logic, basic arithmetic, bitwise operators and set operations
 (`|`, `&`, `-`, `^`), but cannot call functions or run arbitrary Python.
 Set values can be looped over in order and printed with `{{ items }}`.
+
+An empty list can be handled without wrapping the loop in `{% if %}`:
+
+```html
+{% for item in items %}
+    <li>{{ item }}</li>
+{% else %}
+    <li>No items.</li>
+{% endfor %}
+```
 
 `web.page(title, body)` is a simple complete-page wrapper for small pages
 without a template file.
@@ -278,6 +298,72 @@ fn profile(req) {
 
 Before deploying a real site, change the default secret and keep the session
 folder private. For production, use a production framework and server.
+
+## Body limits
+
+```bibo
+web.max_body_size(app, 100000)   # bytes; the default is 2 MB (2097152)
+web.max_body_size(app, 0)        # no limit (null also turns it off)
+```
+
+`web.max_body_size(app, bytes)` limits the size of every request body and
+upload. In `web.serve`, a request whose `Content-Length` is larger than the
+limit is answered with `413 Payload too large` without reading the body. In
+`web.handle`, a body longer than the limit gets the same 413 response, so
+tests see the same behaviour. The limit counts UTF-8 bytes and includes
+multipart upload bodies, so uploads are covered by the same setting. A custom
+page works like any other error:
+
+```bibo
+fn too_large(req) {
+    return web.html("<h1>That upload is too big.</h1>", 413)
+}
+web.on_error(app, 413, too_large)
+```
+
+## CSRF protection
+
+Forms that change data should prove they came from your own page. With
+sessions enabled, `web.csrf_token(req)` keeps a random token in
+`req["session"]["_csrf"]` and returns it:
+
+- `web.csrf_field(req)` returns `<input type="hidden" name="_csrf" value="...">`,
+  ready to put inside a form with `{{ csrf_field | raw }}`.
+- `web.check_csrf(req)` compares the token from a form field `_csrf`, a JSON
+  body's `_csrf` or the `X-CSRF-Token` header with the session token in
+  constant time. It returns `true` or `false`.
+
+```bibo
+fn create_note(req) {
+    if not web.check_csrf(req) {
+        return web.html(web.render_file("403.html", {}), 403)
+    }
+    ...
+}
+```
+
+All three helpers need `web.sessions(app)`; without it they give a clear
+error. A missing session token or a wrong token makes `check_csrf` return
+`false`, and the example turns that into a 403 page. The same token works for
+JSON clients that send `{"_csrf": "...", ...}` or an `X-CSRF-Token` header.
+
+## Passwords
+
+```bibo
+stored = web.password_hash(password)              # 200000 iterations by default
+if web.verify_password(password, stored) {
+    print("welcome back")
+}
+```
+
+`web.password_hash(password, iterations = 200000)` hashes a password with
+PBKDF2-HMAC-SHA256 and a random 16-byte salt. The result is text that starts
+with `pbkdf2_sha256$` and includes the iteration count and salt, so
+`web.verify_password(password, stored)` can check it later with a
+constant-time comparison. Bad stored values return `false` instead of raising
+an error. Use at least 1000 iterations (tests can pass `1000` to stay fast).
+These helpers store and check one password; user accounts, login pages and
+rate limiting stay in your app.
 
 ## Middleware and custom errors
 
@@ -383,15 +469,18 @@ works.
 `examples/web/notes_site.bibo` shows how the pieces fit together:
 
 - `examples/web/notes_templates/`: `base.html`, `index.html`, `note.html`,
-  `form.html`, `404.html` with inheritance, includes, loops, conditions,
-  filters and automatic escaping
+  `form.html`, `404.html`, `403.html` with inheritance, includes, loops,
+  `for-else`, conditions, filters and automatic escaping
 - `examples/web/notes_static/`: `style.css` and `app.js` served by
   `web.static`
 - SQLite table `notes`, seeded with two welcome notes on first run
 - routes for list, search, create, view, edit, delete
 - flash messages for "Note saved", "Note updated", "Note deleted"
 - a JSON API at `GET /api/notes` and `POST /api/notes`
-- security headers from an `after` hook and a custom 404 template
+- CSRF-protected form POSTs with a hidden `_csrf` field and a 403 page for
+  missing or wrong tokens
+- a 1 MB request body limit with `web.max_body_size(app, 1048576)`
+- security headers from an `after` hook and custom 404 and 403 templates
 
 Run with custom database and session paths if you do not want files in the
 project root:
@@ -405,10 +494,11 @@ bibo serve examples/web/notes_site.bibo 8080 notes.db notes_sessions
 The project website at https://axdeshwid.github.io/bibo/ is built by Bibo
 itself: `website/site.bibo` is a Bibo program that reads the repository,
 fills the templates in `website/templates/` with `web.render_file`, parses
-the benchmark JSON with `web.json_parse` and writes the static site to
+the benchmark JSON with `json.parse` and writes the static site to
 `_site/`. `.github/workflows/pages.yml` runs it and deploys the result. The
 site shows every web release with a browser preview and its source code,
-including the v0.8.0 first web module and the v0.9.0 Bibo Notes website, plus
+including the v0.8.0 first web module, the v0.9.0 Bibo Notes website, the
+v0.10.0 `bibo-website` entry and the v0.12.0 `web-hardening` entry, plus
 the changelog timeline and the speed and ease comparisons. See
 [`docs/website.md`](website.md) for what the site shows and how future web
 releases are added.
@@ -418,12 +508,14 @@ releases are added.
 - The server is single-threaded and meant for learning, local tools and
   prototypes. It is not a production web server: no HTTPS, no WSGI/ASGI, no
   reverse proxy support and no process manager.
-- No user accounts, password hashing, CSRF helpers, rate limiting or admin
-  panel. Sessions are a building block; security is the app author's job.
+- No user account system, login pages, rate limiting or admin panel.
+  `web.password_hash` / `web.verify_password` and the CSRF helpers are
+  building blocks for your own app, not a full auth framework.
 - Templates are deliberately small: no custom filters, no macros, no
   `super` in blocks, no async and no arbitrary Python calls.
-- Uploads are read into memory and limited only by available memory; there
-  is no file size limit or virus scanning.
+- Uploads are read into memory. `web.max_body_size` limits request bodies
+  and uploads (2 MB by default; `0` or `null` turns the limit off), but
+  there is no virus scanning.
 - SQLite is the only database module. There is no ORM or migration system.
 - For a public production site, use a mature framework and server.
 
@@ -434,10 +526,12 @@ releases are added.
 - `bibo/lib/sqlite.bibo`: the Bibo-facing database API.
 - `bibo/webtemplate.py`: the safe template parser and renderer.
 - `bibo/websupport.py`: HTTP parsing, multipart uploads, JSON, cookies,
-  signed sessions, static files, the local server and HTTP client.
+  signed sessions, CSRF and password helpers, static files, the local
+  server and HTTP client.
 - `bibo/sqlitemodule.py`: SQLite helpers.
 - All parts run on both engines (the fast Python backend and the reference
-  VM), and `tests/test_v08.py` plus `tests/test_v09.py` check them.
+  VM), and `tests/test_v08.py`, `tests/test_v09.py` and `tests/test_v12.py`
+  check them.
 - `website/site.bibo` and the templates in `website/templates/` build the
   static GitHub Pages site; they are written in Bibo and use
   `web.render_file`, `web.json_parse` and the `files` module.

@@ -51,6 +51,11 @@ EXPECTED_SOURCES = {
     "v10/comparisons.html": "website/templates/comparisons.html",
     "v10/learn.html": "website/templates/learn.html",
     "v10/404.html": "website/templates/404.html",
+    "v12/notes_site.bibo": "examples/web/notes_site.bibo",
+    "v12/form.html": "examples/web/notes_templates/form.html",
+    "v12/403.html": "examples/web/notes_templates/403.html",
+    "v12/web.bibo": "bibo/lib/web.bibo",
+    "v12/files.bibo": "bibo/lib/files.bibo",
 }
 
 
@@ -171,12 +176,17 @@ class WebsiteTests(unittest.TestCase):
         showcase_collector.feed(self.pages["showcase.html"])
         self.assertEqual(
             index_collector.iframes,
-            ["showcase/hello-site/index.html", "showcase/notes/index.html", "showcase/bibo-website/index.html"],
+            [
+                "showcase/hello-site/index.html",
+                "showcase/notes/index.html",
+                "showcase/bibo-website/index.html",
+                "showcase/web-hardening/index.html",
+            ],
         )
         self.assertEqual(showcase_collector.iframes, index_collector.iframes)
         for src in showcase_collector.iframes:
             self.assertTrue((self.output / src).is_file(), src)
-        expected_slugs = ["hello-site", "notes", "bibo-website"]
+        expected_slugs = ["hello-site", "notes", "bibo-website", "web-hardening"]
         for slug in expected_slugs:
             self.assertIn(f'id="{slug}"', self.pages["showcase.html"])
         for copy_name, repo_path in EXPECTED_SOURCES.items():
@@ -200,9 +210,10 @@ class WebsiteTests(unittest.TestCase):
         self.assertIn("bibo serve examples/web/notes_site.bibo 8080", self.pages["showcase.html"])
         self.assertIn("bibo run website/site.bibo build _site", self.pages["showcase.html"])
         self.assertIn("The website builds itself with Bibo", self.pages["showcase.html"])
+        self.assertIn("Safer forms and smaller surprises", self.pages["showcase.html"])
 
     def test_previews_are_self_contained(self):
-        for slug in ("hello-site", "notes", "bibo-website"):
+        for slug in ("hello-site", "notes", "bibo-website", "web-hardening"):
             preview_dir = self.output / "showcase" / slug
             preview_text = (preview_dir / "index.html").read_text(encoding="utf-8")
             collector = _Collector()
@@ -231,10 +242,18 @@ class WebsiteTests(unittest.TestCase):
         self.assertIn("This website builds itself with Bibo", website_html)
         self.assertIn("bibo run website/site.bibo build _site", website_html)
         self.assertIn("{{ stats.py_lines_s }}", website_html)
-        self.assertIn("10,485", website_html)
-        self.assertIn("629", website_html)
+        self.assertIn("10,588", website_html)
+        self.assertIn("643", website_html)
         self.assertIn("../../code/v10/site.bibo", website_html)
         self.assertIn("../../showcase.html", website_html)
+        hardening_html = (self.output / "showcase" / "web-hardening" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("Safer forms and smaller surprises", hardening_html)
+        self.assertIn("web.max_body_size", hardening_html)
+        self.assertIn("web.check_csrf", hardening_html)
+        self.assertIn("web.password_hash", hardening_html)
+        self.assertIn("for note in notes", hardening_html)
+        self.assertIn("../../code/v12/notes_site.bibo", hardening_html)
+        self.assertIn("../../showcase.html", hardening_html)
 
     def test_timeline_and_comparisons_come_from_repository(self):
         version = current_version()
@@ -309,7 +328,7 @@ class WebsiteTests(unittest.TestCase):
         ):
             self.assertIn(needed, source)
         templates = PROJECT_ROOT / "website" / "templates"
-        for name in ("base.html", "index.html", "timeline.html", "showcase.html", "comparisons.html", "learn.html", "404.html", "previews/hello-site.html", "previews/notes.html", "previews/bibo-website.html"):
+        for name in ("base.html", "index.html", "timeline.html", "showcase.html", "comparisons.html", "learn.html", "404.html", "previews/hello-site.html", "previews/notes.html", "previews/bibo-website.html", "previews/web-hardening.html"):
             self.assertTrue((templates / name).is_file(), name)
         self.assertIn('{% extends "base.html" %}', (templates / "index.html").read_text(encoding="utf-8"))
         self.assertIn("{% for showcase in showcases %}", (templates / "index.html").read_text(encoding="utf-8"))

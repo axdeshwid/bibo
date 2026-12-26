@@ -136,7 +136,7 @@
             "patterns": [
                 {
                     "name": "support.function.builtin.bibo",
-                    "match": "\\b(print|input|len|type|str|num|is_number|append|pop|set|add|remove|discard|range|error|exit)\\b(?=\\s*\\()"
+                    "match": "\\b(print|input|len|type|str|num|is_number|append|pop|set|add|remove|discard|range|error|exit|csrf_token|csrf_field|check_csrf|max_body_size|password_hash|verify_password|is_file|is_dir)\\b(?=\\s*\\()"
                 }
             ]
         },

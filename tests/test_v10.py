@@ -424,6 +424,7 @@ class TestBiboCommandsV10(unittest.TestCase):
         self.assertIn("bibo test v08 -v", test_help.stdout)
         self.assertIn("v10", test_help.stdout)
         self.assertIn("v11", test_help.stdout)
+        self.assertIn("v12", test_help.stdout)
         self.assertIn("website", test_help.stdout)
 
     def test_run_command_passes_arguments(self):

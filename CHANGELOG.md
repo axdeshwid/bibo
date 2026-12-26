@@ -3,6 +3,56 @@
 Notable changes to Bibo are recorded in this file. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.12.0] - 2026-12-26
+
+### Added
+
+- **Request body limits:** `web.max_body_size(app, bytes)` limits request
+  bodies and uploads (default 2 MB; `0` or `null` turns the limit off).
+  The local server checks `Content-Length` before reading the body and
+  answers `413 Payload too large`; `web.handle` follows the same rule for
+  in-process tests. `web.on_error(app, 413, handler)` customizes the
+  response, and multipart uploads count against the same limit.
+- **CSRF helpers:** `web.csrf_token(req)` stores a random token in the
+  session, `web.csrf_field(req)` returns a ready hidden input and
+  `web.check_csrf(req)` checks the token from a form field, a JSON body's
+  `_csrf` or the `X-CSRF-Token` header with a constant-time comparison.
+  All three need `web.sessions(app)` and give friendly errors without it.
+  Bibo Notes adds the hidden field to its forms, protects every form POST
+  and shows a 403 page for missing or wrong tokens.
+- **Password helpers:** `web.password_hash(password, iterations = 200000)`
+  returns `pbkdf2_sha256$iterations$salt$hash` with a random salt, and
+  `web.verify_password(password, stored)` checks it in constant time.
+  These are helpers for your own table, not a user account system.
+- **Template `for-else`:** `{% for item in items %}...{% else %}...{% endfor %}`
+  renders the `else` branch only when the loop is empty (lists, strings,
+  map keys, sets and pair loops). Existing `{% if %}` wrappers keep working.
+- **Files helpers:** `files.is_file(path)` and `files.is_dir(path)` tell
+  files and folders apart.
+- **VS Code extension 0.5.0:** highlights the new web and files helper
+  names alongside the v0.11.0 syntax.
+- **Tests:** `tests/test_v12.py` adds 14 tests on both engines: body limits,
+  live server 413 responses without reading the body, uploads, CSRF tokens
+  in forms, JSON and headers, template for-else, password hashing, files
+  helpers, 100 random language-pack expressions and 40 random finally
+  flows. The suite now has 643 tests; `bibo test v12 -v` runs the group.
+  The Bibo Notes end-to-end test sends a real CSRF token and checks 403.
+- **Showcase:** a v0.12.0 `web-hardening` website showcase entry with a
+  self-contained preview and the notes, web and files sources.
+  `docs/github/release-v0.12.0.md` has the release notes and refreshed
+  announcements (English and Turkish).
+
+### Changed
+
+- The standard library `web` module adds `max_body_size`, `csrf_token`,
+  `csrf_field`, `check_csrf`, `password_hash` and `verify_password`;
+  `files` adds `is_file` and `is_dir`.
+- Bibo Notes form pages include the hidden CSRF field; write handlers
+  return a 403 page when `check_csrf` is false. README, README.tr, the web
+  guides, docs/website.md and the comparison pages document the helpers.
+- Version bumped to 0.12.0. The VS Code extension is 0.5.0
+  (`bibo-0.5.0.vsix`).
+
 ## [0.11.0] - 2026-12-26
 
 ### Added

@@ -14,11 +14,14 @@ Pages then serves those files. There is no separate Python site generator.
 - **Releases (`timeline.html`):** every entry read from `CHANGELOG.md`.
 - **Web showcase (`showcase.html`):** every website release with a live
   browser preview, a feature list and a tabbed source browser. The v0.8.0
-  first web module, the v0.9.0 Bibo Notes website and the v0.10.0
-  `bibo-website` entry are included. The v0.10.0 preview explains the build
-  pipeline itself (repository -> `site.bibo` -> templates -> `_site/`) with
-  real template and output samples, and its code browser lists
-  `website/site.bibo` and the seven main HTML templates.
+  first web module, the v0.9.0 Bibo Notes website, the v0.10.0
+  `bibo-website` entry and the v0.12.0 `web-hardening` entry are included.
+  The v0.10.0 preview explains the build pipeline itself (repository ->
+  `site.bibo` -> templates -> `_site/`) with real template and output
+  samples, and its code browser lists `website/site.bibo` and the seven
+  main HTML templates. The v0.12.0 preview shows body limits, CSRF tokens,
+  `for-else` and password helpers, with the notes app, `web.bibo` and
+  `files.bibo` as sources.
 - **Comparisons (`comparisons.html`):** the speed table from
   `benchmarks/results/` and the ease comparison from `comparisons/`.
 - **Learn (`learn.html`):** a small language tour.
@@ -37,7 +40,8 @@ browser, so they work on GitHub Pages without a server. The real apps live in
 - `website/templates/`: every page template: `base.html`, `index.html`,
   `timeline.html`, `showcase.html`, `comparisons.html`, `learn.html`,
   `404.html`, and the preview pages `previews/hello-site.html`,
-  `previews/notes.html` and `previews/bibo-website.html`.
+  `previews/notes.html`, `previews/bibo-website.html` and
+  `previews/web-hardening.html`.
 - `website/assets/`: shared CSS, JavaScript, logo and favicon.
 - `website/previews/notes/preview.js`: the browser-side script for the static
   Notes preview. The Notes preview HTML shell is
@@ -73,7 +77,8 @@ server, for example `python -m http.server 8000 --directory _site`, then open
    `examples/web/<name>_site.bibo` with its templates and static files.
 2. Add a preview template at `website/templates/previews/<name>.html`. Keep it
    self-contained: no CDNs and no external requests. It is rendered with
-   `version`, `github`, `site_url`, `open_braces` and `close_braces` values.
+   `version`, `github`, `site_url`, `open_braces`, `close_braces`, `py_lines`
+  and `tests` values.
 3. Add one entry to `showcase_entries()` in `website/site.bibo` with the
    version, date, slug, title, tagline, summary, tags, highlights,
    `code_version`, `preview_template` and `sources` (`name` and `path` in the

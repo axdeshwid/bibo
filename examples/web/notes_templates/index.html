@@ -19,9 +19,8 @@
     {% if query != "" %}<a class="button ghost" href="/">Clear</a>{% endif %}
 </form>
 
-{% if notes %}
-<div class="grid">
-    {% for note in notes %}
+{% for note in notes %}
+{% if loop.first %}<div class="grid">{% endif %}
     <article class="card">
         <div class="card-top">
             <span class="badge">#{{ note.id }}</span>
@@ -34,8 +33,7 @@
             <a class="link muted" href="/notes/{{ note.id }}/edit">Edit</a>
         </div>
     </article>
-    {% endfor %}
-</div>
+{% if loop.last %}</div>{% endif %}
 {% else %}
 <div class="empty">
     <p class="eyebrow">Nothing here yet</p>
@@ -43,5 +41,5 @@
     <p>{% if query != "" %}Nothing matched "{{ query }}". Try another search or create a new note.{% else %}Create your first note to see it here.{% endif %}</p>
     <a class="button" href="/new">New note</a>
 </div>
-{% endif %}
+{% endfor %}
 {% endblock %}

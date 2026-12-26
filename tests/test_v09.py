@@ -6,6 +6,7 @@ import http.cookiejar
 import io
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -503,7 +504,26 @@ class TestNotesSiteEndToEnd(unittest.TestCase):
                         self.assertIn("--accent", response.read().decode("utf-8"))
                     with urllib.request.urlopen(f"http://127.0.0.1:{port}/static/app.js") as response:
                         self.assertEqual(response.headers.get("Content-Type"), "text/javascript; charset=utf-8")
+                    with opener.open(f"http://127.0.0.1:{port}/new") as response:
+                        form_page = response.read().decode("utf-8")
+                    match = re.search(r'name="_csrf" value="([^"]+)"', form_page)
+                    self.assertIsNotNone(match)
+                    csrf = match.group(1)
                     data = urllib.parse.urlencode({"title": "Site Test", "body": "<script>alert(1)</script>"}).encode()
+                    request = urllib.request.Request(
+                        f"http://127.0.0.1:{port}/notes",
+                        data=data,
+                        headers={"Content-Type": "application/x-www-form-urlencoded"},
+                        method="POST",
+                    )
+                    with self.assertRaises(urllib.error.HTTPError) as denied:
+                        opener.open(request)
+                    self.assertEqual(denied.exception.code, 403)
+                    self.assertIn("That form expired.", denied.exception.read().decode("utf-8"))
+                    denied.exception.close()
+                    data = urllib.parse.urlencode(
+                        {"title": "Site Test", "body": "<script>alert(1)</script>", "_csrf": csrf}
+                    ).encode()
                     request = urllib.request.Request(
                         f"http://127.0.0.1:{port}/notes",
                         data=data,

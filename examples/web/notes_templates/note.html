@@ -8,6 +8,7 @@
     <div class="form-actions">
         <a class="button" href="/notes/{{ note.id }}/edit">Edit note</a>
         <form class="inline js-delete" method="post" action="/notes/{{ note.id }}/delete">
+            {{ csrf_field | raw }}
             <button class="button danger" type="submit">Delete</button>
         </form>
         <a class="button ghost" href="/">Back to notes</a>

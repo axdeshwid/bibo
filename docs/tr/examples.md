@@ -1,7 +1,7 @@
 # Bibo örnekleri
 
 `examples/` klasöründeki bütün örnekler, tam kodları ve çıktılarıyla.
-Aşağıdaki çıktılar Bibo 0.11.0 ile her dosya Bibo komut satırıyla
+Aşağıdaki çıktılar Bibo 0.12.0 ile her dosya Bibo komut satırıyla
 (`bibo run ...` veya `python -m bibo ...`) çalıştırılarak alındı. Girdi isteyen örnekler, kendi bölümlerinde yazan örnek
 girdiyle çalıştırıldı.
 
@@ -15,7 +15,7 @@ python -m bibo examples/hello.bibo
 ```
 
 Bibo'nun kendi komutları da proje klasöründe çalışır: `bibo test` bütün
-testleri (629 test, yaklaşık bir dakika), `bibo test v11 -v` tek grubu her
+testleri (643 test, yaklaşık bir dakika), `bibo test v12 -v` tek grubu her
 test adıyla çalıştırır, `bibo serve examples/web/notes_site.bibo 8080` ise
 bir web örneğini başlatır (bkz. [Web örnekleri](#web-örnekleri)).
 
@@ -56,9 +56,9 @@ adresini açabilirsin:
 |---|---|---|
 | `hello_site.bibo` | Bir HTML sayfası, JSON API'si ve JSON yankı uç noktası | `bibo serve examples/web/hello_site.bibo 8080` |
 | `guestbook.bibo` | Formlar, yönlendirmeler, HTML kaçışı ve dosyaya yazan misafir defteri | `bibo serve examples/web/guestbook.bibo 8080` |
-| `notes_site.bibo` | Kalıtımlı şablonlar, statik CSS/JS, SQLite, imzalı oturumlar, flash mesajları, arama, JSON API ve özel 404 sayfası | `bibo serve examples/web/notes_site.bibo 8080` |
+| `notes_site.bibo` | Kalıtımlı şablonlar, statik CSS/JS, SQLite, imzalı oturumlar, CSRF korumalı formlar, gövde sınırı, flash mesajları, arama, JSON API ve özel 404 ile 403 sayfaları | `bibo serve examples/web/notes_site.bibo 8080` |
 
-`hello_site.bibo` şöyle yanıt verir (Bibo 0.10.0 ile kontrol edildi):
+`hello_site.bibo` şöyle yanıt verir (Bibo 0.12.0 ile kontrol edildi):
 
 ```text
 GET /api/greet?name=Ada -> 200 {"message": "Hello, Ada!"}

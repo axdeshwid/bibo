@@ -59,6 +59,7 @@ fn setup() {
 
 fn page_values(req, values) {
     values["flashes"] = web.flashes(req)
+    values["csrf_field"] = web.csrf_field(req)
     return values
 }
 
@@ -70,6 +71,11 @@ fn render_page(req, template, values, status = 200) {
 
 fn not_found(req) {
     return render_page(req, "404.html", {"path": req["path"]}, 404)
+}
+
+
+fn forbidden(req) {
+    return render_page(req, "403.html", {"path": req["path"]}, 403)
 }
 
 
@@ -134,6 +140,9 @@ fn new_form(req) {
 
 
 fn create_note(req) {
+    if not web.check_csrf(req) {
+        return forbidden(req)
+    }
     title = txt.trim(web.input(req, "title", ""))
     body = txt.trim(web.input(req, "body", ""))
     if title == "" {
@@ -179,6 +188,9 @@ fn edit_form(req) {
 
 
 fn update_note(req) {
+    if not web.check_csrf(req) {
+        return forbidden(req)
+    }
     note_id = note_id_from(req)
     if note_id == null {
         return not_found(req)
@@ -200,6 +212,9 @@ fn update_note(req) {
 
 
 fn delete_note(req) {
+    if not web.check_csrf(req) {
+        return forbidden(req)
+    }
     note_id = note_id_from(req)
     if note_id == null {
         return not_found(req)
@@ -248,7 +263,9 @@ fn build_app() {
     })
     web.static(application, "/static", "examples/web/notes_static")
     web.sessions(application, session_folder, secret)
+    web.max_body_size(application, 1048576)
     web.on_error(application, 404, not_found)
+    web.on_error(application, 403, forbidden)
     web.after(application, add_security_headers)
     web.log_requests(application, true)
     return application

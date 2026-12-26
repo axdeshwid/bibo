@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Safer forms and smaller surprises | Bibo</title>
+    <style>
+        :root { color-scheme: light; }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+            color: #16202b;
+            background: #fffdf8;
+            line-height: 1.55;
+        }
+        .banner {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .5rem;
+            align-items: center;
+            justify-content: space-between;
+            padding: .55rem .9rem;
+            background: #16202b;
+            color: #dbe7ef;
+            font-size: .78rem;
+        }
+        .banner a { color: #7dd3fc; font-weight: 700; text-decoration: none; }
+        main { max-width: 52rem; margin: 0 auto; padding: 2rem 1rem 3rem; }
+        .eyebrow {
+            margin: 0 0 .4rem;
+            font-size: .72rem;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            font-weight: 800;
+            color: #0b5b55;
+        }
+        h1 { margin: 0 0 .5rem; font-size: clamp(1.8rem, 6vw, 2.6rem); letter-spacing: -.04em; }
+        h2 { margin: 2rem 0 .6rem; font-size: 1.1rem; letter-spacing: -.02em; }
+        p { color: #5e6b7a; margin: .5rem 0; }
+        .lead { font-size: 1.02rem; color: #33404f; }
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+            gap: .8rem;
+            margin: 1.2rem 0;
+        }
+        .card {
+            padding: .9rem 1rem;
+            background: #fbf7ef;
+            border: 1px solid #dfd8ca;
+            border-radius: .8rem;
+        }
+        .card strong { display: block; color: #0b5b55; margin-bottom: .25rem; }
+        .card span { display: block; color: #5e6b7a; font-size: .9rem; }
+        code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+        code { background: #f1ece2; padding: .1rem .3rem; border-radius: .3rem; font-size: .88em; }
+        pre {
+            margin: 0;
+            padding: .85rem;
+            overflow: auto;
+            background: #131c26;
+            color: #dbe7ef;
+            border-radius: .65rem;
+            font-size: .8rem;
+            line-height: 1.5;
+        }
+        .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: .9rem; }
+        .panel-label { margin: 0 0 .35rem; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #5e6b7a; }
+        .links { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.5rem; }
+        .links a {
+            display: inline-block;
+            padding: .55rem .9rem;
+            border-radius: .6rem;
+            background: #0f766e;
+            color: #fff;
+            font-weight: 700;
+            font-size: .88rem;
+            text-decoration: none;
+        }
+        .links a.secondary { background: #e8e2d6; color: #16202b; }
+        footer { margin-top: 2rem; color: #7a8794; font-size: .82rem; }
+    </style>
+</head>
+<body>
+    <div class="banner">
+        <span><strong>Hardened web forms, still plain Bibo.</strong> Body limits, CSRF tokens and empty-loop branches ship in the notes example.</span>
+        <a href="../../showcase.html">Back to the web showcase</a>
+    </div>
+    <main>
+        <p class="eyebrow">v{{ version }} &middot; website showcase</p>
+        <h1>Safer forms and smaller surprises</h1>
+        <p class="lead">v0.12.0 tightens the two places small web apps usually leave open: request size and form identity. The notes example now refuses oversized bodies, checks a session token on every form submit and renders a friendly empty state with a template else branch.</p>
+
+        <h2>Three small additions</h2>
+        <div class="cards">
+            <div class="card">
+                <strong>1. Body limits</strong>
+                <span><code>web.max_body_size(app, 100000)</code> caps request bodies and uploads. Bigger requests get a 413 response, even before the server reads the body. A 413 error page can be customized with <code>web.on_error</code>.</span>
+            </div>
+            <div class="card">
+                <strong>2. CSRF tokens</strong>
+                <span><code>web.csrf_field(req)</code> adds a hidden input to a form, and <code>web.check_csrf(req)</code> accepts the matching token from a form field, a JSON body or the <code>X-CSRF-Token</code> header.</span>
+            </div>
+            <div class="card">
+                <strong>3. Empty-loop else</strong>
+                <span><code>&#123;% for note in notes %}</code> can now end with <code>&#123;% else %}</code>, rendered only when the loop had nothing to show. Lists, sets and map keys all follow the same rule.</span>
+            </div>
+        </div>
+
+        <h2>Protect a form handler</h2>
+        <p>Every write handler starts with the same check. When the token is missing or wrong, the notes app renders its 403 page instead of touching the database.</p>
+        <pre>fn create_note(req) {
+    if not web.check_csrf(req) {
+        return forbidden(req)
+    }
+    title = txt.trim(web.input(req, "title", ""))
+    ...
+}</pre>
+
+        <h2>A template that explains an empty list</h2>
+        <div class="columns">
+            <div>
+                <p class="panel-label">examples/web/notes_templates/index.html</p>
+                <pre>&lt;section class="notes"&gt;
+  &#123;% for note in notes %&#125;
+    &lt;article&gt;
+      &lt;h2&gt;&#123;&#123; note.title &#125;&#125;&lt;/h2&gt;
+    &lt;/article&gt;
+  &#123;% else %&#125;
+    &lt;p&gt;No notes yet. Write the first one.&lt;/p&gt;
+  &#123;% endfor %&#125;
+&lt;/section&gt;</pre>
+            </div>
+            <div>
+                <p class="panel-label">Inside the form</p>
+                <pre>&lt;form method="post" action="/notes"&gt;
+  &#123;&#123; csrf_field | raw &#125;&#125;
+  &lt;input name="title"&gt;
+  &lt;textarea name="body"&gt;&lt;/textarea&gt;
+  &lt;button type="submit"&gt;Save note&lt;/button&gt;
+&lt;/form&gt;</pre>
+            </div>
+        </div>
+
+        <h2>Passwords without a framework</h2>
+        <p>Two helpers store and check passwords with PBKDF2-HMAC-SHA256 and a random salt. They are plain functions, not a user account system: put the returned text in your own table and call <code>verify_password</code> on login.</p>
+        <pre>stored = web.password_hash(password)          # pbkdf2_sha256$...
+if web.verify_password(password, stored) {
+    print("welcome back")
+}</pre>
+
+        <h2>Also in v0.12.0</h2>
+        <p><code>files.is_file(path)</code> and <code>files.is_dir(path)</code> tell files and folders apart without extra checks. The website preview on this page and the notes example are copied straight from the repository, so the code you just read is the code that runs in the showcase.</p>
+
+        <div class="links">
+            <a href="../../code/v12/notes_site.bibo">notes_site.bibo</a>
+            <a href="../../code/v12/web.bibo">web.bibo</a>
+            <a href="../../code/v12/files.bibo">files.bibo</a>
+            <a class="secondary" href="../../showcase.html">All showcase entries</a>
+        </div>
+    </main>
+    <footer>Built by Bibo v{{ version }} from website/templates/previews/web-hardening.html.</footer>
+</body>
+</html>

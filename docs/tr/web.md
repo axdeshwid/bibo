@@ -1,15 +1,17 @@
 # Bibo ile web uygulamaları
 
-Bibo v0.10.0 standart kütüphanede eksiksiz ve öğrenmesi kolay bir web araç
+Bibo v0.12.0 standart kütüphanede eksiksiz ve öğrenmesi kolay bir web araç
 seti sunar. Yalnızca Bibo ve Python standart kütüphanesiyle çalışır; ek paket
 kurmak gerekmez:
 
 - rota map'leri, URL parametreleri, joker rotalar, rota grupları ve statik
   dosyalar
-- döngü, koşul, filtre, include ve şablon kalıtımı olan güvenli HTML
-  şablonları
+- boş döngüler için `for-else` dalı dahil döngü, koşul, filtre, include ve
+  şablon kalıtımı olan güvenli HTML şablonları
 - HTML, metin, JSON ve yönlendirme yanıtları
 - çerezler, imzalı sunucu taraflı oturumlar ve flash mesajları
+- `413` yanıtlı istek gövdesi sınırları ve oturumlu formlar için CSRF yardımcıları
+- şifre hash'leme ve denetleme yardımcıları (PBKDF2-HMAC-SHA256, rastgele tuz)
 - `before` / `after` ara katmanları ve özel hata sayfaları
 - dosya yükleme (`multipart/form-data`)
 - gerçek veritabanlı uygulamalar için küçük bir SQLite modülü
@@ -19,8 +21,9 @@ kurmak gerekmez:
 
 Amiral gemisi örnek
 [`examples/web/notes_site.bibo`](../../examples/web/notes_site.bibo):
-şablonlar, statik CSS/JS, SQLite, oturumlar, flash mesajları, arama, JSON API
-ve özel 404 sayfası olan eksiksiz bir not defteri. Proje kökünden çalıştır:
+şablonlar, statik CSS/JS, SQLite, oturumlar, CSRF korumalı formlar, 1 MB
+gövde sınırı, flash mesajları, arama, JSON API ve özel 404 ile 403 sayfaları
+olan eksiksiz bir not defteri. Proje kökünden çalıştır:
 
 ```powershell
 bibo serve examples/web/notes_site.bibo 8080
@@ -131,6 +134,8 @@ name = web.input(req, "name", "guest")
 
 Multipart formlar `req["files"]` içine ayrıştırılır. Her dosya map'inde
 `"filename"`, `"content_type"`, `"size"` ve `"data"` (ham baytlar) olur.
+Yüklemeler istek gövdesinin parçasıdır; bu yüzden `web.max_body_size`
+(aşağıda) onları da sınırlar ve daha büyük istek ayrıştırılmadan `413` alır.
 
 ```bibo
 fn upload(req) {
@@ -168,8 +173,10 @@ içinde geri çözülür.
 
 - `web.json_parse(source)` JSON metnini Bibo map'leri, listeleri, metinleri,
   sayıları, boolean'ları ve null değerlerine çevirir. Bozuk JSON satır ve
-  sütun bilgisiyle hata verir. Proje sitesi benchmark sonuçlarını
-  `benchmarks/results/*.json` bu fonksiyonla okur.
+  sütun bilgisiyle hata verir. Genel JSON okuma ve yazma için `json` modülü
+  (`json.parse`, `json.stringify`) var; `web.json_parse` çalışmaya devam
+  ediyor ve proje sitesi artık `benchmarks/results/*.json` dosyalarını
+  `json.parse` ile okuyor.
 - `web.escape(value)` elle Bibo koduyla kurulan HTML için bir değeri
   HTML-kaçışından geçirir. `web.render` şablon çıktısını zaten kaçırır.
 - `web.today()` bugünün yerel tarihini `YYYY-MM-DD` olarak döndürür.
@@ -199,6 +206,10 @@ Desteklenen sözdizimi:
   üzerinde. Özel `loop` map'inde `index`, `index0`, `first`, `last`,
   `length` olur.
 - `{% for key, value in data %}` map veya iki elemanlı çiftler üzerinde.
+- `{% for item in items %}...{% else %}...{% endfor %}`: `else` dalı yalnızca
+  döngünün gösterecek bir şeyi yoksa (boş liste, metin, küme ya da map)
+  işlenir. `{% empty %}` diye bir etiket yoktur; `else`, `endfor` öncesinde
+  gelmelidir.
 - `{% include "partial.html" %}` ve `{% block name %}...{% endblock %}` ile
   `{% extends "base.html" %}` kalıtımı. Çocuk blok ebeveyn bloğunu ezer.
   Include ve ebeveynler şablon klasörünün dışına çıkamaz.
@@ -209,6 +220,16 @@ Desteklenen sözdizimi:
 düzeyi işlemler ve küme işlemleri (`|`, `&`, `-`, `^`) var; fonksiyon çağrısı
 veya rastgele Python yok. Küme değerleri sırayla gezilebilir ve
 `{{ items }}` ile yazdırılabilir.
+
+Boş listeyi döngüyü `{% if %}` içine almadan da karşılayabilirsin:
+
+```html
+{% for item in items %}
+    <li>{{ item }}</li>
+{% else %}
+    <li>Kayıt yok.</li>
+{% endfor %}
+```
 
 `web.page(title, body)` şablon dosyası olmadan küçük sayfalar için basit bir
 tam sayfa sarıcıdır.
@@ -240,6 +261,72 @@ fn profile(req) {
 
 Gerçek bir sitede varsayılan sırrı değiştir ve oturum klasörünü gizli tut.
 Üretim için üretim çerçevesi ve sunucusu kullan.
+
+## Gövde sınırları
+
+```bibo
+web.max_body_size(app, 100000)   # bayt; varsayılan 2 MB (2097152)
+web.max_body_size(app, 0)        # sınır yok (null da sınırı kapatır)
+```
+
+`web.max_body_size(app, bayt)` her istek gövdesinin ve yüklemenin boyutunu
+sınırlar. `web.serve` içinde `Content-Length` değeri sınırı aşan bir istek,
+gövde okunmadan `413 Payload too large` yanıtı alır. `web.handle` içinde de
+sınırı aşan gövde aynı 413 yanıtını alır; böylece testler aynı davranışı görür.
+Sınır UTF-8 baytlarını sayar ve multipart yükleme gövdelerini de kapsar; yani
+yüklemeler aynı ayarla korunur. Özel sayfa diğer hatalardaki gibi çalışır:
+
+```bibo
+fn too_large(req) {
+    return web.html("<h1>Bu yükleme çok büyük.</h1>", 413)
+}
+web.on_error(app, 413, too_large)
+```
+
+## CSRF koruması
+
+Veri değiştiren formlar kendi sayfandan geldiklerini kanıtlamalıdır.
+Oturumlar açıkken `web.csrf_token(req)` rastgele bir tokenı
+`req["session"]["_csrf"]` içinde tutar ve döndürür:
+
+- `web.csrf_field(req)`, `{{ csrf_field | raw }}` ile forma konmaya hazır
+  `<input type="hidden" name="_csrf" value="...">` alanını döndürür.
+- `web.check_csrf(req)`, form alanındaki `_csrf`, JSON gövdesindeki `_csrf` ya
+  da `X-CSRF-Token` başlığındaki tokenı oturum tokenıyla sabit zamanda
+  karşılaştırır. `true` ya da `false` döndürür.
+
+```bibo
+fn create_note(req) {
+    if not web.check_csrf(req) {
+        return web.html(web.render_file("403.html", {}), 403)
+    }
+    ...
+}
+```
+
+Üç yardımcı da `web.sessions(app)` ister; yoksa anlaşılır bir hata verir.
+Oturumda token yoksa ya da gönderilen token yanlışsa `check_csrf` `false`
+döndürür; örnek bunu 403 sayfasına çevirir. Aynı token, JSON istemcileri
+`{"_csrf": "...", ...}` gönderdiğinde ya da `X-CSRF-Token` başlığı
+kullandığında da çalışır.
+
+## Şifreler
+
+```bibo
+stored = web.password_hash(password)              # varsayılan 200000 tur
+if web.verify_password(password, stored) {
+    print("tekrar hoş geldin")
+}
+```
+
+`web.password_hash(password, iterations = 200000)` bir şifreyi PBKDF2-HMAC-SHA256
+ve rastgele 16 baytlık tuzla hash'ler. Sonuç `pbkdf2_sha256$` ile başlayan,
+tur sayısını ve tuzu içeren bir metindir; `web.verify_password(password, stored)`
+bunu daha sonra sabit zamanlı karşılaştırmayla denetler. Bozuk saklanmış
+değerler hata vermek yerine `false` döndürür. En az 1000 tur kullan (testler
+hızlı kalsın diye `1000` verebilir). Bu yardımcılar tek bir şifreyi saklar ve
+denetler; kullanıcı hesapları, giriş sayfaları ve hız sınırlama uygulamanda
+kalır.
 
 ## Ara katmanlar ve özel hatalar
 
@@ -328,16 +415,19 @@ SQL hataları SQLite mesajıyla Bibo hatasına döner; `try` / `catch` çalış�
 
 `examples/web/notes_site.bibo` parçaların nasıl birleştiğini gösterir:
 
-- `examples/web/notes_templates/`: kalıtım, include, döngü, koşul, filtre ve
-  otomatik kaçış içeren `base.html`, `index.html`, `note.html`, `form.html`,
-  `404.html`
+- `examples/web/notes_templates/`: kalıtım, include, döngü, `for-else`,
+  koşul, filtre ve otomatik kaçış içeren `base.html`, `index.html`,
+  `note.html`, `form.html`, `404.html`, `403.html`
 - `examples/web/notes_static/`: `web.static` ile sunulan `style.css` ve
   `app.js`
 - SQLite `notes` tablosu; ilk çalıştırmada iki karşılama notu eklenir
 - listeleme, arama, oluşturma, görüntüleme, düzenleme, silme rotaları
 - "Not kaydedildi", "Not güncellendi", "Not silindi" flash mesajları
 - `GET /api/notes` ve `POST /api/notes` JSON API'si
-- `after` kancasından güvenlik başlıkları ve özel 404 şablonu
+- gizli `_csrf` alanıyla CSRF korumalı form POST'ları ve eksik ya da yanlış
+  token için 403 sayfası
+- `web.max_body_size(app, 1048576)` ile 1 MB istek gövdesi sınırı
+- `after` kancasından güvenlik başlıkları ve özel 404 ile 403 şablonları
 
 Proje kökünde dosya bırakmamak için kendi veritabanı ve oturum yollarını da
 verebilirsin:
@@ -351,10 +441,11 @@ bibo serve examples/web/notes_site.bibo 8080 notes.db notes_sessions
 Proje sitesi https://axdeshwid.github.io/bibo/ adresinde yayında ve onu
 Bibo'nun kendisi üretiyor: `website/site.bibo` repoyu okuyup
 `website/templates/` içindeki şablonları `web.render_file` ile dolduruyor,
-benchmark JSON dosyalarını `web.json_parse` ile ayrıştırıyor ve statik siteyi
+benchmark JSON dosyalarını `json.parse` ile ayrıştırıyor ve statik siteyi
 `_site/` klasörüne yazıyor. `.github/workflows/pages.yml` bu programı
-çalıştırıp sonucu GitHub Pages'e gönderiyor. v0.8.0'daki ilk web modülü ve
-v0.9.0'daki Bibo Notes sitesi dahil her web sürümü canlı tarayıcı önizlemesi
+çalıştırıp sonucu GitHub Pages'e gönderiyor. v0.8.0'daki ilk web modülü,
+v0.9.0'daki Bibo Notes sitesi, v0.10.0 `bibo-website` girişi ve v0.12.0
+`web-hardening` girişi dahil her web sürümü canlı tarayıcı önizlemesi
 ve kaynak koduyla sitede duruyor; sürüm zaman çizelgesi, hız ve kolaylık
 karşılaştırmaları da sitede var. Sitenin neleri gösterdiği ve yeni web
 sürümlerinin nasıl ekleneceği [`docs/website.md`](../website.md) dosyasında
@@ -365,12 +456,15 @@ anlatılıyor.
 - Sunucu tek iş parçacıklıdır; öğrenme, yerel araçlar ve prototipler içindir.
   Üretim sunucusu değildir: HTTPS, WSGI/ASGI, ters vekil ve süreç yöneticisi
   yoktur.
-- Kullanıcı hesapları, şifre hash'leme, CSRF yardımcısı, hız sınırlama ve
-  yönetim paneli yoktur. Oturumlar bir yapı taşıdır; güvenlik uygulama
-  yazarının işidir.
+- Kullanıcı hesabı sistemi, giriş sayfaları, hız sınırlama ve yönetim paneli
+  yoktur. `web.password_hash` / `web.verify_password` ve CSRF yardımcıları
+  kendi uygulaman için yapı taşlarıdır; eksiksiz bir kimlik doğrulama
+  çerçevesi değildir.
 - Şablonlar bilerek küçüktür: özel filtre, makro, bloklarda `super`, async
   ve rastgele Python çağrısı yoktur.
-- Yüklenen dosyalar belleğe okunur; boyut sınırı ve virüs taraması yoktur.
+- Yüklenen dosyalar belleğe okunur. `web.max_body_size` istek gövdelerini
+  ve yüklemeleri sınırlar (varsayılan 2 MB; sınırı kapatmak için `0` ya da
+  `null` ver), ancak virüs taraması yoktur.
 - Tek veritabanı modülü SQLite'tır. ORM veya migration sistemi yoktur.
 - Herkese açık üretim sitesi için olgun bir çerçeve ve sunucu kullan.
 
@@ -381,10 +475,12 @@ anlatılıyor.
 - `bibo/lib/sqlite.bibo`: Bibo'ya bakan veritabanı API'si
 - `bibo/webtemplate.py`: güvenli şablon ayrıştırıcı ve işleyici
 - `bibo/websupport.py`: HTTP ayrıştırma, multipart yükleme, JSON, çerezler,
-  imzalı oturumlar, statik dosyalar, yerel sunucu ve HTTP istemcisi
+  imzalı oturumlar, CSRF ve şifre yardımcıları, statik dosyalar, yerel
+  sunucu ve HTTP istemcisi
 - `bibo/sqlitemodule.py`: SQLite yardımcıları
 - Tüm parçalar iki motorda (hızlı Python arka ucu ve referans VM) çalışır;
-  `tests/test_v08.py` ve `tests/test_v09.py` bunları dener.
+  `tests/test_v08.py`, `tests/test_v09.py` ve `tests/test_v12.py` bunları
+  dener.
 - `website/site.bibo` ve `website/templates/` klasöründeki şablonlar statik
   GitHub Pages sitesini üretir; Bibo ile yazılmıştır ve `web.render_file`,
   `web.json_parse` ile `files` modülünü kullanır.

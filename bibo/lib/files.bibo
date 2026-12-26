@@ -4,6 +4,7 @@
 #   files.write("notes.txt", "hello\n")
 #   print(files.read("notes.txt"))
 #   files.make_dir("output")
+#   print(files.is_dir("output"), files.is_file("notes.txt"))
 #   files.copy("notes.txt", "output/notes.txt")
 #   print(files.list_dir("output"))
 #   files.remove("output")
@@ -51,6 +52,20 @@ fn exists(path) {
     # True when path exists (a file or a folder).
     path = _path(path, "exists")
     return _file_exists(path)
+}
+
+
+fn is_file(path) {
+    # True when path is an existing file (not a folder).
+    path = _path(path, "is_file")
+    return _is_file(path)
+}
+
+
+fn is_dir(path) {
+    # True when path is an existing folder (not a file).
+    path = _path(path, "is_dir")
+    return _is_dir(path)
 }
 
 
