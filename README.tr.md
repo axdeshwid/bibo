@@ -114,7 +114,7 @@ Bibo v1.0.0, v0.6.0'daki tüm dil özelliklerini içerir:
 - Bibo hiç kurulu değilse indirme bağlantısı gösteren uyarı: Bibo'nun oynat düğmesi ve **Bibo: Open Bibo REPL** komutu, `BiboSetup.exe` indirme adresini yazar ve **Open download page** düğmesi sunar
 - `tools/vscode/` klasöründeki `axdeshwid.bibo` 0.5.0 VS Code eklentisi: `.bibo` dosyaları için sözdizimi renklendirme ve düzenleyici başlığındaki oynat düğmesiyle dosyayı kaydedip terminalde çalıştırma
 - VS Code komut paletinde **Bibo: Open Bibo REPL** komutu ve başlatıcı seçmek için `bibo.executable` ayarı
-- `BiboSetup.exe` VS Code'u (stable ya da Insiders) bulursa eklentiyi otomatik kurar; kurulum penceresinde onay kutusu ve atlamak için `/NOVSCODE` seçeneği var. Kaldırıcı eklentiyi de kaldırır
+- `BiboSetup.exe` Python kurulumuna benzeyen bir sihirbaz kullanır: ilk sayfada **Install Now** ya da **Customize installation** ile Optional Features (VS Code bulunduysa Bibo eklentisi dahil) ve Advanced Options (PATH, Başlat menüsü kısayolu, kurulum klasörü). Sessiz kurulumda `/S`, `/D=`, `/NOPATH`, `/NOSTARTMENU`, `/NOREG` ve `/NOVSCODE` seçenekleri aynen çalışır; kaldırıcı eklentiyi de kaldırır
 - `bibo-0.5.0.vsix` sürüme ekleniyor (`python tools/build_vscode_extension.py` ile `dist/` içine derlenir) ve elle `code --install-extension bibo-0.5.0.vsix` komutuyla ya da VS Code'da **Extensions: Install from VSIX...** ile kurulabilir
 - Modüller: `import math`, `import text as t`, `import lists, random`, `from math import sqrt, pi as circle` ve `modül.üye` erişimi
 - `bibo/lib/` içinde Bibo ile yazılmış standart kütüphane: `math`, `text`, `lists`, `random`, `maps` ve `files`

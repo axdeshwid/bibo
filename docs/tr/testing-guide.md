@@ -569,7 +569,7 @@ Bu komut iki dosya oluşturur: `dist\BiboSetup.exe` ve içine gömülen VS Code 
 
 Denemek için:
 
-1. `dist\BiboSetup.exe` dosyasına çift tıkla. Kurulum Python 3.10 veya üzerinin kurulu olup olmadığını kontrol eder, Bibo'yu `%LOCALAPPDATA%\Programs\Bibo` klasörüne kurar, PATH'e ekler ve Başlat menüsüne kısayol koyar. Bilgisayarda VS Code varsa (stable ya da Insiders) "Install the Bibo extension for VS Code" onay kutusu işaretli gelir ve eklenti VS Code'a kurulur. İstemiyorsan işareti kaldır.
+1. `dist\BiboSetup.exe` dosyasına çift tıkla. Python kurulumuna benzeyen sihirbaz açılır: ilk sayfada **Install Now** ile varsayılan kurulumu başlatabilir ya da **Customize installation** > **Optional Features** / **Advanced Options** sayfalarından eklentiyi, PATH'i, Başlat menüsü kısayolunu ve klasörü seçebilirsin. Kurulum Python 3.10 veya üzerinin kurulu olup olmadığını kontrol eder, Bibo'yu `%LOCALAPPDATA%\Programs\Bibo` klasörüne kurar, PATH'e ekler ve Başlat menüsüne kısayol koyar. Bilgisayarda VS Code varsa (stable ya da Insiders) **Optional Features** sayfasında "Bibo extension for VS Code" işaretli gelir ve eklenti VS Code'a kurulur; istemiyorsan işareti kaldır.
 2. **Yeni** bir terminal aç (eski terminal PATH değişikliğini görmez) ve şunları dene:
 
 ```powershell

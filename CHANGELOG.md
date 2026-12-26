@@ -22,7 +22,15 @@
   `CHANGELOG.md`). `docs/website/site.bibo` renders both languages from the
   same repository data, `site.js` localizes copy-button messages, and the
   sitemap lists both editions.
-- **Website tests and docs:** `tests/test_website.py` checks the Turkish
+- **Python-style installer wizard:** `BiboSetup.exe` now follows the Python
+  installer layout: a white header with logo, **Install Now** and
+  **Customize installation** on the first page, **Optional Features**
+  (VS Code extension, uninstall entry, always-included items), **Advanced
+  Options** (PATH, Start Menu shortcut, registry entry, custom install
+  location with Browse), a progress page with a step log, and a green-check
+  **Setup was successful** page. Silent install (`/S`, `/D=`, `/NOPATH`,
+  `/NOSTARTMENU`, `/NOREG`, `/NOVSCODE`) keeps the same behavior.
+    "- **Website tests and docs:** `tests/test_website.py` checks the Turkish
   pages, language switch, translated content, local links and sitemap.
   The suite now has 647 tests. `docs/website.md` documents the bilingual
   templates and files.

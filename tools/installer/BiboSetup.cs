@@ -23,6 +23,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.IO;
 using System.IO.Compression;
 using System.Reflection;
@@ -653,148 +654,517 @@ namespace BiboSetup
         }
     }
 
+    internal enum SetupPage
+    {
+        Welcome,
+        Optional,
+        Advanced,
+        Progress,
+        Finish
+    }
+
+    internal sealed class LogoBox : Control
+    {
+        public bool Success;
+
+        public LogoBox()
+        {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
+                     ControlStyles.OptimizedDoubleBuffer, true);
+        }
+
+        private static GraphicsPath RoundedRect(Rectangle bounds, int radius)
+        {
+            int diameter = radius * 2;
+            GraphicsPath path = new GraphicsPath();
+            Rectangle arc = new Rectangle(bounds.Location, new Size(diameter, diameter));
+            path.AddArc(arc, 180, 90);
+            arc.X = bounds.Right - diameter;
+            path.AddArc(arc, 270, 90);
+            arc.Y = bounds.Bottom - diameter;
+            path.AddArc(arc, 0, 90);
+            arc.X = bounds.Left;
+            path.AddArc(arc, 90, 90);
+            path.CloseFigure();
+            return path;
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e);
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            Rectangle rect = new Rectangle(2, 2, Width - 5, Height - 5);
+            Color startColor = Success ? Color.FromArgb(16, 124, 16) : Color.FromArgb(15, 118, 110);
+            Color endColor = Success ? Color.FromArgb(10, 92, 10) : Color.FromArgb(11, 91, 85);
+            using (GraphicsPath shape = RoundedRect(rect, 11))
+            using (LinearGradientBrush brush = new LinearGradientBrush(rect, startColor, endColor, 45F))
+            {
+                g.FillPath(brush, shape);
+            }
+            if (Success)
+            {
+                using (Pen pen = new Pen(Color.White, 4F))
+                {
+                    pen.StartCap = LineCap.Round;
+                    pen.EndCap = LineCap.Round;
+                    pen.LineJoin = LineJoin.Round;
+                    int left = Width / 4;
+                    int middle = Width / 2;
+                    int right = Width * 3 / 4;
+                    int top = Height * 2 / 5;
+                    int bottom = Height * 2 / 3;
+                    g.DrawLines(pen, new Point[]
+                    {
+                        new Point(left, Height / 2),
+                        new Point(middle - 2, bottom),
+                        new Point(right, top)
+                    });
+                }
+            }
+            else
+            {
+                using (Font font = new Font("Segoe UI", 25F, FontStyle.Bold, GraphicsUnit.Pixel))
+                using (StringFormat format = new StringFormat())
+                {
+                    format.Alignment = StringAlignment.Center;
+                    format.LineAlignment = StringAlignment.Center;
+                    g.DrawString("B", font, Brushes.White, new RectangleF(0, 1, Width, Height), format);
+                }
+                using (Brush dot = new SolidBrush(Color.FromArgb(252, 211, 77)))
+                {
+                    g.FillEllipse(dot, Width - 15, 6, 8, 8);
+                }
+            }
+        }
+    }
+
     internal sealed class SetupForm : Form
     {
-        private readonly TextBox dirBox;
-        private readonly CheckBox pathBox;
-        private readonly CheckBox startBox;
+        private readonly Label titleLabel;
+        private readonly Label subtitleLabel;
+        private readonly LogoBox logoBox;
+        private readonly Panel headerPanel;
+        private readonly Panel bodyPanel;
+        private readonly Panel footerPanel;
+        private readonly Panel[] pages;
+        private readonly Button backButton;
+        private readonly Button nextButton;
+        private readonly Button cancelButton;
+
+        private readonly CheckBox welcomePathBox;
+        private readonly CheckBox welcomeStartBox;
         private readonly CheckBox vscodeBox;
-        private readonly bool vsCodeFound;
-        private readonly Label pythonLabel;
-        private readonly Label statusLabel;
-        private readonly Button installButton;
-        private readonly Button closeButton;
-        private readonly Button pythonButton;
+        private readonly CheckBox optionalRegistryBox;
+        private readonly CheckBox advancedPathBox;
+        private readonly CheckBox advancedStartBox;
+        private readonly CheckBox advancedRegistryBox;
+        private readonly TextBox dirBox;
         private readonly Button browseButton;
+        private readonly Button getPythonButton;
+        private readonly Label pythonLabel;
+        private readonly Label infoLabel;
+
+        private readonly ProgressBar progressBar;
+        private readonly Label progressLabel;
+        private readonly TextBox progressLog;
+        private readonly Label finishLabel;
+        private readonly Label finishDetails;
         private readonly Button openButton;
+
+        private readonly Panel welcomePage;
+        private readonly Panel optionalPage;
+        private readonly Panel advancedPage;
+        private readonly Panel progressPage;
+        private readonly Panel finishPage;
+
+        private readonly bool vsCodeFound;
         private bool pythonFound;
         private bool installed;
         private string installedDir;
+        private SetupPage page;
+        private bool pathChecked = true;
+        private bool startChecked = true;
+        private bool registryChecked = true;
+        private bool vsCodeChecked;
+        private string installDir;
 
         public SetupForm()
         {
-            Text = "Bibo Setup";
-            ClientSize = new Size(600, 456);
-            FormBorderStyle = FormBorderStyle.FixedDialog;
+            Text = "Bibo " + Program.Version + " Setup";
+            ClientSize = new Size(640, 480);
+            FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
+            MinimizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
+            BackColor = Color.White;
             Font = new Font("Segoe UI", 9F);
             AutoScaleMode = AutoScaleMode.Font;
+            vsCodeFound = VsCodeExtension.IsAvailable();
+            vsCodeChecked = vsCodeFound;
+            installDir = Options.DefaultInstallDir();
 
-            Label title = new Label();
-            title.Text = "Bibo " + Program.Version + " Setup";
-            title.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
-            title.Location = new Point(24, 18);
-            title.Size = new Size(550, 32);
-            Controls.Add(title);
+            headerPanel = new Panel();
+            headerPanel.Dock = DockStyle.Top;
+            headerPanel.Height = 86;
+            headerPanel.BackColor = Color.White;
+            Controls.Add(headerPanel);
 
-            Label description = new Label();
-            description.Text = "Bibo is a small programming language written from scratch in Python.\n" +
-                               "This installs Bibo on your computer and adds the 'bibo' command.";
-            description.Location = new Point(24, 58);
-            description.Size = new Size(552, 42);
-            Controls.Add(description);
+            logoBox = new LogoBox();
+            logoBox.Location = new Point(22, 16);
+            logoBox.Size = new Size(54, 54);
+            logoBox.BackColor = Color.White;
+            headerPanel.Controls.Add(logoBox);
+
+            titleLabel = new Label();
+            titleLabel.Location = new Point(92, 14);
+            titleLabel.Size = new Size(524, 26);
+            titleLabel.Font = new Font("Segoe UI", 12.5F, FontStyle.Bold);
+            titleLabel.ForeColor = Color.FromArgb(26, 26, 26);
+            titleLabel.TextAlign = ContentAlignment.MiddleLeft;
+            headerPanel.Controls.Add(titleLabel);
+
+            subtitleLabel = new Label();
+            subtitleLabel.Location = new Point(94, 40);
+            subtitleLabel.Size = new Size(520, 40);
+            subtitleLabel.ForeColor = Color.FromArgb(68, 68, 68);
+            subtitleLabel.TextAlign = ContentAlignment.TopLeft;
+            headerPanel.Controls.Add(subtitleLabel);
+
+            Panel headerLine = new Panel();
+            headerLine.Dock = DockStyle.Bottom;
+            headerLine.Height = 1;
+            headerLine.BackColor = Color.FromArgb(208, 208, 208);
+            headerPanel.Controls.Add(headerLine);
+
+            footerPanel = new Panel();
+            footerPanel.Dock = DockStyle.Bottom;
+            footerPanel.Height = 58;
+            footerPanel.BackColor = Color.FromArgb(240, 240, 240);
+            Controls.Add(footerPanel);
+
+            Panel footerLine = new Panel();
+            footerLine.Dock = DockStyle.Top;
+            footerLine.Height = 1;
+            footerLine.BackColor = Color.FromArgb(208, 208, 208);
+            footerPanel.Controls.Add(footerLine);
+
+            backButton = new Button();
+            backButton.Text = "Back";
+            backButton.Location = new Point(300, 14);
+            backButton.Size = new Size(96, 30);
+            backButton.Click += delegate { GoBack(); };
+            footerPanel.Controls.Add(backButton);
+
+            nextButton = new Button();
+            nextButton.Text = "Next";
+            nextButton.Location = new Point(404, 14);
+            nextButton.Size = new Size(96, 30);
+            nextButton.Click += delegate { GoNext(); };
+            footerPanel.Controls.Add(nextButton);
+
+            cancelButton = new Button();
+            cancelButton.Text = "Cancel";
+            cancelButton.Location = new Point(508, 14);
+            cancelButton.Size = new Size(96, 30);
+            cancelButton.Click += delegate { Close(); };
+            footerPanel.Controls.Add(cancelButton);
+
+            bodyPanel = new Panel();
+            bodyPanel.Dock = DockStyle.Fill;
+            bodyPanel.BackColor = Color.White;
+            Controls.Add(bodyPanel);
+            bodyPanel.BringToFront();
+
+            // --- Welcome page ---------------------------------------------------
+            welcomePage = NewPage();
+
+            Button installNowLink = MakeLinkButton("Install Now");
+            installNowLink.Location = new Point(30, 18);
+            installNowLink.Size = new Size(250, 28);
+            installNowLink.Click += delegate { InstallNow(); };
+            welcomePage.Controls.Add(installNowLink);
+
+            Label installNowText = new Label();
+            installNowText.Text = "Default install folder:\n" + Options.DefaultInstallDir() +
+                "\n\nIncludes the Bibo language, standard library, examples and documentation.\n" +
+                "Creates the bibo command and Start Menu shortcut.";
+            installNowText.Location = new Point(32, 50);
+            installNowText.Size = new Size(262, 94);
+            installNowText.ForeColor = Color.FromArgb(80, 80, 80);
+            welcomePage.Controls.Add(installNowText);
+
+            Button customizeLink = MakeLinkButton("Customize installation");
+            customizeLink.Location = new Point(330, 18);
+            customizeLink.Size = new Size(270, 28);
+            customizeLink.Click += delegate { OpenCustomize(); };
+            welcomePage.Controls.Add(customizeLink);
+
+            Label customizeText = new Label();
+            customizeText.Text = "Choose features to install and the installation location.";
+            customizeText.Location = new Point(332, 50);
+            customizeText.Size = new Size(260, 48);
+            customizeText.ForeColor = Color.FromArgb(80, 80, 80);
+            welcomePage.Controls.Add(customizeText);
+
+            Panel welcomeLine = new Panel();
+            welcomeLine.Location = new Point(30, 148);
+            welcomeLine.Size = new Size(580, 1);
+            welcomeLine.BackColor = Color.FromArgb(224, 224, 224);
+            welcomePage.Controls.Add(welcomeLine);
+
+            welcomePathBox = new CheckBox();
+            welcomePathBox.Text = "Add bibo to PATH (so 'bibo' works in any terminal)";
+            welcomePathBox.Location = new Point(32, 162);
+            welcomePathBox.Size = new Size(550, 24);
+            welcomePathBox.Checked = true;
+            welcomePage.Controls.Add(welcomePathBox);
+
+            welcomeStartBox = new CheckBox();
+            welcomeStartBox.Text = "Create a Start Menu shortcut";
+            welcomeStartBox.Location = new Point(32, 188);
+            welcomeStartBox.Size = new Size(550, 24);
+            welcomeStartBox.Checked = true;
+            welcomePage.Controls.Add(welcomeStartBox);
 
             pythonLabel = new Label();
-            pythonLabel.Location = new Point(24, 114);
-            pythonLabel.Size = new Size(430, 24);
+            pythonLabel.Location = new Point(32, 228);
+            pythonLabel.Size = new Size(350, 24);
             pythonLabel.TextAlign = ContentAlignment.MiddleLeft;
-            Controls.Add(pythonLabel);
+            welcomePage.Controls.Add(pythonLabel);
 
-            pythonButton = new Button();
-            pythonButton.Text = "Get Python";
-            pythonButton.Location = new Point(462, 110);
-            pythonButton.Size = new Size(114, 30);
-            pythonButton.Click += delegate { OpenPythonPage(); };
-            Controls.Add(pythonButton);
+            getPythonButton = new Button();
+            getPythonButton.Text = "Get Python";
+            getPythonButton.Location = new Point(398, 222);
+            getPythonButton.Size = new Size(110, 28);
+            getPythonButton.FlatStyle = FlatStyle.Flat;
+            getPythonButton.FlatAppearance.BorderColor = Color.FromArgb(190, 190, 190);
+            getPythonButton.BackColor = Color.FromArgb(250, 250, 250);
+            getPythonButton.Click += delegate { OpenPythonPage(); };
+            welcomePage.Controls.Add(getPythonButton);
 
-            Label folderLabel = new Label();
-            folderLabel.Text = "Install folder:";
-            folderLabel.Location = new Point(24, 154);
-            folderLabel.Size = new Size(200, 20);
-            Controls.Add(folderLabel);
+            infoLabel = new Label();
+            infoLabel.Text = "Bibo needs Python 3.10 or newer. If Python is missing, install it from python.org " +
+                "first and tick 'Add python.exe to PATH'. Bibo will use it once it is installed.";
+            infoLabel.Location = new Point(32, 258);
+            infoLabel.Size = new Size(574, 42);
+            infoLabel.ForeColor = Color.FromArgb(100, 100, 100);
+            welcomePage.Controls.Add(infoLabel);
+
+            // --- Optional Features page ----------------------------------------
+            optionalPage = NewPage();
+
+            vscodeBox = new CheckBox();
+            vscodeBox.Location = new Point(36, 20);
+            vscodeBox.Size = new Size(560, 24);
+            if (vsCodeFound)
+            {
+                vscodeBox.Text = "Bibo extension for VS Code (syntax highlighting, Run button and REPL command)";
+                vscodeBox.Checked = true;
+            }
+            else
+            {
+                vscodeBox.Text = "Bibo extension for VS Code (VS Code was not found)";
+                vscodeBox.Checked = false;
+                vscodeBox.Enabled = false;
+            }
+            optionalPage.Controls.Add(vscodeBox);
+
+            optionalRegistryBox = new CheckBox();
+            optionalRegistryBox.Text = "Register Bibo in Apps and Features (adds an uninstall entry)";
+            optionalRegistryBox.Location = new Point(36, 48);
+            optionalRegistryBox.Size = new Size(560, 24);
+            optionalRegistryBox.Checked = true;
+            optionalPage.Controls.Add(optionalRegistryBox);
+
+            Panel optionalLine = new Panel();
+            optionalLine.Location = new Point(32, 84);
+            optionalLine.Size = new Size(576, 1);
+            optionalLine.BackColor = Color.FromArgb(224, 224, 224);
+            optionalPage.Controls.Add(optionalLine);
+
+            Label alwaysLabel = new Label();
+            alwaysLabel.Text = "The following items are always installed:";
+            alwaysLabel.Location = new Point(32, 96);
+            alwaysLabel.Size = new Size(560, 22);
+            alwaysLabel.ForeColor = Color.FromArgb(80, 80, 80);
+            optionalPage.Controls.Add(alwaysLabel);
+
+            optionalPage.Controls.Add(FixedFeature("Bibo language, standard library and REPL", 126));
+            optionalPage.Controls.Add(FixedFeature("Examples, documentation and Turkish guides", 152));
+            optionalPage.Controls.Add(FixedFeature("Windows launcher (bibo.cmd) and fast launcher (bibo/launcher.py)", 178));
+            optionalPage.Controls.Add(FixedFeature("Website sources and benchmark tools", 204));
+
+            // --- Advanced Options page -----------------------------------------
+            advancedPage = NewPage();
+
+            advancedPathBox = new CheckBox();
+            advancedPathBox.Text = "Add Bibo to PATH (environment variables)";
+            advancedPathBox.Location = new Point(36, 18);
+            advancedPathBox.Size = new Size(560, 24);
+            advancedPathBox.Checked = true;
+            advancedPage.Controls.Add(advancedPathBox);
+
+            advancedStartBox = new CheckBox();
+            advancedStartBox.Text = "Create a Start Menu shortcut";
+            advancedStartBox.Location = new Point(36, 44);
+            advancedStartBox.Size = new Size(560, 24);
+            advancedStartBox.Checked = true;
+            advancedPage.Controls.Add(advancedStartBox);
+
+            advancedRegistryBox = new CheckBox();
+            advancedRegistryBox.Text = "Register Bibo in Apps and Features (adds an uninstall entry)";
+            advancedRegistryBox.Location = new Point(36, 70);
+            advancedRegistryBox.Size = new Size(560, 24);
+            advancedRegistryBox.Checked = true;
+            advancedPage.Controls.Add(advancedRegistryBox);
+
+            CheckBox allUsersBox = new CheckBox();
+            allUsersBox.Text = "Install for all users (per-user install is used; no administrator rights needed)";
+            allUsersBox.Location = new Point(36, 96);
+            allUsersBox.Size = new Size(570, 24);
+            allUsersBox.Enabled = false;
+            advancedPage.Controls.Add(allUsersBox);
+
+            Panel advancedLine = new Panel();
+            advancedLine.Location = new Point(32, 130);
+            advancedLine.Size = new Size(576, 1);
+            advancedLine.BackColor = Color.FromArgb(224, 224, 224);
+            advancedPage.Controls.Add(advancedLine);
+
+            Label locationLabel = new Label();
+            locationLabel.Text = "Customize install location";
+            locationLabel.Location = new Point(32, 144);
+            locationLabel.Size = new Size(300, 22);
+            locationLabel.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+            advancedPage.Controls.Add(locationLabel);
 
             dirBox = new TextBox();
             dirBox.Text = Options.DefaultInstallDir();
-            dirBox.Location = new Point(24, 176);
-            dirBox.Size = new Size(430, 24);
-            Controls.Add(dirBox);
+            dirBox.Location = new Point(36, 174);
+            dirBox.Size = new Size(420, 24);
+            advancedPage.Controls.Add(dirBox);
 
             browseButton = new Button();
             browseButton.Text = "Browse...";
-            browseButton.Location = new Point(462, 173);
-            browseButton.Size = new Size(114, 30);
+            browseButton.Location = new Point(468, 170);
+            browseButton.Size = new Size(110, 29);
             browseButton.Click += delegate { BrowseFolder(); };
-            Controls.Add(browseButton);
+            advancedPage.Controls.Add(browseButton);
 
-            pathBox = new CheckBox();
-            pathBox.Text = "Add 'bibo' to PATH (so 'bibo' works in any terminal)";
-            pathBox.Location = new Point(24, 214);
-            pathBox.Size = new Size(552, 24);
-            pathBox.Checked = true;
-            Controls.Add(pathBox);
+            Label locationNote = new Label();
+            locationNote.Text = "Bibo installs for the current user, so no administrator rights are needed. " +
+                "You can change the folder above or keep the default.";
+            locationNote.Location = new Point(32, 212);
+            locationNote.Size = new Size(580, 40);
+            locationNote.ForeColor = Color.FromArgb(100, 100, 100);
+            advancedPage.Controls.Add(locationNote);
 
-            startBox = new CheckBox();
-            startBox.Text = "Create a Start Menu shortcut";
-            startBox.Location = new Point(24, 242);
-            startBox.Size = new Size(552, 24);
-            startBox.Checked = true;
-            Controls.Add(startBox);
+            // --- Progress page -------------------------------------------------
+            progressPage = NewPage();
 
-            vsCodeFound = VsCodeExtension.IsAvailable();
-            vscodeBox = new CheckBox();
-            vscodeBox.Text = vsCodeFound
-                ? "Install the Bibo extension for VS Code (highlighting and a Run button)"
-                : "Install the Bibo extension for VS Code (VS Code was not found)";
-            vscodeBox.Location = new Point(24, 270);
-            vscodeBox.Size = new Size(552, 24);
-            vscodeBox.Checked = vsCodeFound;
-            vscodeBox.Enabled = vsCodeFound;
-            Controls.Add(vscodeBox);
+            progressBar = new ProgressBar();
+            progressBar.Location = new Point(32, 30);
+            progressBar.Size = new Size(576, 22);
+            progressBar.Style = ProgressBarStyle.Continuous;
+            progressBar.Minimum = 0;
+            progressBar.Maximum = 100;
+            progressPage.Controls.Add(progressBar);
 
-            Label info = new Label();
-            info.Text = "Bibo needs Python 3.10 or newer. If Python is missing, install it from python.org\n" +
-                        "first and tick 'Add python.exe to PATH'. Bibo will use it once it is installed.";
-            info.ForeColor = Color.DimGray;
-            info.Location = new Point(24, 308);
-            info.Size = new Size(552, 38);
-            Controls.Add(info);
+            progressLabel = new Label();
+            progressLabel.Text = "Preparing to install...";
+            progressLabel.Location = new Point(32, 64);
+            progressLabel.Size = new Size(576, 24);
+            progressLabel.ForeColor = Color.FromArgb(50, 50, 50);
+            progressPage.Controls.Add(progressLabel);
 
-            statusLabel = new Label();
-            statusLabel.Text = "Ready to install.";
-            statusLabel.Location = new Point(24, 360);
-            statusLabel.Size = new Size(552, 22);
-            statusLabel.TextAlign = ContentAlignment.MiddleLeft;
-            Controls.Add(statusLabel);
+            progressLog = new TextBox();
+            progressLog.Location = new Point(32, 98);
+            progressLog.Size = new Size(576, 190);
+            progressLog.Multiline = true;
+            progressLog.ReadOnly = true;
+            progressLog.ScrollBars = ScrollBars.Vertical;
+            progressLog.BackColor = Color.White;
+            progressLog.ForeColor = Color.FromArgb(70, 70, 70);
+            progressPage.Controls.Add(progressLog);
+
+            // --- Finish page ---------------------------------------------------
+            finishPage = NewPage();
+
+            finishLabel = new Label();
+            finishLabel.Text = "Setup was successful";
+            finishLabel.Location = new Point(32, 26);
+            finishLabel.Size = new Size(576, 30);
+            finishLabel.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
+            finishLabel.ForeColor = Color.FromArgb(16, 124, 16);
+            finishPage.Controls.Add(finishLabel);
+
+            finishDetails = new Label();
+            finishDetails.Location = new Point(32, 70);
+            finishDetails.Size = new Size(576, 150);
+            finishDetails.ForeColor = Color.FromArgb(60, 60, 60);
+            finishPage.Controls.Add(finishDetails);
 
             openButton = new Button();
-            openButton.Text = "Open folder";
-            openButton.Location = new Point(198, 396);
-            openButton.Size = new Size(126, 32);
-            openButton.Enabled = false;
+            openButton.Text = "Open install folder";
+            openButton.Location = new Point(32, 238);
+            openButton.Size = new Size(150, 30);
             openButton.Click += delegate { OpenInstallFolder(); };
-            Controls.Add(openButton);
+            finishPage.Controls.Add(openButton);
 
-            installButton = new Button();
-            installButton.Text = "Install";
-            installButton.Location = new Point(330, 396);
-            installButton.Size = new Size(126, 32);
-            installButton.Click += delegate { DoInstall(); };
-            Controls.Add(installButton);
+            pages = new Panel[] { welcomePage, optionalPage, advancedPage, progressPage, finishPage };
 
-            closeButton = new Button();
-            closeButton.Text = "Close";
-            closeButton.Location = new Point(462, 396);
-            closeButton.Size = new Size(114, 32);
-            closeButton.DialogResult = DialogResult.Cancel;
-            closeButton.Click += delegate { Close(); };
-            Controls.Add(closeButton);
-
-            AcceptButton = installButton;
-            CancelButton = closeButton;
-
-            Activated += delegate { CheckPython(); };
+            AcceptButton = null;
+            CancelButton = cancelButton;
             Shown += delegate { CheckPython(); };
+            Activated += delegate { CheckPython(); };
+            ShowPage(SetupPage.Welcome);
+        }
+
+        private Panel NewPage()
+        {
+            Panel panel = new Panel();
+            panel.Dock = DockStyle.Fill;
+            panel.BackColor = Color.White;
+            panel.Visible = false;
+            bodyPanel.Controls.Add(panel);
+            return panel;
+        }
+
+        private static Label SectionLabel(string text)
+        {
+            Label label = new Label();
+            label.Text = text;
+            label.Size = new Size(570, 22);
+            label.ForeColor = Color.FromArgb(70, 70, 70);
+            return label;
+        }
+
+        private static CheckBox FixedFeature(string text, int y)
+        {
+            CheckBox box = new CheckBox();
+            box.Text = text;
+            box.Location = new Point(52, y);
+            box.Size = new Size(550, 24);
+            box.Checked = true;
+            box.Enabled = false;
+            return box;
+        }
+
+        private static Button MakeLinkButton(string text)
+        {
+            Button button = new Button();
+            button.Text = text;
+            button.FlatStyle = FlatStyle.Flat;
+            button.FlatAppearance.BorderSize = 0;
+            button.FlatAppearance.MouseOverBackColor = Color.FromArgb(229, 241, 251);
+            button.BackColor = Color.White;
+            button.ForeColor = Color.FromArgb(0, 103, 184);
+            button.Font = new Font("Segoe UI", 11F, FontStyle.Bold | FontStyle.Underline);
+            button.TextAlign = ContentAlignment.MiddleLeft;
+            button.Cursor = Cursors.Hand;
+            button.Padding = new Padding(0);
+            return button;
         }
 
         private void CheckPython()
@@ -847,19 +1217,167 @@ namespace BiboSetup
             }
         }
 
-        private void DoInstall()
+        private void SavePageOptions()
         {
-            string dir;
+            if (page == SetupPage.Welcome)
+            {
+                pathChecked = welcomePathBox.Checked;
+                startChecked = welcomeStartBox.Checked;
+            }
+            else if (page == SetupPage.Optional)
+            {
+                vsCodeChecked = vsCodeFound && vscodeBox.Checked;
+                registryChecked = optionalRegistryBox.Checked;
+            }
+            else if (page == SetupPage.Advanced)
+            {
+                pathChecked = advancedPathBox.Checked;
+                startChecked = advancedStartBox.Checked;
+                registryChecked = advancedRegistryBox.Checked;
+                installDir = dirBox.Text.Trim();
+            }
+        }
+
+        private void LoadPageOptions(SetupPage target)
+        {
+            if (target == SetupPage.Welcome)
+            {
+                welcomePathBox.Checked = pathChecked;
+                welcomeStartBox.Checked = startChecked;
+            }
+            else if (target == SetupPage.Optional)
+            {
+                vscodeBox.Checked = vsCodeFound && vsCodeChecked;
+                vscodeBox.Enabled = vsCodeFound;
+                optionalRegistryBox.Checked = registryChecked;
+            }
+            else if (target == SetupPage.Advanced)
+            {
+                advancedPathBox.Checked = pathChecked;
+                advancedStartBox.Checked = startChecked;
+                advancedRegistryBox.Checked = registryChecked;
+                dirBox.Text = installDir;
+            }
+        }
+
+        private void ShowPage(SetupPage target)
+        {
+            page = target;
+            for (int index = 0; index < pages.Length; index++)
+                pages[index].Visible = index == (int)target;
+
+            string title;
+            string subtitle;
+            if (target == SetupPage.Welcome)
+            {
+                title = "Install Bibo " + Program.Version + " (64-bit)";
+                subtitle = "Select Install Now to install Bibo with default settings, or choose Customize installation to enable or disable features.";
+            }
+            else if (target == SetupPage.Optional)
+            {
+                title = "Optional Features";
+                subtitle = "Select the features you want to install, then click Next.";
+            }
+            else if (target == SetupPage.Advanced)
+            {
+                title = "Advanced Options";
+                subtitle = "Select advanced options, then click Install.";
+            }
+            else if (target == SetupPage.Progress)
+            {
+                title = "Installing Bibo " + Program.Version;
+                subtitle = "Please wait while Bibo is being installed.";
+            }
+            else
+            {
+                title = "Setup was successful";
+                subtitle = "Bibo " + Program.Version + " was installed successfully.";
+            }
+            titleLabel.Text = title;
+            subtitleLabel.Text = subtitle;
+            logoBox.Success = target == SetupPage.Finish;
+            logoBox.Invalidate();
+
+            backButton.Visible = target == SetupPage.Optional || target == SetupPage.Advanced;
+            nextButton.Visible = target == SetupPage.Optional || target == SetupPage.Advanced;
+            nextButton.Text = target == SetupPage.Advanced ? "Install" : "Next";
+            nextButton.Enabled = target != SetupPage.Progress;
+            cancelButton.Visible = true;
+            cancelButton.Text = target == SetupPage.Finish ? "Close" : "Cancel";
+            cancelButton.Enabled = target != SetupPage.Progress;
+            if (target == SetupPage.Optional || target == SetupPage.Advanced)
+            {
+                AcceptButton = nextButton;
+                nextButton.Focus();
+            }
+            else if (target == SetupPage.Finish)
+            {
+                AcceptButton = cancelButton;
+                cancelButton.Focus();
+            }
+            else
+            {
+                AcceptButton = null;
+            }
+            if (target == SetupPage.Progress)
+                cancelButton.Enabled = false;
+        }
+
+        private void OpenCustomize()
+        {
+            SavePageOptions();
+            LoadPageOptions(SetupPage.Optional);
+            ShowPage(SetupPage.Optional);
+        }
+
+        private void GoBack()
+        {
+            SavePageOptions();
+            if (page == SetupPage.Optional)
+            {
+                LoadPageOptions(SetupPage.Welcome);
+                ShowPage(SetupPage.Welcome);
+            }
+            else if (page == SetupPage.Advanced)
+            {
+                LoadPageOptions(SetupPage.Optional);
+                ShowPage(SetupPage.Optional);
+            }
+        }
+
+        private void GoNext()
+        {
+            if (page == SetupPage.Optional)
+            {
+                SavePageOptions();
+                LoadPageOptions(SetupPage.Advanced);
+                ShowPage(SetupPage.Advanced);
+            }
+            else if (page == SetupPage.Advanced)
+            {
+                SavePageOptions();
+                InstallWithUi(installDir, true);
+            }
+        }
+
+        private void InstallNow()
+        {
+            SavePageOptions();
+            InstallWithUi(Options.DefaultInstallDir(), false);
+        }
+
+        private void InstallWithUi(string dir, bool customized)
+        {
             try
             {
-                dir = Paths.NormalizeDir(dirBox.Text);
+                dir = Paths.NormalizeDir(dir);
             }
             catch (Exception error)
             {
                 MessageBox.Show(this, error.Message, "Bibo Setup", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-
+            CheckPython();
             if (!pythonFound)
             {
                 DialogResult answer = MessageBox.Show(
@@ -876,64 +1394,74 @@ namespace BiboSetup
 
             Options options = new Options();
             options.Dir = dir;
-            options.NoPath = !pathBox.Checked;
-            options.NoStartMenu = !startBox.Checked;
-            options.NoVsCode = !vscodeBox.Checked;
-            options.NoRegistry = false;
+            options.NoPath = !pathChecked;
+            options.NoStartMenu = !startChecked;
+            options.NoRegistry = !registryChecked;
+            options.NoVsCode = !vsCodeChecked;
 
-            SetBusy(true);
-            statusLabel.Text = "Installing...";
+            progressBar.Value = 0;
+            progressLabel.Text = "Preparing to install...";
+            progressLog.Text = "";
+            AppendLog("Starting the Bibo " + Program.Version + " installation...");
+            if (customized)
+                AppendLog("Install location: " + dir);
+            ShowPage(SetupPage.Progress);
             Application.DoEvents();
+
             try
             {
                 installedDir = Installer.Install(options, delegate(string message)
                 {
-                    statusLabel.Text = message;
-                    statusLabel.Refresh();
+                    progressLabel.Text = message;
+                    AppendLog(message);
+                    int next = progressBar.Value + 11;
+                    if (next > 95)
+                        next = 95;
+                    progressBar.Value = next;
                     Application.DoEvents();
                 });
+                progressBar.Value = 100;
+                progressLabel.Text = "Finished.";
+                AppendLog("Finished.");
                 installed = true;
-                statusLabel.Text = "Bibo " + Program.Version + " is installed.";
-                installButton.Text = "Installed";
-                closeButton.Text = "Finish";
-                openButton.Enabled = true;
+
                 string extra = "";
                 if (!string.IsNullOrEmpty(Installer.LastVsCodeResult))
                     extra = "\n\n" + Installer.LastVsCodeResult;
-                MessageBox.Show(
-                    this,
-                    "Bibo " + Program.Version + " is installed in:\n" + installedDir + "\n\n" +
+                finishDetails.Text =
+                    "Bibo " + Program.Version + " was installed in:\n" + installedDir + "\n\n" +
                     "Open a new terminal and type:\n" +
                     "    bibo\n" +
                     "to start the interactive shell, or:\n" +
                     "    bibo examples\\hello.bibo\n" +
                     "to run a program.\n\n" +
-                    "Already open terminals need to be closed and opened again to see the new command." + extra,
-                    "Bibo Setup",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
+                    "Already open terminals need to be closed and opened again to see the new command." + extra;
+                ShowPage(SetupPage.Finish);
             }
             catch (Exception error)
             {
-                statusLabel.Text = "Installation failed.";
-                SetBusy(false);
+                progressLabel.Text = "Installation failed.";
+                AppendLog("ERROR: " + error.Message);
                 MessageBox.Show(this, "The installation failed:\n" + error.Message,
                                 "Bibo Setup", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                if (customized)
+                {
+                    LoadPageOptions(SetupPage.Advanced);
+                    ShowPage(SetupPage.Advanced);
+                }
+                else
+                {
+                    LoadPageOptions(SetupPage.Welcome);
+                    ShowPage(SetupPage.Welcome);
+                }
             }
         }
 
-        private void SetBusy(bool busy)
+        private void AppendLog(string message)
         {
-            dirBox.Enabled = !busy;
-            pathBox.Enabled = !busy;
-            startBox.Enabled = !busy;
-            vscodeBox.Enabled = !busy && vsCodeFound;
-            browseButton.Enabled = !busy;
-            installButton.Enabled = !busy;
-            closeButton.Enabled = !busy;
-            pythonButton.Enabled = !busy;
-            if (busy)
-                openButton.Enabled = false;
+            if (progressLog.Text.Length > 0)
+                progressLog.AppendText("\r\n");
+            progressLog.AppendText(message);
         }
     }
 

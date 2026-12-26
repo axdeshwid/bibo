@@ -113,7 +113,7 @@ Bibo v1.0.0 includes every language feature from v0.6.0:
 - A warning with the download link when Bibo is not installed: the Bibo play button and **Bibo: Open Bibo REPL** show where to download `BiboSetup.exe` and offer an **Open download page** button
 - VS Code extension `axdeshwid.bibo` 0.5.0 in `tools/vscode/`: syntax highlighting for `.bibo` files and a play button in the editor title that saves and runs the current file in a terminal
 - **Bibo: Open Bibo REPL** command in the VS Code Command Palette and a `bibo.executable` setting for choosing a launcher
-- `BiboSetup.exe` installs the extension automatically when VS Code is found (stable or Insiders), with a tick box in the setup window and a `/NOVSCODE` option to skip it; the uninstaller removes the extension again
+- `BiboSetup.exe` uses a Python-style setup wizard: **Install Now** on the first page, or **Customize installation** for Optional Features (including the VS Code extension when VS Code is found) and Advanced Options (PATH, Start Menu shortcut, install location). Silent installs keep `/S`, `/D=`, `/NOPATH`, `/NOSTARTMENU`, `/NOREG` and `/NOVSCODE`; the uninstaller removes the extension again
 - `bibo-0.5.0.vsix` is attached to the release (built into `dist/` by `python tools/build_vscode_extension.py`) and can be installed by hand with `code --install-extension bibo-0.5.0.vsix` or **Extensions: Install from VSIX...** in VS Code
 - Modules: `import math`, `import text as t`, `import lists, random`, `from math import sqrt, pi as circle`, and `module.member` access
 - A standard library written in Bibo in `bibo/lib/`: `math`, `text`, `lists`, `random`, `maps` and `files`
