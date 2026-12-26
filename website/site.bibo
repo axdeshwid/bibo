@@ -43,14 +43,14 @@ TEMPLATES = "website/templates"
 DEFAULT_OUTPUT = "_site"
 
 SPEED_LABELS = [
-    ["fib(25)", "Recursive fib(25)"],
-    ["loop 200000", "while loop, 200,000"],
-    ["loop local 200000", "while loop in a function"],
-    ["for range 200000", "for over range(200000)"],
-    ["closures 100000", "100,000 closure calls"],
-    ["string build 4000", "String build, 4,000 steps"],
-    ["map ops 50000", "Map fill and lookup, 50,000 keys"],
-    ["startup", "Empty program (startup)"]
+    ["fib(25)", "Recursive fib(25)", "Özyinelemeli fib(25)"],
+    ["loop 200000", "while loop, 200,000", "while döngüsü, 200.000"],
+    ["loop local 200000", "while loop in a function", "Fonksiyon içindeki while döngüsü"],
+    ["for range 200000", "for over range(200000)", "range(200000) üzerinde for"],
+    ["closures 100000", "100,000 closure calls", "100.000 closure çağrısı"],
+    ["string build 4000", "String build, 4,000 steps", "Metin oluşturma, 4.000 adım"],
+    ["map ops 50000", "Map fill and lookup, 50,000 keys", "Map doldurma ve okuma, 50.000 anahtar"],
+    ["startup", "Empty program (startup)", "Boş program (başlangıç)"]
 ]
 
 QUICK_LABELS = ["fib(25)", "loop 200000", "closures 100000", "startup"]
@@ -112,6 +112,20 @@ fn last_index_of(s, part) {
     }
     return last
 }
+
+fn text_for(lang, en_text, tr_text) {
+    if lang == "tr" {
+        return tr_text
+    }
+    return en_text
+}
+
+
+fn extension_version() {
+    package = json.parse(files.read("vscode/package.json"))
+    return package["version"]
+}
+
 
 fn parent_folder(path) {
     # Folder part of a path, or "." when the path has no folder.
@@ -272,7 +286,21 @@ fn inline_md(line) {
     return s
 }
 
-fn render_changelog_body(lines) {
+fn translate_release_heading(text, lang) {
+    if lang != "tr" {
+        return text
+    }
+    if text == "Added" { return "Eklendi" }
+    if text == "Changed" { return "Değişti" }
+    if text == "Fixed" { return "Düzeltildi" }
+    if text == "Removed" { return "Kaldırıldı" }
+    if text == "Security" { return "Güvenlik" }
+    if text == "Deprecated" { return "Kullanımdan kaldırıldı" }
+    return text
+}
+
+
+fn render_changelog_body(lines, lang = "en") {
     # Turn the lines of one CHANGELOG section into HTML. Supports "### "
     # headings, code fences, nested bullet lists and paragraphs.
     out = []
@@ -284,7 +312,7 @@ fn render_changelog_body(lines) {
             continue
         }
         if txt.starts_with(line, "### ") {
-            append(out, "<h4>" + inline_md(txt.trim(line[4:])) + "</h4>")
+            append(out, "<h4>" + inline_md(translate_release_heading(txt.trim(line[4:]), lang)) + "</h4>")
             i = i + 1
             continue
         }
@@ -372,7 +400,8 @@ fn parse_changelog() {
     for line in txt.lines(files.read("CHANGELOG.md")) {
         if txt.starts_with(line, "## [") {
             if current != null {
-                current["html"] = render_changelog_body(current["lines"])
+                current["html"] = render_changelog_body(current["lines"], "en")
+                current["html_tr"] = render_changelog_body(current["lines"], "tr")
                 append(releases, current)
             }
             header = parse_release_header(line)
@@ -382,7 +411,8 @@ fn parse_changelog() {
         }
     }
     if current != null {
-        current["html"] = render_changelog_body(current["lines"])
+        current["html"] = render_changelog_body(current["lines"], "en")
+        current["html_tr"] = render_changelog_body(current["lines"], "tr")
         append(releases, current)
     }
     return releases
@@ -467,6 +497,7 @@ fn load_benchmarks() {
     for pair in SPEED_LABELS {
         label = pair[0]
         display = pair[1]
+        display_tr = pair[2]
         if not (label in base_map) or not (label in fast_map) {
             continue
         }
@@ -488,6 +519,7 @@ fn load_benchmarks() {
         append(rows, {
             "label": label,
             "display": display,
+            "display_tr": display_tr,
             "v06": b,
             "v09": f,
             "vm": v,
@@ -528,10 +560,13 @@ fn prepare_speed_rows(rows) {
         item["ratio_s"] = fmt1(row["ratio"])
         if row["ratio"] < 0.97 {
             item["ratio_note"] = "faster"
+            item["ratio_note_tr"] = "daha hızlı"
         } else if row["ratio"] > 1.03 {
             item["ratio_note"] = "slower"
+            item["ratio_note_tr"] = "daha yavaş"
         } else {
             item["ratio_note"] = "about equal"
+            item["ratio_note_tr"] = "başa baş"
         }
         item["median_s"] = fmt3(row["median"])
         item["mad_s"] = fmt3(row["mad"])
@@ -544,6 +579,7 @@ fn prepare_speed_rows(rows) {
 fn speed_summary(rows) {
     best_speedup = 1.0
     best_benchmark = ""
+    best_benchmark_tr = ""
     best_ratio = 1.0
     worst_ratio = 1.0
     first = true
@@ -553,6 +589,7 @@ fn speed_summary(rows) {
         if row["speedup"] > best_speedup {
             best_speedup = row["speedup"]
             best_benchmark = row["display"]
+            best_benchmark_tr = row["display_tr"]
         }
         if first {
             best_ratio = row["ratio"]
@@ -576,6 +613,7 @@ fn speed_summary(rows) {
     return {
         "best_speedup_s": fmt1(best_speedup),
         "best_benchmark": best_benchmark,
+        "best_benchmark_tr": best_benchmark_tr,
         "best_ratio_s": fmt1(best_ratio),
         "worst_ratio_s": fmt1(worst_ratio),
         "fib": fib,
@@ -716,7 +754,66 @@ fn showcase_entries() {
     ]
 }
 
-fn prepare_showcase(version) {
+fn showcase_translations() {
+    return {
+        "hello-site": {
+            "title": "İlk web modülü",
+            "tagline": "Küçük bir modül, bir rota map'i, güvenli bir şablon değeri ve yerleşik bir sunucu.",
+            "summary": "v0.8.0 ilk web modülünü ekledi. Rotalar bir Bibo map'i, handler'lar sıradan fonksiyonlardı ve şablonlar değerleri varsayılan olarak kaçırıyordu. Örnek site bilerek küçüktü: HTML selamlama, JSON API'si ve dosyaya yazan bir misafir defteri.",
+            "tags": ["rota map'i", "web.input", "web.render", "JSON API", "handle / serve", "web.fetch"],
+            "highlights": [
+                "Rotalar düz bir map: \"GET /api/greet\": greet",
+                "Query, form ve JSON girdisi için tek yardımcı: web.input(req, \"name\", \"guest\")",
+                "web.render ve web.page ile varsayılan güvenli HTML",
+                "Testler için port gerekmez: web.handle(app, \"GET\", \"/\")",
+                "web.get, web.post ve web.fetch ile dış istekler"
+            ]
+        },
+        "notes": {
+            "title": "Bibo Notes ve tam web araç seti",
+            "tagline": "Kalıtımlı şablonlar, statik dosyalar, oturumlar, ara katmanlar, yüklemeler ve SQLite.",
+            "summary": "v0.9.0 küçük web modülünü eksiksiz bir araç setine dönüştürdü. Bibo Notes; ana şablon, alt şablonlar, statik CSS ve JavaScript, SQLite deposu, flash mesajları, arama, düzenleme ve silme sayfaları, JSON API'si ve özel 404 sayfası olan gerçek bir not defteri uygulaması.",
+            "tags": ["şablonlar", "kalıtım", "statik dosyalar", "oturumlar", "flash", "ara katmanlar", "özel hatalar", "yüklemeler", "SQLite", "JSON API"],
+            "highlights": [
+                "Şablonlar: {{ value }} kaçışı, filtreler, {% if %}, {% for %}, {% include %}, {% extends %}, {% block %}",
+                "web.static ile statik dosyalar: içerik türleri, ikili dosyalar ve yol geçişi koruması",
+                "web.sessions ile imzalı sunucu taraflı oturumlar, web.flash ve web.flashes ile flash mesajları",
+                "web.before, web.after, web.on_error ve web.log_requests",
+                "web.upload, web.upload_text ve web.save_upload ile multipart yüklemeler",
+                "SQLite modülü: sqlite.open, execute, query, last_id, close"
+            ]
+        },
+        "bibo-website": {
+            "title": "Site kendini Bibo ile üretiyor",
+            "tagline": "Python site üreteci yok: site.bibo repoyu okur, şablonları doldurur ve her sayfayı yazar.",
+            "summary": "v0.10.0 proje sitesini repoya bir Bibo programı olarak taşıdı. site.bibo files, json ve web modülleriyle changelog'u, README'yi ve benchmark JSON'larını okur, kaynak satırlarını sayar, şablonları işler ve vitrin kaynaklarını kopyalar; GitHub Actions her push'ta sonucu derleyip yayınlar.",
+            "tags": ["files", "json.parse", "web.render_file", "şablonlar", "vitrin", "GitHub Pages"],
+            "highlights": [
+                "Siteyi tek komut üretir: bibo run website/site.bibo build _site",
+                "CHANGELOG.md ve benchmarks/results/*.json dosyalarını doğrudan repodan okur",
+                "website/templates/ içindeki şablonlar kalıtım, döngü ve kaçış kullanır",
+                "Site vitrini ve zaman çizelgesi aynı veriden üretilir",
+                "GitHub Actions her main push'unda _site/ klasörünü GitHub Pages'e yayınlar"
+            ]
+        },
+        "web-hardening": {
+            "title": "Daha güvenli formlar, daha az sürpriz",
+            "tagline": "Gövde sınırları, CSRF tokenları ve boş döngüler için şablon else dalı.",
+            "summary": "v0.12.0 web araç setini çerçeve eklemeden sıkılaştırdı. web.max_body_size büyük istek gövdelerini ve yüklemeleri 413 yanıtıyla durdurur, web.csrf_token, web.csrf_field ve web.check_csrf oturumlu formları korur, şablonlar {% for %}...{% else %}...{% endfor %} dalını kazanır. Bibo Notes üçünü de kullanır, 403 hata sayfası ekler ve şifreleri web.password_hash ile web.verify_password kullanarak saklar.",
+            "tags": ["max_body_size", "413", "csrf_token", "csrf_field", "check_csrf", "for-else", "password_hash", "verify_password", "files.is_file"],
+            "highlights": [
+                "web.max_body_size(app, bayt) gövde ve yüklemeleri sınırlar; 0 ya da null sınırı kapatır",
+                "Sınırı aşan istekler hem web.handle hem web.serve içinde 413 yanıtı alır",
+                "web.csrf_field(req) gizli input ekler; web.check_csrf(req) form, JSON veya başlık tokenını denetler",
+                "Şablonlar liste, küme ve map anahtarları için {% for %}...{% else %}...{% endfor %} destekler",
+                "web.password_hash ve web.verify_password rastgele tuzla PBKDF2-HMAC-SHA256 kullanır",
+                "files.is_file ve files.is_dir files modülüne katıldı"
+            ]
+        }
+    }
+}
+
+fn prepare_showcase(version, lang = "en") {
     # Read every source file once. Missing files stop the build with a clear
     # error, so a future showcase entry cannot ship with broken links.
     entries = []
@@ -724,6 +821,17 @@ fn prepare_showcase(version) {
         item = {}
         for key in entry {
             item[key] = entry[key]
+        }
+        if lang == "tr" {
+            translations = showcase_translations()
+            if entry["slug"] in translations {
+                tr = translations[entry["slug"]]
+                item["title"] = tr["title"]
+                item["tagline"] = tr["tagline"]
+                item["summary"] = tr["summary"]
+                item["tags"] = tr["tags"]
+                item["highlights"] = tr["highlights"]
+            }
         }
         item["preview"] = "showcase/" + entry["slug"] + "/index.html"
         item["preview_label"] = "showcase/" + entry["slug"] + "/"
@@ -758,28 +866,47 @@ fn prepare_showcase(version) {
 
 # --- page values and page builders -------------------------------------------
 
-fn link_values(prefix, home) {
+fn link_values(asset_prefix, link_prefix, home, lang, lang_href) {
+    other = "tr"
+    other_label = "Türkçe"
+    if lang == "tr" {
+        other = "en"
+        other_label = "English"
+    }
     return {
         "site_url": SITE_URL,
         "github": GITHUB,
         "releases": RELEASES,
         "latest_download": LATEST_DOWNLOAD,
-        "assets": prefix + "assets/",
+        "assets": asset_prefix + "assets/",
+        "root_prefix": asset_prefix,
         "home_href": home,
-        "timeline_href": prefix + "timeline.html",
-        "showcase_href": prefix + "showcase.html",
-        "comparisons_href": prefix + "comparisons.html",
-        "learn_href": prefix + "learn.html"
+        "timeline_href": link_prefix + "timeline.html",
+        "showcase_href": link_prefix + "showcase.html",
+        "comparisons_href": link_prefix + "comparisons.html",
+        "learn_href": link_prefix + "learn.html",
+        "html_lang": lang,
+        "alternate_lang": other,
+        "lang_href": lang_href,
+        "lang_label": other_label
     }
 }
 
-fn normal_links() {
-    return link_values("", "index.html")
+fn normal_links(page = "index.html") {
+    return link_values("", "", "index.html", "en", "tr/" + page)
+}
+
+fn turkish_links(page = "index.html") {
+    return link_values("../", "", "index.html", "tr", "../" + page)
 }
 
 fn absolute_links() {
     # The 404 page can be shown under any path, so it uses /bibo/ links.
-    return link_values("/bibo/", "/bibo/")
+    return link_values("/bibo/", "/bibo/", "/bibo/", "en", "/bibo/tr/404.html")
+}
+
+fn turkish_404_links() {
+    return link_values("/bibo/", "/bibo/tr/", "/bibo/tr/", "tr", "/bibo/404.html")
 }
 
 fn page_values(links, title, description, active, version, footer_note = "") {
@@ -797,7 +924,7 @@ fn page_values(links, title, description, active, version, footer_note = "") {
     return values
 }
 
-fn build_index(version, stats, releases, rows, summary, ease, showcases, tests) {
+fn build_index(version, stats, releases, rows, summary, ease, showcases, tests, lang = "en") {
     latest = null
     for release in releases {
         if latest == null and len(release["version"]) > 0 and is_digit(release["version"][0]) {
@@ -808,6 +935,9 @@ fn build_index(version, stats, releases, rows, summary, ease, showcases, tests) 
         error("CHANGELOG.md has no released version yet.")
     }
     latest_html = latest["html"]
+    if lang == "tr" {
+        latest_html = latest["html_tr"]
+    }
     if len(latest_html) > 5200 {
         head = latest_html[:5200]
         cut = last_index_of(head, "</li>")
@@ -818,9 +948,15 @@ fn build_index(version, stats, releases, rows, summary, ease, showcases, tests) 
     testing_note = ""
     shipped_tests = scan_test_count(txt.join(latest["lines"], " "))
     if shipped_tests != "" and shipped_tests != tests {
-        testing_note = "<p class=\"muted\" style=\"margin:.45rem 0 0;font-size:.9rem\">The v" + web.escape(latest["version"]) +
-            " notes below mention " + web.escape(shipped_tests) + " tests, the count when that version shipped. The current main branch has " +
-            web.escape(tests) + " tests, including the website and self-check tests added afterwards.</p>"
+        if lang == "tr" {
+            testing_note = "<p class=\"muted\" style=\"margin:.45rem 0 0;font-size:.9rem\">Aşağıdaki v" + web.escape(latest["version"]) +
+                " notları o sürüm çıktığında " + web.escape(shipped_tests) + " test olduğunu söyler. Ana dalda şu anda " +
+                web.escape(tests) + " test var; sonradan eklenen site ve self-check testleri de buna dahil.</p>"
+        } else {
+            testing_note = "<p class=\"muted\" style=\"margin:.45rem 0 0;font-size:.9rem\">The v" + web.escape(latest["version"]) +
+                " notes below mention " + web.escape(shipped_tests) + " tests, the count when that version shipped. The current main branch has " +
+                web.escape(tests) + " tests, including the website and self-check tests added afterwards.</p>"
+        }
     }
     quick_rows = []
     for row in rows {
@@ -828,19 +964,24 @@ fn build_index(version, stats, releases, rows, summary, ease, showcases, tests) 
             append(quick_rows, row)
         }
     }
-    values = page_values(
-        normal_links(),
-        "Bibo - a small language you can read from top to bottom",
-        "Bibo is a beginner-friendly programming language written from scratch in Python, with a fast backend, templates, SQLite and a complete web toolkit.",
-        "home",
-        version
-    )
+    links = normal_links("index.html")
+    title = "Bibo - a small language you can read from top to bottom"
+    description = "Bibo is a beginner-friendly programming language written from scratch in Python, with a fast backend, templates, SQLite and a complete web toolkit."
+    template = "index.html"
+    if lang == "tr" {
+        links = turkish_links("index.html")
+        title = "Bibo - baştan sona okuyabileceğin küçük bir dil"
+        description = "Bibo, Python ile sıfırdan yazılmış, öğrenmesi kolay bir programlama dili; hızlı arka uç, şablonlar, SQLite ve eksiksiz bir web araç setiyle gelir."
+        template = "tr/index.html"
+    }
+    values = page_values(links, title, description, "home", version)
     values["stats"] = stats
     values["tests"] = tests
     values["showcases"] = showcases
     values["quick_rows"] = quick_rows
     values["best_speedup_s"] = summary["best_speedup_s"]
     values["best_benchmark"] = summary["best_benchmark"]
+    values["best_benchmark_tr"] = summary["best_benchmark_tr"]
     values["best_ratio_s"] = summary["best_ratio_s"]
     values["worst_ratio_s"] = summary["worst_ratio_s"]
     values["fib"] = summary["fib"]
@@ -849,10 +990,11 @@ fn build_index(version, stats, releases, rows, summary, ease, showcases, tests) 
     values["latest_date"] = latest["date"]
     values["latest_html"] = latest_html
     values["testing_note"] = testing_note
-    return web.render_file("index.html", values)
+    values["vsix_name"] = "bibo-" + extension_version() + ".vsix"
+    return web.render_file(template, values)
 }
 
-fn build_timeline(version, releases) {
+fn build_timeline(version, releases, lang = "en") {
     timeline = []
     index = 0
     for release in releases {
@@ -864,14 +1006,18 @@ fn build_timeline(version, releases) {
         }
         badge = ""
         if index == 0 and not unreleased {
-            badge = "latest"
+            badge = text_for(lang, "latest", "son sürüm")
         }
         if index == 1 and len(releases) > 0 and releases[0]["version"] == "Unreleased" {
-            badge = "latest release"
+            badge = text_for(lang, "latest release", "son kararlı sürüm")
         }
         link = ""
         if not unreleased {
             link = GITHUB + "/releases/tag/" + label
+        }
+        body = release["html"]
+        if lang == "tr" {
+            body = release["html_tr"]
         }
         append(timeline, {
             "label": label,
@@ -879,58 +1025,75 @@ fn build_timeline(version, releases) {
             "unreleased": unreleased,
             "open": index == 0,
             "badge": badge,
-            "html": release["html"],
+            "html": body,
             "link": link
         })
         index = index + 1
     }
-    values = page_values(
-        normal_links(),
-        "Releases - Bibo",
-        "The full release history of Bibo, from v0.1.0 to the latest web toolkit.",
-        "timeline",
-        version
-    )
+    links = normal_links("timeline.html")
+    title = "Releases - Bibo"
+    description = "The full release history of Bibo, from v0.1.0 to the latest web toolkit."
+    template = "timeline.html"
+    if lang == "tr" {
+        links = turkish_links("timeline.html")
+        title = "Sürümler - Bibo"
+        description = "Bibo'nun v0.1.0'dan güncel web araç setine kadar tüm sürüm geçmişi."
+        template = "tr/timeline.html"
+    }
+    values = page_values(links, title, description, "timeline", version)
     values["timeline"] = timeline
-    return web.render_file("timeline.html", values)
+    return web.render_file(template, values)
 }
 
-fn build_showcase(version, entries) {
-    values = page_values(
-        normal_links(),
-        "Web showcase - Bibo",
-        "Browser previews and source code for every Bibo website release, from the first web module to the complete notes site.",
-        "showcase",
-        version
-    )
+fn build_showcase(version, entries, lang = "en") {
+    links = normal_links("showcase.html")
+    title = "Web showcase - Bibo"
+    description = "Browser previews and source code for every Bibo website release, from the first web module to the complete notes site."
+    template = "showcase.html"
+    if lang == "tr" {
+        links = turkish_links("showcase.html")
+        title = "Web vitrini - Bibo"
+        description = "İlk web modülünden eksiksiz not defteri sitesine kadar her Bibo web sürümü için tarayıcı önizlemeleri ve kaynak kodu."
+        template = "tr/showcase.html"
+    }
+    values = page_values(links, title, description, "showcase", version)
     values["entries"] = entries
-    return web.render_file("showcase.html", values)
+    return web.render_file(template, values)
 }
 
-fn build_comparisons(version, rows, summary, ease) {
+fn build_comparisons(version, rows, summary, ease, lang = "en") {
     median_parts = []
     count = 0
     for row in rows {
         if count < 3 {
-            append(median_parts, row["label"] + " " + row["median_s"] + "s (MAD " + row["mad_s"] + "s)")
+            label = row["label"]
+            if lang == "tr" {
+                label = row["display_tr"]
+            }
+            append(median_parts, label + " " + row["median_s"] + "s (MAD " + row["mad_s"] + "s)")
             count = count + 1
         }
     }
-    values = page_values(
-        normal_links(),
-        "Comparisons - Bibo",
-        "Bibo vs Python: measured speed benchmarks and ease comparison for the same small web app.",
-        "comparisons",
-        version
-    )
+    links = normal_links("comparisons.html")
+    title = "Comparisons - Bibo"
+    description = "Bibo vs Python: measured speed benchmarks and ease comparison for the same small web app."
+    template = "comparisons.html"
+    if lang == "tr" {
+        links = turkish_links("comparisons.html")
+        title = "Karşılaştırmalar - Bibo"
+        description = "Bibo ve Python: ölçülen hız benchmark'ları ve aynı küçük web uygulaması için kolaylık karşılaştırması."
+        template = "tr/comparisons.html"
+    }
+    values = page_values(links, title, description, "comparisons", version)
     values["rows"] = rows
     values["best_speedup_s"] = summary["best_speedup_s"]
     values["best_benchmark"] = summary["best_benchmark"]
+    values["best_benchmark_tr"] = summary["best_benchmark_tr"]
     values["best_ratio_s"] = summary["best_ratio_s"]
     values["worst_ratio_s"] = summary["worst_ratio_s"]
     values["ease"] = ease
     values["medians_text"] = txt.join(median_parts, ", ")
-    return web.render_file("comparisons.html", values)
+    return web.render_file(template, values)
 }
 
 fn learn_snippets() {
@@ -1008,37 +1171,45 @@ html = web.render_file("page.html", {"rows": data["results"]})
 files.make_dir("_site")
 files.write("_site/page.html", html)"""
     return [
-        {"title": "hello.bibo - values and text joining", "code": hello},
-        {"title": "functions.bibo - functions, defaults and recursion", "code": functions},
-        {"title": "try.bibo - friendly errors and standard library", "code": errors},
-        {"title": "app.bibo - a route map and safe template", "code": web_code},
-        {"title": "home.html - template inheritance, loops and escaped values", "code": template},
-        {"title": "notes.bibo - SQLite with parameterized queries", "code": database},
-        {"title": "build_page.bibo - the same Bibo modules that build this website", "code": site}
+        {"title": "hello.bibo - values and text joining", "title_tr": "hello.bibo - değerler ve metin birleştirme", "code": hello},
+        {"title": "functions.bibo - functions, defaults and recursion", "title_tr": "functions.bibo - fonksiyonlar, varsayılanlar ve özyineleme", "code": functions},
+        {"title": "try.bibo - friendly errors and standard library", "title_tr": "try.bibo - anlaşılır hatalar ve standart kütüphane", "code": errors},
+        {"title": "app.bibo - a route map and safe template", "title_tr": "app.bibo - rota map'i ve güvenli şablon", "code": web_code},
+        {"title": "home.html - template inheritance, loops and escaped values", "title_tr": "home.html - şablon kalıtımı, döngüler ve kaçırılan değerler", "code": template},
+        {"title": "notes.bibo - SQLite with parameterized queries", "title_tr": "notes.bibo - parametreli sorgularla SQLite", "code": database},
+        {"title": "build_page.bibo - the same Bibo modules that build this website", "title_tr": "build_page.bibo - bu siteyi üreten Bibo modülleri", "code": site}
     ]
 }
 
-fn build_learn(version) {
-    values = page_values(
-        normal_links(),
-        "Learn Bibo",
-        "A short tour of Bibo: values, functions, errors, web routes, templates, files and SQLite.",
-        "learn",
-        version
-    )
+fn build_learn(version, lang = "en") {
+    links = normal_links("learn.html")
+    title = "Learn Bibo"
+    description = "A short tour of Bibo: values, functions, errors, web routes, templates, files and SQLite."
+    template = "learn.html"
+    if lang == "tr" {
+        links = turkish_links("learn.html")
+        title = "Bibo'yu öğren"
+        description = "Kısa bir Bibo turu: değerler, fonksiyonlar, hatalar, web rotaları, şablonlar, dosyalar ve SQLite."
+        template = "tr/learn.html"
+    }
+    values = page_values(links, title, description, "learn", version)
     values["snippets"] = learn_snippets()
-    return web.render_file("learn.html", values)
+    return web.render_file(template, values)
 }
 
-fn build_404(version) {
-    values = page_values(
-        absolute_links(),
-        "Page not found - Bibo",
-        "Page not found",
-        "",
-        version
-    )
-    return web.render_file("404.html", values)
+fn build_404(version, lang = "en") {
+    links = absolute_links()
+    title = "Page not found - Bibo"
+    description = "Page not found"
+    template = "404.html"
+    if lang == "tr" {
+        links = turkish_404_links()
+        title = "Sayfa bulunamadı - Bibo"
+        description = "Sayfa bulunamadı"
+        template = "tr/404.html"
+    }
+    values = page_values(links, title, description, "", version)
+    return web.render_file(template, values)
 }
 
 
@@ -1069,7 +1240,8 @@ fn build_site(output) {
     rows = prepare_speed_rows(load_benchmarks())
     summary = speed_summary(rows)
     ease = ease_line_counts()
-    showcases = prepare_showcase(version)
+    showcases_en = prepare_showcase(version, "en")
+    showcases_tr = prepare_showcase(version, "tr")
     today = web.today()
 
     clean_output(output)
@@ -1080,22 +1252,30 @@ fn build_site(output) {
     }
     files.copy("website/previews/notes/preview.js", output + "/showcase/notes/preview.js")
     files.copy("examples/web/notes_static/style.css", output + "/showcase/notes/notes.css")
-    for entry in showcases {
+    for entry in showcases_en {
         for source in entry["sources"] {
             files.copy(source["path"], output + "/" + source["raw"])
         }
     }
 
     # The pages. Every one of them is a Bibo template filled with Bibo values.
-    write_page(output, "index.html", build_index(version, stats, releases, rows, summary, ease, showcases, tests))
-    write_page(output, "timeline.html", build_timeline(version, releases))
-    write_page(output, "showcase.html", build_showcase(version, showcases))
-    write_page(output, "comparisons.html", build_comparisons(version, rows, summary, ease))
-    write_page(output, "learn.html", build_learn(version))
-    write_page(output, "404.html", build_404(version))
+    write_page(output, "index.html", build_index(version, stats, releases, rows, summary, ease, showcases_en, tests, "en"))
+    write_page(output, "timeline.html", build_timeline(version, releases, "en"))
+    write_page(output, "showcase.html", build_showcase(version, showcases_en, "en"))
+    write_page(output, "comparisons.html", build_comparisons(version, rows, summary, ease, "en"))
+    write_page(output, "learn.html", build_learn(version, "en"))
+    write_page(output, "404.html", build_404(version, "en"))
+
+    # Turkish pages live under tr/ and share the same data, assets and previews.
+    write_page(output, "tr/index.html", build_index(version, stats, releases, rows, summary, ease, showcases_tr, tests, "tr"))
+    write_page(output, "tr/timeline.html", build_timeline(version, releases, "tr"))
+    write_page(output, "tr/showcase.html", build_showcase(version, showcases_tr, "tr"))
+    write_page(output, "tr/comparisons.html", build_comparisons(version, rows, summary, ease, "tr"))
+    write_page(output, "tr/learn.html", build_learn(version, "tr"))
+    write_page(output, "tr/404.html", build_404(version, "tr"))
 
     # The browser previews shown in the showcase.
-    for entry in showcases {
+    for entry in showcases_en {
         preview_values = {
             "open_braces": "{{",
             "close_braces": "}}",
@@ -1112,7 +1292,7 @@ fn build_site(output) {
     write_page(output, ".nojekyll", "")
     write_page(output, "robots.txt", "User-agent: *\nAllow: /\nSitemap: " + SITE_URL + "sitemap.xml\n")
     sitemap_urls = ""
-    for name in ["", "timeline.html", "showcase.html", "comparisons.html", "learn.html"] {
+    for name in ["", "timeline.html", "showcase.html", "comparisons.html", "learn.html", "tr/", "tr/timeline.html", "tr/showcase.html", "tr/comparisons.html", "tr/learn.html"] {
         sitemap_urls = sitemap_urls + "<url><loc>" + SITE_URL + name + "</loc><lastmod>" + today + "</lastmod></url>"
     }
     write_page(

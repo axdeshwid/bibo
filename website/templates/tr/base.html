@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="{{ html_lang }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title }}</title>
+    <meta name="description" content="{{ description }}">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ site_url }}">
+    <meta property="og:locale" content="tr_TR">
+    <link rel="icon" href="{{ assets }}favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ assets }}site.css">
+</head>
+<body>
+    <a class="skip-link" href="#main">İçeriğe geç</a>
+    <header class="site-header">
+        <div class="wrap header-inner">
+            <a class="brand" href="{{ home_href }}" aria-label="Bibo ana sayfa">
+                <img src="{{ assets }}logo.svg" alt="">
+                <span>Bibo<em>.</em></span>
+            </a>
+            <nav class="site-nav" aria-label="Ana gezinme">
+                <a href="{{ home_href }}"{% if active == "home" %} class="active"{% endif %}>Ana Sayfa</a>
+                <a href="{{ timeline_href }}"{% if active == "timeline" %} class="active"{% endif %}>Sürümler</a>
+                <a href="{{ showcase_href }}"{% if active == "showcase" %} class="active"{% endif %}>Web vitrini</a>
+                <a href="{{ comparisons_href }}"{% if active == "comparisons" %} class="active"{% endif %}>Karşılaştırmalar</a>
+                <a href="{{ learn_href }}"{% if active == "learn" %} class="active"{% endif %}>Öğren</a>
+                <a class="nav-lang" href="{{ lang_href }}" hreflang="{{ alternate_lang }}" lang="{{ alternate_lang }}">{{ lang_label }}</a>
+                <a class="nav-github" href="{{ github }}" rel="noopener">GitHub</a>
+            </nav>
+        </div>
+    </header>
+    <main id="main">
+{% block content %}{% endblock %}
+    </main>
+    <footer class="site-footer">
+        <div class="wrap footer-grid">
+            <div>
+                <a class="brand" href="{{ home_href }}" style="font-size:1.1rem"><img src="{{ assets }}logo.svg" alt="" style="width:1.6rem;height:1.6rem">Bibo<em>.</em></a>
+                <p style="margin:.5rem 0 0;max-width:26rem">Python ile sıfırdan yazılmış küçük, öğrenmesi kolay bir dil. Okunacak kadar küçük, bir şeyler yapmaya yetecek kadar gerçek.</p>
+                <p style="margin:.4rem 0 0">v{{ version }} · {{ year }}{% if footer_note %} · {{ footer_note }}{% endif %}</p>
+                <p style="margin:.4rem 0 0;max-width:26rem">Bu site Bibo'nun kendisiyle üretiliyor: <code>website/site.bibo</code>, <code>website/templates/</code> içindeki şablonları doldurup bu statik sayfaları yazıyor.</p>
+            </div>
+            <div class="footer-links">
+                <a href="{{ github }}" rel="noopener">GitHub</a>
+                <a href="{{ releases }}" rel="noopener">Sürümler</a>
+                <a href="{{ showcase_href }}">Web vitrini</a>
+                <a href="{{ comparisons_href }}">Karşılaştırmalar</a>
+                <a href="{{ github }}/blob/main/docs/tr/web.md" rel="noopener">Web rehberi</a>
+                <a href="{{ github }}/blob/main/README.tr.md" rel="noopener">Türkçe README</a>
+                <a href="{{ github }}/blob/main/CHANGELOG.md" rel="noopener">Değişiklik günlüğü</a>
+            </div>
+        </div>
+    </footer>
+    <script src="{{ assets }}site.js"></script>
+</body>
+</html>

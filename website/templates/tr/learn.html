@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section">
+    <div class="wrap">
+        <div class="section-head">
+            <p class="eyebrow">Bibo'yu öğren</p>
+            <h2>Dilin beş dakikalık turu.</h2>
+            <p>Buradaki her şey <code>bibo run dosya.bibo</code> ile çalışır (kaynak klasörden <code>python -m bibo dosya.bibo</code> da olur). Tam rehberler <a href="{{ github }}/blob/main/README.tr.md" rel="noopener">README.tr.md</a>, <a href="{{ github }}/blob/main/docs/tr/web.md" rel="noopener">docs/tr/web.md</a> ve İngilizce <a href="{{ github }}/blob/main/README.md" rel="noopener">README.md</a> dosyalarında.</p>
+        </div>
+        <div class="snippet-grid">
+{% for snippet in snippets %}
+            <div class="snippet">
+                <div class="snippet-head"><span>{{ snippet.title_tr }}</span><button class="copy-button" data-copy type="button">Kopyala</button></div>
+                <pre><code>{{ snippet.code }}</code></pre>
+            </div>
+{% endfor %}
+        </div>
+        <div class="callout mt-3"><div><strong>Bu sayfa bir Bibo programının çıktısı</strong><p>Okuduğun sayfalar <code>website/site.bibo</code> tarafından <code>_site/</code> klasörüne yazıldı. Aynı şablon motorunu, dosya yardımcılarını ve JSON ayrıştırıcısını kullanıyor; yani bu site aynı zamanda çalışan bir Bibo projesi ve dokümantasyon.</p></div></div>
+        <div class="button-row mt-3">
+            <a class="button" href="{{ github }}/tree/main/examples" rel="noopener">Tüm örneklere göz at</a>
+            <a class="button secondary" href="{{ github }}/blob/main/docs/tr/web.md" rel="noopener">Web rehberi</a>
+            <a class="button secondary" href="showcase.html">Web vitrini</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

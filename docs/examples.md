@@ -15,7 +15,7 @@ python -m bibo examples/hello.bibo
 ```
 
 Bibo's own commands work from the project root too: `bibo test` runs the
-whole suite (646 tests, about a minute), `bibo test v12 -v` runs one group
+whole suite (647 tests, about a minute), `bibo test v12 -v` runs one group
 with each test name, and `bibo serve examples/web/notes_site.bibo 8080`
 starts a web example (see [Web examples](#web-examples)).
 

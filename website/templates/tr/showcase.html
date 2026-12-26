@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section" style="padding-bottom:0">
+    <div class="wrap">
+        <div class="section-head">
+            <p class="eyebrow">Web vitrini</p>
+            <h2>Her web yeniliğini ve kodunu gör.</h2>
+            <p>v0.8.0'daki sade site, v0.9.0'daki eksiksiz Bibo Notes sitesi, v0.10.0'daki kendini üreten site ve v0.12.0'ın web sıkılaştırması burada; canlı tarayıcı önizlemeleri ve gerçek kaynak dosyalarıyla. Gelecekteki web sürümleri <code>website/site.bibo</code> içindeki <code>showcase_entries()</code> listesine ve <code>website/templates/</code> klasörüne eklenir.</p>
+        </div>
+        <div class="callout"><div><strong>Gerçek siteleri nasıl çalıştırırsın?</strong><p>Bibo klasöründen: v0.8 örneği için <code>bibo serve examples/web/hello_site.bibo 8080</code>, v0.9 not defteri sitesi için <code>bibo serve examples/web/notes_site.bibo 8080</code>, bu siteyi üretmek için <code>bibo run website/site.bibo build _site</code>. Sonra bir web örneği için <code>http://127.0.0.1:8080/</code> adresini aç.</p></div></div>
+    </div>
+</section>
+{% for entry in entries %}
+<section class="section" id="{{ entry.slug }}">
+    <div class="wrap">
+        <div class="section-head">
+            <p class="eyebrow">{{ entry.version }} · {{ entry.date }}{% if entry.current %} · güncel{% endif %}</p>
+            <h2>{{ entry.title }}</h2>
+            <p>{{ entry.summary }}</p>
+        </div>
+        <div class="showcase-grid">
+            <div class="showcase-card">
+                <div class="browser {{ entry.iframe_class }}">
+                    <div class="browser-bar"><span class="window-dot red"></span><span class="window-dot yellow"></span><span class="window-dot green"></span><span class="browser-url">axdeshwid.github.io/bibo/{{ entry.preview_label }}</span></div>
+                    <iframe src="{{ root_prefix }}{{ entry.preview }}" title="{{ entry.title }} canlı önizleme" loading="lazy"></iframe>
+                </div>
+                <div class="showcase-body">
+                    <span class="version{% if entry.current %} current{% endif %}">{{ entry.version }}{% if entry.current %} · güncel{% endif %}</span>
+                    <h3>Canlı tarayıcı önizlemesi</h3>
+                    <p>{{ entry.tagline }}</p>
+                    <div class="button-row"><a class="button small" href="{{ root_prefix }}{{ entry.preview }}">Önizlemenin tamamını aç</a></div>
+                </div>
+            </div>
+            <div class="card">
+                <h3>Bu sürüm ne ekledi?</h3>
+                <ul style="margin:.6rem 0 0;padding-left:1.15rem;color:var(--muted)">{% for item in entry.highlights %}<li>{{ item }}</li>{% endfor %}</ul>
+                <div class="tag-list" style="margin-top:1rem">{% for tag in entry.tags %}<span class="tag">{{ tag }}</span>{% endfor %}</div>
+                <p style="font-size:.88rem;margin-top:.5rem">Tarayıcı önizlemeleri statik demolardır. Aşağıdaki gerçek kod Bibo, yerleşik web sunucusu ve SQLite ile çalışır.</p>
+            </div>
+        </div>
+        <div class="mt-3">
+            <h3 style="letter-spacing:-.03em;margin-bottom:.7rem">{{ entry.version }} kaynak kodu</h3>
+            <div class="code-browser" data-code-browser>
+                <div class="code-tabs">{% for source in entry.sources %}<button class="code-tab{% if loop.first %} active{% endif %}" data-tab="code-{{ entry.slug }}-{{ loop.index0 }}" type="button">{{ source.name }}</button>{% endfor %}</div>
+                <div class="code-panes">{% for source in entry.sources %}<section class="code-pane{% if loop.first %} active{% endif %}" id="code-{{ entry.slug }}-{{ loop.index0 }}"><div class="code-head"><span>{{ source.name }}</span><span><a href="{{ github }}/blob/main/{{ source.repo }}" style="color:#7dd3fc;margin-right:.7rem" rel="noopener">GitHub</a><a href="{{ root_prefix }}{{ source.raw }}" style="color:#7dd3fc;margin-right:.7rem">Ham dosya</a><button class="copy-button" data-copy type="button">Kopyala</button></span></div><pre><code>{{ source.code }}</code></pre></section>{% endfor %}</div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endfor %}
+<section class="section">
+    <div class="wrap">
+        <div class="section-head">
+            <p class="eyebrow">Kaputun altında</p>
+            <h2>Küçük parçalar, izlemesi kolay.</h2>
+        </div>
+        <div class="feature-grid">
+            <div class="card"><span class="icon">W</span><h3>bibo/lib/web.bibo</h3><p>Rotalar, statik kayıt, input yardımcısı, oturum bağlantısı, flash, ara katmanlar, yanıtlar, dispatch ve hata yönetimi; Bibo ile yazılmış.</p></div>
+            <div class="card"><span class="icon">P</span><h3>bibo/websupport.py</h3><p>HTTP ayrıştırma, multipart yüklemeler, çerezler, imzalı oturum dosyaları, statik dosya okuma, yerel sunucu ve HTTP istemcisi.</p></div>
+            <div class="card"><span class="icon">T</span><h3>bibo/webtemplate.py</h3><p>Güvenli şablon ayrıştırıcı ve değerlendirici: kalıtım, döngüler, koşullar, filtreler ve varsayılan HTML kaçışı; rastgele Python çağrısı yok.</p></div>
+            <div class="card"><span class="icon">S</span><h3>bibo/sqlitemodule.py</h3><p>sqlite modülünün arkasındaki yardımcılar: bağlantılar, parametreli sorgular, satır map'leri ve okunaklı SQL hataları.</p></div>
+        </div>
+        <div class="callout mt-3"><div><strong>Bibo'nun kendisiyle üretildi</strong><p>Bu sayfayı <code>website/site.bibo</code> üretiyor: repoyu <code>files</code> modülüyle okuyan, benchmark JSON'unu <code>json.parse</code> ile ayrıştıran, <code>website/templates/</code> içindeki şablonları <code>web.render_file</code> ile dolduran ve statik siteyi yazan bir Bibo programı. <code>showcase_entries()</code> listesine bir kayıt ve bir önizleme şablonu eklemek yeni bir kart, önizleme ve kod tarayıcısını otomatik ekler.</p></div></div>
+    </div>
+</section>
+{% endblock %}

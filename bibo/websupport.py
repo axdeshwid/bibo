@@ -554,6 +554,21 @@ def builtin_serve(engine, args, line: int, col: int, name: str):
             self.end_headers()
             if self.command != "HEAD":
                 self.wfile.write(data)
+                self.wfile.flush()
+            if too_large and length > 0:
+                # Drain a bounded part of the rejected body after the response.
+                # Closing a socket with unread data can reset the connection on
+                # Windows before the client has read the 413 response.
+                try:
+                    self.connection.settimeout(0.5)
+                    remaining = min(length, max(limit or 0, 0) + 65536)
+                    while remaining > 0:
+                        chunk = self.rfile.read(min(65536, remaining))
+                        if not chunk:
+                            break
+                        remaining -= len(chunk)
+                except OSError:
+                    pass
 
         do_GET = _handle
         do_POST = _handle

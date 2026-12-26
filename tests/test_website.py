@@ -148,6 +148,7 @@ class WebsiteTests(unittest.TestCase):
         if cls.result.returncode == 0 and cls.output.is_dir():
             for page in ("index.html", "timeline.html", "showcase.html", "comparisons.html", "learn.html", "404.html"):
                 cls.pages[page] = (cls.output / page).read_text(encoding="utf-8")
+                cls.pages["tr/" + page] = (cls.output / "tr" / page).read_text(encoding="utf-8")
 
     @classmethod
     def tearDownClass(cls):
@@ -168,6 +169,64 @@ class WebsiteTests(unittest.TestCase):
         self.assertIn('href="/bibo/"', self.pages["404.html"])
         self.assertIn('href="/bibo/showcase.html"', self.pages["404.html"])
         self.assertIn('href="/bibo/assets/site.css"', self.pages["404.html"])
+
+    def test_turkish_pages_share_the_site_and_have_a_language_switch(self):
+        for page in ("index.html", "timeline.html", "showcase.html", "comparisons.html", "learn.html", "404.html"):
+            self.assertIn('<html lang="en">', self.pages[page], page)
+            self.assertIn('<html lang="tr">', self.pages["tr/" + page], page)
+            self.assertTrue(self.pages["tr/" + page].strip(), page)
+        self.assertIn('href="tr/index.html"', self.pages["index.html"])
+        self.assertIn('hreflang="tr"', self.pages["index.html"])
+        self.assertIn('href="../index.html"', self.pages["tr/index.html"])
+        self.assertIn('hreflang="en"', self.pages["tr/index.html"])
+        index_tr = self.pages["tr/index.html"]
+        for expected in (
+            "Baştan sona",
+            "Web vitrinini keşfet",
+            "satır Python",
+            "otomatik test",
+            "İlk web modülü",
+            "Bibo Notes ve tam web araç seti",
+            "Site kendini Bibo ile üretiyor",
+            "Daha güvenli formlar",
+            "../showcase/hello-site/index.html",
+            "../showcase/web-hardening/index.html",
+            "Hız ve kolaylık",
+        ):
+            self.assertIn(expected, index_tr)
+        showcase_tr = self.pages["tr/showcase.html"]
+        for expected in (
+            "Web vitrini",
+            "../code/v10/site.bibo",
+            "../code/v12/notes_site.bibo",
+            "Kopyala",
+            "Daha güvenli formlar",
+            "../showcase/notes/index.html",
+        ):
+            self.assertIn(expected, showcase_tr)
+        comparisons_tr = self.pages["tr/comparisons.html"]
+        for expected in (
+            "Hız karşılaştırması",
+            "Özyinelemeli fib(25)",
+            "daha hızlı",
+            "başa baş",
+            "daha yavaş",
+            "Python'un hâlâ daha iyi olduğu yerler",
+        ):
+            self.assertIn(expected, comparisons_tr)
+        timeline_tr = self.pages["tr/timeline.html"]
+        self.assertIn("Sürüm geçmişi", timeline_tr)
+        self.assertIn("<h4>Eklendi</h4>", timeline_tr)
+        self.assertIn("Sürüm sayfası", timeline_tr)
+        self.assertIn("Bibo'yu öğren", self.pages["tr/learn.html"])
+        self.assertIn("değerler ve metin birleştirme", self.pages["tr/learn.html"])
+        self.assertIn("Bu sayfayı bulamadık.", self.pages["tr/404.html"])
+        self.assertIn('href="/bibo/tr/"', self.pages["tr/404.html"])
+        self.assertIn('href="/bibo/assets/site.css"', self.pages["tr/404.html"])
+        sitemap = (self.output / "sitemap.xml").read_text(encoding="utf-8")
+        self.assertIn("/bibo/tr/", sitemap)
+        self.assertIn("/bibo/tr/comparisons.html", sitemap)
+        self.assertIn("const turkishPage", (PROJECT_ROOT / "website" / "assets" / "site.js").read_text(encoding="utf-8"))
 
     def test_showcase_has_previews_and_source_for_every_entry(self):
         index_collector = _Collector()
@@ -242,8 +301,8 @@ class WebsiteTests(unittest.TestCase):
         self.assertIn("This website builds itself with Bibo", website_html)
         self.assertIn("bibo run website/site.bibo build _site", website_html)
         self.assertIn("{{ stats.py_lines_s }}", website_html)
-        self.assertIn("10,786", website_html)
-        self.assertIn("646", website_html)
+        self.assertIn("10,801", website_html)
+        self.assertIn("647", website_html)
         self.assertIn("../../code/v10/site.bibo", website_html)
         self.assertIn("../../showcase.html", website_html)
         hardening_html = (self.output / "showcase" / "web-hardening" / "index.html").read_text(encoding="utf-8")
@@ -331,11 +390,11 @@ class WebsiteTests(unittest.TestCase):
             "files.make_dir(",
             "files.write(",
             "fn showcase_entries()",
-            "fn render_changelog_body(lines)",
+            'fn render_changelog_body(lines, lang = "en")',
         ):
             self.assertIn(needed, source)
         templates = PROJECT_ROOT / "website" / "templates"
-        for name in ("base.html", "index.html", "timeline.html", "showcase.html", "comparisons.html", "learn.html", "404.html", "previews/hello-site.html", "previews/notes.html", "previews/bibo-website.html", "previews/web-hardening.html"):
+        for name in ("base.html", "index.html", "timeline.html", "showcase.html", "comparisons.html", "learn.html", "404.html", "previews/hello-site.html", "previews/notes.html", "previews/bibo-website.html", "previews/web-hardening.html", "tr/base.html", "tr/index.html", "tr/timeline.html", "tr/showcase.html", "tr/comparisons.html", "tr/learn.html", "tr/404.html"):
             self.assertTrue((templates / name).is_file(), name)
         self.assertIn('{% extends "base.html" %}', (templates / "index.html").read_text(encoding="utf-8"))
         self.assertIn("{% for showcase in showcases %}", (templates / "index.html").read_text(encoding="utf-8"))

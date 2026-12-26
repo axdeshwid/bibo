@@ -1,5 +1,7 @@
 // Small interactions for the Bibo website: code tabs and copy buttons.
 
+const turkishPage = (document.documentElement.lang || "en").toLowerCase().startsWith("tr");
+
 document.querySelectorAll("[data-code-browser]").forEach((browser) => {
     const tabs = Array.from(browser.querySelectorAll(".code-tab"));
     const panes = Array.from(browser.querySelectorAll(".code-pane"));
@@ -38,9 +40,9 @@ document.querySelectorAll("[data-copy]").forEach((button) => {
                 document.execCommand("copy");
                 area.remove();
             }
-            button.textContent = "Copied";
+            button.textContent = turkishPage ? "Kopyalandı" : "Copied";
         } catch (error) {
-            button.textContent = "Copy failed";
+            button.textContent = turkishPage ? "Kopyalanamadı" : "Copy failed";
         }
         window.setTimeout(() => {
             button.textContent = original;

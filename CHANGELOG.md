@@ -1,5 +1,26 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **Turkish website:** the Bibo-built project website now has a full Turkish
+  edition under `tr/`: `tr/index.html`, `tr/timeline.html`,
+  `tr/showcase.html`, `tr/comparisons.html`, `tr/learn.html` and
+  `tr/404.html`. Every page has a language switch, Turkish navigation and
+  footer, translated showcase titles, summaries, tags and highlights,
+  Turkish benchmark labels and ratio notes, and translated CHANGELOG
+  section headings (the release notes themselves stay from the English
+  `CHANGELOG.md`). `website/site.bibo` renders both languages from the
+  same repository data, `site.js` localizes copy-button messages, and the
+  sitemap lists both editions.
+- **Website tests and docs:** `tests/test_website.py` checks the Turkish
+  pages, language switch, translated content, local links and sitemap.
+  The suite now has 647 tests. `docs/website.md` documents the bilingual
+  templates and files.
+- Also includes the v1.0.0 README/tr `bibo_launcher.py` documentation and
+  the English/Turkish `README` website link fixes.
+
 Notable changes to Bibo are recorded in this file. Versions follow
 [Semantic Versioning](https://semver.org/).
 

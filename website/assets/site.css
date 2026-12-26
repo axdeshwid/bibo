@@ -124,6 +124,13 @@ pre code {
     color: #fff;
     margin-left: 0.35rem;
 }
+.site-nav a.nav-lang {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--accent-dark);
+    margin-left: 0.25rem;
+}
+.site-nav a.nav-lang:hover { background: var(--accent-soft); }
 .site-nav a.nav-github:hover { background: #263445; }
 
 /* Buttons */
