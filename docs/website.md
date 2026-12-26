@@ -20,21 +20,28 @@ share the same data, assets, previews and copied showcase sources.
   ease highlights, website previews and the latest release (English at
   `index.html`, Turkish at `tr/index.html`).
 - **Releases (`timeline.html`):** every entry read from `CHANGELOG.md`.
-- **Release announcement (`releases/v1.0.0.html`, `tr/releases/v1.0.0.html`):**
-  a standalone release-blog style page for the current stable release, with
-  its own `assets/release.css` rather than the main site header. It has a top
-  bar with the Bibo logo and "Bibo Blog" in Alfa Slab One, navigation links
-  and a Light/Dark/System theme switch, a centered article with the same
-  display heading and yellow highlight bar, date and author line, Fira Sans
-  body text, monospace code blocks, bullet lists and a dark footer. The fonts
-  are self-hosted in `assets/fonts/` (Alfa Slab One and Fira Sans woff2 files
-  with their OFL license texts), `assets/release-theme.js` switches the theme
-  and saves it in local storage, and the footer icons are in `assets/icons/`.
-  The page includes Open Graph and Twitter `summary_large_image` tags that
-  point to the 1200x630 social card `assets/release-v1.0.0-card.png`, so
-  posting the English link to Bluesky shows the card with the teal `[B]` logo,
-  the **Bibo 1.0.0** title and the tagline. The home page latest-release box
-  links to the announcement and the sitemap lists both language versions.
+- **Blog (`blog/index.html`, `tr/blog/index.html`):** a separate blog section
+  styled like a release blog home, with the Bibo Blog header and theme switch,
+  an introduction and a posts table grouped by year. It currently lists
+  **Announcing Bibo 1.0.0** (`Dec. 26`) and **Bibo 1.0.0 duyuruldu** (`26 Ara`)
+  in English and Turkish.
+- **Release post (`blog/2026/12/26/Bibo-1.0.0/`,
+  `tr/blog/2026/12/26/Bibo-1.0.0/`):** the release announcement as a
+  date-based blog post, with a top bar where the **Bibo Blog** brand links to
+  the blog index, navigation links and a Light/Dark/System theme switch, a
+  centered article with the display heading and yellow highlight bar, date and
+  author line, Fira Sans body text, monospace code blocks with syntax colors,
+  bullet lists and a dark footer. The fonts are self-hosted in `assets/fonts/`
+  (Alfa Slab One and Fira Sans woff2 files with their OFL license texts),
+  `assets/release-theme.js` switches the theme and saves it in local storage,
+  and the footer icons are in `assets/icons/`. The post includes Open Graph and
+  Twitter `summary_large_image` tags that point to the 1200x630 social card
+  `assets/release-v1.0.0-card.png`, so posting the English link to Bluesky
+  shows the card with the teal `[B]` logo, the **Bibo 1.0.0** title and the
+  tagline. The old `releases/v1.0.0.html` and `tr/releases/v1.0.0.html` pages
+  redirect to the blog post and keep the card tags for old links. The main
+  site navigation has a **Blog** link, the home page latest-release box links
+  to the post and the sitemap lists the blog index and both post URLs.
 - **Web showcase (`showcase.html`):** every website milestone with a live
   browser preview, a feature list and a tabbed source browser. Each card keeps
   the version that introduced the web feature, not the current release: the
@@ -71,14 +78,16 @@ browser, so they work on GitHub Pages without a server. The real apps live in
   lists both in `sitemap.xml`.
 - `docs/website/templates/`: every page template: `base.html`, `index.html`,
   `timeline.html`, `showcase.html`, `comparisons.html`, `learn.html`,
-  `404.html`, `release-v1.0.0.html`, the Turkish templates in `tr/`
-  (`base.html`, `index.html`, `timeline.html`, `showcase.html`,
-  `comparisons.html`, `learn.html`, `404.html`, `release-v1.0.0.html`), and
+  `404.html`, `blog-index.html`, `release-v1.0.0.html`,
+  `release-redirect.html`, the Turkish templates in `tr/` (`base.html`,
+  `index.html`, `timeline.html`, `showcase.html`, `comparisons.html`,
+  `learn.html`, `404.html`, `blog-index.html`, `release-v1.0.0.html`), and
   the preview pages `previews/hello-site.html`, `previews/notes.html`,
-  `previews/bibo-website.html` and `previews/web-hardening.html`. The two
-  `release-v1.0.0.html` templates are full standalone documents (they do not
-  extend `base.html`) so the release article keeps its own blog-style header,
-  theme switch and footer.
+  `previews/bibo-website.html` and `previews/web-hardening.html`. The blog
+  index and `release-v1.0.0.html` templates are full standalone documents
+  (they do not extend `base.html`) so the blog keeps its own header, theme
+  switch and footer; `release-redirect.html` is the small redirect page used
+  by both `/releases/v1.0.0.html` URLs.
 - `docs/website/assets/`: shared CSS, JavaScript, logo, favicon, the
   `release-v1.0.0-card.png` social card, `release.css`, `release-theme.js`,
   `icons/` (`github.svg`, `bluesky.svg`) and `fonts/` (Alfa Slab One and Fira

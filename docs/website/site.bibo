@@ -885,6 +885,7 @@ fn link_values(asset_prefix, link_prefix, home, lang, lang_href) {
         "showcase_href": link_prefix + "showcase.html",
         "comparisons_href": link_prefix + "comparisons.html",
         "learn_href": link_prefix + "learn.html",
+        "blog_href": link_prefix + "blog/",
         "html_lang": lang,
         "alternate_lang": other,
         "lang_href": lang_href,
@@ -909,12 +910,20 @@ fn turkish_404_links() {
     return link_values("/bibo/", "/bibo/tr/", "/bibo/tr/", "tr", "/bibo/404.html")
 }
 
-fn release_links(lang = "en") {
-    # Release pages live one folder down: /releases/ and /tr/releases/.
+fn blog_links(lang = "en") {
+    # Blog index pages live at /blog/ and /tr/blog/.
     if lang == "tr" {
-        return link_values("../../", "../", "../index.html", "tr", "../../releases/v1.0.0.html")
+        return link_values("../../", "../", "../index.html", "tr", "../../blog/")
     }
-    return link_values("../", "../", "../index.html", "en", "../tr/releases/v1.0.0.html")
+    return link_values("../", "../", "../index.html", "en", "../tr/blog/")
+}
+
+fn blog_post_links(lang = "en") {
+    # Posts live at /blog/YYYY/MM/DD/Slug/ and /tr/blog/YYYY/MM/DD/Slug/.
+    if lang == "tr" {
+        return link_values("../../../../../../", "../../../../../", "../../../../../index.html", "tr", "../../../../../../blog/2026/12/26/Bibo-1.0.0/")
+    }
+    return link_values("../../../../../", "../../../../../", "../../../../../index.html", "en", "../../../../../tr/blog/2026/12/26/Bibo-1.0.0/")
 }
 
 fn page_values(links, title, description, active, version, footer_note = "") {
@@ -1073,35 +1082,90 @@ fn build_showcase(version, entries, lang = "en") {
     return web.render_file(template, values)
 }
 
+fn build_blog_index(version, lang = "en") {
+    links = blog_links("en")
+    title = "Bibo Blog"
+    description = "Release announcements and updates from the Bibo programming language."
+    template = "blog-index.html"
+    page_path = "blog/"
+    if lang == "tr" {
+        links = blog_links("tr")
+        description = "Bibo programlama dilinin sürüm duyuruları ve proje haberleri."
+        template = "tr/blog-index.html"
+        page_path = "tr/blog/"
+    }
+    values = page_values(links, title, description, "blog", version)
+    values["page_url"] = SITE_URL + page_path
+    values["og_image"] = SITE_URL + "assets/release-v1.0.0-card.png"
+    values["og_image_alt"] = "Bibo " + version + " release card: the teal [B] logo and the title Bibo " + version + "."
+    return web.render_file(template, values)
+}
+
 fn build_release(version, lang = "en") {
     if version != "1.0.0" {
         return ""
     }
-    links = release_links("en")
+    links = blog_post_links("en")
     title = "Announcing Bibo " + version + " | Bibo Blog"
     description = "Bibo " + version + " is out: a fast launcher, final speed work, a complete web toolkit with templates and SQLite, a website built with Bibo itself and 647 tests."
     template = "release-v1.0.0.html"
     footer_note = "Bibo " + version + " release"
-    page_path = "releases/v1.0.0.html"
+    page_path = "blog/2026/12/26/Bibo-1.0.0/index.html"
+    page_url = SITE_URL + "blog/2026/12/26/Bibo-1.0.0/"
     release_date = "Dec. 26, 2026"
     if lang == "tr" {
-        links = release_links("tr")
+        links = blog_post_links("tr")
         title = "Bibo " + version + " duyuruldu | Bibo Blog"
         description = "Bibo " + version + " çıktı: hızlı launcher, son hız çalışması, şablonlar ve SQLite içeren eksiksiz web araç seti, Bibo ile üretilen site ve 647 test."
         template = "tr/release-v1.0.0.html"
         footer_note = "Bibo " + version + " sürümü"
-        page_path = "tr/releases/v1.0.0.html"
+        page_path = "tr/blog/2026/12/26/Bibo-1.0.0/index.html"
+        page_url = SITE_URL + "tr/blog/2026/12/26/Bibo-1.0.0/"
         release_date = "26 Aralık 2026"
     }
     values = page_values(links, title, description, "release", version, footer_note)
     values["release_version"] = version
     values["release_date"] = release_date
-    values["page_url"] = SITE_URL + page_path
+    values["page_url"] = page_url
+    values["blog_href"] = "../../../../"
     values["og_type"] = "article"
     values["og_image"] = SITE_URL + "assets/release-v1.0.0-card.png"
     values["og_image_alt"] = "Bibo " + version + " release card: the teal [B] logo and the title Bibo " + version + "."
     values["vsix_name"] = "bibo-" + extension_version() + ".vsix"
     return web.render_file(template, values)
+}
+
+fn build_release_redirect(version, lang = "en") {
+    if version != "1.0.0" {
+        return ""
+    }
+    og_image = SITE_URL + "assets/release-v1.0.0-card.png"
+    if lang == "tr" {
+        values = {
+            "html_lang": "tr",
+            "title": "Bibo " + version + " duyuruldu | Bibo Blog",
+            "description": "Bibo " + version + " çıktı: hızlı launcher, son hız çalışması, şablonlar ve SQLite içeren eksiksiz web araç seti, Bibo ile üretilen site ve 647 test.",
+            "canonical_url": SITE_URL + "tr/blog/2026/12/26/Bibo-1.0.0/",
+            "redirect_href": "../blog/2026/12/26/Bibo-1.0.0/",
+            "fallback_href": "../blog/2026/12/26/Bibo-1.0.0/index.html",
+            "fallback_text": "Bu sürüm duyurusu yeni adresine taşındı:",
+            "og_image": og_image,
+            "og_image_alt": "Bibo " + version + " sürüm kartı: teal [B] logosu ve Bibo " + version + " başlığı."
+        }
+        return web.render_file("release-redirect.html", values)
+    }
+    values = {
+        "html_lang": "en",
+        "title": "Announcing Bibo " + version + " | Bibo Blog",
+        "description": "Bibo " + version + " is out: a fast launcher, final speed work, a complete web toolkit with templates and SQLite, a website built with Bibo itself and 647 tests.",
+        "canonical_url": SITE_URL + "blog/2026/12/26/Bibo-1.0.0/",
+        "redirect_href": "../blog/2026/12/26/Bibo-1.0.0/",
+        "fallback_href": "../blog/2026/12/26/Bibo-1.0.0/index.html",
+        "fallback_text": "This release announcement has moved to its new home:",
+        "og_image": og_image,
+        "og_image_alt": "Bibo " + version + " release card: the teal [B] logo and the title Bibo " + version + "."
+    }
+    return web.render_file("release-redirect.html", values)
 }
 
 fn build_comparisons(version, rows, summary, ease, lang = "en") {
@@ -1315,11 +1379,17 @@ fn build_site(output) {
     write_page(output, "learn.html", build_learn(version, "en"))
     write_page(output, "404.html", build_404(version, "en"))
 
-    # Release announcement pages for the current stable release.
+    # The blog index and the release announcement post live in their own blog section.
+    write_page(output, "blog/index.html", build_blog_index(version, "en"))
+    write_page(output, "tr/blog/index.html", build_blog_index(version, "tr"))
     release_en = build_release(version, "en")
+    redirect_en = ""
     if release_en != "" {
-        write_page(output, "releases/v1.0.0.html", release_en)
-        write_page(output, "tr/releases/v1.0.0.html", build_release(version, "tr"))
+        write_page(output, "blog/2026/12/26/Bibo-1.0.0/index.html", release_en)
+        write_page(output, "tr/blog/2026/12/26/Bibo-1.0.0/index.html", build_release(version, "tr"))
+        redirect_en = build_release_redirect(version, "en")
+        write_page(output, "releases/v1.0.0.html", redirect_en)
+        write_page(output, "tr/releases/v1.0.0.html", build_release_redirect(version, "tr"))
     }
 
     # Turkish pages live under tr/ and share the same data, assets and previews.
@@ -1348,10 +1418,10 @@ fn build_site(output) {
     write_page(output, ".nojekyll", "")
     write_page(output, "robots.txt", "User-agent: *\nAllow: /\nSitemap: " + SITE_URL + "sitemap.xml\n")
     sitemap_urls = ""
-    sitemap_pages = ["", "timeline.html", "showcase.html", "comparisons.html", "learn.html", "tr/", "tr/timeline.html", "tr/showcase.html", "tr/comparisons.html", "tr/learn.html"]
+    sitemap_pages = ["", "timeline.html", "showcase.html", "comparisons.html", "learn.html", "blog/", "tr/", "tr/timeline.html", "tr/showcase.html", "tr/comparisons.html", "tr/learn.html", "tr/blog/"]
     if release_en != "" {
-        append(sitemap_pages, "releases/v1.0.0.html")
-        append(sitemap_pages, "tr/releases/v1.0.0.html")
+        append(sitemap_pages, "blog/2026/12/26/Bibo-1.0.0/")
+        append(sitemap_pages, "tr/blog/2026/12/26/Bibo-1.0.0/")
     }
     for name in sitemap_pages {
         sitemap_urls = sitemap_urls + "<url><loc>" + SITE_URL + name + "</loc><lastmod>" + today + "</lastmod></url>"

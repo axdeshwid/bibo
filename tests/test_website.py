@@ -152,6 +152,10 @@ class WebsiteTests(unittest.TestCase):
                 cls.pages["tr/" + page] = (cls.output / "tr" / page).read_text(encoding="utf-8")
             cls.pages["releases/v1.0.0.html"] = (cls.output / "releases" / "v1.0.0.html").read_text(encoding="utf-8")
             cls.pages["tr/releases/v1.0.0.html"] = (cls.output / "tr" / "releases" / "v1.0.0.html").read_text(encoding="utf-8")
+            cls.pages["blog/index.html"] = (cls.output / "blog" / "index.html").read_text(encoding="utf-8")
+            cls.pages["tr/blog/index.html"] = (cls.output / "tr" / "blog" / "index.html").read_text(encoding="utf-8")
+            cls.pages["blog/2026/12/26/Bibo-1.0.0/index.html"] = (cls.output / "blog" / "2026" / "12" / "26" / "Bibo-1.0.0" / "index.html").read_text(encoding="utf-8")
+            cls.pages["tr/blog/2026/12/26/Bibo-1.0.0/index.html"] = (cls.output / "tr" / "blog" / "2026" / "12" / "26" / "Bibo-1.0.0" / "index.html").read_text(encoding="utf-8")
 
     @classmethod
     def tearDownClass(cls):
@@ -174,34 +178,37 @@ class WebsiteTests(unittest.TestCase):
         self.assertIn('href="/bibo/assets/site.css"', self.pages["404.html"])
 
     def test_release_announcement_has_social_card(self):
-        page = self.pages["releases/v1.0.0.html"]
+        post_path = "blog/2026/12/26/Bibo-1.0.0/index.html"
+        page = self.pages[post_path]
         self.assertIn('<html lang="en">', page)
         self.assertIn("<title>Announcing Bibo 1.0.0 | Bibo Blog</title>", page)
         self.assertIn("<h2>Announcing Bibo 1.0.0</h2>", page)
         self.assertIn('class="highlight"', page)
         self.assertIn('class="publish-date-author">Dec. 26, 2026 &middot; The Bibo Team</div>', page)
         self.assertIn("What's in 1.0.0 stable", page)
-        self.assertIn('href="../assets/release.css"', page)
-        self.assertIn('src="../assets/release-theme.js"', page)
+        self.assertIn('href="../../../../../assets/release.css"', page)
+        self.assertIn('src="../../../../../assets/release-theme.js"', page)
+        self.assertIn('<div class="blog-brand">\n            <a href="../../../../">', page)
         self.assertNotIn("site.css", page)
         for expected in ('data-theme-choice="light"', 'data-theme-choice="dark"', 'data-theme-choice="system"', 'class="blog-footer"', 'class="footer-attribution"'):
             self.assertIn(expected, page)
         self.assertIn('<meta property="og:type" content="article">', page)
-        self.assertIn('<meta property="og:url" content="https://axdeshwid.github.io/bibo/releases/v1.0.0.html">', page)
+        self.assertIn('<meta property="og:url" content="https://axdeshwid.github.io/bibo/blog/2026/12/26/Bibo-1.0.0/">', page)
+        self.assertIn('<link rel="canonical" href="https://axdeshwid.github.io/bibo/blog/2026/12/26/Bibo-1.0.0/">', page)
         self.assertIn('<meta property="og:image" content="https://axdeshwid.github.io/bibo/assets/release-v1.0.0-card.png">', page)
         self.assertIn('<meta property="og:image:width" content="1200">', page)
         self.assertIn('<meta property="og:image:height" content="630">', page)
         self.assertIn('<meta name="twitter:card" content="summary_large_image">', page)
         self.assertIn('<meta name="twitter:title" content="Announcing Bibo 1.0.0 | Bibo Blog">', page)
         self.assertIn('<meta name="twitter:image" content="https://axdeshwid.github.io/bibo/assets/release-v1.0.0-card.png">', page)
-        self.assertIn('href="releases/v1.0.0.html"', self.pages["index.html"])
+        self.assertIn('href="blog/2026/12/26/Bibo-1.0.0/"', self.pages["index.html"])
         self.assertNotIn('property="og:image"', self.pages["index.html"])
         card = self.output / "assets" / "release-v1.0.0-card.png"
         data = card.read_bytes()
         self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
         self.assertEqual(struct.unpack(">II", data[16:24]), (1200, 630))
         css = (self.output / "assets" / "release.css").read_text(encoding="utf-8")
-        for expected in ("@font-face", 'font-family: "Alfa Slab One"', 'font-family: "Fira Sans"', "--yellow: #ffc832", ".highlight", ".blog-footer"):
+        for expected in ("@font-face", 'font-family: "Alfa Slab One"', 'font-family: "Fira Sans"', "--yellow: #ffc832", ".highlight", ".blog-posts", ".post-list", ".blog-footer"):
             self.assertIn(expected, css)
         for font in (
             "AlfaSlabOne-Regular.latin.woff2",
@@ -218,20 +225,44 @@ class WebsiteTests(unittest.TestCase):
             self.assertGreater(path.stat().st_size, 1000, font)
         for icon in ("github.svg", "bluesky.svg"):
             self.assertTrue((self.output / "assets" / "icons" / icon).is_file(), icon)
-        tr_page = self.pages["tr/releases/v1.0.0.html"]
+        blog_index = self.pages["blog/index.html"]
+        self.assertIn("<title>Bibo Blog</title>", blog_index)
+        self.assertIn("<h3>Posts in 2026</h3>", blog_index)
+        self.assertIn('<a href="2026/12/26/Bibo-1.0.0/">Announcing Bibo 1.0.0</a>', blog_index)
+        self.assertIn('href="../assets/release.css"', blog_index)
+        self.assertIn('src="../assets/release-theme.js"', blog_index)
+        self.assertIn('<a href="../blog/">', blog_index)
+        tr_blog_index = self.pages["tr/blog/index.html"]
+        self.assertIn("<h3>2026 gönderileri</h3>", tr_blog_index)
+        self.assertIn('<a href="2026/12/26/Bibo-1.0.0/">Bibo 1.0.0 duyuruldu</a>', tr_blog_index)
+        self.assertIn('href="../../assets/release.css"', tr_blog_index)
+        tr_post_path = "tr/blog/2026/12/26/Bibo-1.0.0/index.html"
+        tr_page = self.pages[tr_post_path]
         self.assertIn('<html lang="tr">', tr_page)
         self.assertIn("<h2>Bibo 1.0.0 duyuruldu</h2>", tr_page)
-        self.assertIn('href="../../assets/release.css"', tr_page)
-        self.assertIn('src="../../assets/release-theme.js"', tr_page)
+        self.assertIn('href="../../../../../../assets/release.css"', tr_page)
+        self.assertIn('src="../../../../../../assets/release-theme.js"', tr_page)
+        self.assertIn('<div class="blog-brand">\n            <a href="../../../../">', tr_page)
+        self.assertIn('href="../../../../../../blog/2026/12/26/Bibo-1.0.0/"', tr_page)
         self.assertIn('data-theme-choice="light">Açık</button>', tr_page)
         self.assertIn('class="publish-date-author">26 Aralık 2026 &middot; Bibo Ekibi</div>', tr_page)
-        self.assertIn('<meta property="og:url" content="https://axdeshwid.github.io/bibo/tr/releases/v1.0.0.html">', tr_page)
+        self.assertIn('<meta property="og:url" content="https://axdeshwid.github.io/bibo/tr/blog/2026/12/26/Bibo-1.0.0/">', tr_page)
+        self.assertIn('<link rel="canonical" href="https://axdeshwid.github.io/bibo/tr/blog/2026/12/26/Bibo-1.0.0/">', tr_page)
         self.assertIn('<meta property="og:image" content="https://axdeshwid.github.io/bibo/assets/release-v1.0.0-card.png">', tr_page)
-        self.assertIn('href="../../releases/v1.0.0.html"', tr_page)
-        self.assertIn('href="releases/v1.0.0.html"', self.pages["tr/index.html"])
+        self.assertIn('href="blog/2026/12/26/Bibo-1.0.0/"', self.pages["tr/index.html"])
+        for name, canonical in (
+            ("releases/v1.0.0.html", "https://axdeshwid.github.io/bibo/blog/2026/12/26/Bibo-1.0.0/"),
+            ("tr/releases/v1.0.0.html", "https://axdeshwid.github.io/bibo/tr/blog/2026/12/26/Bibo-1.0.0/"),
+        ):
+            redirect = self.pages[name]
+            self.assertIn(f'<link rel="canonical" href="{canonical}">', redirect)
+            self.assertIn('<meta http-equiv="refresh" content="0; url=../blog/2026/12/26/Bibo-1.0.0/">', redirect)
+            self.assertIn('<meta property="og:image" content="https://axdeshwid.github.io/bibo/assets/release-v1.0.0-card.png">', redirect)
+            self.assertIn('href="../blog/2026/12/26/Bibo-1.0.0/index.html"', redirect)
         sitemap = (self.output / "sitemap.xml").read_text(encoding="utf-8")
-        self.assertIn("/bibo/releases/v1.0.0.html", sitemap)
-        self.assertIn("/bibo/tr/releases/v1.0.0.html", sitemap)
+        for expected in ("/bibo/blog/", "/bibo/blog/2026/12/26/Bibo-1.0.0/", "/bibo/tr/blog/", "/bibo/tr/blog/2026/12/26/Bibo-1.0.0/"):
+            self.assertIn(expected, sitemap)
+        self.assertNotIn("/bibo/releases/v1.0.0.html", sitemap)
 
     def test_turkish_pages_share_the_site_and_have_a_language_switch(self):
         for page in ("index.html", "timeline.html", "showcase.html", "comparisons.html", "learn.html", "404.html"):
@@ -463,7 +494,7 @@ class WebsiteTests(unittest.TestCase):
         ):
             self.assertIn(needed, source)
         templates = PROJECT_ROOT / "docs" / "website" / "templates"
-        for name in ("base.html", "index.html", "timeline.html", "showcase.html", "comparisons.html", "learn.html", "404.html", "release-v1.0.0.html", "previews/hello-site.html", "previews/notes.html", "previews/bibo-website.html", "previews/web-hardening.html", "tr/base.html", "tr/index.html", "tr/timeline.html", "tr/showcase.html", "tr/comparisons.html", "tr/learn.html", "tr/404.html", "tr/release-v1.0.0.html"):
+        for name in ("base.html", "index.html", "timeline.html", "showcase.html", "comparisons.html", "learn.html", "404.html", "release-v1.0.0.html", "release-redirect.html", "blog-index.html", "previews/hello-site.html", "previews/notes.html", "previews/bibo-website.html", "previews/web-hardening.html", "tr/base.html", "tr/index.html", "tr/timeline.html", "tr/showcase.html", "tr/comparisons.html", "tr/learn.html", "tr/404.html", "tr/release-v1.0.0.html", "tr/blog-index.html"):
             self.assertTrue((templates / name).is_file(), name)
         self.assertIn('{% extends "base.html" %}', (templates / "index.html").read_text(encoding="utf-8"))
         self.assertIn("{% for showcase in showcases %}", (templates / "index.html").read_text(encoding="utf-8"))

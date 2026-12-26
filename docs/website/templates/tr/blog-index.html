@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bibo Blog</title>
+    <meta name="description" content="Bibo programlama dilinin sürüm duyuruları ve proje haberleri.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Bibo Blog">
+    <meta name="twitter:description" content="Bibo programlama dilinin sürüm duyuruları ve proje haberleri.">
+    <meta name="twitter:image" content="{{ og_image }}">
+    <meta property="og:title" content="Bibo Blog">
+    <meta property="og:description" content="Bibo programlama dilinin sürüm duyuruları ve proje haberleri.">
+    <meta property="og:image" content="{{ og_image }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="{{ og_image_alt }}">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ page_url }}">
+    <meta property="og:locale" content="tr_TR">
+    <link rel="icon" href="{{ assets }}favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ assets }}release.css">
+    <script src="{{ assets }}release-theme.js" defer></script>
+</head>
+<body>
+    <nav class="blog-nav">
+        <div class="blog-brand">
+            <a href="{{ blog_href }}"><img src="{{ assets }}logo.svg" alt=""><span>Bibo Blog</span></a>
+        </div>
+        <ul class="blog-nav-links">
+            <li><a href="{{ home_href }}">Ana Sayfa</a></li>
+            <li><a href="{{ timeline_href }}">Sürümler</a></li>
+            <li><a href="{{ showcase_href }}">Web vitrini</a></li>
+            <li><a href="{{ learn_href }}">Öğren</a></li>
+            <li><a href="{{ github }}" rel="noopener">GitHub</a></li>
+            <li><a href="{{ lang_href }}" hreflang="{{ alternate_lang }}" lang="{{ alternate_lang }}">{{ lang_label }}</a></li>
+            <li class="theme-menu">
+                <button type="button" class="theme-button" data-theme-button aria-haspopup="true" aria-expanded="false" aria-label="Tema">🖌</button>
+                <ul class="theme-choice" data-theme-menu>
+                    <li><button type="button" data-theme-choice="light">Açık</button></li>
+                    <li><button type="button" data-theme-choice="dark">Koyu</button></li>
+                    <li><button type="button" data-theme-choice="system">Sistem</button></li>
+                </ul>
+            </li>
+        </ul>
+    </nav>
+
+    <header class="blog-intro">
+        <p>Bu, <strong>Bibo Blog</strong>. Bibo programlama dilinin sürüm duyuruları ve önemli proje haberleri burada yayımlanır.</p>
+        <p><strong>Şunlara da göz at:</strong> <a href="{{ home_href }}">Bibo sitesi</a>, <a href="{{ timeline_href }}">sürüm zaman çizelgesi</a> veya <a href="{{ releases }}" rel="noopener">GitHub sürümleri</a>.</p>
+    </header>
+
+    <main class="blog-posts" id="posts">
+        <div class="blog-posts-wrap">
+            <table class="post-list">
+                <tr>
+                    <td class="post-date"></td>
+                    <td class="post-title"><h3>2026 gönderileri</h3></td>
+                </tr>
+                <tr>
+                    <td class="post-date">26&nbsp;Ara</td>
+                    <td class="post-title"><a href="2026/12/26/Bibo-1.0.0/">Bibo 1.0.0 duyuruldu</a></td>
+                </tr>
+            </table>
+        </div>
+    </main>
+
+    <footer class="blog-footer">
+        <div class="footer-wrap">
+            <div class="footer-row">
+                <div>
+                    <h4>Yardım al!</h4>
+                    <ul>
+                        <li><a href="{{ github }}/blob/main/README.tr.md" rel="noopener">Dokümantasyon</a></li>
+                        <li><a href="{{ learn_href }}">Bibo'yu öğren</a></li>
+                        <li><a href="{{ github }}/issues" rel="noopener">Hata bildir</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Proje</h4>
+                    <ul>
+                        <li><a href="{{ releases }}/tag/v{{ version }}" rel="noopener">Sürüm notları</a></li>
+                        <li><a href="{{ timeline_href }}">Tüm sürümler</a></li>
+                        <li><a href="{{ github }}/blob/main/CHANGELOG.md" rel="noopener">Değişiklik günlüğü</a></li>
+                        <li><a href="{{ github }}/blob/main/LICENSE" rel="noopener">Lisans (MIT)</a></li>
+                        <li><a href="{{ github }}" rel="noopener">Kaynak kod</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Sosyal</h4>
+                    <div class="social-row">
+                        <a href="{{ home_href }}" aria-label="Site"><img src="{{ assets }}logo.svg" alt="Site"></a>
+                        <a href="{{ github }}" rel="noopener" aria-label="GitHub"><img src="{{ assets }}icons/github.svg" alt="GitHub"></a>
+                        <a href="https://bsky.app/profile/bibo-lang.bsky.social" rel="me noopener" aria-label="Bluesky"><img src="{{ assets }}icons/bluesky.svg" alt="Bluesky"></a>
+                    </div>
+                    <h4 class="footer-subhead">Sürümler</h4>
+                    <ul>
+                        <li><a href="{{ timeline_href }}">Sürüm zaman çizelgesi</a></li>
+                        <li><a href="{{ releases }}/tag/v{{ version }}" rel="noopener">Bibo {{ version }}</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-attribution">
+                Bibo'nun kendisiyle üretildi. Bir yazım hatası mı gördün? <a href="{{ github }}/edit/main/docs/website/templates/tr/blog-index.html" rel="noopener">Düzeltme gönder</a>!
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

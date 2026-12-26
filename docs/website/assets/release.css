@@ -190,7 +190,7 @@ main#main-content { flex: 1; }
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
-    padding: 0.5rem 2rem 0.5rem 1rem;
+    padding: 0 2rem 0 1rem;
 }
 
 .blog-brand {
@@ -425,6 +425,72 @@ main#main-content { flex: 1; }
 .post ul { list-style-type: disc; }
 .post li { margin-bottom: 1rem; }
 
+/* Blog index */
+.blog-intro {
+    width: 100%;
+    max-width: 80rem;
+    margin: 0 auto;
+    padding: 0 1rem 0;
+}
+.blog-intro p {
+    margin: 0 0 2rem;
+    max-width: 36rem;
+}
+.blog-intro p + p { max-width: 56rem; }
+.blog-intro a { color: #1eaedb; text-decoration: underline; }
+.blog-intro a:hover { color: #0fa0ce; }
+.blog-posts {
+    flex: 1;
+    width: 100%;
+    margin-top: 2rem;
+    padding: 30px 0 60px 0;
+    background-color: var(--gray);
+    color: #f2f2f2;
+}
+.blog-posts-wrap {
+    width: 100%;
+    max-width: 80rem;
+    margin: 0 auto;
+    padding: 0 1rem;
+}
+.post-list {
+    width: 100%;
+    border-collapse: collapse;
+}
+.post-list td {
+    padding: 1.1rem 0;
+    border: 0;
+    vertical-align: top;
+}
+.post-list .post-date {
+    width: 10rem;
+    padding-right: 4rem;
+    color: rgba(255, 255, 255, 0.62);
+    font-size: 1.65rem;
+    line-height: 1.6;
+    text-align: right;
+    white-space: nowrap;
+}
+.post-list .post-title {
+    font-size: 2.05rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+.post-list .post-title a {
+    color: #ffffff;
+    font-weight: 600;
+    text-decoration: none;
+}
+.post-list .post-title a:hover { text-decoration: underline; }
+.post-list h3 {
+    margin: 1.4rem 0 1.2rem;
+    color: #ffffff;
+    font-size: 3.6rem;
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: normal;
+}
+
 /* Footer */
 .blog-footer {
     padding: 30px 0;
@@ -491,10 +557,14 @@ main#main-content { flex: 1; }
 @media screen and (max-width: 48em) {
     .footer-row { grid-template-columns: 1fr; gap: 1.5rem; }
     .post-wrap > header h2 { font-size: 2.2em; }
+    .post-list .post-date { width: 6.5rem; padding-right: 1.5rem; font-size: 1.4rem; }
+    .post-list .post-title { font-size: 1.75rem; }
+    .post-list h3 { font-size: 2.8rem; }
 }
 
 @media screen and (max-width: 30em) {
     .blog-nav { padding: 0.5rem 0.75rem; }
+    .blog-intro { padding-top: 0.5rem; }
     .blog-brand { font-size: 2.4rem; }
     .blog-brand img { width: 64px; height: 64px; }
     .post-wrap { padding: 0 1.25rem; }

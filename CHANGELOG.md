@@ -36,18 +36,23 @@
   location with Browse), a progress page with a step log, and a green-check
   **Setup was successful** page. Silent install (`/S`, `/D=`, `/NOPATH`,
   `/NOSTARTMENU`, `/NOREG`, `/NOVSCODE`) keeps the same behavior.
-- **Release announcement page and social card:** the website now generates
-  standalone release-blog pages at `releases/v1.0.0.html` and
-  `tr/releases/v1.0.0.html`, with Alfa Slab One display headings, a yellow
-  highlight bar, Fira Sans article text, code blocks, a Light/Dark/System
-  theme switch (`release.css`, `release-theme.js`), self-hosted woff2 fonts
-  with OFL license texts and a dark three-column footer. The pages include
-  Open Graph `article` tags and Twitter `summary_large_image` cards pointing at
-  the new 1200x630 `docs/website/assets/release-v1.0.0-card.png` (dark teal
-  gradient, the `[B]` logo, **Bibo 1.0.0** and the tagline). The home page
-  links to the announcement, the sitemap lists both pages, and
-  `tests/test_website.py` checks the page, tags, theme switch, fonts, icons,
-  card dimensions and links.
+- **Release blog and social card:** the website now has a separate blog
+  section styled after a release blog. `blog/index.html` and
+  `tr/blog/index.html` list the release posts by year, and the v1.0.0
+  announcement now lives at the date-based URL
+  `blog/2026/12/26/Bibo-1.0.0/` (Turkish: `tr/blog/2026/12/26/Bibo-1.0.0/`).
+  The post has Alfa Slab One display headings, a yellow highlight bar, Fira
+  Sans article text, code blocks with syntax colors, a Light/Dark/System theme
+  switch (`release.css`, `release-theme.js`), self-hosted woff2 fonts with OFL
+  license texts and a dark three-column footer. The old
+  `releases/v1.0.0.html` and `tr/releases/v1.0.0.html` pages redirect to the
+  blog post while keeping the Open Graph `article` tags and Twitter
+  `summary_large_image` card pointing at the 1200x630
+  `docs/website/assets/release-v1.0.0-card.png` (dark teal gradient, the `[B]`
+  logo, **Bibo 1.0.0** and the tagline). The main site navigation has a Blog
+  link, the home page links to the post, the sitemap lists the blog index and
+  both post URLs, and `tests/test_website.py` checks the blog index, post,
+  redirects, tags, theme switch, fonts, icons, card dimensions and links.
 - **Website tests and docs:** `tests/test_website.py` checks the Turkish
   pages, language switch, translated content, local links and sitemap.
   The suite now has 648 tests. `docs/website.md` documents the bilingual
