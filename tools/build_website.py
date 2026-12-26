@@ -383,19 +383,20 @@ def code_window(title: str, code: str, output: str = "") -> str:
     )
 
 
-def code_browser(entry: dict, sources_html: list[tuple[str, str, str]]) -> str:
-    """sources_html is a list of (label, raw_relative_path, escaped_code)."""
+def code_browser(entry: dict, sources_html: list[tuple[str, str, str, str]]) -> str:
+    """sources_html is a list of (label, raw_relative_path, repo_path, escaped_code)."""
     tabs = "".join(
         f'<button class="code-tab{" active" if index == 0 else ""}" data-tab="code-{esc(entry["slug"])}-{index}" type="button">{esc(label)}</button>'
-        for index, (label, _raw, _code) in enumerate(sources_html)
+        for index, (label, _raw, _repo, _code) in enumerate(sources_html)
     )
     panes = "".join(
         f'<section class="code-pane{" active" if index == 0 else ""}" id="code-{esc(entry["slug"])}-{index}">'
         f'<div class="code-head"><span>{esc(label)}</span>'
-        f'<span><a href="{esc(raw)}" style="color:#7dd3fc;margin-right:.7rem">Raw file</a>'
+        f'<span><a href="{GITHUB}/blob/main/{esc(repo)}" style="color:#7dd3fc;margin-right:.7rem" rel="noopener">GitHub</a>'
+        f'<a href="{esc(raw)}" style="color:#7dd3fc;margin-right:.7rem">Raw file</a>'
         f'<button class="copy-button" data-copy type="button">Copy</button></span></div>'
         f"<pre><code>{code}</code></pre></section>"
-        for index, (label, raw, code) in enumerate(sources_html)
+        for index, (label, raw, repo, code) in enumerate(sources_html)
     )
     return f'<div class="code-browser" data-code-browser><div class="code-tabs">{tabs}</div><div class="code-panes">{panes}</div></div>'
 
@@ -637,7 +638,7 @@ def build_showcase(version: str, releases: list[dict]) -> str:
             if not source_path.is_file():
                 continue
             raw_relative = f"code/{entry['code_version']}/{code_name}"
-            sources_html.append((code_name, raw_relative, esc(read_text(source_path))))
+            sources_html.append((code_name, raw_relative, relative, esc(read_text(source_path))))
         browser = code_browser(entry, sources_html) if sources_html else ""
         preview_url = entry["preview"]
         sections += f"""

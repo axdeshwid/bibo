@@ -79,6 +79,7 @@ class WebsiteTests(unittest.TestCase):
                 self.assertTrue(copied.is_file(), str(copied))
                 self.assertEqual(copied.read_text(encoding="utf-8"), source.read_text(encoding="utf-8"))
                 self.assertIn(code_name, self.pages["showcase.html"])
+                self.assertIn(f"{self.builder.GITHUB}/blob/main/{relative}", self.pages["showcase.html"])
 
     def test_previews_are_self_contained(self):
         for slug in ("hello-site", "notes"):
