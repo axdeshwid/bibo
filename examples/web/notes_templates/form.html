@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} | Bibo Notes{% endblock %}
+{% block content %}
+<section class="panel">
+    <p class="eyebrow">{{ eyebrow }}</p>
+    <h1>{{ heading }}</h1>
+    <form method="post" action="{{ action }}" class="note-form">
+        <label>
+            Title
+            <input name="title" value="{{ note.title }}" placeholder="A short title" maxlength="120" required>
+        </label>
+        <label>
+            Body
+            <textarea name="body" rows="10" placeholder="Write your note...">{{ note.body }}</textarea>
+        </label>
+        <div class="form-actions">
+            <button class="button" type="submit">Save note</button>
+            <a class="button ghost" href="/">Cancel</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

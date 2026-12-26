@@ -8,9 +8,9 @@
 
 Bibo is a small programming language written from scratch in Python. I started it to learn how programming languages work, and I am growing it in public one version at a time.
 
-The implementation is about 6,850 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a reference stack VM, a fast Python backend, a `web` standard library engine, a REPL and a module loader. The standard library is about 1,330 lines of Bibo in seven modules (`math`, `text`, `lists`, `random`, `maps`, `files`, `web`), and the test suite has 563 tests. The VS Code extension in `vscode/` has its own 11 Node.js checks.
+The implementation is about 7,950 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a reference stack VM, a fast Python backend, `web` and `sqlite` standard library engines, a template engine, a REPL and a module loader. The standard library is about 1,700 lines of Bibo in eight modules (`math`, `text`, `lists`, `random`, `maps`, `files`, `web`, `sqlite`), and the test suite has 575 tests. The VS Code extension in `vscode/` has its own 11 Node.js checks.
 
-**Current version: v0.8.0** (built-in `web` module for local websites and JSON APIs, route maps, safe HTML templates, web examples, and a new comparison hub; includes all v0.7 performance work and v0.6 language features; VS Code extension 0.3.0). Changes for each release are listed in [CHANGELOG.md](CHANGELOG.md).
+**Current version: v0.9.0** (full web toolkit: templates with inheritance, loops and filters, static files, sessions and flash messages, middleware, custom error pages, uploads, SQLite database module, and the complete Bibo Notes example website; includes v0.8 web basics, v0.7 performance work and all v0.6 language features; VS Code extension 0.3.0). Changes for each release are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Bibo vs Python at a glance
 
@@ -20,21 +20,21 @@ Want to compare Bibo with Python quickly? Start here:
 - **[benchmarks/README.md](benchmarks/README.md)**: benchmark programs, methodology and raw results in `benchmarks/results/`.
 - **[comparisons/ease.md](comparisons/ease.md)**: the same small web app in Bibo and Python side by side, with line counts and real error output.
 
-| Quick comparison | Bibo v0.8.0 | Python 3.11 | Source |
+| Quick comparison | Bibo v0.9.0 | Python 3.11 | Source |
 |---|---:|---:|---|
 | Recursive `fib(25)` | 0.217 s | 0.078 s | [benchmarks](benchmarks/README.md) |
 | `while` loop, 200,000 iterations | 0.189 s | 0.090 s | [benchmarks](benchmarks/README.md) |
 | Small web app code size | 36 lines (22 code) | 63 lines (52 code) | [comparisons/bibo/hello_web.bibo](comparisons/bibo/hello_web.bibo) vs [comparisons/python/hello_web.py](comparisons/python/hello_web.py) |
 | Dependencies for that web app | none, `web` is built in | standard library only in the compared file; Flask/FastAPI need pip | [comparisons/ease.md](comparisons/ease.md) |
 
-Bibo is not faster than Python and does not have Python's ecosystem. It is a small, readable language built from scratch for learning, small scripts and web apps whose whole implementation you can study. The web route style is Bibo's own: routes are a map, handlers are functions, and templates escape values by default.
+Bibo is not faster than Python and does not have Python's ecosystem. It is a small, readable language built from scratch for learning, small scripts and web apps whose whole implementation you can study. The web route style is Bibo's own: routes are a map, handlers are functions, templates escape values by default, and a complete notebook website in [`examples/web/notes_site.bibo`](examples/web/notes_site.bibo) shows templates, static files, SQLite, sessions and a JSON API working together.
 
 ## About this project
 
 I am building Bibo to learn how languages are made, so the code is kept small enough to read from start to finish. A few choices follow from that goal:
 
-- The implementation is fourteen small Python files with plain code and no parser generator.
-- The standard library is written in Bibo itself (`bibo/lib/`), so it uses the same engines as your programs and doubles as reading material; only the low-level `web` helpers use Python's standard library.
+- The implementation is sixteen small Python files with plain code and no parser generator.
+- The standard library is written in Bibo itself (`bibo/lib/`), so it uses the same engines as your programs and doubles as reading material; only the low-level `web` and `sqlite` helpers use Python's standard library.
 - Blocks use `{ }` only, so indentation does not matter. A line can continue on the next line after an operator, inside `( )` / `[ ]` or inside a map literal.
 - Bibo is less strict than Python in small ways: any value can be a condition (`0`, `""`, `[]`, `{}` and `null` count as false), `+` joins text with numbers, and `*` repeats text and lists.
 - Errors show the file, line, column, the source line and the exact character. When the error is inside an imported module, the file shown is that module.
@@ -42,17 +42,20 @@ I am building Bibo to learn how languages are made, so the code is kept small en
 
 With the default fast backend, Bibo is about 2 to 4 times slower than CPython on the benchmarks below (process startup included) instead of 9 to 20 times slower in v0.6.0. It still does not introduce a new programming paradigm. If you need maximum speed or a large ecosystem today, Python, JavaScript or Rust are better tools. Bibo is meant for learning, small scripts and anyone curious about how a compiler, a virtual machine, a second execution backend and a tiny web framework work.
 
-## What is in v0.8.0
+## What is in v0.9.0
 
-- **Built-in `web` module:** build local websites and JSON APIs with only Bibo and Python's standard library. No packages to install
-- **Bibo's own web style:** routes are a plain Bibo map (`"GET /users/{name}": user_page`), handlers are ordinary functions, and there are no classes or decorators. `web.app(...)` creates the app, `web.serve(app, 8000)` starts the server
-- **One input helper:** `web.input(req, "name", "guest")` reads route parameters, query strings, form bodies and JSON bodies in one call
-- **Safe templates by default:** `web.render("<h1>{{ name }}</h1>", {"name": name})` HTML-escapes every value; `web.page(title, body)` wraps a full page
-- **Responses and client requests:** `web.html`, `web.text`, `web.json`, `web.redirect`; `web.handle` tests requests without opening a port; `web.get`, `web.post`, `web.fetch` make outbound HTTP requests
-- **Web examples:** [`examples/web/hello_site.bibo`](examples/web/hello_site.bibo) (HTML plus JSON API) and [`examples/web/guestbook.bibo`](examples/web/guestbook.bibo) (saves messages to a file and escapes them)
-- **Web guide:** [`docs/web.md`](docs/web.md) in English and [`docs/tr/web.md`](docs/tr/web.md) in Turkish
-- **Comparison hub:** [`COMPARISONS.md`](COMPARISONS.md), [`comparisons/ease.md`](comparisons/ease.md) and runnable [`comparisons/bibo/hello_web.bibo`](comparisons/bibo/hello_web.bibo) vs [`comparisons/python/hello_web.py`](comparisons/python/hello_web.py)
-- **Both engines work with `web`:** the fast Python backend and the reference VM run the same `web.bibo`; `tests/test_v08.py` checks requests, responses, escaping, JSON, form data, real HTTP servers, the guestbook and client fetch in both engines. The suite now has 563 tests
+- **Complete template engine:** `{{ value }}` with automatic HTML escaping, filters (`raw`, `upper`, `lower`, `trim`, `title`, `length`, `join`, `replace`, `default`), `{% if %}` / `{% elif %}` / `{% else %}`, `{% for %}` with `loop.index`, `first`, `last` and `length`, `{% include %}`, and `{% extends %}` / `{% block %}` inheritance. `web.set_templates(folder)` and `web.render_file(name, values)` load template files
+- **Static files:** `web.static(app, "/static", "public")` serves CSS, JavaScript, images and other files with correct content types, safe path checks and 404 handling
+- **Cookies, sessions and flash messages:** request `cookies` map, `web.cookie` / `web.delete_cookie`, signed server-side sessions with `web.sessions(app, folder, secret)`, `req["session"]`, and one-time messages with `web.flash` / `web.flashes`
+- **Middleware and custom errors:** `web.before(app, fn)` can stop a request early, `web.after(app, fn)` can change every response, `web.on_error(app, status, fn)` makes custom 404/500 pages, and `web.log_requests(app, true)` logs requests
+- **Better routing:** `{name}` parameters, `{path...}` wildcard segments, `web.mount(app, "/api", routes)` route groups and automatic 405 for wrong methods
+- **File uploads:** `multipart/form-data` is parsed into `req["files"]`; `web.upload`, `web.upload_text` and `web.save_upload` save or read uploaded files
+- **SQLite standard library module:** `sqlite.open`, `sqlite.execute`, `sqlite.query`, `sqlite.last_id` and `sqlite.close` wrap Python's built-in `sqlite3` with safe `?` parameters and Bibo-friendly errors
+- **Bibo Notes example website:** [`examples/web/notes_site.bibo`](examples/web/notes_site.bibo) with templates, static CSS/JS, SQLite storage, sessions, flash messages, search, edit/delete, a JSON API and a custom 404 page. Run `python -m bibo examples/web/notes_site.bibo 8080`
+- **Still simple and dependency-free:** routes remain a Bibo map and handlers remain ordinary functions. `web.app({...})`, `web.input`, `web.html`, `web.text`, `web.json`, `web.redirect`, `web.handle`, `web.serve`, `web.get`, `web.post` and `web.fetch` all keep working
+- **Both engines:** every new web feature and the SQLite module are tested on the fast Python backend and the reference VM in `tests/test_v08.py` and `tests/test_v09.py`. The suite now has 575 tests
+- **Guides:** [`docs/web.md`](docs/web.md) in English and [`docs/tr/web.md`](docs/tr/web.md) in Turkish cover every feature with examples
+- **Comparison hub:** [`COMPARISONS.md`](COMPARISONS.md), [`comparisons/ease.md`](comparisons/ease.md) and runnable [`comparisons/bibo/hello_web.bibo`](comparisons/bibo/hello_web.bibo) vs [`comparisons/python/hello_web.py`](comparisons/python/hello_web.py) stay near the top of this README
 
 ### Performance from v0.7.0 (still current)
 
@@ -65,7 +68,7 @@ With the default fast backend, Bibo is about 2 to 4 times slower than CPython on
 - **New benchmark harness:** seven programs plus a startup check, warm-ups, median and MAD, process startup included, JSON output with `--json`, and `--backend python|vm`. Results are saved in `benchmarks/results/`
 - **Benchmarks:** `fib(25)` went from 1.644 s to 0.217 s (7.6x faster) and the 200,000-iteration loop from 1.092 s to 0.189 s (5.8x faster); both are about 2 to 3 times slower than CPython now
 
-Bibo v0.8.0 includes every language feature from v0.6.0:
+Bibo v0.9.0 includes every language feature from v0.6.0:
 
 - Maps: `{"name": "Sam", "age": 18}`, `user["name"]`, `user["age"] = 19`, `len(user)`, `"name" in user`, `for key in user`, equality and truthiness. Keys are strings. The `maps` module adds `keys`, `values`, `items`, `get` and `remove`
 - Slicing: `items[1:3]`, `items[:2]`, `items[2:]`, negative positions, on lists and strings. Steps like `items[::2]` are not supported yet
@@ -886,7 +889,17 @@ The standard library checks its arguments and uses the `error()` built-in to exp
 
 ### Web apps
 
-`web` is a standard library module for small local websites and JSON APIs. It uses only Bibo and Python's standard library, so there is nothing to install. The full guide is in [`docs/web.md`](docs/web.md).
+`web` is a full standard library module for local websites and JSON APIs, using only Bibo and Python's standard library. There is nothing to install. The complete guide is in [`docs/web.md`](docs/web.md).
+
+The best example is [`examples/web/notes_site.bibo`](examples/web/notes_site.bibo), a complete notebook website with templates, static CSS/JavaScript, SQLite storage, sessions, flash messages, search, edit/delete, a JSON API and a custom 404 page:
+
+```bash
+python -m bibo examples/web/notes_site.bibo 8080
+```
+
+Open `http://127.0.0.1:8080/`. Smaller examples are `examples/web/hello_site.bibo` and `examples/web/guestbook.bibo`.
+
+A minimal app still looks like this:
 
 ```bibo
 import web
@@ -907,26 +920,48 @@ app = web.app({
     "GET /users/{name}": home
 })
 
-web.serve(app, 8000)
+web.serve(app, 8080)
 ```
 
-Run it with `python -m bibo app.bibo`, then open `http://127.0.0.1:8000/`. Complete examples are in `examples/web/` (`hello_site.bibo` and `guestbook.bibo`).
-
-| Function | What it does |
+| Area | Functions |
 |---|---|
-| `web.app(routes)` | Create an app from a map of `"METHOD /path": handler` entries |
-| `web.route(app, method, path, handler)` | Add one route to an existing app |
-| `web.handle(app, method, path, body, headers)` | Handle one request inside the program, without opening a port |
-| `web.serve(app, port)` | Start a local HTTP server on `127.0.0.1` (default port 8000) |
-| `web.input(req, key, default)` | Read a value from route params, query, form or JSON |
-| `web.render(template, values)` | Replace `{{ key }}` with HTML-escaped values |
-| `web.page(title, body)` | Wrap a title and body in a complete HTML document |
-| `web.html(body, status)`, `web.text(body, status)`, `web.json(value, status)`, `web.redirect(url, status)` | Build responses |
-| `web.get(url, headers)`, `web.post(url, body, headers)`, `web.fetch(...)` | Make outbound HTTP requests |
+| Routing | `web.app`, `web.route`, `web.mount`, `web.static`, `{name}` params, `{path...}` wildcard |
+| Requests | `web.input`, `web.upload`, `web.upload_text`, `web.save_upload`; `req` has `method`, `path`, `url`, `query`, `params`, `headers`, `cookies`, `body`, `form`, `json`, `files`, `client`, `session` |
+| Responses | `web.html`, `web.text`, `web.json`, `web.redirect`, `web.cookie`, `web.delete_cookie` |
+| Templates | `web.set_templates`, `web.render`, `web.render_file`, `web.page`; `{% if %}`, `{% for %}`, `{% include %}`, `{% extends %}` / `{% block %}`, filters |
+| Sessions | `web.sessions`, `web.flash`, `web.flashes`; signed cookie id, JSON session files |
+| Middleware and errors | `web.before`, `web.after`, `web.on_error`, `web.log_requests` |
+| Server and tests | `web.serve`, `web.handle` |
+| Client | `web.fetch`, `web.get`, `web.post` |
 
-Bibo's web style is intentionally different from Python frameworks: no classes and no decorators, only route maps and ordinary functions. A handler receives a request map (`method`, `path`, `query`, `params`, `headers`, `body`, `form`, `json`) and returns text or a response helper result. Route patterns such as `/users/{name}` fill `req["params"]`. Errors inside a handler become a `500` response instead of stopping the server. The server is single-threaded and meant for learning and local tools, not production.
+Templates are Bibo's own safe style: `{{ value }}` is HTML-escaped by default, `{{ value | raw }}` opts out, and layouts use `{% extends %}` and `{% block %}` like this:
 
-See [`COMPARISONS.md`](COMPARISONS.md) and [`comparisons/ease.md`](comparisons/ease.md) for the same app in Bibo and Python side by side.
+```html
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ title }}</h1>
+{% if notes %}
+    {% for note in notes %}
+    <article><a href="/notes/{{ note.id }}">{{ note.title }}</a></article>
+    {% endfor %}
+{% else %}
+    <p>No notes yet.</p>
+{% endif %}
+{% endblock %}
+```
+
+The `sqlite` module gives web apps real storage without dependencies:
+
+```bibo
+import sqlite
+db = sqlite.open("notes.db")
+sqlite.execute(db, "CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY, title TEXT)")
+sqlite.execute(db, "INSERT INTO notes (title) VALUES (?)", ["Hello"])
+print(sqlite.query(db, "SELECT id, title FROM notes"))   # [{"id": 1, "title": "Hello"}]
+sqlite.close(db)
+```
+
+Bibo's web style is intentionally different from Python frameworks: no classes and no decorators, only route maps and ordinary functions. Errors inside a handler become a `500` response instead of stopping the server. The server is single-threaded and meant for learning, local tools and prototypes, not production. See [`COMPARISONS.md`](COMPARISONS.md) and [`comparisons/ease.md`](comparisons/ease.md) for side-by-side Python comparisons.
 
 ### Built-in functions
 
@@ -954,7 +989,7 @@ See [`COMPARISONS.md`](COMPARISONS.md) and [`comparisons/ease.md`](comparisons/e
 Run `bibo` (or `python -m bibo` in the source folder) with no arguments to open the REPL. It runs each line as you type it and prints expression results:
 
 ```text
-Bibo 0.8.0 - interactive shell
+Bibo 0.9.0 - interactive shell
 Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit.
 Try: print("Hello!")   or   2 + 3 * 4   or   import math
 Tip: blocks use { }, indentation is free, and a line ending in an
@@ -1056,7 +1091,7 @@ try {
 }
 ```
 
-### Limitations (v0.8.0)
+### Limitations (v0.9.0)
 
 - Editor support is a VS Code extension only. Other editors show `.bibo` files as plain text.
 - No sets or tuples. Maps always use string keys. `maps.items` returns `[key, value]` lists instead of tuples.
@@ -1071,7 +1106,7 @@ try {
 - No `global` or `nonlocal`: a function cannot assign to an outer variable. Return the new value instead. A name assigned inside a function is local for the whole call, so read a local only after assigning it.
 - No classes or objects. Modules are the only values with members, and only lists, strings and maps can be indexed.
 - No packages, dotted module names (`import a.b`) or `from x import *`. Circular imports are not allowed.
-- Standard library names (`files`, `lists`, `maps`, `math`, `random`, `text`) are reserved and cannot be replaced by a local file with the same name.
+- Standard library names (`files`, `lists`, `maps`, `math`, `random`, `sqlite`, `text`, `web`) are reserved and cannot be replaced by a local file with the same name.
 - Imported module files are searched only in the standard library and in the folder of the program being run.
 - `files` reads and writes UTF-8 text only, not binary data. Relative paths are relative to the folder where you started the program, not the folder of the script.
 - The REPL cannot add `elif`, `else` or `catch` on a new line after a finished block.
@@ -1079,9 +1114,12 @@ try {
 - Numbers use a dot as the decimal separator: `3.14`, not `3,14`.
 - Recursion is guarded so infinite recursion gives a clean error. Both engines stop at 1,000 nested calls and report the same Bibo error.
 - The fast backend is the default only for running programs and `run()`. The interactive REPL still uses the reference VM.
-- The `web` module is a single-threaded local development server. It has no HTTPS, sessions, user accounts, database layer, static file helper or template loops; use `web.render` per value and build repeated HTML with Bibo loops. For a public website, use a production framework and server.
+- The `web` module is a single-threaded local development server. It has no HTTPS, WSGI/ASGI, reverse proxy support or process manager. For a public website, use a production framework and server.
+- Web sessions exist, but there is no user account system, password hashing helper, CSRF helper, rate limiting or admin panel. Sessions use JSON files in a folder; change the default secret and keep the folder private.
+- Templates are deliberately small: no custom filters, macros, `super` in blocks or arbitrary function calls. `{% for %}` has no `{% else %}` branch; wrap it in `{% if %}` instead.
+- Uploaded files are read into memory; there is no size limit or virus scanning. SQLite is the only database module, with no ORM or migration system.
 - `web.fetch` follows redirects and returns the final response; it does not support cookies, proxies or streaming. It is for simple HTTP requests and learning, not a full HTTP client.
-- Web apps can read and write text files with `files`, but Bibo has no database driver or binary file API.
+- `files` reads and writes UTF-8 text only, not binary data. Use uploads for uploaded bytes and SQLite for structured data.
 
 ## Examples
 
@@ -1113,8 +1151,14 @@ Every example is shown with its full code and real output in [`docs/examples.md`
 | [`examples/word_frequency.bibo`](examples/word_frequency.bibo) | Counting words in a map and printing the keys in order |
 | [`examples/try_catch.bibo`](examples/try_catch.bibo) | Catching a division-by-zero error with `try` / `catch` |
 
+Web examples live in `examples/web/` and have their own templates, static files and database setup:
+
+- [`examples/web/notes_site.bibo`](examples/web/notes_site.bibo): complete notes website with templates, static CSS/JS, SQLite, sessions, flash messages, search, edit/delete, JSON API and custom 404
+- [`examples/web/hello_site.bibo`](examples/web/hello_site.bibo): small HTML page plus JSON API
+- [`examples/web/guestbook.bibo`](examples/web/guestbook.bibo): file-backed guestbook
+
 ```bash
-bibo examples/lists.bibo
+python -m bibo examples/web/notes_site.bibo 8080
 ```
 
 ## Performance
@@ -1158,7 +1202,9 @@ Bibo/
 │   ├── runtime.py       # shared values, operators, built-ins, errors and call helpers
 │   ├── vm.py            # reference stack VM, module loader, try/catch handlers
 │   ├── pybackend.py     # fast backend: AST -> Python source, engine and error mapping
-│   ├── websupport.py    # Python standard-library helpers behind the web module
+│   ├── websupport.py    # HTTP, multipart, cookies, sessions, static files, server, fetch
+│   ├── webtemplate.py   # safe template parser/renderer: loops, conditions, inheritance
+│   ├── sqlitemodule.py  # SQLite helpers behind the sqlite module
 │   ├── repl.py          # interactive shell
 │   ├── errors.py        # error classes and error formatting
 │   └── lib/             # standard library written in Bibo
@@ -1167,8 +1213,9 @@ Bibo/
 │       ├── maps.bibo
 │       ├── math.bibo
 │       ├── random.bibo
+│       ├── sqlite.bibo
 │       ├── text.bibo
-│       └── web.bibo     # apps, routes, templates, responses and dispatch
+│       └── web.bibo     # apps, routes, templates, sessions, middleware, dispatch
 ├── installer/
 │   └── BiboSetup.cs     # Windows installer source (C#, .NET Framework 4)
 ├── vscode/              # VS Code extension (language, highlighting, Run button, Code Runner setup)
@@ -1177,10 +1224,10 @@ Bibo/
 │   ├── language-configuration.json
 │   ├── syntaxes/bibo.tmLanguage.json
 │   └── media/           # play button icons
-├── examples/            # sample Bibo programs (examples/web/ for web apps)
+├── examples/            # sample Bibo programs (examples/web/ for web apps, templates and static files)
 ├── comparisons/         # runnable Bibo and Python comparison apps + ease.md
 ├── benchmarks/          # speed comparisons against CPython, JSON result files
-├── tests/               # automated tests (unittest): test_bibo.py, test_v06.py, test_v07.py, test_v08.py
+├── tests/               # automated tests (unittest): test_bibo.py, test_v06.py, test_v07.py, test_v08.py, test_v09.py
 ├── tools/
 │   ├── self_check.py    # one-command check
 │   ├── profile_bibo.py  # phase timings and cProfile for either backend
@@ -1221,7 +1268,7 @@ file.bibo -> [Lexer] -> tokens -> [Parser] -> AST
 4. The reference path compiles the AST to `Code` objects (`compiler.py`, `bytecode.py`): a flat list of `(opcode, argument)` instructions with a source line and column for each one. It decides at compile time which names are local, gives locals slot numbers and stores captured outer locals in frames. A peephole pass fuses common patterns such as `total = total + i` and compare-and-jump into superinstructions. The VM (`vm.py`) runs the bytecode with an operand stack, keeps Bibo's call stack in a Python list and enforces `try` / `catch` and recursion limits. It is the semantic reference and the `--vm` fallback.
 5. The fast path (`pybackend.py`) walks the same AST and writes Python source. Bibo functions become Python functions, Bibo locals become Python locals, closures become Python closures and globals stay module globals. Each generated line has a source-map record. Bibo operations call helpers in `runtime.py`; plain integer operations and exact-arity Bibo calls use guarded inline fast paths. When Python raises `NameError`, `UnboundLocalError` or `RecursionError`, the engine translates it with the source map into the same `BiboRuntimeError` (message, line, column, call trace, module source) the VM would produce.
 6. Modules are loaded on the first `import` by whichever engine is active. Both look in `bibo/lib/` first and then next to the program file, compile the module, run it once in its own globals and cache a `Module` object. Module functions keep a link to the module's globals, which is how `random` remembers its state between calls. `bibo/lib/` is written in Bibo and runs on the same engines as your programs.
-7. The `web` standard library module (`bibo/lib/web.bibo`) uses the same module system. Routing, `web.input`, template rendering and response helpers are written in Bibo; the low-level HTTP parsing, JSON, local server and client helpers live in `bibo/websupport.py` and are loaded only when a program imports `web`.
+7. The `web` standard library module (`bibo/lib/web.bibo`) uses the same module system. Routing, static registration, `web.input`, sessions wiring, flash messages, middleware, responses, error handling and dispatch are written in Bibo. The low-level HTTP parsing, multipart uploads, cookies, signed session files, static file reading, local server and client helpers live in `bibo/websupport.py`; the safe template parser and evaluator live in `bibo/webtemplate.py`. Both are loaded only when a program imports `web`. The `sqlite` module (`bibo/lib/sqlite.bibo` plus `bibo/sqlitemodule.py`) wraps Python's built-in `sqlite3` the same way.
 
 When something goes wrong, the lexer, parser or engine raises a `BiboSyntaxError` or `BiboRuntimeError`. `errors.py` formats it with the file, line, column, source line and a `^` under the offending character. Errors raised while running an imported module carry that module's file name and source text, so the message points at the module line that failed.
 
@@ -1231,16 +1278,18 @@ From the project root:
 
 ```bash
 python tools/self_check.py                                 # one-command check
-python -m unittest                                         # all 563 tests, about 20 seconds
+python -m unittest                                         # all 575 tests, about 30 seconds
 python -m unittest tests.test_v06 -v                       # tests for maps, try/catch, f-strings, files ...
 python -m unittest tests.test_v07 -v                       # fast backend, VM parity, eval order, fuzzing, CLI options
 python -m unittest tests.test_v08 -v                       # web handle/server, templates, JSON, guestbook, fetch
+python -m unittest tests.test_v09 -v                       # templates, static, sessions, uploads, sqlite, notes site
 python -m unittest tests.test_bibo.TestModules -v          # modules and import tests
 python -m unittest tests.test_bibo.TestStandardLibrary -v  # standard library tests
 python -m unittest tests.test_bibo.TestBytecodeFusion -v   # fused bytecode instructions
 python -m bibo examples/maps.bibo                          # run one example
-python -m bibo examples/web/hello_site.bibo 8000           # start the web example
-python -m bibo comparisons/bibo/hello_web.bibo 8000        # run the Bibo comparison app
+python -m bibo examples/web/hello_site.bibo 8080           # start a small web example
+python -m bibo examples/web/notes_site.bibo 8080           # start the complete notes website
+python -m bibo comparisons/bibo/hello_web.bibo 8080        # run the Bibo comparison app
 python -m bibo                                             # start the REPL
 python benchmarks/run_benchmarks.py                        # compare speed with CPython (fast backend)
 python benchmarks/run_benchmarks.py --backend vm           # the same with the reference VM
@@ -1250,7 +1299,7 @@ python tools/build_vscode_extension.py                     # build dist/bibo-0.3
 python tools/build_installer.py                            # build dist/BiboSetup.exe (and the vsix)
 ```
 
-The tests check arithmetic, strings, variables, logic, `if` / `else if`, `while`, functions, closures, scopes, `break` / `continue`, lists, indexing, `for` loops, list built-ins, syntax errors, runtime errors, the REPL, every example file, the benchmark outputs and the command line. The v0.6 tests in `tests/test_v06.py` cover maps and the `maps` module, slicing, augmented assignment, `in` / `not in`, `**`, chained comparisons, `try` / `catch` (including `break`, `continue` and `return` inside `try`), default parameters, unpacking, f-strings, triple-quoted strings, lazy `range` loops, `files`, `args`, `exit`, `is_number`, call-site trace lines, typo hints and the new standard library helpers. The v0.7 tests in `tests/test_v07.py` compare the fast backend and the VM on every example, benchmark, error, module error, echo mode and evaluation-order case, fuzz 120 deterministic random expressions in both engines, check Python-keyword and Unicode identifiers, repeated engine runs, `--emit-python`, `--vm`, `--python` and script arguments after flag-like options. The v0.8 tests in `tests/test_v08.py` cover route maps and `{name}` parameters, `web.input` precedence, HTML escaping, template errors, JSON/form/header responses, 404/405/500 behavior, real HTTP servers on both engines, the guestbook example with file storage, client `web.get`/`web.post`/`web.fetch`, and the Python comparison app. The VS Code extension has its own 11 checks in `tools/test_vscode_extension.js` (run with Node.js); they cover launcher detection, PATH lookup, argument quoting and the Code Runner setup. The Code Runner setup itself is also tested in VS Code with a temporary profile (a `.bibo` file gets the `.bibo` executor without replacing Code Runner's own mappings).
+The tests check arithmetic, strings, variables, logic, `if` / `else if`, `while`, functions, closures, scopes, `break` / `continue`, lists, indexing, `for` loops, list built-ins, syntax errors, runtime errors, the REPL, every example file, the benchmark outputs and the command line. The v0.6 tests in `tests/test_v06.py` cover maps and the `maps` module, slicing, augmented assignment, `in` / `not in`, `**`, chained comparisons, `try` / `catch` (including `break`, `continue` and `return` inside `try`), default parameters, unpacking, f-strings, triple-quoted strings, lazy `range` loops, `files`, `args`, `exit`, `is_number`, call-site trace lines, typo hints and the new standard library helpers. The v0.7 tests in `tests/test_v07.py` compare the fast backend and the VM on every example, benchmark, error, module error, echo mode and evaluation-order case, fuzz 120 deterministic random expressions in both engines, check Python-keyword and Unicode identifiers, repeated engine runs, `--emit-python`, `--vm`, `--python` and script arguments after flag-like options. The v0.8 tests in `tests/test_v08.py` cover route maps and `{name}` parameters, `web.input` precedence, HTML escaping, template errors, JSON/form/header responses, 404/405/500 behavior, real HTTP servers on both engines, the guestbook example with file storage, client `web.get`/`web.post`/`web.fetch`, and the Python comparison app. The v0.9 tests in `tests/test_v09.py` cover template loops/conditions/filters/inheritance/includes, template error messages and folder safety, static files and traversal blocking, cookies, signed sessions and tampering, flash messages, `before`/`after` hooks, custom 404/500 handlers, route groups and wildcard routes, multipart uploads and saving, SQLite queries/parameters/errors, and the complete notes website end to end on both engines. The VS Code extension has its own 11 checks in `tools/test_vscode_extension.js` (run with Node.js); they cover launcher detection, PATH lookup, argument quoting and the Code Runner setup. The Code Runner setup itself is also tested in VS Code with a temporary profile (a `.bibo` file gets the `.bibo` executor without replacing Code Runner's own mappings).
 
 The same tests and self check run on GitHub Actions for every push to `main`: Python 3.10 to 3.14 on Ubuntu, and Python 3.13 on Windows together with the extension checks and the extension build (`.github/workflows/ci.yml`).
 
@@ -1270,7 +1319,8 @@ Turkish guides: [`docs/tr/getting-started.md`](docs/tr/getting-started.md) (step
 | **v0.6.0** | Maps, slicing, `+=` / `in` / `**`, chained comparisons, `try` / `catch` with call-site traces, default parameters, unpacking, f-strings, triple-quoted strings, lazy `range` loops, `files`, `args`, `exit`, `is_number`, more list and string helpers, VS Code extension 0.3.0 | Done |
 | **v0.7.0** | Performance: fast Python backend (default), optimized reference VM, `--vm` fallback, `--emit-python`, faster startup, parity tests and fuzzing, new benchmark harness | Done |
 | **v0.8.0** | Web programming: built-in `web` module, route maps, safe HTML templates, local server and HTTP client, web examples, comparison hub (speed and ease) | Done |
-| **v0.9.0** | Web playground, sets and more guides | Next |
+| **v0.9.0** | Full web toolkit: template inheritance/loops/filters, static files, cookies, signed sessions and flash, middleware, custom errors, uploads, route groups/wildcards, logging, SQLite module and the complete Bibo Notes example website | Done |
+| **v0.10.0** | Web playground, sets and more guides | Next |
 | **v1.0.0** | Stable language and complete documentation | Long-term goal |
 
 ## Contributing

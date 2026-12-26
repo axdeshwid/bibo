@@ -1,0 +1,71 @@
+# sqlite: small database-backed apps using Python's built-in sqlite3.
+#
+#   import sqlite
+#
+#   db = sqlite.open("notes.db")
+#   sqlite.execute(db, "CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY, text TEXT)")
+#   sqlite.execute(db, "INSERT INTO notes (text) VALUES (?)", ["hello"])
+#   print(sqlite.query(db, "SELECT id, text FROM notes"))
+#
+# Queries return a list of maps: [{"id": 1, "text": "hello"}].
+# Always pass values through the parameters list (the ? marks) instead of
+# joining them into the SQL string. That keeps quotes and user text safe.
+
+fn _check_db(db) {
+    if type(db) != "unknown" {
+        error("sqlite functions need a database created by sqlite.open.")
+    }
+    return db
+}
+
+
+fn _check_params(params) {
+    if type(params) != "list" {
+        error("sqlite query parameters must be a list.")
+    }
+    return params
+}
+
+
+fn open(path) {
+    # Open (or create) a SQLite database file. Use ":memory:" for a temporary
+    # database that disappears when the program ends.
+    if type(path) != "string" {
+        error("sqlite.open needs a file path as a string.")
+    }
+    return _sqlite_open(path)
+}
+
+
+fn execute(db, sql, params = []) {
+    # Run INSERT, UPDATE, DELETE, CREATE TABLE and similar statements.
+    _check_db(db)
+    if type(sql) != "string" {
+        error("sqlite.execute needs SQL as a string.")
+    }
+    _sqlite_execute(db, sql, _check_params(params))
+}
+
+
+fn query(db, sql, params = []) {
+    # Run a SELECT statement and return a list of row maps.
+    _check_db(db)
+    if type(sql) != "string" {
+        error("sqlite.query needs SQL as a string.")
+    }
+    return _sqlite_query(db, sql, _check_params(params))
+}
+
+
+fn last_id(db) {
+    # The row id created by the most recent INSERT.
+    _check_db(db)
+    return _sqlite_last_id(db)
+}
+
+
+fn close(db) {
+    # Close the database connection.
+    _check_db(db)
+    _sqlite_close(db)
+}

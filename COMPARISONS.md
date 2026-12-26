@@ -16,9 +16,9 @@ honest about both sides.
 
 The same programs are run in fresh processes, in Bibo and in CPython 3.11.6,
 on Windows. Process startup is included. Times are best wall-clock seconds;
-the Bibo v0.7.0 engine is unchanged in v0.8.0.
+the Bibo engine is unchanged since v0.7.0.
 
-| Benchmark | Bibo v0.6.0 VM | Bibo v0.8.0 fast | CPython 3.11 | Fast vs CPython | Faster than v0.6.0 by |
+| Benchmark | Bibo v0.6.0 VM | Bibo v0.9.0 fast | CPython 3.11 | Fast vs CPython | Faster than v0.6.0 by |
 |---|---:|---:|---:|---:|---:|
 | Recursive `fib(25)` (242,785 calls) | 1.644 s | **0.217 s** | 0.078 s | 2.8x slower | **7.6x** |
 | `while` loop, 200,000 iterations | 1.092 s | **0.189 s** | 0.090 s | 2.1x slower | **5.8x** |
@@ -74,6 +74,13 @@ Bibo's web code is deliberately different from Python frameworks: handlers
 are ordinary Bibo functions, routes are a plain map, there are no classes or
 decorators, and templates escape values by default. That makes a first web
 page short and readable for a beginner.
+
+Since v0.8.0 the built-in `web` toolkit grew into a complete small framework:
+templates with inheritance, loops and filters, static files, cookies, signed
+sessions and flash messages, `before` / `after` middleware, custom error
+pages, multipart uploads, route groups, wildcard routes and logging. v0.9.0
+also adds a `sqlite` standard library module and a full example website in
+`examples/web/notes_site.bibo`, still with no external packages.
 
 Other everyday conveniences:
 

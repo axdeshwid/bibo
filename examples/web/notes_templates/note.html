@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ note.title }} | Bibo Notes{% endblock %}
+{% block content %}
+<article class="panel note-view">
+    <p class="eyebrow">Note #{{ note.id }} <span class="dot">·</span> {{ note.created }}</p>
+    <h1>{{ note.title }}</h1>
+    <div class="prose">{{ note.body }}</div>
+    <div class="form-actions">
+        <a class="button" href="/notes/{{ note.id }}/edit">Edit note</a>
+        <form class="inline js-delete" method="post" action="/notes/{{ note.id }}/delete">
+            <button class="button danger" type="submit">Delete</button>
+        </form>
+        <a class="button ghost" href="/">Back to notes</a>
+    </div>
+</article>
+{% endblock %}

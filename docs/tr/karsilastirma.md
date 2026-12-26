@@ -16,9 +16,9 @@ eksiklerini saklamıyor.
 
 Aynı programlar Bibo ve CPython 3.11.6 ile yeni süreçlerde, Windows'ta
 çalıştırıldı. Süreç başlangıcı sürelere dahil. Süreler en iyi (best) saniye
-değerleri. Bibo'nun hızlı motoru v0.8.0'da v0.7.0 ile aynı.
+değerleri. Bibo'nun hızlı motoru v0.7.0'dan beri aynı.
 
-| Benchmark | Bibo v0.6.0 VM | Bibo v0.8.0 hızlı | CPython 3.11 | Hızlı / CPython | v0.6.0'a göre |
+| Benchmark | Bibo v0.6.0 VM | Bibo v0.9.0 hızlı | CPython 3.11 | Hızlı / CPython | v0.6.0'a göre |
 |---|---:|---:|---:|---:|---:|
 | Özyinelemeli `fib(25)` (242.785 çağrı) | 1,644 sn | **0,217 sn** | 0,078 sn | 2,8 kat yavaş | **7,6 kat hızlı** |
 | `while` döngüsü, 200.000 tur | 1,092 sn | **0,189 sn** | 0,090 sn | 2,1 kat yavaş | **5,8 kat hızlı** |
@@ -62,7 +62,13 @@ Python standart kütüphanesiyle:
 Bibo'nun web kodu Python çerçevelerinden bilerek farklı: handler'lar sıradan
 Bibo fonksiyonları, rotalar düz bir map, sınıf ve dekoratör yok, şablonlar
 değerleri varsayılan olarak HTML kaçışından geçiriyor. Bu yüzden ilk web
-sayfası yeni başlayan biri için kısa ve okunabilir oluyor.
+sayfası yeni başlayan biri için kısa ve okunabilir oluyor. v0.8.0'den sonra
+yerleşik `web` araç seti küçük bir çerçeveye dönüştü: kalıtımlı, döngülü ve
+filtreli şablonlar, statik dosyalar, çerezler, imzalı oturumlar, flash
+mesajları, `before` / `after` ara katmanları, özel hata sayfaları, multipart
+yükleme, rota grupları, joker rotalar ve istek günlüğü. v0.9.0 ayrıca bir
+`sqlite` standart kütüphane modülü ve `examples/web/notes_site.bibo` içinde
+tam bir örnek site ekliyor; hâlâ harici paket yok.
 
 Diğer günlük kolaylıklar:
 

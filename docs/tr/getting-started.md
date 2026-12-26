@@ -389,9 +389,19 @@ python -m bibo --vm examples/hello.bibo
 
 Benchmark'ta `fib(25)` yaklaşık 7,6 kat, 200.000 turluk döngü 5,8 kat hızlandı; başlangıç da kısaldı. Ayrıntılı sayılar `README.tr.md` ve `benchmarks/README.md` dosyalarında.
 
-### v0.8.0 ile gelenler (web)
+### v0.8.0 ve v0.9.0 ile gelenler (web)
 
-v0.8.0 standart kütüphaneye bir `web` modülü ekler. Kendi küçük web siteni veya JSON API'ni yalnızca Bibo ile yazabilirsin. Rotalar bir map, handler'lar sıradan fonksiyonlar; sınıf ve dekoratör yok:
+Bibo artık eksiksiz bir küçük web araç setine sahip: rota map'leri, `{name}` ve `{path...}` rotaları, `web.mount` grupları, `web.static` ile statik dosyalar, kalıtımlı/döngülü/filtreli şablonlar, çerezler, imzalı oturumlar, flash mesajları, `before`/`after` ara katmanları, özel 404/500 sayfaları, dosya yükleme, istek günlüğü ve `sqlite` veritabanı modülü. Sınıf ve dekoratör yok; rotalar bir map, handler'lar sıradan fonksiyonlar.
+
+En iyi örnek tam bir not defteri sitesi:
+
+```powershell
+python -m bibo examples/web/notes_site.bibo 8080
+```
+
+Tarayıcıda `http://127.0.0.1:8080/` adresini aç. Şablonlar, statik CSS/JS, SQLite, oturumlar, flash mesajları, arama, düzenleme/silme, JSON API ve özel 404 sayfası çalışır. Daha küçük örnekler `examples/web/hello_site.bibo` ve `examples/web/guestbook.bibo`; ayrıntılı rehber [`docs/tr/web.md`](web.md). Python ile hız ve kolaylık karşılaştırması [`docs/tr/karsilastirma.md`](karsilastirma.md) sayfasında.
+
+En küçük uygulama hâlâ şöyle:
 
 ```bibo
 import web
@@ -403,10 +413,8 @@ fn home(req) {
 }
 
 app = web.app({"GET /": home})
-web.serve(app, 8000)
+web.serve(app, 8080)
 ```
-
-Tarayıcıda `http://127.0.0.1:8000/` adresini aç. Hazır örnekler `examples/web/hello_site.bibo` ve `examples/web/guestbook.bibo`; ayrıntılı rehber [`docs/tr/web.md`](web.md). Python ile hız ve kolaylık karşılaştırması [`docs/tr/karsilastirma.md`](karsilastirma.md) sayfasında.
 
 ## 7. Sık takıldığın yerler ve çözümleri
 
@@ -442,8 +450,8 @@ Hata mesajının tamamını oku: içinde dosya adı, satır (`line`) ve sütun (
 Bibo/
 ├── first_program.bibo       ← ilk kendi programın (düzenle ve çalıştır)
 ├── bibo.cmd                 ← çift tıkla: Bibo kabuğu açılır (her klasörden çalışır)
-├── bibo/                    ← dilin motoru (lexer, parser, derleyici, referans VM, hızlı Python arka ucu)
-│   └── lib/                 ← Bibo ile yazılmış standart kütüphane (math, text, lists, random)
+├── bibo/                    ← dilin motoru (lexer, parser, derleyici, referans VM, hızlı Python arka ucu, web/sqlite)
+│   └── lib/                 ← Bibo ile yazılmış standart kütüphane (math, text, lists, random, maps, files, web, sqlite)
 ├── installer/
 │   └── BiboSetup.cs         ← Windows kurulum dosyasının kaynağı
 ├── vscode/                  ← VS Code eklentisinin kaynağı (renklendirme, oynat düğmesi)
@@ -462,7 +470,7 @@ Bibo/
 ├── COMPARISONS.md           ← hız ve kolaylık karşılaştırma merkezi (İngilizce)
 ├── comparisons/             ← çalıştırılabilir Bibo ve Python karşılaştırma uygulamaları
 ├── pyproject.toml           ← pip ile kurulum ve bibo komutu
-├── tests/                   ← otomatik testler (563 test: test_bibo.py, test_v06.py, test_v07.py ve test_v08.py)
+├── tests/                   ← otomatik testler (575 test: test_bibo.py, test_v06.py, test_v07.py, test_v08.py ve test_v09.py)
 ├── tools/
 │   ├── self_check.py        ← tek komutla kontrol aracı
 │   ├── profile_bibo.py      ← iki motor için aşama süreleri ve cProfile

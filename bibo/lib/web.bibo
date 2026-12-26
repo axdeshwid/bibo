@@ -1,4 +1,4 @@
-# web: small web apps with a route table and safe HTML templates.
+# web: build small websites and JSON APIs with Bibo.
 #
 # Bibo's web style is different from Python frameworks that use classes and
 # decorators. A route table is just a Bibo map whose keys are "METHOD /path"
@@ -10,38 +10,45 @@
 #
 #   fn home(req) {
 #       name = web.input(req, "name", "world")
-#       page = web.render("<h1>Hello, {{ name }}!</h1>", {"name": name})
-#       return web.html(web.page("Home", page))
-#   }
-#
-#   fn greet(req) {
-#       return web.json({"hello": web.input(req, "name", "world")})
+#       body = web.render_file("home.html", {"name": name})
+#       return web.html(web.page("Home", body))
 #   }
 #
 #   app = web.app({
 #       "GET /": home,
-#       "GET /greet": greet
+#       "GET /users/{name}": home
 #   })
 #   web.serve(app, 8000)
 #
-# Run web.handle(app, "GET", "/greet?name=Ada") to try a request without
-# starting a server. This is handy for tests and for learning.
+# Run web.handle(app, "GET", "/?name=Ada") to try a request without starting
+# a server.
 #
 # Request map keys:
-#   method, path, query, params, headers, body, form, json
+#   method, path, url, query, params, headers, cookies, body, form, json,
+#   files, client, host, scheme, error, session
+# Response map keys:
+#   status, headers, body, set_cookies
 # Response helper functions:
 #   html, text, json, redirect
-# Routing:
-#   app, route, dispatch, handle, serve
+# Routing and app settings:
+#   app, route, mount, static, handle, serve, before, after, on_error, sessions
 # Templates:
-#   render, page
+#   set_templates, render, render_file, page
+# Cookies, sessions and uploads:
+#   cookie, delete_cookie, flash, flashes, upload, save_upload, upload_text
 # Client requests:
 #   fetch, get, post
 # Input helper:
 #   input, which looks in params, query, form and JSON data in that order.
 
+
+import lists
 import maps
 import text as txt
+
+
+# Template folder used by web.render (for {% include %} and {% extends %}).
+settings = {"templates": "."}
 
 
 fn _yes(condition, message) {
@@ -61,11 +68,17 @@ fn _is_function(value) {
 }
 
 
+fn _is_app(value) {
+    return _is_map(value) and type(maps.get(value, "routes", null)) == "list"
+}
+
+
 fn _response(body, content_type, status) {
     return {
         "status": status,
         "headers": {"Content-Type": content_type},
-        "body": str(body)
+        "body": str(body),
+        "set_cookies": []
     }
 }
 
@@ -94,7 +107,8 @@ fn redirect(url, status = 302) {
     return {
         "status": status,
         "headers": {"Location": url, "Content-Type": "text/html; charset=utf-8"},
-        "body": ""
+        "body": "",
+        "set_cookies": []
     }
 }
 
@@ -112,60 +126,43 @@ fn page(title, body) {
 }
 
 
+fn set_templates(folder) {
+    # Set the folder used by render_file, {% include %} and {% extends %}.
+    _yes(type(folder) == "string", "set_templates needs a folder path as a string.")
+    settings["templates"] = folder
+    return folder
+}
+
+
 fn render(template, values) {
-    # Replace {{ key }} in template with values[key], HTML-escaped.
+    # Render a template string. Supports {{ value }}, filters, {% if %},
+    # {% for %}, {% include %}, {% extends %} and {% block %}.
     _yes(type(template) == "string", "render needs a template string.")
     _yes(_is_map(values), "render needs a map of values.")
-    result = ""
-    i = 0
-    while i < len(template) {
-        start = txt.index_of(txt.slice(template, i, len(template)), "{{")
-        if start < 0 {
-            return result + txt.slice(template, i, len(template))
-        }
-        start = i + start
-        result = result + txt.slice(template, i, start)
-        end = txt.index_of(txt.slice(template, start + 2, len(template)), "}}")
-        if end < 0 {
-            error("web.render found '{{' without a closing '}}'.")
-        }
-        end = start + 2 + end
-        key = txt.trim(txt.slice(template, start + 2, end))
-        if key == "" {
-            error("web.render found an empty placeholder '{{ }}'.")
-        }
-        if key not in values {
-            error("web.render has no value for '" + key + "'.")
-        }
-        result = result + _web_escape(values[key])
-        i = end + 2
-    }
-    return result
+    return _web_render(template, values, settings["templates"])
 }
 
 
-fn route(application, method, path, handler) {
-    # Add one route to an app. Returns the app.
-    _yes(_is_map(application) and type(maps.get(application, "routes", null)) == "list",
-         "route needs an app created by web.app.")
-    _yes(type(method) == "string", "route needs a method such as 'GET' or 'POST'.")
-    _yes(type(path) == "string" and txt.starts_with(path, "/"),
-         "route needs a path that starts with '/'.")
-    _yes(_is_function(handler), "route needs a handler function.")
-    method = txt.upper(txt.trim(method))
-    _yes(method != "", "route needs a method such as 'GET' or 'POST'.")
-    append(application["routes"], {
-        "method": method,
-        "pattern": path,
-        "handler": handler
-    })
-    return application
+fn render_file(filename, values = {}) {
+    # Render a template file from the folder set with web.set_templates().
+    _yes(type(filename) == "string", "render_file needs a template name as a string.")
+    _yes(_is_map(values), "render_file needs a map of values.")
+    return _web_render_file(filename, values, settings["templates"])
 }
 
+
+# --- app, routes and configuration ------------------------------------------
 
 fn app(routes = null) {
     # Create an app. routes can be a map like {"GET /": home, "POST /add": add}.
-    application = {"routes": []}
+    application = {
+        "routes": [],
+        "before": [],
+        "after": [],
+        "errors": {},
+        "session_cookie": null,
+        "log_requests": false
+    }
     if routes == null {
         return application
     }
@@ -183,29 +180,141 @@ fn app(routes = null) {
 }
 
 
-fn _match(pattern, path) {
-    # Return a map of URL parameters when path matches pattern, or null.
-    pattern_parts = txt.split(pattern, "/")
-    path_parts = txt.split(path, "/")
-    if len(pattern_parts) != len(path_parts) {
-        return null
-    }
-    params = {}
-    i = 0
-    while i < len(pattern_parts) {
-        piece = pattern_parts[i]
-        value = path_parts[i]
-        if len(piece) >= 3 and piece[0] == "{" and piece[len(piece) - 1] == "}" {
-            name = txt.slice(piece, 1, len(piece) - 1)
-            params[name] = value
-        } else if piece != value {
-            return null
-        }
-        i += 1
-    }
-    return params
+fn route(application, method, path, handler) {
+    # Add one route to an app. Returns the app.
+    _yes(_is_app(application), "route needs an app created by web.app.")
+    _yes(type(method) == "string", "route needs a method such as 'GET' or 'POST'.")
+    _yes(type(path) == "string" and txt.starts_with(path, "/"),
+         "route needs a path that starts with '/'.")
+    _yes(_is_function(handler), "route needs a handler function.")
+    method = txt.upper(txt.trim(method))
+    _yes(method != "", "route needs a method such as 'GET' or 'POST'.")
+    append(application["routes"], {
+        "method": method,
+        "pattern": path,
+        "handler": handler
+    })
+    return application
 }
 
+
+fn mount(application, prefix, routes) {
+    # Add a map of routes under a common URL prefix.
+    _yes(_is_app(application), "mount needs an app created by web.app.")
+    _yes(type(prefix) == "string" and (prefix == "" or txt.starts_with(prefix, "/")),
+         "mount needs a prefix that starts with '/'.")
+    _yes(_is_map(routes), "mount needs a map of routes.")
+    prefix = txt.trim(prefix)
+    if prefix == "/" {
+        prefix = ""
+    }
+    while len(prefix) > 0 and txt.ends_with(prefix, "/") {
+        prefix = txt.slice(prefix, 0, len(prefix) - 1)
+    }
+    for key in maps.keys(routes) {
+        space = txt.index_of(key, " ")
+        if space <= 0 {
+            error("web.mount route key '" + key + "' must look like 'GET /path'.")
+        }
+        method = txt.trim(txt.slice(key, 0, space))
+        path = txt.trim(txt.slice(key, space + 1, len(key)))
+        if prefix == "" {
+            combined = path
+        } else if path == "/" {
+            combined = prefix
+        } else {
+            combined = prefix + path
+        }
+        route(application, method, combined, routes[key])
+    }
+    return application
+}
+
+
+fn static(application, prefix, folder) {
+    # Serve files from folder under prefix. For example:
+    #   web.static(app, "/static", "public")
+    # serves public/style.css at /static/style.css safely.
+    _yes(_is_app(application), "static needs an app created by web.app.")
+    _yes(type(prefix) == "string" and txt.starts_with(prefix, "/"),
+         "static needs a URL prefix that starts with '/'.")
+    _yes(type(folder) == "string" and folder != "", "static needs a folder path as a string.")
+    prefix = txt.trim(prefix)
+    if prefix == "/" {
+        pattern = "/{path...}"
+    } else {
+        while len(prefix) > 0 and txt.ends_with(prefix, "/") {
+            prefix = txt.slice(prefix, 0, len(prefix) - 1)
+        }
+        pattern = prefix + "/{path...}"
+    }
+    append(application["routes"], {
+        "method": "GET",
+        "pattern": pattern,
+        "handler": null,
+        "folder": folder
+    })
+    return application
+}
+
+
+fn before(application, handler) {
+    # Run handler(req) before the route handler. Return a response to stop
+    # early, or return null to continue to the route.
+    _yes(_is_app(application), "before needs an app created by web.app.")
+    _yes(_is_function(handler), "before needs a handler function.")
+    append(application["before"], handler)
+    return application
+}
+
+
+fn after(application, handler) {
+    # Run handler(req, response) after the response is made. Return a new
+    # response map to replace it, or return null to keep the same response.
+    _yes(_is_app(application), "after needs an app created by web.app.")
+    _yes(_is_function(handler), "after needs a handler function.")
+    append(application["after"], handler)
+    return application
+}
+
+
+fn on_error(application, status, handler) {
+    # Use handler(req) for error responses with this status (for example 404).
+    # req["error"] holds the error message for 500 responses.
+    _yes(_is_app(application), "on_error needs an app created by web.app.")
+    _yes(type(status) == "number" and status >= 100 and status <= 599,
+         "on_error needs a status number from 100 to 599.")
+    _yes(_is_function(handler), "on_error needs a handler function.")
+    application["errors"][str(status)] = handler
+    return application
+}
+
+
+fn sessions(application, folder = "sessions", secret = "bibo-dev-secret", cookie_name = "bibo_session") {
+    # Enable signed cookie sessions. Session data is stored as JSON files in
+    # folder; the browser only gets a signed session id cookie.
+    _yes(_is_app(application), "sessions needs an app created by web.app.")
+    _yes(type(folder) == "string" and folder != "", "sessions needs a folder path as a string.")
+    _yes(type(secret) == "string" and secret != "", "sessions needs a secret string.")
+    _yes(type(cookie_name) == "string" and cookie_name != "",
+         "sessions needs a cookie name string.")
+    application["session_folder"] = folder
+    application["session_secret"] = secret
+    application["session_cookie"] = cookie_name
+    return application
+}
+
+
+fn log_requests(application, enabled = true) {
+    # Print one line per request in the local server: METHOD path -> status.
+    _yes(_is_app(application), "log_requests needs an app created by web.app.")
+    _yes(type(enabled) == "bool", "log_requests needs true or false.")
+    application["log_requests"] = enabled
+    return application
+}
+
+
+# --- request helpers ---------------------------------------------------------
 
 fn input(req, key, default = "") {
     # Find key in route params, query string, form body, then JSON object.
@@ -225,6 +334,117 @@ fn input(req, key, default = "") {
 }
 
 
+fn upload(req, name) {
+    # Return the uploaded file map for a form field, or null.
+    # The map has filename, content_type, size and data.
+    _yes(_is_map(req), "upload needs a request map.")
+    return maps.get(maps.get(req, "files", {}), name, null)
+}
+
+
+fn save_upload(file, path) {
+    # Save an uploaded file map to path and return the number of bytes written.
+    return _web_save_upload(file, path)
+}
+
+
+fn upload_text(file) {
+    # Decode an uploaded text file as UTF-8.
+    return _web_upload_text(file)
+}
+
+
+# --- cookies, sessions and flash messages -----------------------------------
+
+fn cookie(response, name, value, max_age = null, path = "/", http_only = true, same_site = "Lax") {
+    # Add a Set-Cookie header to response. max_age is seconds or null.
+    _yes(_is_map(response), "cookie needs a response map.")
+    cookie_text = _web_cookie(name, value, max_age, path, http_only, same_site)
+    cookies = maps.get(response, "set_cookies", null)
+    if type(cookies) != "list" {
+        cookies = []
+        response["set_cookies"] = cookies
+    }
+    append(cookies, cookie_text)
+    return response
+}
+
+
+fn delete_cookie(response, name, path = "/") {
+    # Tell the browser to remove a cookie.
+    return cookie(response, name, "", 0, path, true, "Lax")
+}
+
+
+fn flash(req, message) {
+    # Store a one-time message in the session (shown on the next request).
+    _yes(_is_map(req), "flash needs a request map.")
+    session = maps.get(req, "session", null)
+    _yes(_is_map(session), "flash needs sessions enabled with web.sessions(app).")
+    messages = maps.get(session, "_flashes", null)
+    if type(messages) != "list" {
+        messages = []
+        session["_flashes"] = messages
+    }
+    append(messages, str(message))
+}
+
+
+fn flashes(req) {
+    # Return and clear the flash messages stored in the session.
+    _yes(_is_map(req), "flashes needs a request map.")
+    session = maps.get(req, "session", null)
+    if not _is_map(session) {
+        return []
+    }
+    messages = maps.get(session, "_flashes", null)
+    if type(messages) != "list" {
+        return []
+    }
+    maps.remove(session, "_flashes")
+    return messages
+}
+
+
+# --- matching, dispatch and errors ------------------------------------------
+
+fn _match(pattern, path) {
+    # Return a map of URL parameters when path matches pattern, or null.
+    # A last pattern piece like {path...} captures the rest of the path.
+    pattern_parts = txt.split(pattern, "/")
+    path_parts = txt.split(path, "/")
+    params = {}
+    i = 0
+    while i < len(pattern_parts) {
+        piece = pattern_parts[i]
+        if txt.starts_with(piece, "{") and txt.ends_with(piece, "...}") and len(piece) >= 5 {
+            name = txt.slice(piece, 1, len(piece) - 4)
+            rest = ""
+            if i < len(path_parts) {
+                rest = txt.join(lists.slice(path_parts, i, len(path_parts)), "/")
+            }
+            params[name] = rest
+            return params
+        }
+        if i >= len(path_parts) {
+            return null
+        }
+        value = path_parts[i]
+        if len(piece) >= 3 and piece[0] == "{" and piece[len(piece) - 1] == "}" {
+            name = txt.slice(piece, 1, len(piece) - 1)
+            params[name] = value
+        } else if piece != value {
+            return null
+        }
+        i += 1
+    }
+    if len(pattern_parts) != len(path_parts) {
+        return null
+    }
+    return params
+}
+
+
 fn _normalize(result) {
     if type(result) == "string" {
         return html(result)
@@ -235,23 +455,60 @@ fn _normalize(result) {
     status = maps.get(result, "status", 200)
     headers = maps.get(result, "headers", {})
     body = maps.get(result, "body", "")
-    return {"status": status, "headers": headers, "body": str(body)}
+    cookies = maps.get(result, "set_cookies", [])
+    if type(cookies) != "list" {
+        cookies = []
+    }
+    if type(body) != "string" and type(body) != "unknown" {
+        body = str(body)
+    }
+    return {"status": status, "headers": headers, "body": body, "set_cookies": cookies}
 }
 
 
-fn dispatch(application, req) {
-    # Find the first matching route and call its handler.
-    _yes(_is_map(application), "dispatch needs an app created by web.app.")
-    _yes(_is_map(req), "dispatch needs a request map.")
+fn _error_response(application, req, status, message) {
+    errors = maps.get(application, "errors", {})
+    key = str(status)
+    if key in errors {
+        req["error"] = message
+        try {
+            result = errors[key](req)
+        } catch err {
+            return text("500 - " + err, 500)
+        }
+        response = _normalize(result)
+        response["status"] = status
+        return response
+    }
+    if status == 404 {
+        return text("404 - Page not found: " + req["path"], 404)
+    }
+    if status == 405 {
+        return text("405 - " + req["method"] + " is not allowed for " + req["path"], 405)
+    }
+    return text(str(status) + " - " + message, status)
+}
+
+
+fn _dispatch_routes(application, req) {
     for entry in application["routes"] {
-        if entry["method"] == req["method"] {
+        method_ok = entry["method"] == req["method"] or (req["method"] == "HEAD" and entry["method"] == "GET")
+        if method_ok {
             params = _match(entry["pattern"], req["path"])
             if params != null {
                 req["params"] = params
+                if "folder" in entry {
+                    static_result = _web_static(entry["folder"], params["path"])
+                    static_status = maps.get(static_result, "status", 200)
+                    if static_status >= 400 {
+                        return _error_response(application, req, static_status, "")
+                    }
+                    return _normalize(static_result)
+                }
                 try {
                     result = entry["handler"](req)
                 } catch err {
-                    return text("500 - " + err, 500)
+                    return _error_response(application, req, 500, err)
                 }
                 return _normalize(result)
             }
@@ -264,16 +521,58 @@ fn dispatch(application, req) {
         }
     }
     if path_found {
-        return text("405 - " + req["method"] + " is not allowed for " + req["path"], 405)
+        return _error_response(application, req, 405, "")
     }
-    return text("404 - Page not found: " + req["path"], 404)
+    return _error_response(application, req, 404, "")
+}
+
+
+fn dispatch(application, req) {
+    # Run middleware, find the matching route, call its handler and save the
+    # session when sessions are enabled.
+    _yes(_is_app(application), "dispatch needs an app created by web.app.")
+    _yes(_is_map(req), "dispatch needs a request map.")
+    session_cookie = maps.get(application, "session_cookie", null)
+    token = ""
+    if session_cookie != null {
+        token = maps.get(req["cookies"], session_cookie, "")
+        req["session"] = _web_session_load(application["session_folder"], application["session_secret"], token)
+    }
+    response = null
+    for hook in maps.get(application, "before", []) {
+        early = hook(req)
+        if early != null {
+            response = _normalize(early)
+            break
+        }
+    }
+    if response == null {
+        response = _dispatch_routes(application, req)
+    }
+    for hook in maps.get(application, "after", []) {
+        changed = hook(req, response)
+        if changed != null {
+            response = _normalize(changed)
+        }
+    }
+    if session_cookie != null {
+        saved = _web_session_save(application["session_folder"], application["session_secret"], req["session"], token, session_cookie)
+        if saved != null {
+            cookies = maps.get(response, "set_cookies", null)
+            if type(cookies) != "list" {
+                cookies = []
+                response["set_cookies"] = cookies
+            }
+            append(cookies, saved)
+        }
+    }
+    return response
 }
 
 
 fn handle(application, method, path, body = "", headers = {}) {
     # Handle one request inside this process and return its response map.
-    _yes(_is_map(application) and type(maps.get(application, "routes", null)) == "list",
-         "handle needs an app created by web.app.")
+    _yes(_is_app(application), "handle needs an app created by web.app.")
     req = _web_request(method, path, body, headers)
     return dispatch(application, req)
 }
@@ -281,11 +580,12 @@ fn handle(application, method, path, body = "", headers = {}) {
 
 fn serve(application, port = 8000) {
     # Start a local web server on 127.0.0.1 and keep running until Ctrl+C.
-    _yes(_is_map(application) and type(maps.get(application, "routes", null)) == "list",
-         "serve needs an app created by web.app.")
+    _yes(_is_app(application), "serve needs an app created by web.app.")
     _web_serve(application, port, dispatch)
 }
 
+
+# --- client requests ---------------------------------------------------------
 
 fn fetch(url, method = "GET", body = "", headers = {}) {
     # Make an HTTP request and return a map with status, headers, body and json.

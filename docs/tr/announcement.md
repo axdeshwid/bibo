@@ -1,89 +1,85 @@
-# Sürüm duyurusu: v0.8.0 (Türkçe)
+# Sürüm duyurusu: v0.9.0 (Türkçe)
 
 GitHub Discussions -> Announcements kategorisine yapıştırabilirsin. İngilizcesi: [docs/github/announcement.md](../github/announcement.md)
 
-**Başlık:** Bibo v0.8.0: rota map'i ve güvenli şablonlarla web uygulamaları
+**Başlık:** Bibo v0.9.0: şablonlar, oturumlar, SQLite ve tam bir not defteri sitesi
 
 ---
 
 Merhaba, ben Axdesh. Programlama dillerinin nasıl çalıştığını öğrenmek için
-Python ile sıfırdan bir dil yazıyorum. Son sürüm v0.8.0 ve bu sefer Bibo web
-programlamayı öğrendi.
+Python ile sıfırdan bir dil yazıyorum. Son sürüm v0.9.0. v0.8.0 küçük bir
+`web` modülü eklemişti; örnek site çok basit bulundu, bu yüzden bu sefer web
+araç setini çok daha eksiksiz yaptım, yine harici paket olmadan.
 
-Standart kütüphanede artık küçük yerel siteler ve JSON API'leri için bir `web`
-modülü var. Yalnızca Bibo ve Python standart kütüphanesi gerekiyor; kurulacak
-bir şey yok. Bibo'nun web kodu kendi tarzına sahip: sınıf ve dekoratör yok.
-Rota tablosu sıradan bir Bibo map'i, handler'lar sıradan Bibo fonksiyonları.
+Amiral gemisi örnek tam bir not defteri sitesi. Ana şablon ve alt şablonlar,
+statik CSS ve JavaScript, SQLite veritabanı, flash mesajlı oturumlar, arama,
+oluşturma/düzenleme/silme sayfaları, JSON API ve özel 404 sayfası var. Proje
+kökünden çalıştır:
 
-```bibo
-import web
-
-fn home(req) {
-    name = web.input(req, "name", "world")
-    body = web.render("<h1>Merhaba, {{ name }}!</h1>", {"name": name})
-    return web.html(web.page("Ana Sayfa", body))
-}
-
-fn greet(req) {
-    return web.json({"mesaj": "Merhaba, " + web.input(req, "name", "world") + "!"})
-}
-
-app = web.app({
-    "GET /": home,
-    "GET /greet": greet
-})
-
-web.serve(app, 8000)
+```powershell
+python -m bibo examples/web/notes_site.bibo 8080
 ```
 
-Kolaylaştırmak istediğim birkaç şey:
+`http://127.0.0.1:8080/` adresini açınca hello world değil, gerçek bir küçük
+uygulama görüyorsun.
 
-- `web.input(req, "name", "guest")` rota parametreleri, query, form ve JSON
-  gövdesini tek çağrıda okur.
-- `web.render("...{{ name }}...", {"name": name})` değerleri varsayılan olarak
-  HTML kaçışından geçirir; böylece `<script>` kazara script etiketi olmaz.
-- `web.json(...)`, `web.html(...)`, `web.text(...)` ve `web.redirect(...)`
-  durum kodu ve içerik türü dahil bütün yanıtı oluşturur.
-- `web.handle(app, "GET", "/greet?name=Ada")` port açmadan isteği işler;
-  testler ve öğrenmek için güzel.
-- `web.serve(app, 8000)` yerel sunucuyu başlatır. `web.get`, `web.post` ve
-  `web.fetch` dışarıya HTTP isteği yapar.
+### Web araç setinde neler var?
 
-İki tam web örneği var: `examples/web/hello_site.bibo` ve
-`examples/web/guestbook.bibo` (mesajları metin dosyasına kaydeder ve HTML'de
-kaçırır). Rehber `docs/tr/web.md` ve `docs/web.md` dosyalarında.
+- **Şablonlar:** `{% extends %}` ve `{% block %}` kalıtımı, `{% include %}`,
+  `{% if %}` / `{% elif %}` / `{% else %}` ve `loop.index`, `first`, `last`,
+  `length` içeren `{% for %}`. `{{ name }}` değerleri varsayılan olarak HTML
+  kaçışından geçer; `{{ value | raw }}` kaçışı kapatır. Filtreler: `upper`,
+  `lower`, `title`, `trim`, `length`, `join`, `replace`, `default`. İfadeler
+  küçük güvenli bir değerlendiriciyle çalışır; fonksiyon çağrısı ve rastgele
+  Python yoktur.
+- **Statik dosyalar:** `web.static(app, "/static", "public")`; doğru içerik
+  türü, ikili dosyalar, index.html, engellenen klasör dışına çıkma ve özel
+  404 sayfaları.
+- **Çerezler ve oturumlar:** `web.sessions(app, "sessions", "secret")`
+  oturum JSON dosyalarını sunucuda saklar, tarayıcıya imzalı HttpOnly çerez
+  verir. `web.flash` ve `web.flashes` yönlendirme sonrası tek seferlik mesaj
+  sağlar.
+- **Ara katmanlar ve hatalar:** `web.before`, `web.after`,
+  `web.on_error(app, 404, handler)` ile özel hata sayfaları ve
+  `web.log_requests(app, true)`.
+- **Dosya yükleme:** multipart formlar `req["files"]` içini doldurur;
+  `web.upload`, `web.upload_text`, `web.save_upload` dosyaları okur ve kaydeder.
+- **SQLite standart kütüphane modülü:** `sqlite.open`, `sqlite.execute`,
+  `sqlite.query`, `sqlite.last_id`, `sqlite.close`; `?` parametreleri ve Bibo
+  dostu hatalarla Python'un yerleşik sqlite3'ünü sarar.
+- **Rota ekstraları:** `{path...}` joker parçaları, `web.mount` rota grupları
+  ve GET rotaları için HEAD desteği.
 
-GitHub'da Bibo ile Python'u hızlıca görmek için bir karşılaştırma merkezi de
-ekledim:
+Bibo'nun web tarzı hâlâ Python çerçevelerinden farklı: sınıf ve dekoratör
+yok. Rotalar düz bir Bibo map'i, handler'lar sıradan fonksiyonlar.
 
-- `COMPARISONS.md`, README'nin üstünde hız ve kolaylık tablolarıyla bağlı.
-- `comparisons/ease.md` aynı küçük web uygulamasını Bibo ve Python standart
-  kütüphanesiyle yan yana gösteriyor. Bibo sürümü 36 satır (22 kod satırı),
-  Python sürümü 63 satır (52 kod satırı). Flask ile Python daha kısa
-  olabilir ama kurulu bir paket gerekir.
-- v0.7.0 hız sayıları aynı tabloda: `fib(25)` Bibo'da 0,217 sn, CPython
-  3.11'de 0,078 sn; 200.000 turluk döngü 0,189 sn'ye 0,090 sn; başlangıç
-  0,106 sn'ye 0,062 sn. Bibo bu testlerde CPython'dan yaklaşık 1,7 ile 4,2
-  kat yavaş, daha hızlı değil. Sayfa bunu açıkça söylüyor.
+Artık 575 Python testi var. `tests/test_v09.py` içindeki 12 yeni test
+şablonları, statik dosyaları, çerez ayrıştırmayı, imzalı oturumları ve
+kurcalamaya direnci, flash mesajlarını, before/after kancalarını, özel
+404/500 sayfalarını, joker rotaları, rota gruplarını, yüklemeyi, SQLite'ı ve
+not defteri sitesini hem hızlı Python arka ucunda hem referans VM'de uçtan
+uca denetliyor.
 
-Artık 563 Python testi var. `tests/test_v08.py` içindeki 17 yeni test web
-uygulamasını iki motorda çalıştırıyor, gerçek HTTP sunucuları açıyor, kaçışı,
-JSON ve form verisini, 404/405/500 yanıtlarını deniyor, defter örneğini
-çalıştırıyor ve Python karşılaştırma uygulamasını denetliyor.
+Hız sayıları v0.7.0'dan beri aynı: `fib(25)` Bibo'da 0,217 sn, CPython
+3.11'de 0,078 sn; 200.000 turluk döngü 0,189 sn'ye 0,090 sn; başlangıç
+0,106 sn'ye 0,062 sn. Bibo bu benchmark'larda CPython'dan yaklaşık 1,7 ile
+4,2 kat yavaş ve dokümanlar bunu açıkça söylüyor. `COMPARISONS.md` ve
+README'nin üstündeki karşılaştırma merkezi hem hızı hem kolaylığı gösteriyor.
 
-Bibo hâlâ küçük bir öğrenme dili, Python'un yerine geçmiyor. Web sunucusu
-yerel bir geliştirme sunucusu, üretim sunucusu değil. Ama artık daha tam bir
-küçük dünya: küçük bir site yazıp tarayıcıda açabilir ve nasıl çalıştığının
-her parçasını okuyabilirsin.
+Web sunucusu hâlâ tek iş parçacıklı yerel bir geliştirme sunucusu, üretim
+sunucusu değil. HTTPS, kullanıcı hesabı sistemi, CSRF yardımcısı veya yönetim
+paneli yok. Gerçek bir herkese açık site için üretim çerçevesi ve sunucusu
+kullan. Öğrenmek, küçük araçlar ve tam küçük kişisel siteler için Bibo artık
+çok daha yetenekli bir yer.
 
-`examples/web/hello_site.bibo` örneğini dene ve söyle:
+Not defteri sitesini dene ve söyle:
 
-1. `web` modülüyle ilk ne yapardın?
-2. Sıradaki web özelliği ne olmalı: statik dosyalar, çerez/oturum yoksa
-   tarayıcı oyun alanı mı?
+1. Şablonlar, oturumlar ve SQLite ile ne yapardın?
+2. Sıradaki web özelliği ne olmalı: tarayıcı oyun alanı, yönetim paneli yoksa
+   daha fazla şablon özelliği mi?
 
 Repo: https://github.com/axdeshwid/bibo
-Sürüm: https://github.com/axdeshwid/bibo/releases/tag/v0.8.0
+Sürüm: https://github.com/axdeshwid/bibo/releases/tag/v0.9.0
 
 ---
 

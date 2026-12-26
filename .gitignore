@@ -18,3 +18,10 @@ dist/
 desktop.ini
 Thumbs.db
 .DS_Store
+
+# Files created by the web examples
+guestbook.txt
+notes.db
+notes.db-*
+notes_sessions/
+sessions/

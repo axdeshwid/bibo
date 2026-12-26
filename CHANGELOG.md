@@ -3,6 +3,82 @@
 Notable changes to Bibo are recorded in this file. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.9.0] - 2026-12-26
+
+### Added
+
+- Template engine (`bibo/webtemplate.py`) behind `web.render` and the new
+  `web.render_file`, configured with `web.set_templates(folder)`:
+  - `{{ value }}` output with HTML escaping by default, dotted map access,
+    indexing and `{{ value | raw }}`
+  - filters: `raw` / `safe`, `escape`, `upper`, `lower`, `title`, `trim`,
+    `length` / `len`, `default(value)`, `join(separator)`, `replace(old, new)`
+  - `{% if %}` / `{% elif %}` / `{% else %}` / `{% endif %}` with
+    comparisons, boolean logic and basic math
+  - `{% for item in items %}` with `loop.index`, `index0`, `first`, `last`,
+    `length`, plus `{% for key, value in map %}`
+  - `{% include "partial.html" %}`, `{% extends "base.html" %}` and
+    `{% block name %}...{% endblock %}` inheritance, and `{# comments #}`
+  - safe expression evaluator: values, literals, comparisons, boolean logic
+    and basic math only; function calls are rejected
+  - template files are cached by modification time and includes/parents
+    cannot escape the templates folder
+- Static files: `web.static(app, "/static", "public")` registers a safe
+  wildcard route that serves text and binary files, sets content types,
+  handles index.html, blocks path traversal and routes missing files through
+  custom 404 handlers.
+- Routing upgrades: `{path...}` wildcard segments, `web.mount(app, prefix,
+  routes)` route groups, and `HEAD` requests work for `GET` routes.
+- Request map additions: `url`, `cookies`, `files`, `client`, `host`,
+  `scheme`, `session` and `error`. Multipart form parsing fills `files` with
+  filename, content_type, size and raw bytes.
+- Responses: response maps now carry `set_cookies`; `web.cookie` and
+  `web.delete_cookie` add or expire cookies; static binary responses preserve
+  bytes.
+- Cookies and sessions: `web.sessions(app, folder, secret, cookie_name)`
+  stores JSON session files server side and gives the browser a signed
+  HttpOnly SameSite=Lax session id cookie. `req["session"]` is loaded before
+  `before` hooks and saved after `after` hooks. Tampered or unknown cookies
+  are ignored.
+- Flash messages: `web.flash(req, message)` and `web.flashes(req)` store and
+  consume one-time session messages.
+- Middleware and errors: `web.before(app, fn)` (return a response to stop
+  early or null to continue), `web.after(app, fn)` (change every response),
+  `web.on_error(app, status, fn)` custom error pages (including static 404s
+  and handler 500s with `req["error"]`) and `web.log_requests(app, true)`.
+- Uploads: `web.upload(req, name)`, `web.upload_text(file)` and
+  `web.save_upload(file, path)`.
+- SQLite standard library module (`bibo/lib/sqlite.bibo` plus
+  `bibo/sqlitemodule.py`): `sqlite.open`, `sqlite.execute`,
+  `sqlite.query`, `sqlite.last_id` and `sqlite.close`, with `?` parameters,
+  row maps, `:memory:` support and Bibo-friendly SQL errors.
+- Complete example website: `examples/web/notes_site.bibo` with templates
+  (`examples/web/notes_templates/`), static CSS/JS
+  (`examples/web/notes_static/`), SQLite storage, sessions, flash messages,
+  search, create/edit/delete, a JSON API, security headers, request logging
+  and a custom 404 page. Run from the project root with
+  `python -m bibo examples/web/notes_site.bibo 8080`.
+- Documentation: `docs/web.md` and `docs/tr/web.md` rewritten for the full
+  toolkit; README and README.tr updated; comparisons mention the expanded
+  web toolkit.
+- `tests/test_v09.py` with 12 tests covering templates, loops, filters,
+  inheritance, includes, static files, traversal blocking, cookies, signed
+  sessions, flash messages, before/after hooks, custom 404/500 handlers,
+  wildcard routes, mounts, uploads, SQLite and the notes website end to end
+  on both engines. The suite now has 575 tests.
+
+### Changed
+
+- The standard library now has eight modules: `files`, `lists`, `maps`,
+  `math`, `random`, `sqlite`, `text` and `web`.
+- `web.render` now uses the new template engine while keeping the old
+  friendly error messages for unclosed `{{`, empty placeholders and missing
+  values.
+- `.gitignore` ignores database, session and guestbook files created by the
+  web examples.
+- Version bumped to 0.9.0. The VS Code extension stays at 0.3.0. Performance
+  numbers are unchanged from v0.7.0.
+
 ## [0.8.0] - 2026-12-26
 
 ### Added

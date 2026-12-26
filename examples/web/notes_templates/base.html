@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Bibo Notes{% endblock %}</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <header class="topbar">
+        <div class="wrap topbar-inner">
+            <a class="brand" href="/">Bibo<span>Notes</span></a>
+            <nav>
+                <a href="/">All notes</a>
+                <a class="button small" href="/new">New note</a>
+            </nav>
+        </div>
+    </header>
+    <main class="wrap">
+        {% for message in flashes %}
+        <div class="flash">{{ message }}</div>
+        {% endfor %}
+        {% block content %}{% endblock %}
+    </main>
+    <footer class="wrap footer">
+        A small notes app built with Bibo's built-in web module, SQLite and templates.
+    </footer>
+    <script src="/static/app.js"></script>
+</body>
+</html>

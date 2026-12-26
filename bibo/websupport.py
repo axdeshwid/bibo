@@ -1,22 +1,37 @@
 """Python helpers behind Bibo's `web` standard library module.
 
-The user-facing API lives in bibo/lib/web.bibo (routing, templates, responses).
-This module only does the things Python's standard library does well:
-parsing HTTP requests and query strings, JSON, HTML escaping, a small local
-HTTP server and an HTTP client. Everything here uses the standard library and
-is imported lazily, so programs that do not import `web` pay nothing for it.
+The user-facing API lives in bibo/lib/web.bibo (routing, templates, responses,
+sessions, middleware). This module only does the things Python's standard
+library does well: parsing HTTP requests, query strings, forms, multipart
+uploads and JSON, HTML escaping, cookies and sessions, static files, a small
+local HTTP server and an HTTP client. Everything here uses the standard
+library and is imported lazily, so programs that do not import `web` pay
+nothing for it.
 """
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import html as _html
 import json
+import mimetypes
+import os
+import re
+import secrets
 import urllib.error
 import urllib.parse
 import urllib.request
+from email import policy as _email_policy
+from email.parser import BytesParser
+from http.cookies import SimpleCookie
 
 from .errors import BiboRuntimeError
 from .runtime import _check_argc, format_value
+
+_COOKIE_NAME = re.compile(r"^[A-Za-z0-9_.-]+$")
+_SESSION_ID = re.compile(r"^[a-f0-9]{32}$")
+_SESSION_MAX_AGE = 7 * 24 * 60 * 60
 
 
 def _need_string(value, what: str, line: int, col: int) -> str:
@@ -56,24 +71,80 @@ def _parse_json_body(body: str, content_type: str):
     return None
 
 
-def make_request(method: str, target: str, body: str, headers: dict[str, str]) -> dict:
+def _parse_cookies(header: str) -> dict[str, str]:
+    jar = SimpleCookie()
+    try:
+        jar.load(header)
+    except Exception:
+        return {}
+    return {key: urllib.parse.unquote(morsel.value) for key, morsel in jar.items()}
+
+
+def _parse_multipart(raw: bytes, content_type: str) -> tuple[dict[str, str], dict]:
+    form: dict[str, str] = {}
+    files: dict[str, dict] = {}
+    try:
+        header = f"Content-Type: {content_type}\r\nMIME-Version: 1.0\r\n\r\n".encode("latin-1")
+        message = BytesParser(policy=_email_policy.default).parsebytes(header + raw)
+        if not message.is_multipart():
+            return form, files
+        for part in message.iter_parts():
+            name = part.get_param("name", header="content-disposition")
+            if name is None:
+                continue
+            payload = part.get_payload(decode=True) or b""
+            filename = part.get_filename()
+            if filename is not None:
+                files[name] = {
+                    "filename": os.path.basename(filename) or "upload",
+                    "content_type": part.get_content_type(),
+                    "size": len(payload),
+                    "data": payload,
+                }
+            else:
+                charset = part.get_content_charset() or "utf-8"
+                try:
+                    form[name] = payload.decode(charset, errors="replace")
+                except LookupError:
+                    form[name] = payload.decode("utf-8", errors="replace")
+    except Exception:
+        return form, files
+    return form, files
+
+
+def make_request(method: str, target: str, body, headers: dict[str, str], client: str = "local") -> dict:
     """Build the request map Bibo handlers receive."""
+    if isinstance(body, (bytes, bytearray)):
+        raw = bytes(body)
+        body_text = raw.decode("utf-8", errors="replace")
+    else:
+        body_text = body if isinstance(body, str) else str(body)
+        raw = body_text.encode("utf-8")
     parts = urllib.parse.urlsplit(target)
     path = urllib.parse.unquote(parts.path) or "/"
     query = _pairs_to_map(urllib.parse.parse_qsl(parts.query, keep_blank_values=True))
     content_type = headers.get("content-type", "")
     form: dict[str, str] = {}
-    if "application/x-www-form-urlencoded" in content_type.lower() and body:
-        form = _pairs_to_map(urllib.parse.parse_qsl(body, keep_blank_values=True))
+    files: dict[str, dict] = {}
+    if "multipart/form-data" in content_type.lower():
+        form, files = _parse_multipart(raw, content_type)
+    elif "application/x-www-form-urlencoded" in content_type.lower() and body_text:
+        form = _pairs_to_map(urllib.parse.parse_qsl(body_text, keep_blank_values=True))
     return {
         "method": method.upper(),
         "path": path,
+        "url": target,
         "query": query,
         "params": {},
         "headers": headers,
-        "body": body,
+        "cookies": _parse_cookies(headers.get("cookie", "")),
+        "body": body_text,
         "form": form,
-        "json": _parse_json_body(body, content_type),
+        "json": _parse_json_body(body_text, content_type),
+        "files": files,
+        "client": client,
+        "host": headers.get("host", ""),
+        "scheme": "http",
     }
 
 
@@ -83,7 +154,9 @@ def builtin_request(engine, args, line: int, col: int, name: str):
     _check_argc(name, args, line, col, 4)
     method = _need_string(args[0], "the method", line, col)
     target = _need_string(args[1], "the path", line, col)
-    body = _need_string(args[2], "the request body", line, col)
+    body = args[2]
+    if not isinstance(body, str):
+        body = _need_string(body, "the request body", line, col)
     headers = _header_map(args[3], line, col)
     return make_request(method.strip().upper(), target, body, headers)
 
@@ -101,9 +174,217 @@ def builtin_json_encode(engine, args, line: int, col: int, name: str):
         raise BiboRuntimeError(f"web.json cannot convert this value to JSON: {error}.", line, col) from None
 
 
-def _response_map(result, line: int, col: int) -> tuple[int, dict[str, str], str]:
+def builtin_render(engine, args, line: int, col: int, name: str):
+    _check_argc(name, args, line, col, 3)
+    template = _need_string(args[0], "a template string", line, col)
+    values = args[1]
+    if not isinstance(values, dict):
+        raise BiboRuntimeError("web.render needs a map of values.", line, col)
+    directory = _need_string(args[2], "the templates folder", line, col)
+    from .webtemplate import TemplateError, render_string
+
+    try:
+        return render_string(template, values, directory)
+    except TemplateError as error:
+        raise BiboRuntimeError(str(error), line, col) from None
+
+
+def builtin_render_file(engine, args, line: int, col: int, name: str):
+    _check_argc(name, args, line, col, 3)
+    filename = _need_string(args[0], "a template name", line, col)
+    values = args[1]
+    if not isinstance(values, dict):
+        raise BiboRuntimeError("web.render_file needs a map of values.", line, col)
+    directory = _need_string(args[2], "the templates folder", line, col)
+    from .webtemplate import TemplateError, render_file
+
+    try:
+        return render_file(filename, values, directory)
+    except TemplateError as error:
+        raise BiboRuntimeError(str(error), line, col) from None
+
+
+def builtin_cookie(engine, args, line: int, col: int, name: str):
+    _check_argc(name, args, line, col, 6)
+    cookie_name = _need_string(args[0], "a cookie name", line, col).strip()
+    if not _COOKIE_NAME.match(cookie_name):
+        raise BiboRuntimeError("A cookie name may only contain letters, digits, '_', '-' and '.'.", line, col)
+    value = format_value(args[1])
+    max_age = args[2]
+    if max_age is not None:
+        if type(max_age) is not int or max_age < 0:
+            raise BiboRuntimeError("A cookie max_age must be a whole number of seconds or null.", line, col)
+    path = _need_string(args[3], "the cookie path", line, col)
+    if not path.startswith("/"):
+        raise BiboRuntimeError("A cookie path must start with '/'.", line, col)
+    http_only = args[4]
+    if not isinstance(http_only, bool):
+        raise BiboRuntimeError("The http_only cookie option must be true or false.", line, col)
+    same_site = _need_string(args[5], "the SameSite cookie option", line, col).strip().capitalize()
+    if same_site not in ("Lax", "Strict", "None", ""):
+        raise BiboRuntimeError("SameSite must be 'Lax', 'Strict', 'None' or an empty string.", line, col)
+    parts = [f"{cookie_name}={urllib.parse.quote(value, safe='')}"]
+    if max_age is not None:
+        parts.append(f"Max-Age={max_age}")
+    parts.append(f"Path={path}")
+    if http_only:
+        parts.append("HttpOnly")
+    if same_site:
+        parts.append(f"SameSite={same_site}")
+    return "; ".join(parts)
+
+
+def _session_id(token: str, secret: str) -> str | None:
+    if not token or "." not in token:
+        return None
+    sid, signature = token.split(".", 1)
+    if not _SESSION_ID.match(sid):
+        return None
+    expected = hmac.new(secret.encode("utf-8"), sid.encode("ascii"), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(signature, expected):
+        return None
+    return sid
+
+
+def _session_cookie(cookie_name: str, token: str, max_age: int) -> str:
+    return f"{cookie_name}={token}; Max-Age={max_age}; Path=/; HttpOnly; SameSite=Lax"
+
+
+def builtin_session_load(engine, args, line: int, col: int, name: str):
+    _check_argc(name, args, line, col, 3)
+    folder = _need_string(args[0], "a session folder", line, col)
+    secret = _need_string(args[1], "a session secret", line, col)
+    token = _need_string(args[2], "a session token", line, col)
+    sid = _session_id(token, secret)
+    if sid is None:
+        return {}
+    path = os.path.join(os.path.realpath(folder), sid + ".json")
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def builtin_session_save(engine, args, line: int, col: int, name: str):
+    _check_argc(name, args, line, col, 5)
+    folder = _need_string(args[0], "a session folder", line, col)
+    secret = _need_string(args[1], "a session secret", line, col)
+    session = args[2]
+    if not isinstance(session, dict):
+        raise BiboRuntimeError("A session must be a map.", line, col)
+    token = _need_string(args[3], "a session token", line, col)
+    cookie_name = _need_string(args[4], "a session cookie name", line, col)
+    sid = _session_id(token, secret)
+    if not session:
+        if token:
+            return _session_cookie(cookie_name, "", 0)
+        return None
+    if sid is None:
+        sid = secrets.token_hex(16)
+    root = os.path.realpath(folder)
+    try:
+        os.makedirs(root, exist_ok=True)
+        path = os.path.join(root, sid + ".json")
+        temporary = path + ".tmp"
+        with open(temporary, "w", encoding="utf-8") as handle:
+            json.dump(session, handle, ensure_ascii=False)
+        os.replace(temporary, path)
+    except (OSError, TypeError, ValueError) as error:
+        raise BiboRuntimeError(f"Could not save the session: {error}.", line, col) from None
+    signature = hmac.new(secret.encode("utf-8"), sid.encode("ascii"), hashlib.sha256).hexdigest()
+    return _session_cookie(cookie_name, sid + "." + signature, _SESSION_MAX_AGE)
+
+
+def _static_response(folder: str, relpath: str, line: int, col: int) -> dict:
+    root = os.path.realpath(folder)
+    if not os.path.isdir(root):
+        return {
+            "status": 404,
+            "headers": {"Content-Type": "text/plain; charset=utf-8"},
+            "body": f"404 - Static folder '{folder}' was not found.",
+        }
+    relative = relpath.replace("\\", "/").lstrip("/")
+    if relative == "":
+        relative = "index.html"
+    candidate = os.path.realpath(os.path.join(root, relative.replace("/", os.sep)))
+    try:
+        if os.path.commonpath([root, candidate]) != root:
+            raise ValueError
+    except ValueError:
+        return {"status": 404, "headers": {"Content-Type": "text/plain; charset=utf-8"}, "body": "404 - File not found"}
+    if os.path.isdir(candidate):
+        candidate = os.path.join(candidate, "index.html")
+    if not os.path.isfile(candidate):
+        return {
+            "status": 404,
+            "headers": {"Content-Type": "text/plain; charset=utf-8"},
+            "body": f"404 - File not found: {relpath}",
+        }
+    content_type = mimetypes.guess_type(candidate)[0] or "application/octet-stream"
+    if content_type == "application/javascript":
+        content_type = "text/javascript"
+    try:
+        with open(candidate, "rb") as handle:
+            raw = handle.read()
+    except OSError:
+        return {"status": 404, "headers": {"Content-Type": "text/plain; charset=utf-8"}, "body": "404 - File not found"}
+    text_like = (
+        content_type.startswith("text/")
+        or content_type in ("application/javascript", "application/json", "image/svg+xml", "application/xml")
+    )
+    if text_like:
+        content_type += "; charset=utf-8"
+        try:
+            body = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            body = raw
+    else:
+        body = raw
+    return {
+        "status": 200,
+        "headers": {"Content-Type": content_type, "Cache-Control": "no-cache"},
+        "body": body,
+    }
+
+
+def builtin_static(engine, args, line: int, col: int, name: str):
+    _check_argc(name, args, line, col, 2)
+    folder = _need_string(args[0], "a static folder", line, col)
+    relpath = _need_string(args[1], "a static file path", line, col)
+    return _static_response(folder, relpath, line, col)
+
+
+def builtin_save_upload(engine, args, line: int, col: int, name: str):
+    _check_argc(name, args, line, col, 2)
+    upload = args[0]
+    if not isinstance(upload, dict) or not isinstance(upload.get("data"), (bytes, bytearray)):
+        raise BiboRuntimeError("web.save_upload needs a value from req['files'].", line, col)
+    path = _need_string(args[1], "a file path", line, col)
+    data = bytes(upload["data"])
+    try:
+        with open(path, "wb") as handle:
+            handle.write(data)
+    except OSError as error:
+        raise BiboRuntimeError(f"Could not save the uploaded file: {error}.", line, col) from None
+    return len(data)
+
+
+def builtin_upload_text(engine, args, line: int, col: int, name: str):
+    _check_argc(name, args, line, col, 1)
+    upload = args[0]
+    if not isinstance(upload, dict) or not isinstance(upload.get("data"), (bytes, bytearray)):
+        raise BiboRuntimeError("web.upload_text needs a value from req['files'].", line, col)
+    try:
+        return bytes(upload["data"]).decode("utf-8")
+    except UnicodeDecodeError:
+        raise BiboRuntimeError("The uploaded file is not valid UTF-8 text.", line, col) from None
+
+
+def _response_map(result, line: int, col: int) -> tuple[int, list[tuple[str, str]], bytes]:
     if isinstance(result, str):
-        return 200, {"Content-Type": "text/html; charset=utf-8"}, result
+        return 200, [("Content-Type", "text/html; charset=utf-8")], result.encode("utf-8")
     if not isinstance(result, dict):
         raise BiboRuntimeError(
             "A web handler must return text or a response map such as web.html(...) or web.json(...).",
@@ -116,17 +397,32 @@ def _response_map(result, line: int, col: int) -> tuple[int, dict[str, str], str
     headers = result.get("headers", {})
     if not isinstance(headers, dict):
         raise BiboRuntimeError("A web response headers value must be a map of strings.", line, col)
-    clean_headers: dict[str, str] = {}
+    header_list: list[tuple[str, str]] = []
+    has_content_type = False
     for key, value in headers.items():
         if not isinstance(key, str) or not isinstance(value, str):
             raise BiboRuntimeError("Response headers must map strings to strings.", line, col)
-        clean_headers[key] = value
-    if not any(key.lower() == "content-type" for key in clean_headers):
-        clean_headers["Content-Type"] = "text/html; charset=utf-8"
+        if key.lower() == "content-type":
+            has_content_type = True
+        header_list.append((key, value))
+    if not has_content_type:
+        header_list.append(("Content-Type", "text/html; charset=utf-8"))
+    cookies = result.get("set_cookies", [])
+    if cookies is not None:
+        if not isinstance(cookies, list):
+            raise BiboRuntimeError("A web response set_cookies value must be a list of strings.", line, col)
+        for cookie in cookies:
+            if not isinstance(cookie, str):
+                raise BiboRuntimeError("Response cookies must be strings.", line, col)
+            header_list.append(("Set-Cookie", cookie))
     body = result.get("body", "")
-    if not isinstance(body, str):
-        body = format_value(body)
-    return status, clean_headers, body
+    if isinstance(body, (bytes, bytearray)):
+        data = bytes(body)
+    elif isinstance(body, str):
+        data = body.encode("utf-8")
+    else:
+        data = format_value(body).encode("utf-8")
+    return status, header_list, data
 
 
 def builtin_serve(engine, args, line: int, col: int, name: str):
@@ -134,7 +430,7 @@ def builtin_serve(engine, args, line: int, col: int, name: str):
     app = args[0]
     port = args[1]
     dispatch = args[2]
-    if type(port) is not int or not isinstance(port, int) or isinstance(port, bool) or not (1 <= port <= 65535):
+    if type(port) is not int or isinstance(port, bool) or not (1 <= port <= 65535):
         raise BiboRuntimeError("web.serve needs a port number from 1 to 65535.", line, col)
     from http.server import BaseHTTPRequestHandler, HTTPServer
 
@@ -150,20 +446,22 @@ def builtin_serve(engine, args, line: int, col: int, name: str):
             except ValueError:
                 length = 0
             raw = self.rfile.read(length) if length > 0 else b""
-            body = raw.decode("utf-8", errors="replace")
             headers = {key.lower(): value for key, value in self.headers.items()}
-            request = make_request(self.command, self.path, body, headers)
+            client = self.client_address[0] if self.client_address else "local"
+            request = make_request(self.command, self.path, raw, headers, client)
             try:
                 response = engine.call_function(dispatch, [app, request], line, col)
-                status, response_headers, response_body = _response_map(response, line, col)
+                status, response_headers, data = _response_map(response, line, col)
             except Exception as error:  # keep the server alive when one handler fails
                 message = getattr(error, "message", None) or str(error)
                 status = 500
-                response_headers = {"Content-Type": "text/plain; charset=utf-8"}
-                response_body = "500 - " + message
-            data = response_body.encode("utf-8")
+                response_headers = [("Content-Type", "text/plain; charset=utf-8")]
+                data = ("500 - " + message).encode("utf-8")
+            if isinstance(app, dict) and app.get("log_requests"):
+                engine.write(f"{self.command} {self.path} -> {status}\n")
+                engine.flush()
             self.send_response(status)
-            for key, value in response_headers.items():
+            for key, value in response_headers:
                 if key.lower() == "content-length":
                     continue
                 self.send_header(key, value)
@@ -184,7 +482,11 @@ def builtin_serve(engine, args, line: int, col: int, name: str):
         server = HTTPServer(("127.0.0.1", port), Handler)
     except OSError as error:
         reason = error.strerror or str(error)
-        raise BiboRuntimeError(f"web.serve could not listen on port {port}: {reason}.", line, col) from None
+        raise BiboRuntimeError(
+            f"web.serve could not listen on port {port}: {reason}. Try another port such as 8080 or 8765.",
+            line,
+            col,
+        ) from None
     engine.write(f"Bibo web server: http://127.0.0.1:{port}\n")
     engine.flush()
     try:

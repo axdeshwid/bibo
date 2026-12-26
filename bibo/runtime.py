@@ -885,6 +885,15 @@ def builtin_map_remove(vm: "VM", args: list[Any], line: int, col: int, name: str
     return target.pop(key)
 
 
+def _lazy_module_builtin(module_name: str, function_name: str) -> Callable[..., Any]:
+    """Load standard-library helper modules only when a program uses them."""
+    def call(vm: Any, args: list[Any], line: int, col: int, name: str) -> Any:
+        module = __import__("bibo." + module_name, fromlist=[function_name])
+        return getattr(module, function_name)(vm, args, line, col, name)
+
+    return call
+
+
 def _lazy_web_builtin(function_name: str) -> Callable[..., Any]:
     """Load the web helpers only when a program actually imports `web`."""
     def call(vm: Any, args: list[Any], line: int, col: int, name: str) -> Any:
@@ -923,6 +932,20 @@ BUILTINS: dict[str, Callable[["VM", list[Any], int, int, str], Any]] = {
     "_web_request": _lazy_web_builtin("builtin_request"),
     "_web_fetch": _lazy_web_builtin("builtin_fetch"),
     "_web_serve": _lazy_web_builtin("builtin_serve"),
+    "_web_render": _lazy_web_builtin("builtin_render"),
+    "_web_render_file": _lazy_web_builtin("builtin_render_file"),
+    "_web_cookie": _lazy_web_builtin("builtin_cookie"),
+    "_web_session_load": _lazy_web_builtin("builtin_session_load"),
+    "_web_session_save": _lazy_web_builtin("builtin_session_save"),
+    "_web_static": _lazy_web_builtin("builtin_static"),
+    "_web_save_upload": _lazy_web_builtin("builtin_save_upload"),
+    "_web_upload_text": _lazy_web_builtin("builtin_upload_text"),
+    # Private helpers for the sqlite module (loaded lazily).
+    "_sqlite_open": _lazy_module_builtin("sqlitemodule", "builtin_open"),
+    "_sqlite_execute": _lazy_module_builtin("sqlitemodule", "builtin_execute"),
+    "_sqlite_query": _lazy_module_builtin("sqlitemodule", "builtin_query"),
+    "_sqlite_last_id": _lazy_module_builtin("sqlitemodule", "builtin_last_id"),
+    "_sqlite_close": _lazy_module_builtin("sqlitemodule", "builtin_close"),
 }
 
 

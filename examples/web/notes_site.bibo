@@ -1,0 +1,260 @@
+# Bibo Notes: a complete little website built with Bibo's web module.
+#
+# From the project root (or the installed Bibo folder):
+#
+#   python -m bibo examples/web/notes_site.bibo 8080
+#
+# Optional arguments: port, database file, session folder.
+#
+#   python -m bibo examples/web/notes_site.bibo 8080 notes.db notes_sessions
+#
+# What it shows:
+#   - templates with extends/include/for/if/filters and automatic HTML escaping
+#   - static CSS and JavaScript files with web.static
+#   - SQLite storage with sqlite.open/execute/query
+#   - sessions and flash messages
+#   - before/after hooks, custom 404 page and request logging
+#   - HTML pages and a small JSON API
+
+import sqlite
+import text as txt
+import web
+
+
+web.set_templates("examples/web/notes_templates")
+
+port = 8080
+db_path = "notes.db"
+session_folder = "notes_sessions"
+secret = "bibo-notes-demo-secret"
+
+if len(args) > 0 {
+    port = num(args[0])
+}
+if len(args) > 1 {
+    db_path = args[1]
+}
+if len(args) > 2 {
+    session_folder = args[2]
+}
+
+database = sqlite.open(db_path)
+
+
+fn setup() {
+    sqlite.execute(database, "CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")
+    count = sqlite.query(database, "SELECT count(*) AS total FROM notes")[0]["total"]
+    if count == 0 {
+        sqlite.execute(database, "INSERT INTO notes (title, body, created) VALUES (?, ?, datetime('now', 'localtime'))", [
+            "Welcome to Bibo Notes",
+            "This little website is written in Bibo. It uses templates, static CSS and JavaScript, SQLite for storage, sessions for flash messages and a small JSON API.\n\nCreate a note, search your notes or open a note to edit it."
+        ])
+        sqlite.execute(database, "INSERT INTO notes (title, body, created) VALUES (?, ?, datetime('now', 'localtime'))", [
+            "Try the search",
+            "Search looks in both the title and the body. Type / anywhere on the page to jump to the search box.\n\nThe JSON API lives at /api/notes. Try GET /api/notes or POST /api/notes with JSON {\"title\": \"API note\", \"body\": \"Hello\"}."
+        ])
+    }
+}
+
+
+fn page_values(req, values) {
+    values["flashes"] = web.flashes(req)
+    return values
+}
+
+
+fn render_page(req, template, values, status = 200) {
+    return web.html(web.render_file(template, page_values(req, values)), status)
+}
+
+
+fn not_found(req) {
+    return render_page(req, "404.html", {"path": req["path"]}, 404)
+}
+
+
+fn note_id_from(req) {
+    raw = req["params"]["id"]
+    if not is_number(raw) {
+        return null
+    }
+    value = num(raw)
+    if value < 1 {
+        return null
+    }
+    return value
+}
+
+
+fn find_note(note_id) {
+    rows = sqlite.query(database, "SELECT id, title, body, created FROM notes WHERE id = ?", [note_id])
+    if len(rows) == 0 {
+        return null
+    }
+    return rows[0]
+}
+
+
+fn list_notes(search) {
+    search = txt.trim(search)
+    if search == "" {
+        return sqlite.query(database, "SELECT id, title, body, created FROM notes ORDER BY id DESC")
+    }
+    pattern = "%" + search + "%"
+    return sqlite.query(database, "SELECT id, title, body, created FROM notes WHERE title LIKE ? OR body LIKE ? ORDER BY id DESC", [pattern, pattern])
+}
+
+
+fn total_notes() {
+    return sqlite.query(database, "SELECT count(*) AS total FROM notes")[0]["total"]
+}
+
+
+fn home(req) {
+    search = web.input(req, "q", "")
+    notes = list_notes(search)
+    values = {
+        "notes": notes,
+        "query": txt.trim(search),
+        "total": len(notes)
+    }
+    return render_page(req, "index.html", values)
+}
+
+
+fn new_form(req) {
+    values = {
+        "heading": "New note",
+        "eyebrow": "Create",
+        "action": "/notes",
+        "note": {"title": "", "body": ""}
+    }
+    return render_page(req, "form.html", values)
+}
+
+
+fn create_note(req) {
+    title = txt.trim(web.input(req, "title", ""))
+    body = txt.trim(web.input(req, "body", ""))
+    if title == "" {
+        web.flash(req, "Please add a title.")
+        return web.redirect("/new")
+    }
+    sqlite.execute(database, "INSERT INTO notes (title, body, created) VALUES (?, ?, datetime('now', 'localtime'))", [title, body])
+    web.flash(req, "Note saved.")
+    return web.redirect("/notes/" + str(sqlite.last_id(database)))
+}
+
+
+fn show_note(req) {
+    note_id = note_id_from(req)
+    if note_id == null {
+        return not_found(req)
+    }
+    note = find_note(note_id)
+    if note == null {
+        return not_found(req)
+    }
+    return render_page(req, "note.html", {"note": note})
+}
+
+
+fn edit_form(req) {
+    note_id = note_id_from(req)
+    if note_id == null {
+        return not_found(req)
+    }
+    note = find_note(note_id)
+    if note == null {
+        return not_found(req)
+    }
+    values = {
+        "heading": "Edit note",
+        "eyebrow": "Update #" + str(note_id),
+        "action": "/notes/" + str(note_id) + "/edit",
+        "note": note
+    }
+    return render_page(req, "form.html", values)
+}
+
+
+fn update_note(req) {
+    note_id = note_id_from(req)
+    if note_id == null {
+        return not_found(req)
+    }
+    note = find_note(note_id)
+    if note == null {
+        return not_found(req)
+    }
+    title = txt.trim(web.input(req, "title", ""))
+    body = txt.trim(web.input(req, "body", ""))
+    if title == "" {
+        web.flash(req, "Please add a title.")
+        return web.redirect("/notes/" + str(note_id) + "/edit")
+    }
+    sqlite.execute(database, "UPDATE notes SET title = ?, body = ? WHERE id = ?", [title, body, note_id])
+    web.flash(req, "Note updated.")
+    return web.redirect("/notes/" + str(note_id))
+}
+
+
+fn delete_note(req) {
+    note_id = note_id_from(req)
+    if note_id == null {
+        return not_found(req)
+    }
+    sqlite.execute(database, "DELETE FROM notes WHERE id = ?", [note_id])
+    web.flash(req, "Note deleted.")
+    return web.redirect("/")
+}
+
+
+fn api_notes(req) {
+    if req["method"] == "GET" {
+        rows = sqlite.query(database, "SELECT id, title, body, created FROM notes ORDER BY id DESC")
+        return web.json({"notes": rows, "total": total_notes()})
+    }
+    title = txt.trim(web.input(req, "title", ""))
+    body = txt.trim(web.input(req, "body", ""))
+    if title == "" {
+        return web.json({"error": "Title is required."}, 400)
+    }
+    sqlite.execute(database, "INSERT INTO notes (title, body, created) VALUES (?, ?, datetime('now', 'localtime'))", [title, body])
+    note = find_note(sqlite.last_id(database))
+    return web.json(note, 201)
+}
+
+
+fn add_security_headers(req, response) {
+    response["headers"]["X-Content-Type-Options"] = "nosniff"
+    response["headers"]["X-Frame-Options"] = "SAMEORIGIN"
+    response["headers"]["Referrer-Policy"] = "same-origin"
+    return response
+}
+
+
+fn build_app() {
+    application = web.app({
+        "GET /": home,
+        "GET /new": new_form,
+        "POST /notes": create_note,
+        "GET /notes/{id}": show_note,
+        "GET /notes/{id}/edit": edit_form,
+        "POST /notes/{id}/edit": update_note,
+        "POST /notes/{id}/delete": delete_note,
+        "GET /api/notes": api_notes,
+        "POST /api/notes": api_notes
+    })
+    web.static(application, "/static", "examples/web/notes_static")
+    web.sessions(application, session_folder, secret)
+    web.on_error(application, 404, not_found)
+    web.after(application, add_security_headers)
+    web.log_requests(application, true)
+    return application
+}
+
+
+setup()
+application = build_app()
+web.serve(application, port)

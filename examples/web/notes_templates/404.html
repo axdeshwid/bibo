@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Not found | Bibo Notes{% endblock %}
+{% block content %}
+<section class="empty">
+    <p class="eyebrow">404</p>
+    <h1>We could not find that page.</h1>
+    <p><code>{{ path }}</code> does not exist in this notebook.</p>
+    <a class="button" href="/">Back to notes</a>
+</section>
+{% endblock %}
