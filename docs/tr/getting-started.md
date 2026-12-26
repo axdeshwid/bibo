@@ -389,6 +389,25 @@ python -m bibo --vm examples/hello.bibo
 
 Benchmark'ta `fib(25)` yaklaşık 7,6 kat, 200.000 turluk döngü 5,8 kat hızlandı; başlangıç da kısaldı. Ayrıntılı sayılar `README.tr.md` ve `benchmarks/README.md` dosyalarında.
 
+### v0.8.0 ile gelenler (web)
+
+v0.8.0 standart kütüphaneye bir `web` modülü ekler. Kendi küçük web siteni veya JSON API'ni yalnızca Bibo ile yazabilirsin. Rotalar bir map, handler'lar sıradan fonksiyonlar; sınıf ve dekoratör yok:
+
+```bibo
+import web
+
+fn home(req) {
+    name = web.input(req, "name", "world")
+    body = web.render("<h1>Merhaba, {{ name }}!</h1>", {"name": name})
+    return web.html(web.page("Ana Sayfa", body))
+}
+
+app = web.app({"GET /": home})
+web.serve(app, 8000)
+```
+
+Tarayıcıda `http://127.0.0.1:8000/` adresini aç. Hazır örnekler `examples/web/hello_site.bibo` ve `examples/web/guestbook.bibo`; ayrıntılı rehber [`docs/tr/web.md`](web.md). Python ile hız ve kolaylık karşılaştırması [`docs/tr/karsilastirma.md`](karsilastirma.md) sayfasında.
+
 ## 7. Sık takıldığın yerler ve çözümleri
 
 | Ne görüyorsun? | Sebebi | Çözümü |
@@ -435,11 +454,15 @@ Bibo/
 │       ├── getting-started.md   ← bu rehber
 │       ├── testing-guide.md     ← test etme rehberi + 13 alıştırma
 │       ├── github-posting.md    ← GitHub paylaşımları için yazım rehberi
+│       ├── web.md               ← web modülü rehberi
+│       ├── karsilastirma.md     ← Bibo vs Python hız ve kolaylık
 │       └── announcement.md      ← sürüm duyurusu taslağı (Türkçe)
 ├── README.tr.md             ← dilin tam dokümantasyonu (Türkçe)
 ├── README.md                ← İngilizce dokümantasyon
+├── COMPARISONS.md           ← hız ve kolaylık karşılaştırma merkezi (İngilizce)
+├── comparisons/             ← çalıştırılabilir Bibo ve Python karşılaştırma uygulamaları
 ├── pyproject.toml           ← pip ile kurulum ve bibo komutu
-├── tests/                   ← otomatik testler (546 test: test_bibo.py, test_v06.py ve test_v07.py)
+├── tests/                   ← otomatik testler (563 test: test_bibo.py, test_v06.py, test_v07.py ve test_v08.py)
 ├── tools/
 │   ├── self_check.py        ← tek komutla kontrol aracı
 │   ├── profile_bibo.py      ← iki motor için aşama süreleri ve cProfile

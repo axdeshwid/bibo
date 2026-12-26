@@ -8,24 +8,54 @@
 
 Bibo, Python ile sıfırdan yazdığım küçük bir programlama dili. Bir dilin nasıl çalıştığını öğrenmek için başladım ve her sürümde biraz daha büyütüyorum.
 
-Uygulama, harici bağımlılık olmadan Python 3.10+ ile yazılmış yaklaşık 6.600 satır: lexer, parser, bytecode derleyici, referans yığın sanal makinesi, hızlı Python arka ucu, REPL ve modül yükleyici. Standart kütüphane `bibo/lib/` içinde Bibo ile yazılmış altı modülden (`math`, `text`, `lists`, `random`, `maps`, `files`) ve yaklaşık 1.030 satırdan oluşuyor; test sayısı 546. `vscode/` klasöründeki VS Code eklentisinin de Node.js ile çalışan 11 kontrolü var.
+Uygulama, harici bağımlılık olmadan Python 3.10+ ile yazılmış yaklaşık 6.850 satır: lexer, parser, bytecode derleyici, referans yığın sanal makinesi, hızlı Python arka ucu, `web` standart kütüphane motoru, REPL ve modül yükleyici. Standart kütüphane `bibo/lib/` içinde Bibo ile yazılmış yedi modülden (`math`, `text`, `lists`, `random`, `maps`, `files`, `web`) ve yaklaşık 1.330 satırdan oluşuyor; test sayısı 563. `vscode/` klasöründeki VS Code eklentisinin de Node.js ile çalışan 11 kontrolü var.
 
-**Güncel sürüm: v0.7.0** (varsayılan hızlı Python arka ucu, iyileştirilmiş referans VM, `--vm` yedeği, `--emit-python`, daha hızlı başlangıç; v0.6'daki tüm dil özellikleri dahil; VS Code eklentisi 0.3.0). Sürümlerde ne değiştiğini [CHANGELOG.md](CHANGELOG.md) dosyasında bulabilirsin.
+**Güncel sürüm: v0.8.0** (yerel siteler ve JSON API'leri için yerleşik `web` modülü, rota map'leri, güvenli HTML şablonları, web örnekleri ve yeni karşılaştırma sayfası; v0.7 performans çalışmaları ve v0.6 dil özellikleri dahil; VS Code eklentisi 0.3.0). Sürümlerde ne değiştiğini [CHANGELOG.md](CHANGELOG.md) dosyasında bulabilirsin.
+
+## Bibo ve Python: hızlı karşılaştırma
+
+Bibo ile Python'u hızlıca karşılaştırmak için buradan başla:
+
+- **[docs/tr/karsilastirma.md](docs/tr/karsilastirma.md)**: hız ve kolaylık tabloları, Bibo'nun neyi kolaylaştırdığı ve Python'un nerede daha iyi olduğu.
+- **[COMPARISONS.md](COMPARISONS.md)**: İngilizce karşılaştırma merkezi.
+- **[benchmarks/README.md](benchmarks/README.md)**: benchmark programları, yöntem ve `benchmarks/results/` ham sonuçları.
+- **[comparisons/ease.md](comparisons/ease.md)**: aynı küçük web uygulamasının Bibo ve Python ile yan yana kodu, satır sayıları ve gerçek hata çıktıları.
+
+| Hızlı karşılaştırma | Bibo v0.8.0 | Python 3.11 | Kaynak |
+|---|---:|---:|---|
+| Özyinelemeli `fib(25)` | 0,217 sn | 0,078 sn | [benchmarks](benchmarks/README.md) |
+| `while` döngüsü, 200.000 tur | 0,189 sn | 0,090 sn | [benchmarks](benchmarks/README.md) |
+| Küçük web uygulaması kod boyutu | 36 satır (22 kod) | 63 satır (52 kod) | [comparisons/bibo/hello_web.bibo](comparisons/bibo/hello_web.bibo) ve [comparisons/python/hello_web.py](comparisons/python/hello_web.py) |
+| O web uygulaması için bağımlılık | yok, `web` yerleşik | karşılaştırılan dosyada yalnızca standart kütüphane; Flask/FastAPI `pip` ister | [comparisons/ease.md](comparisons/ease.md) |
+
+Bibo Python'dan hızlı değil ve Python'un ekosistemine sahip değil. Bibo öğrenmek, küçük script'ler yazmak ve tüm uygulamasını inceleyebileceğin web uygulamaları yapmak için sıfırdan geliştirilmiş küçük, okunabilir bir dil. Web rota tarzı Bibo'ya özgü: rotalar bir map, handler'lar fonksiyon, şablonlar değerleri varsayılan olarak HTML kaçışından geçiriyor.
 
 ## Bu proje hakkında
 
 Bibo'yu dillerin nasıl yapıldığını öğrenmek için geliştiriyorum; bu yüzden kodu baştan sona okunabilecek kadar küçük tutuyorum. Bazı tercihler bu hedeften geliyor:
 
-- Uygulama on üç küçük Python dosyasından oluşuyor; sade kod var, parser üreteci yok.
-- Standart kütüphane Bibo'nun kendisiyle (`bibo/lib/`) yazıldı; programlarınla aynı motorlarda çalışır, aynı zamanda okuma malzemesi olur.
+- Uygulama on dört küçük Python dosyasından oluşuyor; sade kod var, parser üreteci yok.
+- Standart kütüphane Bibo'nun kendisiyle (`bibo/lib/`) yazıldı; programlarınla aynı motorlarda çalışır, aynı zamanda okuma malzemesi olur. Yalnızca `web` modülünün düşük seviyeli yardımcıları Python standart kütüphanesini kullanır.
 - Bloklar yalnızca `{ }` ile yazılır, girinti önemli değildir. Bir satır işlemden sonra, `( )` / `[ ]` içinde ya da bir map yazımının `{ }` parantezleri içinde alt satıra devam edebilir.
 - Bibo küçük konularda Python'dan daha rahattır: her değer koşul olabilir (`0`, `""`, `[]`, `{}` ve `null` yanlış sayılır), `+` metinle sayıyı birleştirir, `*` metni ve listeyi tekrarlar.
 - Hatalar dosyayı, satırı, sütunu, ilgili kaynak satırını ve tam karakteri gösterir. Hata içe aktarılan bir modülün içindeyse gösterilen dosya o modülün dosyasıdır.
 - Her sürümde testler, örnekler ve bir benchmark var; dokümanlardaki sayılar gerçekten ölçülen sayılar.
 
-Varsayılan hızlı arka uçla Bibo, aşağıdaki benchmark'larda CPython'dan yaklaşık 2 ile 4 kat yavaş (süreç başlangıcı dahil); v0.6.0'da bu fark 9 ile 20 kattı. Yine de yeni bir programlama yaklaşımı getirmiyor. Bugün en yüksek hız ya da geniş bir ekosistem gerekiyorsa Python, JavaScript veya Rust daha iyi birer araç. Bibo öğrenmek, küçük script'ler yazmak ve bir derleyicinin, sanal makinenin ve ikinci bir çalıştırma arka ucunun nasıl çalıştığını merak edenler için.
+Varsayılan hızlı arka uçla Bibo, aşağıdaki benchmark'larda CPython'dan yaklaşık 2 ile 4 kat yavaş (süreç başlangıcı dahil); v0.6.0'da bu fark 9 ile 20 kattı. Yine de yeni bir programlama yaklaşımı getirmiyor. Bugün en yüksek hız ya da geniş bir ekosistem gerekiyorsa Python, JavaScript veya Rust daha iyi birer araç. Bibo öğrenmek, küçük script'ler yazmak ve bir derleyicinin, sanal makinenin, ikinci bir çalıştırma arka ucunun ve küçük bir web çerçevesinin nasıl çalıştığını merak edenler için.
 
-## v0.7.0'da neler var?
+## v0.8.0'da neler var?
+
+- **Yerleşik `web` modülü:** yalnızca Bibo ve Python standart kütüphanesiyle yerel siteler ve JSON API'leri yap. Kurulacak paket yok
+- **Bibo'ya özgü web tarzı:** rotalar düz bir Bibo map'i (`"GET /users/{name}": user_page`), handler'lar sıradan fonksiyonlar; sınıf ve dekoratör yok. `web.app(...)` uygulamayı oluşturur, `web.serve(app, 8000)` sunucuyu başlatır
+- **Tek girdi yardımcısı:** `web.input(req, "name", "guest")` rota parametreleri, query, form ve JSON gövdesini tek çağrıda okur
+- **Varsayılan güvenli şablonlar:** `web.render("<h1>{{ name }}</h1>", {"name": name})` her değeri HTML kaçışından geçirir; `web.page(title, body)` tam bir sayfa sarar
+- **Yanıtlar ve istemci istekleri:** `web.html`, `web.text`, `web.json`, `web.redirect`; `web.handle` port açmadan istek dener; `web.get`, `web.post`, `web.fetch` dışarıya HTTP isteği yapar
+- **Web örnekleri:** [`examples/web/hello_site.bibo`](examples/web/hello_site.bibo) (HTML + JSON API) ve [`examples/web/guestbook.bibo`](examples/web/guestbook.bibo) (mesajları dosyaya kaydeder ve HTML'de kaçırır)
+- **Web rehberi:** Türkçe [`docs/tr/web.md`](docs/tr/web.md) ve İngilizce [`docs/web.md`](docs/web.md)
+- **Karşılaştırma merkezi:** [`docs/tr/karsilastirma.md`](docs/tr/karsilastirma.md), [`COMPARISONS.md`](COMPARISONS.md), [`comparisons/ease.md`](comparisons/ease.md) ve çalıştırılabilir [`comparisons/bibo/hello_web.bibo`](comparisons/bibo/hello_web.bibo) ile [`comparisons/python/hello_web.py`](comparisons/python/hello_web.py)
+- **İki motor da `web` ile çalışır:** hızlı Python arka ucu ve referans VM aynı `web.bibo` dosyasını çalıştırır; `tests/test_v08.py` istekleri, yanıtları, kaçışı, JSON'u, form verisini, gerçek HTTP sunucularını, defter örneğini ve istemci `fetch` işlemini iki motorda da dener. Test sayısı artık 563
+
+### v0.7.0 performansı (hâlâ güncel)
 
 - **Varsayılan hızlı Python arka ucu:** AST, Python kaynak koduna derlenir ve CPython tarafından çalıştırılır (`bibo/pybackend.py`). Sade tam sayı aritmetiği, karşılaştırmalar ve Bibo fonksiyon çağrıları korumalı hızlı yollar kullanır; diğer her şey (metin birleştirme, katı eşitlik, liste ve map kontrolleri, `try` / `catch`) hata mesajlarının aynı kalması için `bibo/runtime.py` içindeki ortak yardımcılardan geçer
 - **Referans VM oracle olarak kalıyor:** `bibo --vm dosya.bibo`, `run(..., backend="vm")` ve testlerdeki karşılaştırmalar yığın VM'ini çalıştırır. VM de v0.7.0'da hızlandı: karşılaştırma ve atlamayı birleştiren komutlar, gömülü tam sayı yolları, önceden hesaplanan fonksiyon argüman sayısı ve yaprak fonksiyonlarda `Frame` ayırmama
@@ -36,7 +66,7 @@ Varsayılan hızlı arka uçla Bibo, aşağıdaki benchmark'larda CPython'dan ya
 - **Yeni benchmark aracı:** yedi program ve bir başlangıç kontrolü, ısınma turları, medyan ve MAD, süreç başlangıcı dahil, `--json` ile JSON çıktısı ve `--backend python|vm`. Sonuçlar `benchmarks/results/` klasöründe
 - **Benchmark sonuçları:** `fib(25)` 1,644 s'den 0,217 s'ye (7,6 kat hızlı), 200.000 turluk döngü 1,092 s'den 0,189 s'ye (5,8 kat hızlı) indi; ikisi de artık CPython'dan yaklaşık 2 ile 3 kat yavaş
 
-Bibo v0.7.0, v0.6.0'daki tüm dil özelliklerini içerir:
+Bibo v0.8.0, v0.6.0'daki tüm dil özelliklerini içerir:
 
 - Map'ler: `{"name": "Sam", "age": 18}`, `user["name"]`, `user["age"] = 19`, `len(user)`, `"name" in user`, `for key in user`, eşitlik ve doğruluk değeri. Anahtarlar metindir. `maps` modülü `keys`, `values`, `items`, `get` ve `remove` ekler
 - Dilimleme: listelerde ve metinlerde `items[1:3]`, `items[:2]`, `items[2:]` ve negatif konumlar. `items[::2]` gibi adımlar henüz desteklenmiyor
@@ -728,7 +758,7 @@ Standart kütüphanede altı modül var:
 
 ```bibo
 import math
-print(math.sqrt(2))          # 1.414213562373095
+print(math.sqrt(2))          # 1.414213563373095
 print(math.round(2.5))       # 3
 print(math.factorial(5))     # 120
 print(math.clamp(15, 0, 10)) # 10
@@ -855,6 +885,50 @@ print(random.choice(["math", "text", "lists"])) # lists
 
 Standart kütüphane argümanlarını kontrol eder ve hataları sade bir dille anlatmak için `error()` hazır fonksiyonunu kullanır: `math.sqrt("x")` çağrısı `math.sqrt needs a number, but got string.` mesajını verir.
 
+### Web uygulamaları
+
+`web`, küçük yerel siteler ve JSON API'leri için standart kütüphanede bulunan bir modüldür. Yalnızca Bibo ve Python standart kütüphanesini kullanır; kurulacak bir şey yoktur. Tam anlatım [`docs/tr/web.md`](docs/tr/web.md) dosyasında.
+
+```bibo
+import web
+
+fn home(req) {
+    name = web.input(req, "name", "world")
+    body = web.render("<h1>Merhaba, {{ name }}!</h1>", {"name": name})
+    return web.html(web.page("Ana Sayfa", body))
+}
+
+fn greet(req) {
+    return web.json({"mesaj": "Merhaba, " + web.input(req, "name", "world") + "!"})
+}
+
+app = web.app({
+    "GET /": home,
+    "GET /greet": greet,
+    "GET /users/{name}": home
+})
+
+web.serve(app, 8000)
+```
+
+`python -m bibo app.bibo` ile çalıştır, sonra tarayıcıda `http://127.0.0.1:8000/` adresini aç. Tam örnekler `examples/web/` klasöründe (`hello_site.bibo` ve `guestbook.bibo`).
+
+| Fonksiyon | Görevi |
+|---|---|
+| `web.app(routes)` | `"METHOD /yol": handler` çiftlerinden oluşan map'ten uygulama oluşturur |
+| `web.route(app, method, path, handler)` | Var olan uygulamaya rota ekler |
+| `web.handle(app, method, path, body, headers)` | Port açmadan tek isteği program içinde işler |
+| `web.serve(app, port)` | `127.0.0.1` üzerinde yerel HTTP sunucusu başlatır (varsayılan port 8000) |
+| `web.input(req, key, default)` | Rota parametresi, query, form veya JSON'dan değer okur |
+| `web.render(template, values)` | `{{ key }}` yerlerine HTML kaçışlı değer koyar |
+| `web.page(title, body)` | Başlık ve gövdeyi tam bir HTML belgesine sarar |
+| `web.html`, `web.text`, `web.json`, `web.redirect` | Yanıt oluşturur |
+| `web.get`, `web.post`, `web.fetch` | Dışarıya HTTP isteği yapar |
+
+Bibo'nun web tarzı Python çerçevelerinden bilerek farklı: sınıf ve dekoratör yok, rota map'i ve sıradan fonksiyonlar var. Handler bir istek map'i alır (`method`, `path`, `query`, `params`, `headers`, `body`, `form`, `json`) ve metin ya da bir yanıt yardımcısının sonucunu döndürür. `/users/{name}` gibi rota kalıpları `req["params"]` içini doldurur. Handler içindeki hatalar sunucuyu durdurmaz, `500` yanıtına döner. Sunucu tek iş parçacıklıdır; öğrenme ve yerel araçlar içindir, üretim için değildir.
+
+Aynı uygulamanın Bibo ve Python ile yan yana hali için [`docs/tr/karsilastirma.md`](docs/tr/karsilastirma.md) ve [`COMPARISONS.md`](COMPARISONS.md) sayfalarına bak.
+
 ### Hazır fonksiyonlar
 
 | Fonksiyon | Görevi | Örnek |
@@ -881,7 +955,7 @@ Standart kütüphane argümanlarını kontrol eder ve hataları sade bir dille a
 `bibo` komutunu (ya da kaynak klasörde `python -m bibo` komutunu) argümansız çalıştırınca REPL açılır. Yazdığın her satırı hemen çalıştırır ve ifadelerin sonucunu ekrana yazar:
 
 ```text
-Bibo 0.7.0 - interactive shell
+Bibo 0.8.0 - interactive shell
 Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit.
 Try: print("Hello!")   or   2 + 3 * 4   or   import math
 Tip: blocks use { }, indentation is free, and a line ending in an
@@ -985,7 +1059,7 @@ try {
 
 Hata mesajları dilin hedef kitlesi uluslararası olduğu için İngilizcedir.
 
-### Bilinen sınırlar (v0.7.0)
+### Bilinen sınırlar (v0.8.0)
 
 - Editör desteği şimdilik yalnızca VS Code eklentisiyle var; diğer editörlerde `.bibo` dosyaları düz metin görünür.
 - Küme (set) ve tuple yok. Map'ler her zaman metin anahtarı kullanır. `maps.items` tuple yerine `[anahtar, deger]` listeleri döndürür.
@@ -1008,6 +1082,9 @@ Hata mesajları dilin hedef kitlesi uluslararası olduğu için İngilizcedir.
 - Sayılarda ondalık ayırıcı noktadır: `3,14` değil `3.14`.
 - Özyineleme korumalıdır; sonsuz özyineleme temiz bir hata verir. İki motor da 1.000 iç içe çağrıda durur ve aynı Bibo hatasını bildirir.
 - Hızlı arka uç yalnızca program çalıştırmada ve `run()` çağrısında varsayılandır. Etkileşimli REPL hâlâ referans VM'i kullanır.
+- `web` modülü tek iş parçacıklı yerel bir geliştirme sunucusudur. HTTPS, oturum, kullanıcı hesabı, veritabanı katmanı, statik dosya yardımcısı ve şablon döngüsü yoktur; tekrarlanan HTML'yi Bibo döngüleriyle kurup `web.render` ile değerleri kaçır. Herkese açık site için üretim çerçevesi ve sunucusu kullan.
+- `web.fetch` yönlendirmeleri izler ve son yanıtı döndürür; çerez, vekil sunucu veya akış desteği yoktur. Basit HTTP istekleri ve öğrenme içindir, tam bir HTTP istemcisi değildir.
+- Web uygulamaları `files` ile metin dosyası okuyup yazabilir; Bibo'da veritabanı sürücüsü veya ikili dosya API'si yoktur.
 
 ## Örnekler
 
@@ -1084,6 +1161,7 @@ Bibo/
 │   ├── runtime.py       # ortak değerler, işlemler, hazır fonksiyonlar, hatalar, çağrı yardımcıları
 │   ├── vm.py            # referans yığın VM, modül yükleyici, try/catch işleyicileri
 │   ├── pybackend.py     # hızlı arka uç: AST -> Python kaynağı, motor ve hata eşleme
+│   ├── websupport.py    # web modülünün arkasındaki Python standart kütüphane yardımcıları
 │   ├── repl.py          # etkileşimli kabuk
 │   ├── errors.py        # hata sınıfları ve hata biçimlendirme
 │   └── lib/             # Bibo ile yazılmış standart kütüphane
@@ -1092,7 +1170,8 @@ Bibo/
 │       ├── maps.bibo
 │       ├── math.bibo
 │       ├── random.bibo
-│       └── text.bibo
+│       ├── text.bibo
+│       └── web.bibo     # uygulamalar, rotalar, şablonlar, yanıtlar ve dispatch
 ├── installer/
 │   └── BiboSetup.cs     # Windows kurulum kaynağı (C#, .NET Framework 4)
 ├── vscode/              # VS Code eklentisi (dil, renklendirme, çalıştırma düğmesi, Code Runner kurulumu)
@@ -1101,9 +1180,10 @@ Bibo/
 │   ├── language-configuration.json
 │   ├── syntaxes/bibo.tmLanguage.json
 │   └── media/           # oynat düğmesi simgeleri
-├── examples/            # örnek Bibo programları
+├── examples/            # örnek Bibo programları (web uygulamaları examples/web/ içinde)
+├── comparisons/         # çalıştırılabilir Bibo ve Python karşılaştırma uygulamaları + ease.md
 ├── benchmarks/          # CPython ile hız karşılaştırmaları, JSON sonuç dosyaları
-├── tests/               # otomatik testler (unittest): test_bibo.py, test_v06.py ve test_v07.py
+├── tests/               # otomatik testler (unittest): test_bibo.py, test_v06.py, test_v07.py, test_v08.py
 ├── tools/
 │   ├── self_check.py    # tek komutla kontrol aracı
 │   ├── profile_bibo.py  # iki arka uç için aşama süreleri ve cProfile
@@ -1112,12 +1192,14 @@ Bibo/
 │   └── test_vscode_extension.js # eklenti yardımcıları için kontroller (Node.js)
 ├── docs/
 │   ├── examples.md      # her örnek, kodu ve çıktısıyla (İngilizce)
+│   ├── web.md           # web modülü rehberi (İngilizce)
 │   ├── github/          # repo ayarları, sürüm notları ve gönderi taslakları (İngilizce)
-│   └── tr/              # Türkçe anlatımlar (başlangıç, test, paylaşım rehberi, örnekler)
+│   └── tr/              # Türkçe anlatımlar (başlangıç, test, paylaşım rehberi, örnekler, web, karşılaştırma)
 ├── first_program.bibo   # yeni başlayanlar için ilk program
 ├── bibo.cmd             # Windows başlatıcı (her klasörden çalışır)
 ├── pyproject.toml       # pip paketleme ve bibo komutu
 ├── CHANGELOG.md         # sürümlerde nelerin değiştiği
+├── COMPARISONS.md       # hız ve kolaylık karşılaştırma merkezi (İngilizce)
 ├── README.md            # İngilizce dokümantasyon
 ├── README.tr.md         # bu dosya (Türkçe)
 ├── .github/
@@ -1142,6 +1224,7 @@ dosya.bibo -> [Lexer] -> token'lar -> [Parser] -> AST
 4. Referans yol AST'yi `Code` nesnelerine (`compiler.py`, `bytecode.py`) çevirir: her komut için `(opcode, argüman)` çiftlerinden oluşan düz bir liste ve her komutun kaynak satırı ile sütunu. Hangi isimlerin yerel olduğuna derleme sırasında karar verir, yerellere yuva numarası verir ve closure'lar için dıştaki yerelleri çerçevelerde saklar. Bir peephole adımı `total = total + i` ve karşılaştırma-artlama gibi sık kalıpları birleşik komutlarla değiştirir. VM (`vm.py`) bytecode'u bir operand yığınıyla çalıştırır, Bibo'nun çağrı yığınını bir Python listesinde tutar ve `try` / `catch` ile özyineleme sınırını uygular. Anlamsal referans ve `--vm` yedeği budur.
 5. Hızlı yol (`pybackend.py`) aynı AST'yi gezip Python kaynağı yazar. Bibo fonksiyonları Python fonksiyonlarına, Bibo yerelleri Python yerellerine, closure'lar Python closure'larına dönüşür; genel isimler modül genel isimleri olarak kalır. Üretilen her satırın bir kaynak haritası kaydı vardır. Bibo işlemleri `runtime.py` yardımcılarını çağırır; sade tam sayı işlemleri ve tam argüman sayılı Bibo çağrıları korumalı satır içi hızlı yollar kullanır. Python `NameError`, `UnboundLocalError` ya da `RecursionError` fırlattığında motor kaynak haritasıyla bunu VM'in üreteceği aynı `BiboRuntimeError` mesajına, satırına, sütununa, çağrı zincirine ve modül kaynağına çevirir.
 6. Modüller ilk `import` sırasında hangi motor etkinse onun tarafından yüklenir. İkisi de önce `bibo/lib/` klasörüne, sonra program dosyasının yanına bakar; modülü derler, kendi genel isimlerinde bir kez çalıştırır ve bir `Module` nesnesini önbellekte tutar. Modül fonksiyonları modülün genel isimlerine bağlı kalır; `random` modülünün çağrılar arasında durumunu hatırlaması böyle olur. `bibo/lib/` Bibo ile yazılmıştır ve senin programlarınla aynı motorlarda çalışır.
+7. `web` standart kütüphane modülü (`bibo/lib/web.bibo`) aynı modül sistemini kullanır. Rotalar, `web.input`, şablon render ve yanıt yardımcıları Bibo ile yazılmıştır; düşük seviyeli HTTP ayrıştırma, JSON, yerel sunucu ve istemci yardımcıları `bibo/websupport.py` içindedir ve yalnızca bir program `web` modülünü içe aktardığında yüklenir.
 
 Bir şey ters giderse lexer, parser ya da motor bir `BiboSyntaxError` veya `BiboRuntimeError` fırlatır. `errors.py` bunu dosya, satır, sütun, kaynak satırı ve hatalı karakterin altındaki bir `^` ile biçimlendirir. İçe aktarılan bir modül çalışırken oluşan hatalar o modülün dosya adını ve kaynak metnini taşır; böylece mesaj hata veren modül satırını gösterir.
 
@@ -1151,13 +1234,16 @@ Proje klasöründe:
 
 ```bash
 python tools/self_check.py                                 # tek komutla kontrol
-python -m unittest                                         # 546 testin hepsi, ~11 saniye
+python -m unittest                                         # 563 testin hepsi, ~20 saniye
 python -m unittest tests.test_v06 -v                       # map, try/catch, f-string, dosya testleri ...
 python -m unittest tests.test_v07 -v                       # hızlı arka uç, VM eşdeğerliği, sıra, rastgele ifadeler, CLI
+python -m unittest tests.test_v08 -v                       # web handle/sunucu, şablon, JSON, defter, fetch
 python -m unittest tests.test_bibo.TestModules -v          # modül ve import testleri
 python -m unittest tests.test_bibo.TestStandardLibrary -v  # standart kütüphane testleri
 python -m unittest tests.test_bibo.TestBytecodeFusion -v   # birleşik bytecode komutları
 python -m bibo examples/maps.bibo                          # tek bir örneği çalıştır
+python -m bibo examples/web/hello_site.bibo 8000           # web örneğini başlat
+python -m bibo comparisons/bibo/hello_web.bibo 8000        # Bibo karşılaştırma uygulamasını çalıştır
 python -m bibo                                             # REPL'i aç
 python benchmarks/run_benchmarks.py                        # CPython ile hızı karşılaştır (hızlı arka uç)
 python benchmarks/run_benchmarks.py --backend vm           # aynısı referans VM ile
@@ -1167,11 +1253,11 @@ python tools/build_vscode_extension.py                     # dist/bibo-0.3.0.vsi
 python tools/build_installer.py                            # dist/BiboSetup.exe oluştur (ve vsix)
 ```
 
-Testler aritmetiği, metinleri, değişkenleri, mantığı, `if` / `else if`, `while`, fonksiyonları, closure'ları, kapsamları, `break` / `continue`'yu, listeleri, indekslemeyi, `for` döngülerini, liste fonksiyonlarını, sözdizimi ve çalışma zamanı hatalarını, REPL'i, tüm örnek dosyaları, benchmark çıktılarını ve komut satırını denetler. `tests/test_v06.py` içindeki v0.6 testleri map'leri ve `maps` modülünü, dilimlemeyi, birleşik atamayı, `in` / `not in`, `**`, zincirleme karşılaştırmaları, `try` / `catch` (içinde `break`, `continue`, `return` dahil), varsayılan parametreleri, liste ayırmayı, f-string'leri, üç tırnaklı metinleri, tembel `range` döngülerini, `files`, `args`, `exit`, `is_number`, çağrı zinciri satırlarını, yazım önerilerini ve yeni standart kütüphane yardımcılarını denetler. `tests/test_v07.py` içindeki v0.7 testleri hızlı arka uçla VM'i tüm örnekler, benchmark'lar, hatalar, modül hataları, echo modu ve değerlendirme sırası durumlarında karşılaştırır; 120 belirli rastgele ifadeyi iki motorda dener; Python anahtar kelimesi ve Unicode isimleri, motorun tekrar kullanımını, `--emit-python`, `--vm`, `--python` ve dosyadan sonra gelen tireli argümanları denetler. VS Code eklentisinin `tools/test_vscode_extension.js` dosyasında Node.js ile çalışan 11 kontrolü vardır; başlatıcı seçimini, PATH aramasını, argüman tırnaklamasını ve Code Runner kurulumunu denetler. Code Runner kurulumu ayrıca VS Code içinde geçici bir profille test edildi (bir `.bibo` dosyası, Code Runner'ın kendi eşlemelerini silmeden `.bibo` çalıştırıcısını alıyor).
+Testler aritmetiği, metinleri, değişkenleri, mantığı, `if` / `else if`, `while`, fonksiyonları, closure'ları, kapsamları, `break` / `continue`'yu, listeleri, indekslemeyi, `for` döngülerini, liste fonksiyonlarını, sözdizimi ve çalışma zamanı hatalarını, REPL'i, tüm örnek dosyaları, benchmark çıktılarını ve komut satırını denetler. `tests/test_v06.py` içindeki v0.6 testleri map'leri ve `maps` modülünü, dilimlemeyi, birleşik atamayı, `in` / `not in`, `**`, zincirleme karşılaştırmaları, `try` / `catch` (içinde `break`, `continue`, `return` dahil), varsayılan parametreleri, liste ayırmayı, f-string'leri, üç tırnaklı metinleri, tembel `range` döngülerini, `files`, `args`, `exit`, `is_number`, çağrı zinciri satırlarını, yazım önerilerini ve yeni standart kütüphane yardımcılarını denetler. `tests/test_v07.py` içindeki v0.7 testleri hızlı arka uçla VM'i tüm örnekler, benchmark'lar, hatalar, modül hataları, echo modu ve değerlendirme sırası durumlarında karşılaştırır; 120 belirli rastgele ifadeyi iki motorda dener; Python anahtar kelimesi ve Unicode isimleri, motorun tekrar kullanımını, `--emit-python`, `--vm`, `--python` ve dosyadan sonra gelen tireli argümanları denetler. `tests/test_v08.py` içindeki v0.8 testleri rota map'lerini ve `{name}` parametrelerini, `web.input` sırasını, HTML kaçışını, şablon hatalarını, JSON/form/başlık yanıtlarını, 404/405/500 davranışını, iki motorda gerçek HTTP sunucularını, defter örneğinin dosyaya yazmasını, istemci `web.get`/`web.post`/`web.fetch` işlemlerini ve Python karşılaştırma uygulamasını denetler. VS Code eklentisinin `tools/test_vscode_extension.js` dosyasında Node.js ile çalışan 11 kontrolü vardır; başlatıcı seçimini, PATH aramasını, argüman tırnaklamasını ve Code Runner kurulumunu denetler. Code Runner kurulumu ayrıca VS Code içinde geçici bir profille test edildi (bir `.bibo` dosyası, Code Runner'ın kendi eşlemelerini silmeden `.bibo` çalıştırıcısını alıyor).
 
 Aynı testler ve self check her `main` push'unda GitHub Actions'ta da çalışır: Ubuntu'da Python 3.10-3.14, Windows'ta Python 3.13 ile birlikte eklenti kontrolleri ve eklenti derlemesi (`.github/workflows/ci.yml`).
 
-Türkçe anlatımlar: [`docs/tr/getting-started.md`](docs/tr/getting-started.md) (sıfırdan başlangıç) ve [`docs/tr/testing-guide.md`](docs/tr/testing-guide.md) (test etme + küçük alıştırmalar).
+Türkçe anlatımlar: [`docs/tr/getting-started.md`](docs/tr/getting-started.md) (sıfırdan başlangıç), [`docs/tr/testing-guide.md`](docs/tr/testing-guide.md) (test etme + küçük alıştırmalar), [`docs/tr/web.md`](docs/tr/web.md) (web modülü) ve [`docs/tr/karsilastirma.md`](docs/tr/karsilastirma.md) (Bibo vs Python).
 
 ## Yol Haritası
 
@@ -1186,7 +1272,8 @@ Türkçe anlatımlar: [`docs/tr/getting-started.md`](docs/tr/getting-started.md)
 | **v0.5.2** | VS Code eklentisi 0.2.0: Code Runner desteği ve Bibo eksikse indirme uyarısı | Bitti |
 | **v0.6.0** | Map'ler, dilimleme, `+=` / `in` / `**`, zincirleme karşılaştırmalar, çağrı zincirli `try` / `catch`, varsayılan parametreler, liste ayırma, f-string'ler, üç tırnaklı metinler, tembel `range` döngüleri, `files`, `args`, `exit`, `is_number`, daha fazla liste ve metin yardımcısı, VS Code eklentisi 0.3.0 | Bitti |
 | **v0.7.0** | Performans: hızlı Python arka ucu (varsayılan), iyileştirilmiş referans VM, `--vm` yedeği, `--emit-python`, daha hızlı başlangıç, eşdeğerlik ve rastgele ifade testleri, yeni benchmark aracı | Bitti |
-| **v0.8.0** | Web oyun alanı, kümeler ve daha fazla rehber | Sırada |
+| **v0.8.0** | Web programlama: yerleşik `web` modülü, rota map'leri, güvenli HTML şablonları, yerel sunucu ve HTTP istemcisi, web örnekleri, karşılaştırma merkezi (hız ve kolaylık) | Bitti |
+| **v0.9.0** | Web oyun alanı, kümeler ve daha fazla rehber | Sırada |
 | **v1.0.0** | Kararlı dil ve eksiksiz dokümantasyon | Uzun vadeli hedef |
 
 ## Katkı

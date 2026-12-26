@@ -1,0 +1,40 @@
+# A small Bibo website with an HTML page and a JSON API.
+#
+#   python -m bibo examples/web/hello_site.bibo 8000
+#
+# Then open http://127.0.0.1:8000/ or try:
+#   http://127.0.0.1:8000/api/greet?name=Ada
+#   POST http://127.0.0.1:8000/api/echo with JSON {"text": "hi"}
+
+import web
+
+
+fn home(req) {
+    name = web.input(req, "name", "world")
+    body = web.render("<h1>Hello, {{ name }}!</h1><p>This page was rendered safely with Bibo templates.</p>", {"name": name})
+    return web.html(web.page("Bibo web demo", body))
+}
+
+
+fn greet(req) {
+    name = web.input(req, "name", "world")
+    return web.json({"message": "Hello, " + name + "!"})
+}
+
+
+fn echo(req) {
+    return web.json({"you_sent": web.input(req, "text", ""), "method": req["method"]}, 201)
+}
+
+
+app = web.app({
+    "GET /": home,
+    "GET /api/greet": greet,
+    "POST /api/echo": echo
+})
+
+port = 8000
+if len(args) > 0 {
+    port = num(args[0])
+}
+web.serve(app, port)

@@ -1,79 +1,89 @@
-# Sürüm duyurusu: v0.7.0 (Türkçe)
+# Sürüm duyurusu: v0.8.0 (Türkçe)
 
 GitHub Discussions -> Announcements kategorisine yapıştırabilirsin. İngilizcesi: [docs/github/announcement.md](../github/announcement.md)
 
-**Başlık:** Bibo v0.7.0: daha hızlı arka uç, 7,6 kat hızlı fib ve 5,8 kat hızlı döngüler
+**Başlık:** Bibo v0.8.0: rota map'i ve güvenli şablonlarla web uygulamaları
 
 ---
 
 Merhaba, ben Axdesh. Programlama dillerinin nasıl çalıştığını öğrenmek için
-Python ile sıfırdan bir dil yazıyorum. Son sürüm v0.7.0 ve bu sürüm hızla
-ilgili. Yeni dil özelliği yok; v0.6.0'daki bütün programlar çalışmaya devam
-ediyor.
+Python ile sıfırdan bir dil yazıyorum. Son sürüm v0.8.0 ve bu sefer Bibo web
+programlamayı öğrendi.
 
-Şimdiye kadar her Bibo programı bytecode'a derleniyor ve Python ile yazılmış
-bir yığın sanal makinesinde çalışıyordu. O VM okunması kolay ve dil kurallarını
-tek yerde tutuyor, ama yavaş: her komut bir Python döngüsünden geçiyor. v0.7.0
-için aynı AST'yi Python kaynak koduna çeviren ikinci bir arka uç ekledim ve
-CPython'un çalıştırmasına bıraktım. Artık varsayılan bu.
+Standart kütüphanede artık küçük yerel siteler ve JSON API'leri için bir `web`
+modülü var. Yalnızca Bibo ve Python standart kütüphanesi gerekiyor; kurulacak
+bir şey yok. Bibo'nun web kodu kendi tarzına sahip: sınıf ve dekoratör yok.
+Rota tablosu sıradan bir Bibo map'i, handler'lar sıradan Bibo fonksiyonları.
 
-```text
-kaynak -> token'lar -> AST -> Python kaynağı -> CPython      (varsayılan)
-                           -> bytecode -> yığın VM           (--vm)
+```bibo
+import web
+
+fn home(req) {
+    name = web.input(req, "name", "world")
+    body = web.render("<h1>Merhaba, {{ name }}!</h1>", {"name": name})
+    return web.html(web.page("Ana Sayfa", body))
+}
+
+fn greet(req) {
+    return web.json({"mesaj": "Merhaba, " + web.input(req, "name", "world") + "!"})
+}
+
+app = web.app({
+    "GET /": home,
+    "GET /greet": greet
+})
+
+web.serve(app, 8000)
 ```
 
-Bibo fonksiyonları, yerel değişkenleri, döngüleri ve closure'ları Python
-fonksiyonlarına, yerellerine, döngülerine ve closure'larına dönüşüyor. Basit
-tam sayı aritmetiği ve karşılaştırmalar korumalı bir satır içi hızlı yol
-kullanıyor. Doğru argüman sayısıyla çağrılan Bibo fonksiyonları doğrudan
-üretilen Python fonksiyonuna gidiyor. Metinle sayıyı toplamak, katı eşitlik,
-map'ler, listeler ve `try` / `catch` gibi diğer her şey ortak yardımcıları
-çağırıyor; böylece hata mesajları aynı kalıyor.
+Kolaylaştırmak istediğim birkaç şey:
 
-Eski VM anlamsal referans ve `--vm` yedeği olarak duruyor. O da hızlandı:
-karşılaştırma ve atlamayı birleştiren komutlar, gömülü tam sayı işlemleri ve
-yaprak fonksiyonlarda çerçeve ayırmama. İki motor artık `bibo/runtime.py`
-dosyasını paylaşıyor.
+- `web.input(req, "name", "guest")` rota parametreleri, query, form ve JSON
+  gövdesini tek çağrıda okur.
+- `web.render("...{{ name }}...", {"name": name})` değerleri varsayılan olarak
+  HTML kaçışından geçirir; böylece `<script>` kazara script etiketi olmaz.
+- `web.json(...)`, `web.html(...)`, `web.text(...)` ve `web.redirect(...)`
+  durum kodu ve içerik türü dahil bütün yanıtı oluşturur.
+- `web.handle(app, "GET", "/greet?name=Ada")` port açmadan isteği işler;
+  testler ve öğrenmek için güzel.
+- `web.serve(app, 8000)` yerel sunucuyu başlatır. `web.get`, `web.post` ve
+  `web.fetch` dışarıya HTTP isteği yapar.
 
-Yeni arka ucun ne ürettiğine bakabilirsin:
+İki tam web örneği var: `examples/web/hello_site.bibo` ve
+`examples/web/guestbook.bibo` (mesajları metin dosyasına kaydeder ve HTML'de
+kaçırır). Rehber `docs/tr/web.md` ve `docs/web.md` dosyalarında.
 
-```bash
-bibo --emit-python examples/hello.bibo
-bibo --vm examples/hello.bibo
-```
+GitHub'da Bibo ile Python'u hızlıca görmek için bir karşılaştırma merkezi de
+ekledim:
 
-Hızlı arka uç üretilen her Python satırı için bir kaynak haritası tutuyor.
-Program hata verdiğinde VM ile aynı mesajı, satırı, sütunu, çağrı zincirini ve
-modül kaynağını bildiriyor. `tests/test_v07.py` bunu her örnekte, benchmark'ta,
-hata ve modül durumunda denetliyor; 120 belirli rastgele ifadeyi iki motorda
-çalıştırıyor ve zor değerlendirme sırası durumlarını sınıyor. Artık 546 Python
-testi var.
+- `COMPARISONS.md`, README'nin üstünde hız ve kolaylık tablolarıyla bağlı.
+- `comparisons/ease.md` aynı küçük web uygulamasını Bibo ve Python standart
+  kütüphanesiyle yan yana gösteriyor. Bibo sürümü 36 satır (22 kod satırı),
+  Python sürümü 63 satır (52 kod satırı). Flask ile Python daha kısa
+  olabilir ama kurulu bir paket gerekir.
+- v0.7.0 hız sayıları aynı tabloda: `fib(25)` Bibo'da 0,217 sn, CPython
+  3.11'de 0,078 sn; 200.000 turluk döngü 0,189 sn'ye 0,090 sn; başlangıç
+  0,106 sn'ye 0,062 sn. Bibo bu testlerde CPython'dan yaklaşık 1,7 ile 4,2
+  kat yavaş, daha hızlı değil. Sayfa bunu açıkça söylüyor.
 
-Windows'ta Python 3.11.6 ile benchmark'lar (en iyi süreler, süreç başlangıcı
-dahil):
+Artık 563 Python testi var. `tests/test_v08.py` içindeki 17 yeni test web
+uygulamasını iki motorda çalıştırıyor, gerçek HTTP sunucuları açıyor, kaçışı,
+JSON ve form verisini, 404/405/500 yanıtlarını deniyor, defter örneğini
+çalıştırıyor ve Python karşılaştırma uygulamasını denetliyor.
 
-| Benchmark | Bibo v0.6.0 | Bibo v0.7.0 hızlı | CPython 3.11 |
-|---|---|---|---|
-| Özyinelemeli `fib(25)` | 1,644 sn | 0,217 sn | 0,078 sn |
-| `while` döngüsü, 200.000 tur | 1,092 sn | 0,189 sn | 0,090 sn |
-| 100.000 closure çağrısı | 3,831 sn | 0,340 sn | 0,081 sn |
-| Map doldurma ve okuma, 50.000 anahtar | 1,886 sn | 0,305 sn | 0,104 sn |
-| Boş program (başlangıç) | 0,187 sn | 0,106 sn | 0,062 sn |
+Bibo hâlâ küçük bir öğrenme dili, Python'un yerine geçmiyor. Web sunucusu
+yerel bir geliştirme sunucusu, üretim sunucusu değil. Ama artık daha tam bir
+küçük dünya: küçük bir site yazıp tarayıcıda açabilir ve nasıl çalıştığının
+her parçasını okuyabilirsin.
 
-`fib(25)` v0.6.0'a göre 7,6 kat, 200.000 turluk döngü 5,8 kat daha hızlı.
-Bibo bu programlarda CPython'dan artık 9 ile 20 kat değil, yaklaşık 2 ile 4
-kat yavaş. Başlangıç da ağır içe aktarmaları ve `dataclasses` kullanımını
-başlangıç yolundan çıkararak 0,187 saniyeden 0,106 saniyeye indi.
+`examples/web/hello_site.bibo` örneğini dene ve söyle:
 
-Dene ve bana ne düşündüğünü söyle:
-
-1. Hızlı arka uç programlarında VM ile aynı sonucu veriyor mu? Vermiyorsa
-   `--vm` ile karşılaştırabilirsin; küçük bir örnek içeren bir issue çok
-   yardımcı olur.
-2. En çok hangi işlemleri kullanıyorsun ve sırada hangileri hızlandırılmalı?
+1. `web` modülüyle ilk ne yapardın?
+2. Sıradaki web özelliği ne olmalı: statik dosyalar, çerez/oturum yoksa
+   tarayıcı oyun alanı mı?
 
 Repo: https://github.com/axdeshwid/bibo
-Sürüm: https://github.com/axdeshwid/bibo/releases/tag/v0.7.0
+Sürüm: https://github.com/axdeshwid/bibo/releases/tag/v0.8.0
 
 ---
 

@@ -1,0 +1,60 @@
+# A tiny guestbook website that saves messages to a text file.
+#
+#   python -m bibo examples/web/guestbook.bibo 8000
+#
+# Messages are appended to guestbook.txt in the folder where you start the
+# program. The page escapes every message before putting it into HTML.
+
+import files
+import text as txt
+import web
+
+
+message_file = "guestbook.txt"
+
+
+fn messages_html() {
+    if not files.exists(message_file) {
+        return "<p>No messages yet.</p>"
+    }
+    html = ""
+    for line in txt.lines(files.read(message_file)) {
+        if txt.trim(line) != "" {
+            html = html + web.render("<li>{{ message }}</li>", {"message": line})
+        }
+    }
+    if html == "" {
+        return "<p>No messages yet.</p>"
+    }
+    return "<ul>" + html + "</ul>"
+}
+
+
+fn home(req) {
+    body = "<h1>Guestbook</h1>" +
+        "<form method='post' action='/add'>" +
+        "<input name='message' placeholder='Your message'> <button>Send</button>" +
+        "</form>" + messages_html()
+    return web.html(web.page("Guestbook", body))
+}
+
+
+fn add(req) {
+    message = txt.trim(web.input(req, "message", ""))
+    if message != "" {
+        files.append(message_file, message + "\n")
+    }
+    return web.redirect("/")
+}
+
+
+app = web.app({
+    "GET /": home,
+    "POST /add": add
+})
+
+port = 8000
+if len(args) > 0 {
+    port = num(args[0])
+}
+web.serve(app, port)

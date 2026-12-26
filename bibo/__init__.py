@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import importlib
 
-__version__ = "0.7.0"
+__version__ = "0.8.0"
 
 from .errors import BiboError, BiboRuntimeError, BiboSyntaxError, format_error
 

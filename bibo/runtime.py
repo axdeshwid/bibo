@@ -885,6 +885,16 @@ def builtin_map_remove(vm: "VM", args: list[Any], line: int, col: int, name: str
     return target.pop(key)
 
 
+def _lazy_web_builtin(function_name: str) -> Callable[..., Any]:
+    """Load the web helpers only when a program actually imports `web`."""
+    def call(vm: Any, args: list[Any], line: int, col: int, name: str) -> Any:
+        from . import websupport
+
+        return getattr(websupport, function_name)(vm, args, line, col, name)
+
+    return call
+
+
 BUILTINS: dict[str, Callable[["VM", list[Any], int, int, str], Any]] = {
     "print": builtin_print,
     "input": builtin_input,
@@ -907,6 +917,12 @@ BUILTINS: dict[str, Callable[["VM", list[Any], int, int, str], Any]] = {
     "_map_values": builtin_map_values,
     "_map_items": builtin_map_items,
     "_map_remove": builtin_map_remove,
+    # Private helpers for the web module (loaded lazily).
+    "_web_escape": _lazy_web_builtin("builtin_escape"),
+    "_web_json_encode": _lazy_web_builtin("builtin_json_encode"),
+    "_web_request": _lazy_web_builtin("builtin_request"),
+    "_web_fetch": _lazy_web_builtin("builtin_fetch"),
+    "_web_serve": _lazy_web_builtin("builtin_serve"),
 }
 
 

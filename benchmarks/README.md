@@ -29,7 +29,12 @@ The saved results in `results/` are:
 - `v0.7.0-python.json`: v0.7.0 fast backend, 9 measured runs, 2 warm-ups.
 - `v0.7.0-vm.json`: v0.7.0 reference VM, 5 measured runs, 1 warm-up.
 
-## Results (Bibo v0.7.0)
+## Results (Bibo v0.7.0, still current in v0.8.0)
+
+v0.8.0 adds the `web` module but does not change the compiler or either
+engine, so the same benchmark numbers apply. The comparison hub at
+[`../COMPARISONS.md`](../COMPARISONS.md) shows these tables next to ease
+comparisons.
 
 Windows, Python 3.11.6, best wall-clock time in seconds, process startup
 included:

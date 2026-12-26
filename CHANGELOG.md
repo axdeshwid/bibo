@@ -3,6 +3,52 @@
 Notable changes to Bibo are recorded in this file. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.8.0] - 2026-12-26
+
+### Added
+
+- Built-in `web` standard library module (`bibo/lib/web.bibo` plus
+  `bibo/websupport.py`) for local websites and JSON APIs using only Bibo
+  and Python's standard library.
+- Bibo-style routing: `web.app({"GET /": home, "GET /users/{name}": user})`
+  takes a map from `"METHOD /path"` to ordinary Bibo functions. No classes
+  or decorators. `web.route(app, method, path, handler)` adds routes.
+- Request map with `method`, `path`, `query`, `params`, `headers`, `body`,
+  `form` and `json`. `web.input(req, key, default)` reads from route params,
+  query, form and JSON in one call.
+- Safe HTML templates: `web.render(template, values)` replaces `{{ key }}`
+  with HTML-escaped values; `web.page(title, body)` wraps a complete page.
+- Responses: `web.html`, `web.text`, `web.json`, `web.redirect`; handlers can
+  also return plain text or custom response maps. 404, 405 and handler
+  errors (500) are handled automatically.
+- `web.handle(app, method, path, body, headers)` handles one request without
+  opening a port, for learning and tests.
+- Local HTTP server: `web.serve(app, port)` listens on `127.0.0.1` (default
+  port 8000), prints the address and stops with Ctrl+C.
+- HTTP client helpers: `web.fetch`, `web.get`, `web.post`, with JSON parsing
+  of responses and readable connection errors.
+- Web examples: `examples/web/hello_site.bibo` and
+  `examples/web/guestbook.bibo` (saves messages to a file and escapes them).
+- Documentation: `docs/web.md` (English), `docs/tr/web.md` (Turkish) and a
+  Web apps section in both READMEs.
+- Comparison hub: root `COMPARISONS.md`, `comparisons/ease.md`,
+  `comparisons/README.md`, runnable `comparisons/bibo/hello_web.bibo` and
+  `comparisons/python/hello_web.py` (36 lines vs 63 lines for the same
+  three-endpoint app), plus Turkish `docs/tr/karsilastirma.md`. README and
+  README.tr now show speed and ease tables near the top.
+- `tests/test_v08.py` with 17 tests for web handle/server behavior, escaping,
+  JSON/form parsing, errors, both engines, real HTTP servers, the guestbook
+  example, client fetch and the Python comparison app. The suite now has 563
+  tests.
+
+### Changed
+
+- The standard library now has seven modules: `files`, `lists`, `maps`,
+  `math`, `random`, `text` and `web`.
+- Version bumped to 0.8.0. The VS Code extension stays at 0.3.0.
+- Performance numbers are unchanged from v0.7.0; the comparison pages use
+  the saved v0.7.0 benchmark results (`benchmarks/results/`).
+
 ## [0.7.0] - 2026-12-26
 
 ### Added
@@ -92,7 +138,7 @@ Notable changes to Bibo are recorded in this file. Versions follow
 - Examples: `examples/maps.bibo`, `examples/word_frequency.bibo` and
   `examples/try_catch.bibo`.
 - 123 new tests in `tests/test_v06.py` and 3 new example tests in
-  `tests/test_bibo.py`; the suite now has 516 tests.
+  `tests/test_bibo.py`; the suite now has 517 tests.
 - VS Code extension 0.3.0 highlights `try`, `catch`, `is_number`, `exit`,
   `**` and the augmented assignment operators.
 

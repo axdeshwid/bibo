@@ -2689,7 +2689,7 @@ class TestStandardLibrary(unittest.TestCase):
     def test_every_standard_library_file_is_importable(self):
         lib_dir = PROJECT_ROOT / "bibo" / "lib"
         modules = sorted(path.stem for path in lib_dir.glob("*.bibo"))
-        self.assertEqual(modules, ["files", "lists", "maps", "math", "random", "text"])
+        self.assertEqual(modules, ["files", "lists", "maps", "math", "random", "text", "web"])
         for module in modules:
             with self.subTest(module=module):
                 self.assertEqual(run_source(f"import {module}\nprint(type({module}))"), "module\n")
@@ -2909,7 +2909,7 @@ class TestCommandLine(unittest.TestCase):
     def test_version(self):
         result = run_cli("--version")
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout, "Bibo 0.7.0\n")
+        self.assertEqual(result.stdout, "Bibo 0.8.0\n")
 
     def test_help(self):
         result = run_cli("--help")

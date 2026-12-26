@@ -1,0 +1,305 @@
+# web: small web apps with a route table and safe HTML templates.
+#
+# Bibo's web style is different from Python frameworks that use classes and
+# decorators. A route table is just a Bibo map whose keys are "METHOD /path"
+# and whose values are ordinary Bibo functions. A handler receives a request
+# map and returns a response made with web.html, web.text, web.json or
+# web.redirect.
+#
+#   import web
+#
+#   fn home(req) {
+#       name = web.input(req, "name", "world")
+#       page = web.render("<h1>Hello, {{ name }}!</h1>", {"name": name})
+#       return web.html(web.page("Home", page))
+#   }
+#
+#   fn greet(req) {
+#       return web.json({"hello": web.input(req, "name", "world")})
+#   }
+#
+#   app = web.app({
+#       "GET /": home,
+#       "GET /greet": greet
+#   })
+#   web.serve(app, 8000)
+#
+# Run web.handle(app, "GET", "/greet?name=Ada") to try a request without
+# starting a server. This is handy for tests and for learning.
+#
+# Request map keys:
+#   method, path, query, params, headers, body, form, json
+# Response helper functions:
+#   html, text, json, redirect
+# Routing:
+#   app, route, dispatch, handle, serve
+# Templates:
+#   render, page
+# Client requests:
+#   fetch, get, post
+# Input helper:
+#   input, which looks in params, query, form and JSON data in that order.
+
+import maps
+import text as txt
+
+
+fn _yes(condition, message) {
+    if not condition {
+        error("web: " + message)
+    }
+}
+
+
+fn _is_map(value) {
+    return type(value) == "map"
+}
+
+
+fn _is_function(value) {
+    return type(value) == "function"
+}
+
+
+fn _response(body, content_type, status) {
+    return {
+        "status": status,
+        "headers": {"Content-Type": content_type},
+        "body": str(body)
+    }
+}
+
+
+fn html(body, status = 200) {
+    # An HTML response. status is optional and defaults to 200.
+    return _response(body, "text/html; charset=utf-8", status)
+}
+
+
+fn text(body, status = 200) {
+    # A plain-text response. status is optional and defaults to 200.
+    return _response(body, "text/plain; charset=utf-8", status)
+}
+
+
+fn json(value, status = 200) {
+    # A JSON response. status is optional and defaults to 200.
+    return _response(_web_json_encode(value), "application/json; charset=utf-8", status)
+}
+
+
+fn redirect(url, status = 302) {
+    # Ask the browser to go to another address.
+    _yes(type(url) == "string", "redirect needs a URL string.")
+    return {
+        "status": status,
+        "headers": {"Location": url, "Content-Type": "text/html; charset=utf-8"},
+        "body": ""
+    }
+}
+
+
+fn page(title, body) {
+    # A small complete HTML page around title and body. The body is inserted
+    # as HTML; use web.render when you put user text inside it.
+    styled = "<!doctype html><html lang='en'><head><meta charset='utf-8'>" +
+        "<meta name='viewport' content='width=device-width, initial-scale=1'>" +
+        "<title>" + _web_escape(title) + "</title>" +
+        "<style>body{font-family:system-ui,sans-serif;max-width:44rem;margin:2rem auto;" +
+        "padding:0 1rem;line-height:1.5}code{background:#f2f2f2;padding:.1rem .25rem;" +
+        "border-radius:.25rem}</style></head><body>" + str(body) + "</body></html>"
+    return styled
+}
+
+
+fn render(template, values) {
+    # Replace {{ key }} in template with values[key], HTML-escaped.
+    _yes(type(template) == "string", "render needs a template string.")
+    _yes(_is_map(values), "render needs a map of values.")
+    result = ""
+    i = 0
+    while i < len(template) {
+        start = txt.index_of(txt.slice(template, i, len(template)), "{{")
+        if start < 0 {
+            return result + txt.slice(template, i, len(template))
+        }
+        start = i + start
+        result = result + txt.slice(template, i, start)
+        end = txt.index_of(txt.slice(template, start + 2, len(template)), "}}")
+        if end < 0 {
+            error("web.render found '{{' without a closing '}}'.")
+        }
+        end = start + 2 + end
+        key = txt.trim(txt.slice(template, start + 2, end))
+        if key == "" {
+            error("web.render found an empty placeholder '{{ }}'.")
+        }
+        if key not in values {
+            error("web.render has no value for '" + key + "'.")
+        }
+        result = result + _web_escape(values[key])
+        i = end + 2
+    }
+    return result
+}
+
+
+fn route(application, method, path, handler) {
+    # Add one route to an app. Returns the app.
+    _yes(_is_map(application) and type(maps.get(application, "routes", null)) == "list",
+         "route needs an app created by web.app.")
+    _yes(type(method) == "string", "route needs a method such as 'GET' or 'POST'.")
+    _yes(type(path) == "string" and txt.starts_with(path, "/"),
+         "route needs a path that starts with '/'.")
+    _yes(_is_function(handler), "route needs a handler function.")
+    method = txt.upper(txt.trim(method))
+    _yes(method != "", "route needs a method such as 'GET' or 'POST'.")
+    append(application["routes"], {
+        "method": method,
+        "pattern": path,
+        "handler": handler
+    })
+    return application
+}
+
+
+fn app(routes = null) {
+    # Create an app. routes can be a map like {"GET /": home, "POST /add": add}.
+    application = {"routes": []}
+    if routes == null {
+        return application
+    }
+    _yes(_is_map(routes), 'app needs a map of routes, for example {"GET /": home}.')
+    for key in maps.keys(routes) {
+        space = txt.index_of(key, " ")
+        if space <= 0 {
+            error("web.app route key '" + key + "' must look like 'GET /path'.")
+        }
+        method = txt.trim(txt.slice(key, 0, space))
+        path = txt.trim(txt.slice(key, space + 1, len(key)))
+        route(application, method, path, routes[key])
+    }
+    return application
+}
+
+
+fn _match(pattern, path) {
+    # Return a map of URL parameters when path matches pattern, or null.
+    pattern_parts = txt.split(pattern, "/")
+    path_parts = txt.split(path, "/")
+    if len(pattern_parts) != len(path_parts) {
+        return null
+    }
+    params = {}
+    i = 0
+    while i < len(pattern_parts) {
+        piece = pattern_parts[i]
+        value = path_parts[i]
+        if len(piece) >= 3 and piece[0] == "{" and piece[len(piece) - 1] == "}" {
+            name = txt.slice(piece, 1, len(piece) - 1)
+            params[name] = value
+        } else if piece != value {
+            return null
+        }
+        i += 1
+    }
+    return params
+}
+
+
+fn input(req, key, default = "") {
+    # Find key in route params, query string, form body, then JSON object.
+    _yes(_is_map(req), "input needs a request map.")
+    _yes(type(key) == "string", "input needs a string key.")
+    for place in ["params", "query", "form"] {
+        values = maps.get(req, place, {})
+        if _is_map(values) and key in values {
+            return values[key]
+        }
+    }
+    data = maps.get(req, "json", null)
+    if _is_map(data) and key in data {
+        return data[key]
+    }
+    return default
+}
+
+
+fn _normalize(result) {
+    if type(result) == "string" {
+        return html(result)
+    }
+    if not _is_map(result) {
+        return text("500 - A web handler must return text or a response helper result.", 500)
+    }
+    status = maps.get(result, "status", 200)
+    headers = maps.get(result, "headers", {})
+    body = maps.get(result, "body", "")
+    return {"status": status, "headers": headers, "body": str(body)}
+}
+
+
+fn dispatch(application, req) {
+    # Find the first matching route and call its handler.
+    _yes(_is_map(application), "dispatch needs an app created by web.app.")
+    _yes(_is_map(req), "dispatch needs a request map.")
+    for entry in application["routes"] {
+        if entry["method"] == req["method"] {
+            params = _match(entry["pattern"], req["path"])
+            if params != null {
+                req["params"] = params
+                try {
+                    result = entry["handler"](req)
+                } catch err {
+                    return text("500 - " + err, 500)
+                }
+                return _normalize(result)
+            }
+        }
+    }
+    path_found = false
+    for entry in application["routes"] {
+        if _match(entry["pattern"], req["path"]) != null {
+            path_found = true
+        }
+    }
+    if path_found {
+        return text("405 - " + req["method"] + " is not allowed for " + req["path"], 405)
+    }
+    return text("404 - Page not found: " + req["path"], 404)
+}
+
+
+fn handle(application, method, path, body = "", headers = {}) {
+    # Handle one request inside this process and return its response map.
+    _yes(_is_map(application) and type(maps.get(application, "routes", null)) == "list",
+         "handle needs an app created by web.app.")
+    req = _web_request(method, path, body, headers)
+    return dispatch(application, req)
+}
+
+
+fn serve(application, port = 8000) {
+    # Start a local web server on 127.0.0.1 and keep running until Ctrl+C.
+    _yes(_is_map(application) and type(maps.get(application, "routes", null)) == "list",
+         "serve needs an app created by web.app.")
+    _web_serve(application, port, dispatch)
+}
+
+
+fn fetch(url, method = "GET", body = "", headers = {}) {
+    # Make an HTTP request and return a map with status, headers, body and json.
+    return _web_fetch(url, method, body, headers)
+}
+
+
+fn get(url, headers = {}) {
+    # HTTP GET request, like fetch(url, "GET", "", headers).
+    return fetch(url, "GET", "", headers)
+}
+
+
+fn post(url, body = "", headers = {}) {
+    # HTTP POST request, like fetch(url, "POST", body, headers).
+    return fetch(url, "POST", body, headers)
+}

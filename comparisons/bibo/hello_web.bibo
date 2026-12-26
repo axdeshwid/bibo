@@ -1,0 +1,36 @@
+# The same small web app written in Bibo. Run it with:
+#
+#   python -m bibo comparisons/bibo/hello_web.bibo 8000
+#
+# Endpoints:
+#   GET /                    HTML page with a safe {{ name }} value
+#   GET /api/greet?name=Ada  JSON response
+#   POST /api/echo           JSON response (body {"text": "hi"})
+
+import web
+
+fn home(req) {
+    name = web.input(req, "name", "world")
+    body = web.render("<h1>Hello, {{ name }}!</h1>", {"name": name})
+    return web.html(web.page("Hello", body))
+}
+
+fn greet(req) {
+    return web.json({"message": "Hello, " + web.input(req, "name", "world") + "!"})
+}
+
+fn echo(req) {
+    return web.json({"you_sent": web.input(req, "text", "")}, 201)
+}
+
+app = web.app({
+    "GET /": home,
+    "GET /api/greet": greet,
+    "POST /api/echo": echo
+})
+
+port = 8000
+if len(args) > 0 {
+    port = num(args[0])
+}
+web.serve(app, port)

@@ -7,7 +7,7 @@ and topics. Update this file at the same time so it stays in sync.
 ## Description (About)
 
 ```text
-A small programming language written from scratch in Python: lexer, parser, bytecode compiler, reference stack VM, fast Python backend, maps, modules, a standard library written in Bibo, REPL and tests. No dependencies. v0.7.0 adds a fast default backend, --vm fallback and --emit-python.
+A small programming language written from scratch in Python: lexer, parser, bytecode compiler, reference stack VM, fast Python backend, maps, modules, a Bibo standard library with web apps, REPL and tests. No dependencies. v0.8.0 adds a built-in web module, safe templates and a Bibo vs Python comparison hub.
 ```
 
 ## Website
@@ -35,6 +35,8 @@ packaging
 vscode-extension
 performance
 code-generation
+web-framework
+web-development
 ```
 
 GitHub allows up to 20 topics and recommends lowercase names with hyphens.
@@ -42,6 +44,6 @@ GitHub allows up to 20 topics and recommends lowercase names with hyphens.
 ## Social preview
 
 Optional: upload a screenshot of the REPL, of `examples/recursion.bibo`
-output, or of a `.bibo` file open in VS Code with highlighting
-(Settings -> General -> Social preview). A real screenshot is fine; there is
-no need to design a logo for v0.7.0.
+output, of a `.bibo` file open in VS Code with highlighting, or of the web
+example running in a browser (Settings -> General -> Social preview). A real
+screenshot is fine; there is no need to design a logo for v0.8.0.

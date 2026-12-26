@@ -51,13 +51,18 @@ TOP_LEVEL_FILES = (
     "README.md",
     "README.tr.md",
     "CHANGELOG.md",
+    "COMPARISONS.md",
     "LICENSE",
     "first_program.bibo",
+    "docs/web.md",
+    "docs/examples.md",
 )
 
 TOP_LEVEL_FOLDERS = (
     "bibo",
     "examples",
+    "comparisons",
+    "benchmarks",
     "docs/tr",
 )
 

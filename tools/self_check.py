@@ -213,6 +213,20 @@ def main() -> int:
             lambda: run_expecting_error("error(\"stop here\")") == "stop here",
         ),
         (
+            "Web module handles requests without a server",
+            lambda: run_source(
+                "import web\n"
+                "fn home(req) {\n"
+                "    name = web.input(req, \"name\", \"world\")\n"
+                "    return web.html(web.render(\"<h1>{{ name }}</h1>\", {\"name\": name}))\n"
+                "}\n"
+                "app = web.app({\"GET /users/{name}\": home})\n"
+                "r = web.handle(app, \"GET\", \"/users/<Ada>\")\n"
+                "print(r[\"status\"], r[\"body\"])\n"
+            )
+            == "200 <h1>&lt;Ada&gt;</h1>\n",
+        ),
+        (
             "Fast backend and reference VM agree",
             lambda: _run_with_backend("print(1 + 2, [1, 2][1:])", "python")
             == _run_with_backend("print(1 + 2, [1, 2][1:])", "vm")

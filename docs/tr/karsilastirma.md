@@ -1,0 +1,100 @@
+# Bibo ve Python: hız ve kolaylık karşılaştırması
+
+Bu sayfa Bibo ile Python arasındaki farkı hızlıca görmek için hazırlandı. İki
+bölüm var: ölçülen hız ve günlük kullanım kolaylığı. Ayrıntılı kodlar için
+[`comparisons/ease.md`](../../comparisons/ease.md) ve
+[`comparisons/`](../../comparisons/) klasörüne, ham ölçümler için
+[`benchmarks/README.md`](../../benchmarks/README.md) dosyasına bakabilirsin.
+
+Bibo, Python'un yerini almak için yazılmadı. Python daha hızlı, çok daha geniş
+bir ekosisteme sahip ve büyük programlar için daha uygun. Bibo öğrenmek, küçük
+script'ler yazmak ve okunabilir web uygulamaları yapmak için sıfırdan
+geliştirilen küçük bir dil. Aşağıdaki karşılaştırma iki tarafın da
+eksiklerini saklamıyor.
+
+## 1. Hız karşılaştırması
+
+Aynı programlar Bibo ve CPython 3.11.6 ile yeni süreçlerde, Windows'ta
+çalıştırıldı. Süreç başlangıcı sürelere dahil. Süreler en iyi (best) saniye
+değerleri. Bibo'nun hızlı motoru v0.8.0'da v0.7.0 ile aynı.
+
+| Benchmark | Bibo v0.6.0 VM | Bibo v0.8.0 hızlı | CPython 3.11 | Hızlı / CPython | v0.6.0'a göre |
+|---|---:|---:|---:|---:|---:|
+| Özyinelemeli `fib(25)` (242.785 çağrı) | 1,644 sn | **0,217 sn** | 0,078 sn | 2,8 kat yavaş | **7,6 kat hızlı** |
+| `while` döngüsü, 200.000 tur | 1,092 sn | **0,189 sn** | 0,090 sn | 2,1 kat yavaş | **5,8 kat hızlı** |
+| Fonksiyon içindeki `while` (yereller) | 1,391 sn | **0,171 sn** | 0,077 sn | 2,2 kat yavaş | **8,1 kat hızlı** |
+| `range(200000)` üzerinde `for` | 1,244 sn | **0,139 sn** | 0,080 sn | 1,7 kat yavaş | **8,9 kat hızlı** |
+| 100.000 closure çağrısı | 3,831 sn | **0,340 sn** | 0,081 sn | 4,2 kat yavaş | **11,3 kat hızlı** |
+| 8.000 karakterlik metin oluşturma | 0,243 sn | **0,118 sn** | 0,060 sn | 2,0 kat yavaş | **2,1 kat hızlı** |
+| Map doldurma ve okuma, 50.000 anahtar | 1,886 sn | **0,305 sn** | 0,104 sn | 2,9 kat yavaş | **6,2 kat hızlı** |
+| Boş program (başlangıç) | 0,187 sn | **0,106 sn** | 0,062 sn | 1,7 kat yavaş | **1,8 kat hızlı** |
+
+Kendin ölçmek için:
+
+```bash
+python benchmarks/run_benchmarks.py
+python benchmarks/run_benchmarks.py --backend vm --repeats 5
+```
+
+Ham sonuçlar, medyanlar ve MAD değerleri `benchmarks/results/` klasöründe:
+`v0.6.0.json`, `v0.7.0-python.json`, `v0.7.0-vm.json`.
+
+## 2. Kolaylık karşılaştırması
+
+Aynı küçük web uygulaması (HTML sayfası, JSON selamlama, JSON yankı) Bibo ve
+Python standart kütüphanesiyle:
+
+| Konu | Bibo | Python standart kütüphanesi |
+|---|---|---|
+| Rota tablosu | Tek map: `"GET /api/greet": greet` | `BaseHTTPRequestHandler` sınıfı, `do_GET` / `do_POST` |
+| URL parametresi | `"/users/{name}"`, sonra `req["params"]["name"]` | Yolu bölüp parçaları kendin eşleştirirsin |
+| Query, form ve JSON girdisi | `web.input(req, "name", "guest")` | `parse_qs`, form ayrıştırma ve `json.loads` ayrı ayrı |
+| Güvenli HTML değeri | `web.render("<h1>{{ name }}</h1>", {"name": name})` varsayılan olarak kaçırır | Her değer için `html.escape(name)` hatırlanmalı |
+| JSON yanıtı | `return web.json({"ok": true})` | `json.dumps(...)`, başlıklar ve uzunluk elle |
+| Yerel sunucu | `web.serve(app, 8000)` | `HTTPServer`, handler sınıfı, `serve_forever()` |
+| Bağımlılık | Yok; `web` standart kütüphanede | Standart kütüphane çalışır; Flask/FastAPI `pip install` ister |
+| Örnek kod boyutu | **36 satır (22 kod satırı)** | **63 satır (52 kod satırı)** |
+
+Çalıştırılabilir dosyalar:
+[`comparisons/bibo/hello_web.bibo`](../../comparisons/bibo/hello_web.bibo) ve
+[`comparisons/python/hello_web.py`](../../comparisons/python/hello_web.py).
+
+Bibo'nun web kodu Python çerçevelerinden bilerek farklı: handler'lar sıradan
+Bibo fonksiyonları, rotalar düz bir map, sınıf ve dekoratör yok, şablonlar
+değerleri varsayılan olarak HTML kaçışından geçiriyor. Bu yüzden ilk web
+sayfası yeni başlayan biri için kısa ve okunabilir oluyor.
+
+Diğer günlük kolaylıklar:
+
+| İş | Bibo | Python |
+|---|---|---|
+| Metinle sayıyı birleştirme | `"Yaş: " + 18` | `"Yaş: " + str(18)` |
+| Tam sayı bölmesi | `math.idiv(7, 2)` | `7 // 2` |
+| Tanımsız isim önerisi | `Did you mean 'total'?`, satır, sütun ve `^` | İyi traceback; öneri sürüme göre değişir |
+| Varsayılan güvenli şablon | `web.render` her `{{ deger }}` değerini kaçırır | `html.escape` ya da şablon motoru |
+
+Bibo her konuda daha kolay değil. Python'un sınıfları, devasa kütüphane
+ekosistemi, daha iyi araçları var ve mutlak hızda daha hızlı. Bunlara
+ihtiyacın olduğunda Python kullan. Küçük, okunabilir ve tüm uygulamasını
+inceleyebileceğin bir dil ile web araçları kutudan çıksın istiyorsan Bibo'ya
+bakabilirsin.
+
+## Python'un hâlâ daha iyi olduğu yerler
+
+- **Kütüphaneler ve ekosistem:** Python'da neredeyse her iş için paket var.
+  Bibo'da altı standart kütüphane modülü ve yeni `web` modülü var.
+- **Hız:** Bibo yukarıdaki testlerde CPython'dan yaklaşık 1,7 ile 4,2 kat
+  yavaş; CPython da en hızlı Python çalıştırıcısı değil.
+- **Büyük programlar:** Sınıflar, tip ipuçları, paketleme, async ve olgun
+  hata ayıklayıcılar Python'u büyük kod tabanlarında daha güçlü yapar. Bibo
+  küçük programlar ve öğrenme içindir.
+- **Üçüncü taraf web çerçeveleri:** Flask, FastAPI ve Django Bibo'nun
+  `web` modülünden çok daha yetenekli. Bibo'nun sunucusu küçük bir yerel
+  geliştirme sunucusudur, üretim sunucusu değildir.
+
+## Ayrıntılı sayfalar
+
+- [`COMPARISONS.md`](../../COMPARISONS.md): İngilizce özet ve tablolar.
+- [`comparisons/ease.md`](../../comparisons/ease.md): tam yan yana kodlar.
+- [`benchmarks/README.md`](../../benchmarks/README.md): benchmark programları
+  ve yöntem.
