@@ -36,9 +36,16 @@
   location with Browse), a progress page with a step log, and a green-check
   **Setup was successful** page. Silent install (`/S`, `/D=`, `/NOPATH`,
   `/NOSTARTMENU`, `/NOREG`, `/NOVSCODE`) keeps the same behavior.
+- **Release announcement page and social card:** the website now generates
+  `releases/v1.0.0.html` and `tr/releases/v1.0.0.html`, with Open Graph
+  `article` tags and Twitter `summary_large_image` cards pointing at the new
+  1200x630 `docs/website/assets/release-v1.0.0-card.png` (dark teal gradient,
+  the `[B]` logo, **Bibo 1.0.0** and the tagline). The home page links to the
+  announcement, the sitemap lists both pages, and `tests/test_website.py`
+  checks the page, tags, card dimensions and links.
 - **Website tests and docs:** `tests/test_website.py` checks the Turkish
   pages, language switch, translated content, local links and sitemap.
-  The suite now has 647 tests. `docs/website.md` documents the bilingual
+  The suite now has 648 tests. `docs/website.md` documents the bilingual
   templates and files.
 - Also includes the v1.0.0 README/tr `bibo/launcher.py` documentation and
   the English/Turkish `README` website link fixes.

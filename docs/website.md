@@ -20,6 +20,14 @@ share the same data, assets, previews and copied showcase sources.
   ease highlights, website previews and the latest release (English at
   `index.html`, Turkish at `tr/index.html`).
 - **Releases (`timeline.html`):** every entry read from `CHANGELOG.md`.
+- **Release announcement (`releases/v1.0.0.html`, `tr/releases/v1.0.0.html`):**
+  a shareable page for the current stable release with the release highlights,
+  install commands, download links and the 1200x630 social card
+  `assets/release-v1.0.0-card.png`. The page includes Open Graph and Twitter
+  `summary_large_image` tags, so posting the English link to Bluesky shows the
+  card with the teal `[B]` logo, the **Bibo 1.0.0** title and the tagline. The
+  home page latest-release box links to the announcement and the sitemap lists
+  both language versions.
 - **Web showcase (`showcase.html`):** every website milestone with a live
   browser preview, a feature list and a tabbed source browser. Each card keeps
   the version that introduced the web feature, not the current release: the
@@ -56,12 +64,15 @@ browser, so they work on GitHub Pages without a server. The real apps live in
   lists both in `sitemap.xml`.
 - `docs/website/templates/`: every page template: `base.html`, `index.html`,
   `timeline.html`, `showcase.html`, `comparisons.html`, `learn.html`,
-  `404.html`, the Turkish templates in `tr/` (`base.html`, `index.html`,
-  `timeline.html`, `showcase.html`, `comparisons.html`, `learn.html`,
-  `404.html`), and the preview pages `previews/hello-site.html`,
-  `previews/notes.html`, `previews/bibo-website.html` and
-  `previews/web-hardening.html`.
-- `docs/website/assets/`: shared CSS, JavaScript, logo and favicon.
+  `404.html`, `release-v1.0.0.html`, the Turkish templates in `tr/`
+  (`base.html`, `index.html`, `timeline.html`, `showcase.html`,
+  `comparisons.html`, `learn.html`, `404.html`, `release-v1.0.0.html`), and
+  the preview pages `previews/hello-site.html`, `previews/notes.html`,
+  `previews/bibo-website.html` and `previews/web-hardening.html`.
+- `docs/website/assets/`: shared CSS, JavaScript, logo, favicon and the
+  `release-v1.0.0-card.png` social card. The card is 1200x630 with a dark teal
+  gradient, the `[B]` logo on the left and the **Bibo 1.0.0** title and
+  tagline on the right.
 - `docs/website/previews/notes/preview.js`: the browser-side script for the static
   Notes preview. The Notes preview HTML shell is
   `docs/website/templates/previews/notes.html`; it uses the real example's

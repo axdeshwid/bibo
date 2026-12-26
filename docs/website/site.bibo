@@ -909,6 +909,14 @@ fn turkish_404_links() {
     return link_values("/bibo/", "/bibo/tr/", "/bibo/tr/", "tr", "/bibo/404.html")
 }
 
+fn release_links(lang = "en") {
+    # Release pages live one folder down: /releases/ and /tr/releases/.
+    if lang == "tr" {
+        return link_values("../../", "../", "../index.html", "tr", "../../releases/v1.0.0.html")
+    }
+    return link_values("../", "../", "../index.html", "en", "../tr/releases/v1.0.0.html")
+}
+
 fn page_values(links, title, description, active, version, footer_note = "") {
     values = {
         "title": title,
@@ -916,7 +924,11 @@ fn page_values(links, title, description, active, version, footer_note = "") {
         "active": active,
         "version": version,
         "year": txt.split(web.today(), "-")[0],
-        "footer_note": footer_note
+        "footer_note": footer_note,
+        "page_url": links["site_url"],
+        "og_type": "website",
+        "og_image": "",
+        "og_image_alt": ""
     }
     for key in links {
         values[key] = links[key]
@@ -1058,6 +1070,37 @@ fn build_showcase(version, entries, lang = "en") {
     }
     values = page_values(links, title, description, "showcase", version)
     values["entries"] = entries
+    return web.render_file(template, values)
+}
+
+fn build_release(version, lang = "en") {
+    if version != "1.0.0" {
+        return ""
+    }
+    links = release_links("en")
+    title = "Bibo " + version + " has been released | Bibo"
+    description = "Bibo " + version + " is out: a fast launcher, final speed work, a complete web toolkit with templates and SQLite, a website built with Bibo itself and 647 tests."
+    template = "release-v1.0.0.html"
+    footer_note = "Bibo " + version + " release"
+    page_path = "releases/v1.0.0.html"
+    release_date = "December 26, 2026"
+    if lang == "tr" {
+        links = release_links("tr")
+        title = "Bibo " + version + " çıktı | Bibo"
+        description = "Bibo " + version + " çıktı: hızlı launcher, son hız çalışması, şablonlar ve SQLite içeren eksiksiz web araç seti, Bibo ile üretilen site ve 647 test."
+        template = "tr/release-v1.0.0.html"
+        footer_note = "Bibo " + version + " sürümü"
+        page_path = "tr/releases/v1.0.0.html"
+        release_date = "26 Aralık 2026"
+    }
+    values = page_values(links, title, description, "release", version, footer_note)
+    values["release_version"] = version
+    values["release_date"] = release_date
+    values["page_url"] = SITE_URL + page_path
+    values["og_type"] = "article"
+    values["og_image"] = SITE_URL + "assets/release-v1.0.0-card.png"
+    values["og_image_alt"] = "Bibo " + version + " release card: the teal [B] logo and the title Bibo " + version + "."
+    values["vsix_name"] = "bibo-" + extension_version() + ".vsix"
     return web.render_file(template, values)
 }
 
@@ -1247,7 +1290,7 @@ fn build_site(output) {
     clean_output(output)
 
     # CSS, JavaScript, images, preview scripts and the showcase source files.
-    for name in ["site.css", "site.js", "logo.svg", "favicon.svg"] {
+    for name in ["site.css", "site.js", "logo.svg", "favicon.svg", "release-v1.0.0-card.png"] {
         files.copy("docs/website/assets/" + name, output + "/assets/" + name)
     }
     files.copy("docs/website/previews/notes/preview.js", output + "/showcase/notes/preview.js")
@@ -1265,6 +1308,13 @@ fn build_site(output) {
     write_page(output, "comparisons.html", build_comparisons(version, rows, summary, ease, "en"))
     write_page(output, "learn.html", build_learn(version, "en"))
     write_page(output, "404.html", build_404(version, "en"))
+
+    # Release announcement pages for the current stable release.
+    release_en = build_release(version, "en")
+    if release_en != "" {
+        write_page(output, "releases/v1.0.0.html", release_en)
+        write_page(output, "tr/releases/v1.0.0.html", build_release(version, "tr"))
+    }
 
     # Turkish pages live under tr/ and share the same data, assets and previews.
     write_page(output, "tr/index.html", build_index(version, stats, releases, rows, summary, ease, showcases_tr, tests, "tr"))
@@ -1292,7 +1342,12 @@ fn build_site(output) {
     write_page(output, ".nojekyll", "")
     write_page(output, "robots.txt", "User-agent: *\nAllow: /\nSitemap: " + SITE_URL + "sitemap.xml\n")
     sitemap_urls = ""
-    for name in ["", "timeline.html", "showcase.html", "comparisons.html", "learn.html", "tr/", "tr/timeline.html", "tr/showcase.html", "tr/comparisons.html", "tr/learn.html"] {
+    sitemap_pages = ["", "timeline.html", "showcase.html", "comparisons.html", "learn.html", "tr/", "tr/timeline.html", "tr/showcase.html", "tr/comparisons.html", "tr/learn.html"]
+    if release_en != "" {
+        append(sitemap_pages, "releases/v1.0.0.html")
+        append(sitemap_pages, "tr/releases/v1.0.0.html")
+    }
+    for name in sitemap_pages {
         sitemap_urls = sitemap_urls + "<url><loc>" + SITE_URL + name + "</loc><lastmod>" + today + "</lastmod></url>"
     }
     write_page(
