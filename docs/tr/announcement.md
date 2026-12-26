@@ -1,86 +1,92 @@
-# Sürüm duyurusu: v0.9.0 (Türkçe)
+# Sürüm duyurusu: v0.10.0 (Türkçe)
 
 GitHub Discussions -> Announcements kategorisine yapıştırabilirsin. İngilizcesi: [docs/github/announcement.md](../github/announcement.md)
 
-**Başlık:** Bibo v0.9.0: şablonlar, oturumlar, SQLite ve tam bir not defteri sitesi
+**Başlık:** Bibo v0.10.0: site kendini üretiyor, kendi komutları ve daha hızlı bir arka uç
 
 ---
 
 Merhaba, ben Axdesh. Programlama dillerinin nasıl çalıştığını öğrenmek için
-Python ile sıfırdan bir dil yazıyorum. Son sürüm v0.9.0. v0.8.0 küçük bir
-`web` modülü eklemişti; örnek site çok basit bulundu, bu yüzden bu sefer web
-araç setini çok daha eksiksiz yaptım, yine harici paket olmadan.
+Python ile sıfırdan bir dil yazıyorum. Son sürüm v0.10.0.
 
-Amiral gemisi örnek tam bir not defteri sitesi. Ana şablon ve alt şablonlar,
-statik CSS ve JavaScript, SQLite veritabanı, flash mesajlı oturumlar, arama,
-oluşturma/düzenleme/silme sayfaları, JSON API ve özel 404 sayfası var. Proje
-kökünden çalıştır:
+Bu sürüm benim için özel, çünkü Bibo artık kendi sitesini kendisi üretiyor.
+https://axdeshwid.github.io/bibo/ sitesi önceden bir Python betiğiyle
+üretiliyordu. Şimdi `website/site.bibo` bir Bibo programı: repoyu `files`
+modülüyle okuyor, benchmark JSON'unu `web.json_parse` ile ayrıştırıyor, HTML
+şablonlarını `web.render_file` ile dolduruyor ve bütün sayfaları `_site/`
+klasörüne yazıyor. GitHub Actions her `main` gönderiminde siteyi Bibo ile
+derleyip yayınlıyor. Site vitrininde bu akışı gerçek şablon ve çıktı
+örnekleriyle anlatan yeni bir `bibo-website` girişi var; siteyi üreten asıl
+kaynak kodu da orada görülebiliyor.
 
-```powershell
-python -m bibo examples/web/notes_site.bibo 8080
+Site üreticisini proje klasöründe kendin de çalıştırabilirsin:
+
+```bash
+bibo run website/site.bibo build _site
 ```
 
-`http://127.0.0.1:8080/` adresini açınca hello world değil, gerçek bir küçük
-uygulama görüyorsun.
+### Bibo'nun kendi komutları
 
-### Web araç setinde neler var?
+Bibo artık kendi komutlarına sahip; her seferinde `python -m` yazman
+gerekmiyor:
 
-- **Şablonlar:** `{% extends %}` ve `{% block %}` kalıtımı, `{% include %}`,
-  `{% if %}` / `{% elif %}` / `{% else %}` ve `loop.index`, `first`, `last`,
-  `length` içeren `{% for %}`. `{{ name }}` değerleri varsayılan olarak HTML
-  kaçışından geçer; `{{ value | raw }}` kaçışı kapatır. Filtreler: `upper`,
-  `lower`, `title`, `trim`, `length`, `join`, `replace`, `default`. İfadeler
-  küçük güvenli bir değerlendiriciyle çalışır; fonksiyon çağrısı ve rastgele
-  Python yoktur.
-- **Statik dosyalar:** `web.static(app, "/static", "public")`; doğru içerik
-  türü, ikili dosyalar, index.html, engellenen klasör dışına çıkma ve özel
-  404 sayfaları.
-- **Çerezler ve oturumlar:** `web.sessions(app, "sessions", "secret")`
-  oturum JSON dosyalarını sunucuda saklar, tarayıcıya imzalı HttpOnly çerez
-  verir. `web.flash` ve `web.flashes` yönlendirme sonrası tek seferlik mesaj
-  sağlar.
-- **Ara katmanlar ve hatalar:** `web.before`, `web.after`,
-  `web.on_error(app, 404, handler)` ile özel hata sayfaları ve
-  `web.log_requests(app, true)`.
-- **Dosya yükleme:** multipart formlar `req["files"]` içini doldurur;
-  `web.upload`, `web.upload_text`, `web.save_upload` dosyaları okur ve kaydeder.
-- **SQLite standart kütüphane modülü:** `sqlite.open`, `sqlite.execute`,
-  `sqlite.query`, `sqlite.last_id`, `sqlite.close`; `?` parametreleri ve Bibo
-  dostu hatalarla Python'un yerleşik sqlite3'ünü sarar.
-- **Rota ekstraları:** `{path...}` joker parçaları, `web.mount` rota grupları
-  ve GET rotaları için HEAD desteği.
+```bash
+bibo run examples/hello.bibo
+bibo serve examples/web/notes_site.bibo 8080
+bibo test v10 -v
+```
 
-Bibo'nun web tarzı hâlâ Python çerçevelerinden farklı: sınıf ve dekoratör
-yok. Rotalar düz bir Bibo map'i, handler'lar sıradan fonksiyonlar.
+Windows'ta kaynak klasördeki `bibo.cmd` başlatıcısı aynısını yapar; Windows
+kurulum dosyası da `bibo` komutunu komut satırına ekler. `python -m bibo`
+yedek olarak çalışmaya devam ediyor.
 
-Artık 575 Python testi var. `tests/test_v09.py` içindeki 12 yeni test
-şablonları, statik dosyaları, çerez ayrıştırmayı, imzalı oturumları ve
-kurcalamaya direnci, flash mesajlarını, before/after kancalarını, özel
-404/500 sayfalarını, joker rotaları, rota gruplarını, yüklemeyi, SQLite'ı ve
-not defteri sitesini hem hızlı Python arka ucunda hem referans VM'de uçtan
-uca denetliyor.
+### Bir şeyler üretmek için küçük eklemeler
 
-Hız sayıları v0.7.0'dan beri aynı: `fib(25)` Bibo'da 0,217 sn, CPython
-3.11'de 0,078 sn; 200.000 turluk döngü 0,189 sn'ye 0,090 sn; başlangıç
-0,106 sn'ye 0,062 sn. Bibo bu benchmark'larda CPython'dan yaklaşık 1,7 ile
-4,2 kat yavaş ve dokümanlar bunu açıkça söylüyor. `COMPARISONS.md` ve
-README'nin üstündeki karşılaştırma merkezi hem hızı hem kolaylığı gösteriyor.
+- `files` modülünde `files.make_dir`, `files.list_dir`, `files.copy` ve
+  `files.remove`.
+- `web` modülünde `web.json_parse`, `web.escape` ve `web.today`.
+- Sürüm öncesi kontroller için `tools/release_check.py`: sürüm tutarlılığı,
+  gerekli dosyalar, README sayıları, benchmark tabloları, dokümanlardaki örnek
+  çıktılar ve kişisel veri taraması; istenirse tam test paketi ve installer
+  derlemesi.
 
-Web sunucusu hâlâ tek iş parçacıklı yerel bir geliştirme sunucusu, üretim
-sunucusu değil. HTTPS, kullanıcı hesabı sistemi, CSRF yardımcısı veya yönetim
-paneli yok. Gerçek bir herkese açık site için üretim çerçevesi ve sunucusu
-kullan. Öğrenmek, küçük araçlar ve tam küçük kişisel siteler için Bibo artık
-çok daha yetenekli bir yer.
+### Daha hızlı arka uç
 
-Not defteri sitesini dene ve söyle:
+Varsayılan hızlı arka uç bu dönemde çok hızlandı. Kendini çağıran ve döngülü
+fonksiyonlar VM'in özyineleme sınırını ve hata izini koruyan saf tam sayı
+ikizleri kazandı; listeler ve map'ler tipli hızlı yollar kullandı; başlangıç
+hafifledi. Güncel sayılar (en iyi süreler, başlangıç dahil), CPython 3.11'e
+karşı sekiz benchmark:
 
-1. Şablonlar, oturumlar ve SQLite ile ne yapardın?
-2. Sıradaki web özelliği ne olmalı: tarayıcı oyun alanı, yönetim paneli yoksa
-   daha fazla şablon özelliği mi?
+| Benchmark | Bibo hızlı | CPython 3.11 | Oran |
+|---|---:|---:|---:|
+| `fib(25)` | 0,119 sn | 0,072 sn | 1,7 kat yavaş |
+| `while` döngüsü, 200.000 | 0,102 sn | 0,081 sn | 1,3 kat yavaş |
+| Fonksiyon içindeki `while` | 0,104 sn | 0,069 sn | 1,5 kat yavaş |
+| `range(200000)` üzerinde `for` | 0,095 sn | 0,070 sn | 1,3 kat yavaş |
+| 100.000 closure çağrısı | 0,119 sn | 0,072 sn | 1,6 kat yavaş |
+| 4.000 adımda metin oluşturma | 0,086 sn | 0,055 sn | 1,6 kat yavaş |
+| Map doldurma ve okuma, 50.000 anahtar | 0,126 sn | 0,090 sn | 1,4 kat yavaş |
+| Boş program (başlangıç) | 0,085 sn | 0,052 sn | 1,6 kat yavaş |
 
-Repo: https://github.com/axdeshwid/bibo
-Sürüm: https://github.com/axdeshwid/bibo/releases/tag/v0.9.0
+Bibo hâlâ CPython'dan yavaş ve Python'un yerini almak için değil, öğrenmek ve
+küçük programlar için yazılmış bir dil. Sekiz benchmark'tan dördü artık 1,5
+kat veya daha iyi; referans VM her özellik ve hata mesajı için eşdeğerlik
+oracle'ı olarak kalıyor.
 
----
+### Öncesinden gelenler
 
-Bu yazının İngilizcesi [docs/github/announcement.md](../github/announcement.md) dosyasında.
+v0.9.0 web araç seti hâlâ burada: kalıtımlı şablonlar, statik dosyalar,
+oturumlar, flash mesajları, yükleme, SQLite ve Bibo Notes örnek sitesi. Site
+zaman çizelgesi ve karşılaştırma sayfası aynı repo verisinden üretiliyor;
+yukarıdaki sayıları `python benchmarks/run_benchmarks.py` ile yeniden ölçmek
+kolay.
+
+### Nasıl alınır?
+
+- Windows kurulum dosyası: `BiboSetup.exe` (Python 3.10 veya üzeri gerekir) ve
+  `bibo-0.3.0.vsix` VS Code eklentisi sürüm sayfasında.
+- Kaynaktan: `bibo test` bütün 609 testi çalıştırır.
+
+Takip ettiğin için teşekkürler. Geri bildirim, hata bildirimi ve küçük
+örnekler memnuniyetle karşılanır.

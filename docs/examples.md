@@ -1,15 +1,23 @@
 # Bibo examples
 
 Every example in the `examples/` folder, with its full code and output.
-The outputs below come from running each file with Bibo's command line
-(`python -m bibo` at that time) on Bibo 0.6.0. Examples that ask for input were run with the sample input
+The outputs below were re-run with Bibo's command line (`bibo run` or
+`python -m bibo`) on Bibo 0.10.0. Examples that ask for input were run with the sample input
 listed in their section.
 
 To run one from the project root:
 
 ```bash
 bibo run examples/hello.bibo
+
+# or with the Python module fallback
+python -m bibo examples/hello.bibo
 ```
+
+Bibo's own commands work from the project root too: `bibo test` runs the
+whole suite (609 tests, about a minute), `bibo test v10 -v` runs one group
+with each test name, and `bibo serve examples/web/notes_site.bibo 8080`
+starts a web example (see [Web examples](#web-examples)).
 
 | Example | What it shows |
 |---|---|
@@ -36,6 +44,33 @@ bibo run examples/hello.bibo
 | `maps.bibo` | Maps, `maps.keys/values`, f-strings and sorting keys |
 | `word_frequency.bibo` | Counting words in a map and printing the keys in order |
 | `try_catch.bibo` | Catching a division-by-zero error with `try` / `catch` |
+
+## Web examples
+
+The `examples/web/` folder has three small web programs. They need only the
+built-in `web` module (and `sqlite` for the notes site), with no packages to
+install. Start each one from the project root and open
+`http://127.0.0.1:8080/`:
+
+| Example | What it shows | Run it |
+|---|---|---|
+| `hello_site.bibo` | An HTML page, a JSON API and a JSON echo endpoint | `bibo serve examples/web/hello_site.bibo 8080` |
+| `guestbook.bibo` | Forms, redirects, HTML escaping and a file-backed guestbook | `bibo serve examples/web/guestbook.bibo 8080` |
+| `notes_site.bibo` | Templates with inheritance, static CSS/JS, SQLite, signed sessions, flash messages, search, a JSON API and a custom 404 page | `bibo serve examples/web/notes_site.bibo 8080` |
+
+`hello_site.bibo` responds like this (checked with Bibo 0.10.0):
+
+```text
+GET /api/greet?name=Ada -> 200 {"message": "Hello, Ada!"}
+GET / -> 200 HTML page with "Hello, world!" rendered safely by the template engine
+POST /api/echo with {"text": "hi"} -> 201 {"you_sent": "hi", "method": "POST"}
+```
+
+`guestbook.bibo` appends each message to `guestbook.txt` in the folder where
+you start it and escapes every message before showing it in HTML.
+`notes_site.bibo` is the complete example behind the v0.9.0 showcase entry;
+its full source and templates are in `examples/web/notes_site.bibo` and
+`examples/web/notes_templates/`. Stop a running server with Ctrl+C.
 
 ## hello.bibo
 

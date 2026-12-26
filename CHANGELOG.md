@@ -3,7 +3,7 @@
 Notable changes to Bibo are recorded in this file. Versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.10.0] - 2026-12-26
 
 ### Added
 
@@ -15,8 +15,14 @@ Notable changes to Bibo are recorded in this file. Versions follow
   workflow runs it with Bibo and deploys the result. The site shows the
   release timeline, speed and ease comparisons, a language tour, and a web
   showcase with live browser previews and source code for the v0.8.0 first web
-  module and the v0.9.0 Bibo Notes website. Future releases are added to
-  `showcase_entries()` in `website/site.bibo`; see `docs/website.md`.
+  module, the v0.9.0 Bibo Notes website and the v0.10.0 website that builds
+  itself. Future releases are added to `showcase_entries()` in
+  `website/site.bibo`; see `docs/website.md`.
+- New website showcase entry `bibo-website` (v0.10.0): a self-contained
+  preview page in `website/templates/previews/bibo-website.html` explains the
+  build pipeline (repository -> `website/site.bibo` -> templates -> `_site/`)
+  with real template and output samples, and the code browser shows
+  `website/site.bibo` plus the seven main HTML templates.
 - `files` module helpers for building things: `files.make_dir`,
   `files.list_dir`, `files.copy` and `files.remove` (folders are removed with
   everything inside them).
@@ -29,12 +35,23 @@ Notable changes to Bibo are recorded in this file. Versions follow
   `bibo test [target] [-v]` to run the test suite (`bibo`, `v06`, `v07`,
   `v08`, `v09`, `website`, `all` or a dotted test name). Plain
   `bibo <file.bibo>` and `python -m bibo` keep working.
-- `tests/test_v10.py` (25 tests) covers the files helpers, the web helpers,
-  the new commands and the fast-backend optimizations; `tests/test_website.py`
-  (8 tests) builds the site with `website/site.bibo` and checks the pages,
-  local links, showcase previews and copied sources, timeline and benchmark
-  numbers, preview scripts, personal data and the Pages workflow. The suite
-  now has 608 tests.
+- `tests/test_v10.py` (26 tests) covers the files helpers, the web helpers,
+  the new commands, the fast-backend optimizations and `tools/release_check.py`;
+  `tests/test_website.py` (8 tests) builds the site with `website/site.bibo`
+  and checks the pages, local links, showcase previews and copied sources,
+  timeline and benchmark numbers, preview scripts, personal data and the Pages
+  workflow. The suite now has 609 tests.
+- `tools/release_check.py`: one pre-release command that checks version
+  consistency across the source, packaging, tests and changelog; required
+  release files; README test and line counts; benchmark tables against the
+  saved JSON; every documented example output in `docs/examples.md` and
+  `docs/tr/examples.md`; and personal data in tracked files. `--tests` also
+  runs the full suite and `self_check`, and `--installer` builds the installer
+  and prints SHA-256 hashes for the release assets.
+- `docs/examples.md` and `docs/tr/examples.md` refreshed for v0.10.0: outputs
+  re-verified with the current command line, `bibo run` examples and a new
+  web examples section covering `hello_site.bibo`, `guestbook.bibo` and
+  `notes_site.bibo` with run commands, features and sample responses.
 
 ### Performance
 
@@ -108,6 +125,7 @@ Notable changes to Bibo are recorded in this file. Versions follow
 - Undefined-name hints no longer suggest the missing name itself, matching the
   reference VM.
 
+## [0.9.0] - 2026-12-26
 
 ### Added
 

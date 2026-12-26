@@ -16,8 +16,7 @@ eksiklerini saklamıyor.
 
 Aynı programlar Bibo ve CPython 3.11.6 ile yeni süreçlerde, Windows'ta
 çalıştırıldı. Süreç başlangıcı sürelere dahil. Süreler en iyi (best) saniye
-değerleri. Aşağıdaki sayılar ana daldaki güncel ölçümlerdir (v0.10.0 hız
-çalışması; sonraki sürüme kadar sürüm numarası 0.9.0).
+değerleri. Aşağıdaki sayılar ana daldaki güncel ölçümlerdir (v0.10.0 sürümü).
 
 | Benchmark | Bibo v0.6.0 VM | Bibo ana dal hızlı | CPython 3.11 | Hızlı / CPython | v0.6.0'a göre |
 |---|---:|---:|---:|---:|---:|

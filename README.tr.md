@@ -10,9 +10,9 @@
 
 Bibo, Python ile sıfırdan yazdığım küçük bir programlama dili. Bir dilin nasıl çalıştığını öğrenmek için başladım ve her sürümde biraz daha büyütüyorum.
 
-Uygulama, harici bağımlılık olmadan Python 3.10+ ile yazılmış yaklaşık 9.600 satır: lexer, parser, bytecode derleyici, referans yığın sanal makinesi, hızlı Python arka ucu, `web` ve `sqlite` standart kütüphane motorları, şablon motoru, REPL ve modül yükleyici. Standart kütüphane `bibo/lib/` içinde Bibo ile yazılmış sekiz modülden (`math`, `text`, `lists`, `random`, `maps`, `files`, `web`, `sqlite`) ve yaklaşık 1.800 satırdan oluşuyor; test sayısı 608. `vscode/` klasöründeki VS Code eklentisinin de Node.js ile çalışan 11 kontrolü var.
+Uygulama, harici bağımlılık olmadan Python 3.10+ ile yazılmış yaklaşık 9.600 satır: lexer, parser, bytecode derleyici, referans yığın sanal makinesi, hızlı Python arka ucu, `web` ve `sqlite` standart kütüphane motorları, şablon motoru, REPL ve modül yükleyici. Standart kütüphane `bibo/lib/` içinde Bibo ile yazılmış sekiz modülden (`math`, `text`, `lists`, `random`, `maps`, `files`, `web`, `sqlite`) ve yaklaşık 1.800 satırdan oluşuyor; test sayısı 609. `vscode/` klasöründeki VS Code eklentisinin de Node.js ile çalışan 11 kontrolü var.
 
-**Güncel sürüm: v0.9.0** (eksiksiz web araç seti: kalıtımlı, döngülü ve filtreli şablonlar, statik dosyalar, oturumlar ve flash mesajları, ara katmanlar, özel hata sayfaları, dosya yükleme, SQLite veritabanı modülü ve tam Bibo Notes örnek sitesi; v0.8 web temelleri, v0.7 performans çalışmaları ve tüm v0.6 dil özellikleri dahil; VS Code eklentisi 0.3.0). Sürümlerde ne değiştiğini [CHANGELOG.md](CHANGELOG.md) dosyasında bulabilirsin.
+**Güncel sürüm: v0.10.0** (Bibo'nun kendisiyle üretilen proje sitesi ve yeni bir site vitrin girişi, `bibo run` / `serve` / `test` komutları, dosya ve JSON yardımcıları ve CPython'un 1,3-1,7 katı hızında, sekiz benchmark'tan dördü 1,5 kat veya daha iyi olan daha hızlı arka uç; eksiksiz v0.9.0 web araç seti, v0.8 web temelleri, v0.7 performans çalışmaları ve tüm v0.6 dil özellikleri dahil; VS Code eklentisi 0.3.0). Sürümlerde ne değiştiğini [CHANGELOG.md](CHANGELOG.md) dosyasında bulabilirsin.
 
 ## Bibo ve Python: hızlı karşılaştırma
 
@@ -45,8 +45,12 @@ Bibo'yu dillerin nasıl yapıldığını öğrenmek için geliştiriyorum; bu y�
 
 Varsayılan hızlı arka uçla Bibo, aşağıdaki benchmark'larda CPython'dan yaklaşık 1,3 ile 1,7 kat yavaş (süreç başlangıcı dahil); v0.6.0'da bu fark yaklaşık 3 ile 40 kattı. Yine de yeni bir programlama yaklaşımı getirmiyor. Bugün en yüksek hız ya da geniş bir ekosistem gerekiyorsa Python, JavaScript veya Rust daha iyi birer araç. Bibo öğrenmek, küçük script'ler yazmak ve bir derleyicinin, sanal makinenin, ikinci bir çalıştırma arka ucunun ve küçük bir web çerçevesinin nasıl çalıştığını merak edenler için.
 
-## v0.9.0'da neler var?
+## v0.10.0'da neler var?
 
+- **Bibo'nun kendisiyle üretilen proje sitesi:** [axdeshwid.github.io/bibo](https://axdeshwid.github.io/bibo/) artık bir Python site betiğiyle değil, [`website/site.bibo`](website/site.bibo) ve [`website/templates/`](website/templates/) içindeki şablonlarla üretiliyor. Aynı Bibo programı repoyu okuyor, JSON ayrıştırıyor, HTML şablonlarını dolduruyor ve `_site/` klasörüne yazıyor; `.github/workflows/pages.yml` siteyi yayınlıyor. Vitrinde bu sitenin nasıl üretildiğini gerçek kaynaklarla anlatan v0.10.0 girişi `bibo-website` de var
+- **Bibo komutları:** `bibo run dosya.bibo`, `bibo serve examples/web/notes_site.bibo 8080` ve `bibo test v10 -v` artık `python -m ...` yazmadan çalışıyor. Windows'ta kaynak klasördeki başlatıcı kurulum gerekmeden `bibo.cmd run ...`, `bibo.cmd serve ...` ve `bibo.cmd test ...` komutlarını çalıştırır; `python -m bibo` yedek olarak duruyor
+- **Site için eklenen yardımcılar:** `files.make_dir`, `files.list_dir`, `files.copy`, `files.remove`, `web.json_parse`, `web.escape` ve `web.today` artık standart kütüphanede
+- **Daha hızlı arka uç:** tipli yereller, kendini çağıran ve döngülü fonksiyonlar için saf tam sayı ikizleri, tipi bilinen liste ve map'ler için satır içi okuma/yazma yolları, doğrudan Python çağrıları ve hafif başlangıç sekiz benchmark'ı CPython'un 1,3-1,7 katına getiriyor; dördü 1,5 kat veya daha iyi. Referans VM oracle olarak kalıyor ve test paketi iki motoru karşılaştırıyor
 - **Eksiksiz şablon motoru:** otomatik HTML kaçışlı `{{ value }}`, filtreler (`raw`, `upper`, `lower`, `trim`, `title`, `length`, `join`, `replace`, `default`), `{% if %}` / `{% elif %}` / `{% else %}`, `loop.index`, `first`, `last`, `length` içeren `{% for %}`, `{% include %}` ve `{% extends %}` / `{% block %}` kalıtımı. `web.set_templates(folder)` ve `web.render_file(name, values)` şablon dosyalarını yükler
 - **Statik dosyalar:** `web.static(app, "/static", "public")` CSS, JavaScript, resim ve diğer dosyaları doğru içerik türüyle, güvenli yol kontrolüyle ve 404 desteğiyle sunar
 - **Çerezler, oturumlar ve flash mesajları:** istekte `cookies` map'i, `web.cookie` / `web.delete_cookie`, `web.sessions(app, folder, secret)` ile imzalı sunucu taraflı oturumlar, `req["session"]`, `web.flash` / `web.flashes` ile tek seferlik mesajlar
@@ -56,16 +60,10 @@ Varsayılan hızlı arka uçla Bibo, aşağıdaki benchmark'larda CPython'dan ya
 - **SQLite standart kütüphane modülü:** `sqlite.open`, `sqlite.execute`, `sqlite.query`, `sqlite.last_id`, `sqlite.close`; güvenli `?` parametreleri ve Bibo dostu hatalar
 - **Bibo Notes örnek sitesi:** [`examples/web/notes_site.bibo`](examples/web/notes_site.bibo); şablonlar, statik CSS/JS, SQLite, oturumlar, flash mesajları, arama, düzenleme/silme, JSON API ve özel 404 sayfası. `bibo serve examples/web/notes_site.bibo 8080` ile çalıştır
 - **Hâlâ sade ve bağımlılıksız:** rotalar Bibo map'i, handler'lar sıradan fonksiyon. `web.app({...})`, `web.input`, `web.html`, `web.text`, `web.json`, `web.redirect`, `web.handle`, `web.serve`, `web.get`, `web.post`, `web.fetch` aynen çalışmaya devam ediyor
-- **İki motor:** tüm yeni web özellikleri ve SQLite modülü hem hızlı Python arka ucunda hem referans VM'de `tests/test_v08.py` ve `tests/test_v09.py` ile test ediliyor. Test sayısı artık 608; statik proje sitesi için `tests/test_website.py`, yeni yardımcılar, komutlar ve hızlı arka uç iyileştirmeleri için `tests/test_v10.py` de var
+- **İki motor:** tüm yeni web özellikleri ve SQLite modülü hem hızlı Python arka ucunda hem referans VM'de `tests/test_v08.py` ve `tests/test_v09.py` ile test ediliyor. Test sayısı artık 609; statik proje sitesi için `tests/test_website.py`, yeni yardımcılar, komutlar ve hızlı arka uç iyileştirmeleri için `tests/test_v10.py` de var
 - **Rehberler:** Türkçe [`docs/tr/web.md`](docs/tr/web.md) ve İngilizce [`docs/web.md`](docs/web.md) her özelliği örneklerle anlatır
 - **Karşılaştırma merkezi:** [`docs/tr/karsilastirma.md`](docs/tr/karsilastirma.md), [`COMPARISONS.md`](COMPARISONS.md), [`comparisons/ease.md`](comparisons/ease.md) ve çalıştırılabilir karşılaştırma uygulamaları README'nin üstünde kalıyor
 - **Bibo ile üretilen proje sitesi:** [axdeshwid.github.io/bibo](https://axdeshwid.github.io/bibo/) sitesini Bibo'nun kendisi üretiyor: `website/site.bibo` changelog'u, benchmark'ları, karşılaştırmaları ve örnekleri okuyup `website/templates/` içindeki şablonları dolduruyor; `.github/workflows/pages.yml` siteyi yayınlıyor. Yeni web sürümleri `website/site.bibo` içindeki `showcase_entries()` listesine ekleniyor; ayrıntılar [`docs/website.md`](docs/website.md) dosyasında
-
-### Yayınlanmamış: site Bibo ile yazıldı, Bibo'nun kendi komutları var
-
-- **Bibo ile üretilen site:** [axdeshwid.github.io/bibo](https://axdeshwid.github.io/bibo/) artık bir Python site betiğiyle değil, [`website/site.bibo`](website/site.bibo) ve [`website/templates/`](website/templates/) içindeki şablonlarla üretiliyor. Aynı Bibo programı repoyu okuyor, JSON ayrıştırıyor, HTML şablonlarını dolduruyor ve dosyaları yazıyor
-- **Bibo komutları:** `bibo run dosya.bibo`, `bibo serve examples/web/notes_site.bibo 8080` ve `bibo test v08 -v` artık `python -m ...` yazmadan çalışıyor. Windows'ta kaynak klasördeki başlatıcı kurulum gerekmeden `bibo.cmd run ...`, `bibo.cmd serve ...` ve `bibo.cmd test ...` komutlarını çalıştırır; `python -m bibo` yedek olarak duruyor
-- **Site için eklenen yardımcılar:** `files.make_dir`, `files.list_dir`, `files.copy`, `files.remove`, `web.json_parse`, `web.escape` ve `web.today` artık standart kütüphanede
 
 ### Performans (ana dalda güncel)
 
@@ -79,7 +77,7 @@ Varsayılan hızlı arka uçla Bibo, aşağıdaki benchmark'larda CPython'dan ya
 - **Benchmark sonuçları:** ana dalda `fib(25)` CPython'un 0,072 s'sine karşılık 0,119 s (1,7 kat yavaş, v0.6.0 VM'ine göre 13,8 kat hızlı); 200.000 turluk döngü 0,081 s'ye karşılık 0,102 s (1,3 kat yavaş). Sekiz benchmark'ın tamamında hızlı arka uç CPython'dan 1,3 ile 1,7 kat yavaş (bu çalışmanın başında 1,9 ile 3,6 kattı); sekiz benchmark'tan dördü 1,5 kat veya daha iyi. Hız çalışmaları v1.0 hedeflerine doğru sürüyor
 Hız çalışmaları v1.0 hedeflerine doğru sürüyor
 
-Bibo v0.9.0, v0.6.0'daki tüm dil özelliklerini içerir:
+Bibo v0.10.0, v0.6.0'daki tüm dil özelliklerini içerir:
 
 - Map'ler: `{"name": "Sam", "age": 18}`, `user["name"]`, `user["age"] = 19`, `len(user)`, `"name" in user`, `for key in user`, eşitlik ve doğruluk değeri. Anahtarlar metindir. `maps` modülü `keys`, `values`, `items`, `get` ve `remove` ekler
 - Dilimleme: listelerde ve metinlerde `items[1:3]`, `items[:2]`, `items[2:]` ve negatif konumlar. `items[::2]` gibi adımlar henüz desteklenmiyor
@@ -996,7 +994,7 @@ Bibo'nun web tarzı Python çerçevelerinden bilerek farklı: sınıf ve dekorat
 `bibo` komutunu (ya da kaynak klasörde `python -m bibo` komutunu) argümansız çalıştırınca REPL açılır. Yazdığın her satırı hemen çalıştırır ve ifadelerin sonucunu ekrana yazar:
 
 ```text
-Bibo 0.9.0 - interactive shell
+Bibo 0.10.0 - interactive shell
 Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit.
 Try: print("Hello!")   or   2 + 3 * 4   or   import math
 Tip: blocks use { }, indentation is free, and a line ending in an
@@ -1100,7 +1098,7 @@ try {
 
 Hata mesajları dilin hedef kitlesi uluslararası olduğu için İngilizcedir.
 
-### Bilinen sınırlar (v0.9.0)
+### Bilinen sınırlar (v0.10.0)
 
 - Editör desteği şimdilik yalnızca VS Code eklentisiyle var; diğer editörlerde `.bibo` dosyaları düz metin görünür.
 - Küme (set) ve tuple yok. Map'ler her zaman metin anahtarı kullanır. `maps.items` tuple yerine `[anahtar, deger]` listeleri döndürür.
@@ -1298,7 +1296,7 @@ Bir şey ters giderse lexer, parser ya da motor bir `BiboSyntaxError` veya `Bibo
 Proje klasöründe:
 
 ```bash
-bibo test                                                  # 608 testin hepsi, ~1 dakika (pip ile kuruluysa)
+bibo test                                                  # 609 testin hepsi, ~1 dakika (pip ile kuruluysa)
 .\bibo.cmd test                                            # Windows'ta kurulum yapmadan aynı komut
 bibo test v06 -v                                           # map, try/catch, f-string, dosya testleri ...
 bibo test v07 -v                                           # hızlı arka uç, VM eşdeğerliği, sıra, rastgele ifadeler, CLI
@@ -1344,7 +1342,9 @@ Türkçe anlatımlar: [`docs/tr/getting-started.md`](docs/tr/getting-started.md)
 | **v0.7.0** | Performans: hızlı Python arka ucu (varsayılan), iyileştirilmiş referans VM, `--vm` yedeği, `--emit-python`, daha hızlı başlangıç, eşdeğerlik ve rastgele ifade testleri, yeni benchmark aracı | Bitti |
 | **v0.8.0** | Web programlama: yerleşik `web` modülü, rota map'leri, güvenli HTML şablonları, yerel sunucu ve HTTP istemcisi, web örnekleri, karşılaştırma merkezi (hız ve kolaylık) | Bitti |
 | **v0.9.0** | Tam web araç seti: şablon kalıtımı/döngüleri/filtreleri, statik dosyalar, çerezler, imzalı oturumlar ve flash, ara katmanlar, özel hatalar, yükleme, rota grupları/jokerler, istek günlüğü, SQLite modülü ve tam Bibo Notes örnek sitesi | Bitti |
-| **v0.10.0** | Bibo ile üretilen site, `bibo run` / `serve` / `test` komutları, dosya ve JSON yardımcıları, web oyun alanı, kümeler ve daha fazla rehber | Sırada |
+| **v0.10.0** | Bibo ile üretilen site ve `bibo-website` vitrin girişi, `bibo run` / `serve` / `test` komutları, dosya ve JSON yardımcıları, daha hızlı arka uç (CPython'un 1,3-1,7 katı), sürüm öncesi kontrol aracı ve tazelenmiş örnek dokümanları | Bitti |
+| **v0.11.0** | Dil paketi: bit düzeyi işlemler, kümeler, dilim adımı, `finally`, `json` ve `time` modülleri | Sırada |
+| **v0.12.0** | Web sıkılaştırma: gövde ve yükleme sınırları, CSRF yardımcıları, şablon `for-else`, son hız çalışması ve doküman rötuşları | Planlı |
 | **v1.0.0** | Kararlı dil ve eksiksiz dokümantasyon | Uzun vadeli hedef |
 
 ## Katkı

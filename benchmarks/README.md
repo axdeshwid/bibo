@@ -38,7 +38,7 @@ The saved results in `results/` are:
 ## Results (current main branch, v0.10.0 development)
 
 v0.10.0 speed work is still in progress. These numbers are from the current
-main branch (still version 0.9.0 until the next release), Windows, Python
+main branch (version 0.10.0), Windows, Python
 3.11.6, best wall-clock time in seconds, process startup included:
 
 | Benchmark | v0.6.0 VM | current VM | current fast | CPython 3.11 | Fast vs CPython |

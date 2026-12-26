@@ -5,9 +5,9 @@
         <div class="section-head">
             <p class="eyebrow">Web showcase</p>
             <h2>See every website innovation and its code.</h2>
-            <p>The previous simple website from v0.8.0 and the complete Bibo Notes site from v0.9.0 are both here, with live browser previews and the actual source files. Future web releases are added to <code>showcase_entries()</code> in <code>website/site.bibo</code> and to <code>website/templates/</code>.</p>
+            <p>The simple website from v0.8.0, the complete Bibo Notes site from v0.9.0 and the v0.10.0 website that builds itself are all here, with live browser previews and the actual source files. Future web releases are added to <code>showcase_entries()</code> in <code>website/site.bibo</code> and to <code>website/templates/</code>.</p>
         </div>
-        <div class="callout"><div><strong>How to run the real sites</strong><p>From the Bibo folder: <code>bibo serve examples/web/hello_site.bibo 8080</code> for the v0.8 example, or <code>bibo serve examples/web/notes_site.bibo 8080</code> for the v0.9 notes site. Then open <code>http://127.0.0.1:8080/</code>.</p></div></div>
+        <div class="callout"><div><strong>How to run the real sites</strong><p>From the Bibo folder: <code>bibo serve examples/web/hello_site.bibo 8080</code> for the v0.8 example, <code>bibo serve examples/web/notes_site.bibo 8080</code> for the v0.9 notes site, or <code>bibo run website/site.bibo build _site</code> to build this website itself with the v0.10.0 entry. Then open <code>http://127.0.0.1:8080/</code> for a web example.</p></div></div>
     </div>
 </section>
 {% for entry in entries %}

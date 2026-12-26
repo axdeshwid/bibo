@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>This website builds itself | Bibo</title>
+    <style>
+        :root { color-scheme: light; }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+            color: #16202b;
+            background: #fffdf8;
+            line-height: 1.55;
+        }
+        .banner {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .5rem;
+            align-items: center;
+            justify-content: space-between;
+            padding: .55rem .9rem;
+            background: #16202b;
+            color: #dbe7ef;
+            font-size: .78rem;
+        }
+        .banner a { color: #7dd3fc; font-weight: 700; text-decoration: none; }
+        main { max-width: 52rem; margin: 0 auto; padding: 2rem 1rem 3rem; }
+        .eyebrow {
+            margin: 0 0 .4rem;
+            font-size: .72rem;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            font-weight: 800;
+            color: #0b5b55;
+        }
+        h1 { margin: 0 0 .5rem; font-size: clamp(1.8rem, 6vw, 2.6rem); letter-spacing: -.04em; }
+        h2 { margin: 2rem 0 .6rem; font-size: 1.1rem; letter-spacing: -.02em; }
+        p { color: #5e6b7a; margin: .5rem 0; }
+        .lead { font-size: 1.02rem; color: #33404f; }
+        .flow {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+            gap: .8rem;
+            margin: 1.2rem 0;
+        }
+        .step {
+            padding: .9rem 1rem;
+            background: #fbf7ef;
+            border: 1px solid #dfd8ca;
+            border-radius: .8rem;
+        }
+        .step strong { display: block; color: #0b5b55; margin-bottom: .25rem; }
+        .step span { display: block; color: #5e6b7a; font-size: .9rem; }
+        code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+        code { background: #f1ece2; padding: .1rem .3rem; border-radius: .3rem; font-size: .88em; }
+        pre {
+            margin: 0;
+            padding: .85rem;
+            overflow: auto;
+            background: #131c26;
+            color: #dbe7ef;
+            border-radius: .65rem;
+            font-size: .8rem;
+            line-height: 1.5;
+        }
+        .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: .9rem; }
+        .panel-label { margin: 0 0 .35rem; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #5e6b7a; }
+        .command { margin: .8rem 0 1.2rem; }
+        .links { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.5rem; }
+        .links a {
+            display: inline-block;
+            padding: .55rem .9rem;
+            border-radius: .6rem;
+            background: #0f766e;
+            color: #fff;
+            font-weight: 700;
+            font-size: .88rem;
+            text-decoration: none;
+        }
+        .links a.secondary { background: #e8e2d6; color: #16202b; }
+        footer { margin-top: 2rem; color: #7a8794; font-size: .82rem; }
+    </style>
+</head>
+<body>
+    <div class="banner">
+        <span><strong>This page is built by Bibo itself.</strong> The whole site is generated from this repository on every push to main.</span>
+        <a href="../../showcase.html">Back to the web showcase</a>
+    </div>
+    <main>
+        <p class="eyebrow">v{{ version }} &middot; website showcase</p>
+        <h1>This website builds itself with Bibo</h1>
+        <p class="lead">There is no Python site generator behind axdeshwid.github.io/bibo. A Bibo program reads the repository, fills the templates and writes every static page of this site.</p>
+
+        <h2>The build pipeline</h2>
+        <div class="flow">
+            <div class="step"><strong>1. Read the repository</strong><span><code>files.read</code> reads CHANGELOG.md, the README, the benchmark JSON files, the examples and the website folder.</span></div>
+            <div class="step"><strong>2. Run site.bibo</strong><span>The program parses the changelog and benchmarks, counts source lines, and builds one map of values for every page.</span></div>
+            <div class="step"><strong>3. Fill the templates</strong><span><code>web.render_file</code> renders the templates in <code>website/templates/</code> with automatic HTML escaping, loops, conditions and inheritance.</span></div>
+            <div class="step"><strong>4. Write and deploy</strong><span>The pages, previews and copied sources land in <code>_site/</code>. GitHub Actions uploads that folder to GitHub Pages.</span></div>
+        </div>
+        <p>These four steps are one command:</p>
+        <pre class="command">bibo run website/site.bibo build _site</pre>
+
+        <h2>A template and its output</h2>
+        <div class="columns">
+            <div>
+                <p class="panel-label">website/templates/index.html (excerpt)</p>
+                <pre>&lt;div class="stat"&gt;
+  &lt;strong&gt;{{ open_braces }} stats.py_lines_s {{ close_braces }}&lt;/strong&gt;
+  &lt;span&gt;lines of Python&lt;/span&gt;
+&lt;/div&gt;
+&lt;strong&gt;{{ open_braces }} tests {{ close_braces }}&lt;/strong&gt;</pre>
+            </div>
+            <div>
+                <p class="panel-label">_site/index.html (rendered excerpt)</p>
+                <pre>&lt;div class="stat"&gt;
+  &lt;strong&gt;9,593&lt;/strong&gt;
+  &lt;span&gt;lines of Python&lt;/span&gt;
+&lt;/div&gt;
+&lt;strong&gt;609&lt;/strong&gt;</pre>
+            </div>
+        </div>
+        <p>The values in the right panel are counted from the repository when the site is built, so the numbers on the home page, the timeline and the comparisons page do not go stale by hand.</p>
+
+        <h2>What is in the showcase</h2>
+        <p>The code browser below this preview lists the real sources: <code>website/site.bibo</code> (the build program) and the main templates <code>base.html</code>, <code>index.html</code>, <code>timeline.html</code>, <code>showcase.html</code>, <code>comparisons.html</code>, <code>learn.html</code> and <code>404.html</code>. Future website releases are added to <code>showcase_entries()</code> in <code>site.bibo</code> and to <code>website/templates/</code>.</p>
+        <div class="links">
+            <a href="../../code/v10/site.bibo">Read site.bibo</a>
+            <a href="../../code/v10/base.html">Read base.html</a>
+            <a class="secondary" href="../../code/v10/index.html">Read index.html</a>
+            <a class="secondary" href="../../showcase.html">Back to showcase</a>
+        </div>
+        <footer>Bibo {{ version }} &middot; generated by website/site.bibo</footer>
+    </main>
+</body>
+</html>

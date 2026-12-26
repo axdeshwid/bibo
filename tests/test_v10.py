@@ -1,10 +1,11 @@
-"""Tests for the v0.10 development work.
+"""Tests for the v0.10.0 work.
 
-The current release is still v0.9.0; these tests cover the Unreleased work:
+These tests cover the v0.10.0 additions and optimizations:
 
 - files.make_dir, list_dir, copy and remove
 - web.escape, web.json_parse and web.today
 - the bibo run, bibo serve and bibo test commands
+- fast-backend optimizations and the release check script
 """
 
 from __future__ import annotations
@@ -489,6 +490,20 @@ class TestBiboCommandsV10(unittest.TestCase):
         extra = run_cli("test", "v08", "v09")
         self.assertEqual(extra.returncode, 2)
         self.assertIn("takes one test name", extra.stderr)
+
+
+class ReleaseCheckTests(unittest.TestCase):
+    def test_release_check_passes(self):
+        result = subprocess.run(
+            [sys.executable, str(PROJECT_ROOT / "tools" / "release_check.py")],
+            cwd=PROJECT_ROOT,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=300,
+        )
+        self.assertEqual(result.returncode, 0, msg=result.stdout + result.stderr)
+        self.assertIn("Release check passed for Bibo", result.stdout)
 
 
 if __name__ == "__main__":

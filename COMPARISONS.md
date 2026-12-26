@@ -17,7 +17,7 @@ honest about both sides.
 The same programs are run in fresh processes, in Bibo and in CPython 3.11.6,
 on Windows. Process startup is included. Times are best wall-clock seconds;
 the numbers below are current main-branch measurements from the v0.10.0
-speed work (still version 0.9.0 until the next release).
+release.
 
 | Benchmark | Bibo v0.6.0 VM | Bibo main fast | CPython 3.11 | Fast vs CPython | Faster than v0.6.0 by |
 |---|---:|---:|---:|---:|---:|

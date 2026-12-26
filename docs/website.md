@@ -14,7 +14,11 @@ Pages then serves those files. There is no separate Python site generator.
 - **Releases (`timeline.html`):** every entry read from `CHANGELOG.md`.
 - **Web showcase (`showcase.html`):** every website release with a live
   browser preview, a feature list and a tabbed source browser. The v0.8.0
-  first web module and the v0.9.0 Bibo Notes website are both included.
+  first web module, the v0.9.0 Bibo Notes website and the v0.10.0
+  `bibo-website` entry are included. The v0.10.0 preview explains the build
+  pipeline itself (repository -> `site.bibo` -> templates -> `_site/`) with
+  real template and output samples, and its code browser lists
+  `website/site.bibo` and the seven main HTML templates.
 - **Comparisons (`comparisons.html`):** the speed table from
   `benchmarks/results/` and the ease comparison from `comparisons/`.
 - **Learn (`learn.html`):** a small language tour.
@@ -32,8 +36,8 @@ browser, so they work on GitHub Pages without a server. The real apps live in
   releases shown on the showcase page.
 - `website/templates/`: every page template: `base.html`, `index.html`,
   `timeline.html`, `showcase.html`, `comparisons.html`, `learn.html`,
-  `404.html`, and the preview pages `previews/hello-site.html` and
-  `previews/notes.html`.
+  `404.html`, and the preview pages `previews/hello-site.html`,
+  `previews/notes.html` and `previews/bibo-website.html`.
 - `website/assets/`: shared CSS, JavaScript, logo and favicon.
 - `website/previews/notes/preview.js`: the browser-side script for the static
   Notes preview. The Notes preview HTML shell is
@@ -92,7 +96,8 @@ server, for example `python -m http.server 8000 --directory _site`, then open
 `tests/test_website.py` builds the site with `website/site.bibo` in a
 temporary folder and checks the pages, local links, showcase previews and
 copied sources, timeline and benchmark numbers, preview scripts, personal
-data and the Pages workflow.
+data and the Pages workflow. `tools/release_check.py` also validates the
+release files and numbers before a release.
 
 ## Why Bibo?
 

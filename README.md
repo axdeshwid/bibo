@@ -10,9 +10,9 @@
 
 Bibo is a small programming language written from scratch in Python. I started it to learn how programming languages work, and I am growing it in public one version at a time.
 
-The implementation is about 9,600 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a reference stack VM, a fast Python backend, `web` and `sqlite` standard library engines, a template engine, a REPL and a module loader. The standard library is about 1,800 lines of Bibo in eight modules (`math`, `text`, `lists`, `random`, `maps`, `files`, `web`, `sqlite`), and the test suite has 608 tests. The VS Code extension in `vscode/` has its own 11 Node.js checks.
+The implementation is about 9,600 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a reference stack VM, a fast Python backend, `web` and `sqlite` standard library engines, a template engine, a REPL and a module loader. The standard library is about 1,800 lines of Bibo in eight modules (`math`, `text`, `lists`, `random`, `maps`, `files`, `web`, `sqlite`), and the test suite has 609 tests. The VS Code extension in `vscode/` has its own 11 Node.js checks.
 
-**Current version: v0.9.0** (full web toolkit: templates with inheritance, loops and filters, static files, sessions and flash messages, middleware, custom error pages, uploads, SQLite database module, and the complete Bibo Notes example website; includes v0.8 web basics, v0.7 performance work and all v0.6 language features; VS Code extension 0.3.0). Changes for each release are listed in [CHANGELOG.md](CHANGELOG.md).
+**Current version: v0.10.0** (a project website built by Bibo itself with a new website showcase entry, `bibo run` / `serve` / `test` commands, files and JSON helpers, and a faster fast backend at 1.3x to 1.7x of CPython with four benchmarks at 1.5x or better; includes the full v0.9.0 web toolkit, v0.8 web basics, v0.7 performance work and all v0.6 language features; VS Code extension 0.3.0). Changes for each release are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Bibo vs Python at a glance
 
@@ -44,8 +44,12 @@ I am building Bibo to learn how languages are made, so the code is kept small en
 
 With the default fast backend, Bibo is about 1.3 to 1.7 times slower than CPython on the benchmarks below (process startup included) instead of about 3 to 40 times slower in v0.6.0. It still does not introduce a new programming paradigm. If you need maximum speed or a large ecosystem today, Python, JavaScript or Rust are better tools. Bibo is meant for learning, small scripts and anyone curious about how a compiler, a virtual machine, a second execution backend and a tiny web framework work.
 
-## What is in v0.9.0
+## What is in v0.10.0
 
+- **Project website built by Bibo itself:** [axdeshwid.github.io/bibo](https://axdeshwid.github.io/bibo/) is produced by [`website/site.bibo`](website/site.bibo) and the templates in [`website/templates/`](website/templates/), not by a Python site generator. The same Bibo program reads the repository files, parses JSON, renders HTML and writes the static pages to `_site/`; `.github/workflows/pages.yml` deploys it. The showcase includes the v0.10.0 entry `bibo-website` that explains how this page is built, with the real sources
+- **Bibo commands:** `bibo run file.bibo`, `bibo serve examples/web/notes_site.bibo 8080` and `bibo test v10 -v` work without typing `python -m ...`. On Windows the source-folder launcher does the same as `bibo.cmd run ...`, `bibo.cmd serve ...` and `bibo.cmd test ...` before installing anything; `python -m bibo` stays as a fallback
+- **New helpers built for the website:** `files.make_dir`, `files.list_dir`, `files.copy`, `files.remove`, `web.json_parse`, `web.escape` and `web.today` are now part of the standard library
+- **Faster fast backend:** typed locals, pure-integer twins for recursive and loop functions, typed lists and maps with inline lookup/store paths, direct Python function calls and lighter startup bring the eight benchmarks to 1.3x-1.7x of CPython; four are at 1.5x or better. The reference VM stays as the oracle and the test suite compares both engines
 - **Complete template engine:** `{{ value }}` with automatic HTML escaping, filters (`raw`, `upper`, `lower`, `trim`, `title`, `length`, `join`, `replace`, `default`), `{% if %}` / `{% elif %}` / `{% else %}`, `{% for %}` with `loop.index`, `first`, `last` and `length`, `{% include %}`, and `{% extends %}` / `{% block %}` inheritance. `web.set_templates(folder)` and `web.render_file(name, values)` load template files
 - **Static files:** `web.static(app, "/static", "public")` serves CSS, JavaScript, images and other files with correct content types, safe path checks and 404 handling
 - **Cookies, sessions and flash messages:** request `cookies` map, `web.cookie` / `web.delete_cookie`, signed server-side sessions with `web.sessions(app, folder, secret)`, `req["session"]`, and one-time messages with `web.flash` / `web.flashes`
@@ -55,16 +59,10 @@ With the default fast backend, Bibo is about 1.3 to 1.7 times slower than CPytho
 - **SQLite standard library module:** `sqlite.open`, `sqlite.execute`, `sqlite.query`, `sqlite.last_id` and `sqlite.close` wrap Python's built-in `sqlite3` with safe `?` parameters and Bibo-friendly errors
 - **Bibo Notes example website:** [`examples/web/notes_site.bibo`](examples/web/notes_site.bibo) with templates, static CSS/JS, SQLite storage, sessions, flash messages, search, edit/delete, a JSON API and a custom 404 page. Run `bibo serve examples/web/notes_site.bibo 8080`
 - **Still simple and dependency-free:** routes remain a Bibo map and handlers remain ordinary functions. `web.app({...})`, `web.input`, `web.html`, `web.text`, `web.json`, `web.redirect`, `web.handle`, `web.serve`, `web.get`, `web.post` and `web.fetch` all keep working
-- **Both engines:** every new web feature and the SQLite module are tested on the fast Python backend and the reference VM in `tests/test_v08.py` and `tests/test_v09.py`. The suite now has 608 tests, including `tests/test_website.py` for the project website and `tests/test_v10.py` for the new helpers, commands and fast-backend optimizations
+- **Both engines:** every new web feature and the SQLite module are tested on the fast Python backend and the reference VM in `tests/test_v08.py` and `tests/test_v09.py`. The suite now has 609 tests, including `tests/test_website.py` for the project website and `tests/test_v10.py` for the new helpers, commands and fast-backend optimizations
 - **Guides:** [`docs/web.md`](docs/web.md) in English and [`docs/tr/web.md`](docs/tr/web.md) in Turkish cover every feature with examples
 - **Comparison hub:** [`COMPARISONS.md`](COMPARISONS.md), [`comparisons/ease.md`](comparisons/ease.md) and runnable [`comparisons/bibo/hello_web.bibo`](comparisons/bibo/hello_web.bibo) vs [`comparisons/python/hello_web.py`](comparisons/python/hello_web.py) stay near the top of this README
 - **Bibo-built project website:** [axdeshwid.github.io/bibo](https://axdeshwid.github.io/bibo/) is generated by Bibo itself: [`website/site.bibo`](website/site.bibo) reads the changelog, benchmarks, comparisons and examples, fills the templates in [`website/templates/`](website/templates/) and writes the static site; `.github/workflows/pages.yml` deploys it. Future web releases are added to `showcase_entries()` in `website/site.bibo`; see [`docs/website.md`](docs/website.md)
-
-### Unreleased: the website is written in Bibo, and Bibo has its own commands
-
-- **Website built by Bibo:** [axdeshwid.github.io/bibo](https://axdeshwid.github.io/bibo/) is produced by [`website/site.bibo`](website/site.bibo) and the templates in [`website/templates/`](website/templates/), not by a Python site generator. The same Bibo program reads the repository files, parses JSON, renders HTML and writes the static pages to `_site/`
-- **Bibo commands:** `bibo run file.bibo`, `bibo serve examples/web/notes_site.bibo 8080` and `bibo test v08 -v` work without typing `python -m ...`. On Windows the source-folder launcher does the same as `bibo.cmd run ...`, `bibo.cmd serve ...` and `bibo.cmd test ...` before installing anything; `python -m bibo` stays as a fallback
-- **New helpers built for the website:** `files.make_dir`, `files.list_dir`, `files.copy`, `files.remove`, `web.json_parse`, `web.escape` and `web.today` are now part of the standard library
 
 ### Performance (updated on the main branch)
 
@@ -78,7 +76,7 @@ With the default fast backend, Bibo is about 1.3 to 1.7 times slower than CPytho
 - **Benchmarks:** on the main branch `fib(25)` is 0.119 s against 0.072 s for CPython (1.7x slower, 13.8x faster than the v0.6.0 VM) and the 200,000-iteration loop is 0.102 s against 0.081 s (1.3x slower). Across the eight benchmarks the fast backend is 1.3x to 1.7x slower than CPython (it was 1.9x to 3.6x at the start of this work); four of the eight are at 1.5x or better. Speed work continues toward the v1.0 targets
 Speed work continues toward the v1.0 targets
 
-Bibo v0.9.0 includes every language feature from v0.6.0:
+Bibo v0.10.0 includes every language feature from v0.6.0:
 
 - Maps: `{"name": "Sam", "age": 18}`, `user["name"]`, `user["age"] = 19`, `len(user)`, `"name" in user`, `for key in user`, equality and truthiness. Keys are strings. The `maps` module adds `keys`, `values`, `items`, `get` and `remove`
 - Slicing: `items[1:3]`, `items[:2]`, `items[2:]`, negative positions, on lists and strings. Steps like `items[::2]` are not supported yet
@@ -995,7 +993,7 @@ Bibo's web style is intentionally different from Python frameworks: no classes a
 Run `bibo` (or `python -m bibo` in the source folder) with no arguments to open the REPL. It runs each line as you type it and prints expression results:
 
 ```text
-Bibo 0.9.0 - interactive shell
+Bibo 0.10.0 - interactive shell
 Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit.
 Try: print("Hello!")   or   2 + 3 * 4   or   import math
 Tip: blocks use { }, indentation is free, and a line ending in an
@@ -1097,7 +1095,7 @@ try {
 }
 ```
 
-### Limitations (v0.9.0)
+### Limitations (v0.10.0)
 
 - Editor support is a VS Code extension only. Other editors show `.bibo` files as plain text.
 - No sets or tuples. Maps always use string keys. `maps.items` returns `[key, value]` lists instead of tuples.
@@ -1295,7 +1293,7 @@ When something goes wrong, the lexer, parser or engine raises a `BiboSyntaxError
 From the project root:
 
 ```bash
-bibo test                                                  # all 608 tests, about a minute
+bibo test                                                  # all 609 tests, about a minute
 bibo test v06 -v                                           # tests for maps, try/catch, f-strings, files ...
 bibo test v07 -v                                           # fast backend, VM parity, eval order, fuzzing, CLI options
 bibo test v08 -v                                           # web handle/server, templates, JSON, guestbook, fetch
@@ -1340,7 +1338,9 @@ Turkish guides: [`docs/tr/getting-started.md`](docs/tr/getting-started.md) (step
 | **v0.7.0** | Performance: fast Python backend (default), optimized reference VM, `--vm` fallback, `--emit-python`, faster startup, parity tests and fuzzing, new benchmark harness | Done |
 | **v0.8.0** | Web programming: built-in `web` module, route maps, safe HTML templates, local server and HTTP client, web examples, comparison hub (speed and ease) | Done |
 | **v0.9.0** | Full web toolkit: template inheritance/loops/filters, static files, cookies, signed sessions and flash, middleware, custom errors, uploads, route groups/wildcards, logging, SQLite module and the complete Bibo Notes example website | Done |
-| **v0.10.0** | Bibo-built website, `bibo run` / `serve` / `test` commands, files and JSON helpers, web playground, sets and more guides | Next |
+| **v0.10.0** | Bibo-built website with a `bibo-website` showcase entry, `bibo run` / `serve` / `test` commands, files and JSON helpers, faster backend (1.3x-1.7x of CPython), release check tool and refreshed examples docs | Done |
+| **v0.11.0** | Language pack: bitwise operators, sets, slice step, `finally`, `json` and `time` modules | Next |
+| **v0.12.0** | Web hardening: body and upload limits, CSRF helpers, template `for-else`, final speed work and docs polish | Planned |
 | **v1.0.0** | Stable language and complete documentation | Long-term goal |
 
 ## Contributing

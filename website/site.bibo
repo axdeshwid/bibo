@@ -350,7 +350,7 @@ fn render_changelog_body(lines) {
 }
 
 fn parse_release_header(line) {
-    # "## [0.9.0] - 2026-12-26" or "## [Unreleased]"
+    # "## [0.10.0] - 2026-12-26" or "## [Unreleased]"
     rest = line[4:]
     close = txt.index_of(rest, "]")
     if close < 0 {
@@ -647,6 +647,35 @@ fn showcase_entries() {
                 {"name": "404.html", "path": "examples/web/notes_templates/404.html"},
                 {"name": "style.css", "path": "examples/web/notes_static/style.css"},
                 {"name": "app.js", "path": "examples/web/notes_static/app.js"}
+            ]
+        },
+        {
+            "version": "v0.10.0",
+            "date": "2026-12-26",
+            "slug": "bibo-website",
+            "title": "The website builds itself with Bibo",
+            "tagline": "No Python generator: site.bibo reads the repository, fills templates and writes every page.",
+            "summary": "v0.10.0 moves the project website into the repository as a Bibo program. site.bibo uses the files and web modules to read the changelog, README and benchmark JSON, count source lines, render the templates and copy the showcase sources; GitHub Actions builds and deploys the result on every push.",
+            "iframe_class": "",
+            "tags": ["files", "web.json_parse", "web.render_file", "templates", "showcase", "GitHub Pages"],
+            "highlights": [
+                "One command builds the site: bibo run website/site.bibo build _site",
+                "Reads CHANGELOG.md and benchmarks/results/*.json directly from the repository",
+                "Templates in website/templates/ use inheritance, loops and escaping",
+                "The website showcase and timeline are generated from the same data",
+                "GitHub Actions deploys _site/ to GitHub Pages on every push to main"
+            ],
+            "code_version": "v10",
+            "preview_template": "previews/bibo-website.html",
+            "sources": [
+                {"name": "site.bibo", "path": "website/site.bibo"},
+                {"name": "base.html", "path": "website/templates/base.html"},
+                {"name": "index.html", "path": "website/templates/index.html"},
+                {"name": "timeline.html", "path": "website/templates/timeline.html"},
+                {"name": "showcase.html", "path": "website/templates/showcase.html"},
+                {"name": "comparisons.html", "path": "website/templates/comparisons.html"},
+                {"name": "learn.html", "path": "website/templates/learn.html"},
+                {"name": "404.html", "path": "website/templates/404.html"}
             ]
         }
     ]

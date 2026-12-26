@@ -1,15 +1,23 @@
 # Bibo örnekleri
 
 `examples/` klasöründeki bütün örnekler, tam kodları ve çıktılarıyla.
-Aşağıdaki çıktılar Bibo 0.9.0 ile her dosya Bibo komut satırıyla
-(`python -m bibo ...`) çalıştırılarak alındı. Girdi isteyen örnekler, kendi bölümlerinde yazan örnek
+Aşağıdaki çıktılar Bibo 0.10.0 ile her dosya Bibo komut satırıyla
+(`bibo run ...` veya `python -m bibo ...`) çalıştırılarak alındı. Girdi isteyen örnekler, kendi bölümlerinde yazan örnek
 girdiyle çalıştırıldı.
 
 Bir örneği proje klasöründe çalıştırmak için:
 
 ```bash
 bibo run examples/hello.bibo
+
+# Python modülüyle yedek yol
+python -m bibo examples/hello.bibo
 ```
+
+Bibo'nun kendi komutları da proje klasöründe çalışır: `bibo test` bütün
+testleri (609 test, yaklaşık bir dakika), `bibo test v10 -v` tek grubu her
+test adıyla çalıştırır, `bibo serve examples/web/notes_site.bibo 8080` ise
+bir web örneğini başlatır (bkz. [Web örnekleri](#web-örnekleri)).
 
 | Örnek | Gösterdikleri |
 |---|---|
@@ -36,6 +44,33 @@ bibo run examples/hello.bibo
 | `maps.bibo` | Map'ler, `maps.keys/values`, f-string'ler ve anahtarları sıralama |
 | `word_frequency.bibo` | Map ile kelime sayma ve anahtarları sırayla yazdırma |
 | `try_catch.bibo` | `try` / `catch` ile sıfıra bölme hatasını yakalama |
+
+## Web örnekleri
+
+`examples/web/` klasöründe üç küçük web programı var. Yalnızca yerleşik `web`
+modülünü (not sitesi için bir de `sqlite` modülünü) kullanırlar; kurulacak paket
+yoktur. Her birini proje klasöründen başlatıp `http://127.0.0.1:8080/`
+adresini açabilirsin:
+
+| Örnek | Gösterdikleri | Çalıştırma |
+|---|---|---|
+| `hello_site.bibo` | Bir HTML sayfası, JSON API'si ve JSON yankı uç noktası | `bibo serve examples/web/hello_site.bibo 8080` |
+| `guestbook.bibo` | Formlar, yönlendirmeler, HTML kaçışı ve dosyaya yazan misafir defteri | `bibo serve examples/web/guestbook.bibo 8080` |
+| `notes_site.bibo` | Kalıtımlı şablonlar, statik CSS/JS, SQLite, imzalı oturumlar, flash mesajları, arama, JSON API ve özel 404 sayfası | `bibo serve examples/web/notes_site.bibo 8080` |
+
+`hello_site.bibo` şöyle yanıt verir (Bibo 0.10.0 ile kontrol edildi):
+
+```text
+GET /api/greet?name=Ada -> 200 {"message": "Hello, Ada!"}
+GET / -> 200 HTML page with "Hello, world!" rendered safely by the template engine
+POST /api/echo with {"text": "hi"} -> 201 {"you_sent": "hi", "method": "POST"}
+```
+
+`guestbook.bibo` her mesajı başlattığın klasördeki `guestbook.txt` dosyasına
+ekler ve HTML'de göstermeden önce her mesajı kaçırır. `notes_site.bibo` v0.9.0
+vitrin girişinin arkasındaki eksiksiz örnektir; tam kaynağı ve şablonları
+`examples/web/notes_site.bibo` ile `examples/web/notes_templates/` içindedir.
+Çalışan bir sunucuyu Ctrl+C ile durdurabilirsin.
 
 ## hello.bibo
 
