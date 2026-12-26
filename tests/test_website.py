@@ -231,8 +231,8 @@ class WebsiteTests(unittest.TestCase):
         self.assertIn("This website builds itself with Bibo", website_html)
         self.assertIn("bibo run website/site.bibo build _site", website_html)
         self.assertIn("{{ stats.py_lines_s }}", website_html)
-        self.assertIn("9,593", website_html)
-        self.assertIn("609", website_html)
+        self.assertIn("10,485", website_html)
+        self.assertIn("629", website_html)
         self.assertIn("../../code/v10/site.bibo", website_html)
         self.assertIn("../../showcase.html", website_html)
 
@@ -298,7 +298,8 @@ class WebsiteTests(unittest.TestCase):
             "import files",
             "web.set_templates(TEMPLATES)",
             "web.render_file(",
-            "web.json_parse(",
+            "import json",
+            "json.parse(",
             "files.read(",
             "files.copy(",
             "files.make_dir(",

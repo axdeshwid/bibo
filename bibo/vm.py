@@ -64,6 +64,16 @@ from .bytecode import (
     LOCAL_LOCAL_CMP_JUMP,
     RETURN_LOCAL,
     RETURN_CONST,
+    BIT_AND,
+    BIT_OR,
+    BIT_XOR,
+    LSHIFT,
+    RSHIFT,
+    INVERT,
+    BUILD_SET,
+    LOAD_SLICE3,
+    SETUP_FINALLY,
+    RAISE_ERROR,
     GT,
     GE,
     HALT,
@@ -109,6 +119,7 @@ from .runtime import (
     BUILTINS,
     UNBOUND,
     MAX_CALL_DEPTH,
+    BiboSet,
     BuiltinFunction,
     Function,
     Frame,
@@ -116,6 +127,7 @@ from .runtime import (
     _arity_error,
     _range_triple,
     add_values,
+    bitwise_values,
     check_user_args,
     compare_values,
     contains_values,
@@ -123,6 +135,7 @@ from .runtime import (
     echo_value,
     format_value,
     index_value,
+    invert_value,
     map_key,
     mod_values,
     mul_values,
@@ -1072,6 +1085,49 @@ class VM:
                     else:
                         append(mul_values(left, right, *positions[ip - 1]))
 
+                elif op == BIT_AND:
+                    right = pop()
+                    left = pop()
+                    if type(left) is int and type(right) is int:
+                        append(left & right)
+                    else:
+                        append(bitwise_values("&", left, right, *positions[ip - 1]))
+
+                elif op == BIT_OR:
+                    right = pop()
+                    left = pop()
+                    if type(left) is int and type(right) is int:
+                        append(left | right)
+                    else:
+                        append(bitwise_values("|", left, right, *positions[ip - 1]))
+
+                elif op == BIT_XOR:
+                    right = pop()
+                    left = pop()
+                    if type(left) is int and type(right) is int:
+                        append(left ^ right)
+                    else:
+                        append(bitwise_values("^", left, right, *positions[ip - 1]))
+
+                elif op == LSHIFT:
+                    right = pop()
+                    left = pop()
+                    if type(left) is int and type(right) is int and right >= 0:
+                        append(left << right)
+                    else:
+                        append(bitwise_values("<<", left, right, *positions[ip - 1]))
+
+                elif op == RSHIFT:
+                    right = pop()
+                    left = pop()
+                    if type(left) is int and type(right) is int and right >= 0:
+                        append(left >> right)
+                    else:
+                        append(bitwise_values(">>", left, right, *positions[ip - 1]))
+
+                elif op == INVERT:
+                    append(invert_value(pop(), *positions[ip - 1]))
+
                 elif op == POP_TOP:
                     pop()
 
@@ -1134,11 +1190,32 @@ class VM:
                             new_map[key] = items[item_index + 1]
                     append(new_map)
 
+                elif op == BUILD_SET:
+                    line, col = positions[ip - 1]
+                    new_set = BiboSet()
+                    if arg:
+                        items = stack[-arg:]
+                        del stack[-arg:]
+                        for item in items:
+                            new_set.add(item, line, col)
+                    append(new_set)
+
                 elif op == LOAD_SLICE:
                     end_value = pop()
                     start_value = pop()
                     target = pop()
                     append(slice_value(target, start_value, end_value, *positions[ip - 1]))
+
+                elif op == LOAD_SLICE3:
+                    step_value = pop()
+                    end_value = pop()
+                    start_value = pop()
+                    target = pop()
+                    append(
+                        slice_value(
+                            target, start_value, end_value, *positions[ip - 1], step=step_value
+                        )
+                    )
 
                 elif op == DUP_TWO:
                     first = stack[-2]
@@ -1172,17 +1249,20 @@ class VM:
                     for item in reversed(value):
                         append(item)
 
-                elif op == SETUP_TRY:
+                elif op == SETUP_TRY or op == SETUP_FINALLY:
                     try_handlers.append(
                         (
                             arg, ops, positions, consts, functions, local_names, local_values,
                             frame, parent_frame, total, stack_base, global_values, self._active_code,
-                            len(call_stack), len(stack),
+                            len(call_stack), len(stack), op == SETUP_FINALLY,
                         )
                     )
 
                 elif op == POP_TRY:
                     try_handlers.pop()
+
+                elif op == RAISE_ERROR:
+                    raise pop()
 
                 elif op == ECHO:
                     value = pop()
@@ -1215,7 +1295,7 @@ class VM:
 
                 elif op == GET_ITER:
                     value = pop()
-                    if isinstance(value, (list, str, dict)):
+                    if isinstance(value, (list, str, dict, BiboSet)):
                         append(iter(value))
                     else:
                         raise BiboRuntimeError(
@@ -1260,11 +1340,42 @@ class VM:
                 (
                     handler_ip, ops, positions, consts, functions, local_names, local_values,
                     frame, parent_frame, total, stack_base, global_values, self._active_code,
-                    saved_call_depth, saved_stack_len,
+                    saved_call_depth, saved_stack_len, is_finally,
+                ) = try_handlers.pop()
+                if is_finally:
+                    # Calls made inside the protected block are unwound now;
+                    # remember their call sites so re-raising the same error
+                    # later keeps the complete Bibo call trace.
+                    for saved_call in reversed(call_stack[saved_call_depth:]):
+                        caller_code = saved_call[0]
+                        call_line = caller_code.positions[saved_call[4] - 1][0]
+                        caller_name = "main" if caller_code.name == "<module>" else caller_code.name
+                        error.trace.append((caller_name, call_line, 0))
+                del call_stack[saved_call_depth:]
+                call_depth = saved_call_depth
+                del stack[saved_stack_len:]
+                # A catch handler gets the message text; a finally handler gets
+                # the original error object so it can re-raise it unchanged.
+                append(error if is_finally else error.message)
+                ip = handler_ip
+            except BiboExit as stop:
+                # exit() skips catch blocks but still runs finally blocks.
+                finally_index = -1
+                for index in range(len(try_handlers) - 1, -1, -1):
+                    if try_handlers[index][-1]:
+                        finally_index = index
+                        break
+                if finally_index < 0:
+                    raise
+                del try_handlers[finally_index + 1:]
+                (
+                    handler_ip, ops, positions, consts, functions, local_names, local_values,
+                    frame, parent_frame, total, stack_base, global_values, self._active_code,
+                    saved_call_depth, saved_stack_len, _is_finally,
                 ) = try_handlers.pop()
                 del call_stack[saved_call_depth:]
                 call_depth = saved_call_depth
                 del stack[saved_stack_len:]
-                append(error.message)
+                append(stop)
                 ip = handler_ip
         return None

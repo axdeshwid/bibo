@@ -41,13 +41,17 @@ EXPECTED_FILES = [
     "pyproject.toml",
     "bibo/__init__.py",
     "bibo/__main__.py",
+    "bibo/jsonmodule.py",
+    "bibo/timemodule.py",
     "bibo/lib/files.bibo",
+    "bibo/lib/json.bibo",
     "bibo/lib/lists.bibo",
     "bibo/lib/maps.bibo",
     "bibo/lib/math.bibo",
     "bibo/lib/random.bibo",
     "bibo/lib/sqlite.bibo",
     "bibo/lib/text.bibo",
+    "bibo/lib/time.bibo",
     "bibo/lib/web.bibo",
     "bibo.cmd",
     "docs/web.md",
@@ -249,7 +253,8 @@ def main(argv: list[str] | None = None) -> int:
         result = subprocess.run([sys.executable, "tools/build_installer.py"], cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8")
         check.ok(result.returncode == 0, "tools/build_installer.py", result.stderr[-200:])
         if result.returncode == 0:
-            for name in ("BiboSetup.exe", "bibo-0.3.0.vsix"):
+            extension_version = json.loads(read("vscode/package.json"))["version"]
+            for name in ("BiboSetup.exe", f"bibo-{extension_version}.vsix"):
                 path = ROOT / "dist" / name
                 if check.ok(path.is_file(), f"dist/{name} exists"):
                     data = path.read_bytes()

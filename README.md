@@ -10,9 +10,9 @@
 
 Bibo is a small programming language written from scratch in Python. I started it to learn how programming languages work, and I am growing it in public one version at a time.
 
-The implementation is about 9,600 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a reference stack VM, a fast Python backend, `web` and `sqlite` standard library engines, a template engine, a REPL and a module loader. The standard library is about 1,800 lines of Bibo in eight modules (`math`, `text`, `lists`, `random`, `maps`, `files`, `web`, `sqlite`), and the test suite has 609 tests. The VS Code extension in `vscode/` has its own 11 Node.js checks.
+The implementation is about 10,500 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a reference stack VM, a fast Python backend, `web` and `sqlite` standard library engines, a template engine, a REPL and a module loader. The standard library is about 1,800 lines of Bibo in ten modules (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`), and the test suite has 629 tests. The VS Code extension in `vscode/` has its own 11 Node.js checks.
 
-**Current version: v0.10.0** (a project website built by Bibo itself with a new website showcase entry, `bibo run` / `serve` / `test` commands, files and JSON helpers, and a faster fast backend at 1.3x to 1.7x of CPython with four benchmarks at 1.5x or better; includes the full v0.9.0 web toolkit, v0.8 web basics, v0.7 performance work and all v0.6 language features; VS Code extension 0.3.0). Changes for each release are listed in [CHANGELOG.md](CHANGELOG.md).
+**Current version: v0.11.0** (the language pack: sets, bitwise operators, slice steps, `try` / `catch` / `finally`, and the new `json` and `time` standard library modules; includes the v0.10.0 website built by Bibo itself with its `bibo-website` showcase entry, `bibo run` / `serve` / `test` commands, files helpers and the faster backend at 1.3x to 1.7x of CPython; VS Code extension 0.4.0). Changes for each release are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Bibo vs Python at a glance
 
@@ -35,7 +35,7 @@ Bibo is not faster than Python and does not have Python's ecosystem. It is a sma
 
 I am building Bibo to learn how languages are made, so the code is kept small enough to read from start to finish. A few choices follow from that goal:
 
-- The implementation is sixteen small Python files with plain code and no parser generator.
+- The implementation is eighteen small Python files with plain code and no parser generator.
 - The standard library is written in Bibo itself (`bibo/lib/`), so it uses the same engines as your programs and doubles as reading material; only the low-level `web` and `sqlite` helpers use Python's standard library.
 - Blocks use `{ }` only, so indentation does not matter. A line can continue on the next line after an operator, inside `( )` / `[ ]` or inside a map literal.
 - Bibo is less strict than Python in small ways: any value can be a condition (`0`, `""`, `[]`, `{}` and `null` count as false), `+` joins text with numbers, and `*` repeats text and lists.
@@ -44,8 +44,16 @@ I am building Bibo to learn how languages are made, so the code is kept small en
 
 With the default fast backend, Bibo is about 1.3 to 1.7 times slower than CPython on the benchmarks below (process startup included) instead of about 3 to 40 times slower in v0.6.0. It still does not introduce a new programming paradigm. If you need maximum speed or a large ecosystem today, Python, JavaScript or Rust are better tools. Bibo is meant for learning, small scripts and anyone curious about how a compiler, a virtual machine, a second execution backend and a tiny web framework work.
 
-## What is in v0.10.0
+## What is in v0.11.0
 
+- **Sets:** ordered sets written as `{1, 2, 3}` (an empty `{}` stays a map; `set()` makes an empty set), with `|` union, `&` intersection, `-` difference and `^` symmetric difference, `add` / `remove` / `discard`, `len`, `in`, `for`, equality, printing as `{1, 2}` or `set()`, template support and clear errors for lists or maps inside a set
+- **Bitwise operators:** `&`, `|`, `^`, `~`, `<<`, `>>` and their augmented forms on whole numbers, with Python-like precedence, two's-complement negatives and errors for booleans, decimals and negative shifts
+- **Slice steps:** `items[start:end:step]` for lists and strings, including omitted parts, negative steps and a friendly error for a zero step
+- **`finally`:** `try { ... } catch err { ... } finally { ... }` and `try { ... } finally { ... }`; the finally block runs on normal flow, errors, `return`, `break`, `continue` and `exit()`, and an error in finally replaces the earlier one. Both engines produce the same error line and call trace
+- **`json` module:** `json.parse(text)`, `json.stringify(value)` and `json.stringify(value, true)` / `json.pretty(value)`; sets and functions give a clear error. The website now reads benchmark JSON with `json.parse`
+- **`time` module:** `time.timestamp()`, `time.today()`, `time.now()` (a map of date and time parts), `time.clock()` for timing code and `time.sleep(seconds)`
+- **VS Code extension 0.4.0:** highlights `finally`, the bitwise operators and the new set built-ins
+- **Tests:** `tests/test_v11.py` adds 20 tests for the language pack on both engines; the suite now has 629 tests and `bibo test v11 -v` runs the new group
 - **Project website built by Bibo itself:** [axdeshwid.github.io/bibo](https://axdeshwid.github.io/bibo/) is produced by [`website/site.bibo`](website/site.bibo) and the templates in [`website/templates/`](website/templates/), not by a Python site generator. The same Bibo program reads the repository files, parses JSON, renders HTML and writes the static pages to `_site/`; `.github/workflows/pages.yml` deploys it. The showcase includes the v0.10.0 entry `bibo-website` that explains how this page is built, with the real sources
 - **Bibo commands:** `bibo run file.bibo`, `bibo serve examples/web/notes_site.bibo 8080` and `bibo test v10 -v` work without typing `python -m ...`. On Windows the source-folder launcher does the same as `bibo.cmd run ...`, `bibo.cmd serve ...` and `bibo.cmd test ...` before installing anything; `python -m bibo` stays as a fallback
 - **New helpers built for the website:** `files.make_dir`, `files.list_dir`, `files.copy`, `files.remove`, `web.json_parse`, `web.escape` and `web.today` are now part of the standard library
@@ -59,7 +67,7 @@ With the default fast backend, Bibo is about 1.3 to 1.7 times slower than CPytho
 - **SQLite standard library module:** `sqlite.open`, `sqlite.execute`, `sqlite.query`, `sqlite.last_id` and `sqlite.close` wrap Python's built-in `sqlite3` with safe `?` parameters and Bibo-friendly errors
 - **Bibo Notes example website:** [`examples/web/notes_site.bibo`](examples/web/notes_site.bibo) with templates, static CSS/JS, SQLite storage, sessions, flash messages, search, edit/delete, a JSON API and a custom 404 page. Run `bibo serve examples/web/notes_site.bibo 8080`
 - **Still simple and dependency-free:** routes remain a Bibo map and handlers remain ordinary functions. `web.app({...})`, `web.input`, `web.html`, `web.text`, `web.json`, `web.redirect`, `web.handle`, `web.serve`, `web.get`, `web.post` and `web.fetch` all keep working
-- **Both engines:** every new web feature and the SQLite module are tested on the fast Python backend and the reference VM in `tests/test_v08.py` and `tests/test_v09.py`. The suite now has 609 tests, including `tests/test_website.py` for the project website and `tests/test_v10.py` for the new helpers, commands and fast-backend optimizations
+- **Both engines:** every new web feature and the SQLite module are tested on the fast Python backend and the reference VM in `tests/test_v08.py` and `tests/test_v09.py`. The suite now has 629 tests, including `tests/test_website.py` for the project website and `tests/test_v10.py` for the new helpers, commands and fast-backend optimizations
 - **Guides:** [`docs/web.md`](docs/web.md) in English and [`docs/tr/web.md`](docs/tr/web.md) in Turkish cover every feature with examples
 - **Comparison hub:** [`COMPARISONS.md`](COMPARISONS.md), [`comparisons/ease.md`](comparisons/ease.md) and runnable [`comparisons/bibo/hello_web.bibo`](comparisons/bibo/hello_web.bibo) vs [`comparisons/python/hello_web.py`](comparisons/python/hello_web.py) stay near the top of this README
 - **Bibo-built project website:** [axdeshwid.github.io/bibo](https://axdeshwid.github.io/bibo/) is generated by Bibo itself: [`website/site.bibo`](website/site.bibo) reads the changelog, benchmarks, comparisons and examples, fills the templates in [`website/templates/`](website/templates/) and writes the static site; `.github/workflows/pages.yml` deploys it. Future web releases are added to `showcase_entries()` in `website/site.bibo`; see [`docs/website.md`](docs/website.md)
@@ -76,24 +84,25 @@ With the default fast backend, Bibo is about 1.3 to 1.7 times slower than CPytho
 - **Benchmarks:** on the main branch `fib(25)` is 0.119 s against 0.072 s for CPython (1.7x slower, 13.8x faster than the v0.6.0 VM) and the 200,000-iteration loop is 0.102 s against 0.081 s (1.3x slower). Across the eight benchmarks the fast backend is 1.3x to 1.7x slower than CPython (it was 1.9x to 3.6x at the start of this work); four of the eight are at 1.5x or better. Speed work continues toward the v1.0 targets
 Speed work continues toward the v1.0 targets
 
-Bibo v0.10.0 includes every language feature from v0.6.0:
+Bibo v0.11.0 includes every language feature from v0.6.0:
 
 - Maps: `{"name": "Sam", "age": 18}`, `user["name"]`, `user["age"] = 19`, `len(user)`, `"name" in user`, `for key in user`, equality and truthiness. Keys are strings. The `maps` module adds `keys`, `values`, `items`, `get` and `remove`
-- Slicing: `items[1:3]`, `items[:2]`, `items[2:]`, negative positions, on lists and strings. Steps like `items[::2]` are not supported yet
-- Operators: `+=`, `-=`, `*=`, `/=`, `%=`, `in` / `not in`, `**` and chained comparisons such as `0 <= x < 10`. Bibo uses `//` for comments, so floor division is `math.idiv(a, b)`
-- `try { ... } catch err { ... }` catches runtime errors and gives the message as a string to `err`. Uncaught errors add `called from line N, in function` lines, and typo hints such as `Did you mean 'total'?`
+- Slicing: `items[1:3]`, `items[:2]`, `items[2:]`, `items[::2]`, negative steps like `items[::-1]`, on lists and strings
+- Sets: `{1, 2, 3}`, `set()`, `set(list or string)`, `add`, `remove`, `discard`, `|`, `&`, `-`, `^`, `len`, `in`, `for`, equality and `type(s) == "set"`
+- Operators: `+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `|=`, `^=`, `<<=`, `>>=`, `in` / `not in`, `**`, bitwise `& | ^ ~ << >>` and chained comparisons such as `0 <= x < 10`. Bibo uses `//` for comments, so floor division is `math.idiv(a, b)`
+- `try { ... } catch err { ... }` catches runtime errors and gives the message as a string to `err`; an optional `finally { ... }` block always runs (also without `catch`). Uncaught errors add `called from line N, in function` lines, and typo hints such as `Did you mean 'total'?`
 - Default parameters (`fn greet(name, greeting = "Hello")`) and unpacking (`a, b = [1, 2]`). Default values are evaluated once, when the function is defined
 - f-strings (`f"Hello, {name}!"`) and triple-quoted strings (`"""..."""`) that can span several lines
 - `for` loops over `range(...)` use a lazy iterator and no longer build the whole list first; `range(...)` used as a value still returns a normal list
-- Standard library: `maps` and `files` modules, `files.read/write/append/exists`, `lists.map/filter/reduce/zip`, `text.slice/count/title/pad_left/pad_right/lines`, `math.idiv`
+- Standard library: ten modules including the new `json` (`parse`, `stringify`, `pretty`) and `time` (`timestamp`, `today`, `now`, `clock`, `sleep`), plus `files`, `lists`, `maps`, `math`, `random`, `sqlite`, `text` and `web`
 - Built-ins: `is_number(value)` and `exit(code?)`; `args` holds the command-line arguments after the script name
-- VS Code extension 0.3.0 highlights `try`, `catch`, `is_number`, `exit`, `**` and the augmented assignment operators
+- VS Code extension 0.4.0 highlights `try`, `catch`, `finally`, `is_number`, `exit`, `**`, bitwise operators, set built-ins and the augmented assignment operators
 - Code Runner support in the VS Code extension: when Code Runner is installed and a `.bibo` file is opened, the extension adds `".bibo": "bibo"` to `code-runner.executorMapByFileExtension` in your user settings (only if you have not set a `.bibo` entry yourself), so Code Runner's **Run Code** button runs Bibo files too. Code Runner's other defaults stay as they are
 - A warning with the download link when Bibo is not installed: the Bibo play button and **Bibo: Open Bibo REPL** show where to download `BiboSetup.exe` and offer an **Open download page** button
-- VS Code extension `axdeshwid.bibo` 0.3.0 in `vscode/`: syntax highlighting for `.bibo` files and a play button in the editor title that saves and runs the current file in a terminal
+- VS Code extension `axdeshwid.bibo` 0.4.0 in `vscode/`: syntax highlighting for `.bibo` files and a play button in the editor title that saves and runs the current file in a terminal
 - **Bibo: Open Bibo REPL** command in the VS Code Command Palette and a `bibo.executable` setting for choosing a launcher
 - `BiboSetup.exe` installs the extension automatically when VS Code is found (stable or Insiders), with a tick box in the setup window and a `/NOVSCODE` option to skip it; the uninstaller removes the extension again
-- `bibo-0.3.0.vsix` is attached to the release (built into `dist/` by `python tools/build_vscode_extension.py`) and can be installed by hand with `code --install-extension bibo-0.3.0.vsix` or **Extensions: Install from VSIX...** in VS Code
+- `bibo-0.4.0.vsix` is attached to the release (built into `dist/` by `python tools/build_vscode_extension.py`) and can be installed by hand with `code --install-extension bibo-0.4.0.vsix` or **Extensions: Install from VSIX...** in VS Code
 - Modules: `import math`, `import text as t`, `import lists, random`, `from math import sqrt, pi as circle`, and `module.member` access
 - A standard library written in Bibo in `bibo/lib/`: `math`, `text`, `lists`, `random`, `maps` and `files`
 - Module rules: a module runs once per program, keeps its own global names, and exports every name that does not start with `_`. The standard library is searched before the program folder
@@ -147,10 +156,10 @@ If Code Runner is also installed, its **Run Code** button works with `.bibo` fil
 
 If Bibo itself is not installed (for example when you installed only the extension), the Bibo play button and **Bibo: Open Bibo REPL** show a warning with the download link and an **Open download page** button.
 
-If the installer did not find VS Code or you skipped the extension, download `bibo-0.3.0.vsix` from the [latest release](https://github.com/axdeshwid/bibo/releases/latest) and install it with:
+If the installer did not find VS Code or you skipped the extension, download `bibo-0.4.0.vsix` from the [latest release](https://github.com/axdeshwid/bibo/releases/latest) and install it with:
 
 ```bash
-code --install-extension bibo-0.3.0.vsix
+code --install-extension bibo-0.4.0.vsix
 ```
 
 In VS Code you can also use **Extensions: Install from VSIX...** and pick the downloaded file. To remove the extension later, run `code --uninstall-extension axdeshwid.bibo`.
@@ -159,7 +168,7 @@ To build the extension from the source folder instead:
 
 ```bash
 python tools/build_vscode_extension.py
-code --install-extension dist/bibo-0.3.0.vsix
+code --install-extension dist/bibo-0.4.0.vsix
 ```
 
 ### From the source folder
@@ -205,7 +214,7 @@ This installs the `bibo-lang` package, the standard library files and a `bibo` c
 python tools/build_installer.py
 ```
 
-This needs the C# compiler that comes with .NET Framework 4.x (`csc.exe` on Windows). It writes `dist/BiboSetup.exe` and rebuilds `dist/bibo-0.3.0.vsix` with `tools/build_vscode_extension.py`, then embeds both in the installer. Nothing extra is downloaded.
+This needs the C# compiler that comes with .NET Framework 4.x (`csc.exe` on Windows). It writes `dist/BiboSetup.exe` and rebuilds `dist/bibo-0.4.0.vsix` with `tools/build_vscode_extension.py`, then embeds both in the installer. Nothing extra is downloaded.
 
 ### Hello, Bibo!
 
@@ -262,6 +271,7 @@ print("Hello")  # comments can follow code
 | Null | `null` (also `None`) | `"null"` |
 | List | `[1, 2, 3]`, `[]` | `"list"` |
 | Map | `{"name": "Sam", "age": 18}`, `{}` | `"map"` |
+| Set | `{1, 2, 3}`, `set()` | `"set"` |
 | Function | `fn add(a, b) { ... }`, `print` | `"function"` |
 | Module | `import math`, then `math` | `"module"` |
 
@@ -285,16 +295,20 @@ From highest precedence to lowest:
 
 | Precedence | Operators | Meaning |
 |---|---|---|
-| 1 | `( ... )`, `name(...)`, `value[index]`, `value[start:end]`, `module.member` | grouping, function calls, indexing, slicing, member access |
+| 1 | `( ... )`, `name(...)`, `value[index]`, `value[start:end:step]`, `module.member` | grouping, function calls, indexing, slicing, member access |
 | 2 | `**` | power (right-associative: `2 ** 3 ** 2` is `2 ** 9`) |
-| 3 | `-x` | unary minus |
+| 3 | `-x`, `~x` | unary minus, bitwise not |
 | 4 | `*`, `/`, `%` | multiplication, division, modulo |
 | 5 | `+`, `-` | addition, subtraction (`+` also joins text and lists) |
-| 6 | `<`, `<=`, `>`, `>=`, `==`, `!=`, `in`, `not in` | comparisons, which can be chained |
-| 7 | `not` | logical not |
-| 8 | `and` | logical and (short-circuits) |
-| 9 | `or` | logical or (short-circuits) |
-| 10 | `=`, `+=`, `-=`, `*=`, `/=`, `%=` | assignment (a statement, not an expression) |
+| 6 | `<<`, `>>` | bit shifts |
+| 7 | `&` | bitwise and, or set intersection |
+| 8 | `^` | bitwise xor, or set symmetric difference |
+| 9 | `|` | bitwise or, or set union |
+| 10 | `<`, `<=`, `>`, `>=`, `==`, `!=`, `in`, `not in` | comparisons, which can be chained |
+| 11 | `not` | logical not |
+| 12 | `and` | logical and (short-circuits) |
+| 13 | `or` | logical or (short-circuits) |
+| 14 | `=`, `+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `|=`, `^=`, `<<=`, `>>=` | assignment (a statement, not an expression) |
 
 Notes:
 
@@ -302,14 +316,15 @@ Notes:
 - **Power:** `2 ** 10` is `1024`. `**` binds tighter than unary minus, so `-2 ** 2` is `-4` while `(-2) ** 2` is `4`. A negative exponent gives a decimal result (`2 ** -1` is `0.5`). `(-1) ** 0.5` is an error because the result is not a real number.
 - `//` starts a comment in Bibo (`7 // 2` is just a comment line). For whole-number division rounded down, use `math.idiv(7, 2)`.
 - **Chained comparisons:** `0 <= x < 10` means `0 <= x and x < 10`, but `x` is evaluated only once. Later operands are only evaluated while the comparisons so far are true. Any comparison can be chained, including `in` and `not in`: `0 < count in [1, 2, 3]`.
-- **`in` and `not in`:** `2 in [1, 2, 3]` checks list items with the same equality rules as `==`; `"bi" in "bibo"` checks a piece of text (the left side must be a string); `"name" in user` checks map keys. The right side must be a list, a string or a map; other values give an error.
-- **Augmented assignment:** `total += 1` is short for `total = total + 1`. `-=`, `*=`, `/=`, `%=` work the same way, on variables and on list or map elements (`items[0] += 5`, `user["age"] += 1`). For an element, the list or map and the index are evaluated only once. `items += [4]` creates a new list (like `items = items + [4]`), so other variables that point to the old list do not change.
+- **`in` and `not in`:** `2 in [1, 2, 3]` checks list items with the same equality rules as `==`; `"bi" in "bibo"` checks a piece of text (the left side must be a string); `"name" in user` checks map keys; `2 in {1, 2}` checks set items. The right side must be a list, a string, a map or a set; other values give an error.
+- **Augmented assignment:** `total += 1` is short for `total = total + 1`. `-=`, `*=`, `/=`, `%=` and the bitwise forms `&=`, `|=`, `^=`, `<<=`, `>>=` work the same way, on variables and on list or map elements (`items[0] += 5`, `user["age"] += 1`). For an element, the list or map and the index are evaluated only once. `items += [4]` creates a new list (like `items = items + [4]`), so other variables that point to the old list do not change.
 - `and` and `or` are short-circuiting and return one of their operands, like in Python: `print(0 or 5)` prints `5`, and `print("a" and 2)` prints `2`. The right side is only evaluated when it is needed. `not` always returns `true` or `false`.
-- Any value can be used as a condition. `false`, `null`, `0`, `0.0`, `""`, `[]` and `{}` are false; every other value is true. So `if items { ... }` runs when the list is not empty, and `if user { ... }` runs when the map has keys.
-- `==` compares values. Values of different types are never equal (`1 == "1"` is `false`, `1 == true` is `false`). Lists are equal when they have the same items in the same order. Maps are equal when they have the same keys and equal values, in any order. Functions are equal only when they are the same function.
+- Any value can be used as a condition. `false`, `null`, `0`, `0.0`, `""`, `[]`, `{}` and `set()` are false; every other value is true. So `if items { ... }` runs when the list is not empty, and `if user { ... }` runs when the map has keys.
+- `==` compares values. Values of different types are never equal (`1 == "1"` is `false`, `1 == true` is `false`). Lists are equal when they have the same items in the same order. Maps are equal when they have the same keys and equal values, in any order. Sets are equal when they hold the same items, in any order. Functions are equal only when they are the same function.
 - `+` adds two numbers or joins two lists into a new list: `[1, 2] + [3]` is `[1, 2, 3]`. If either side is a string, `+` joins both sides as text: `"age: " + 5` is `"age: 5"`, and `[1, 2] + " end"` is `"[1, 2] end"`. Other combinations are errors that list what works. Maps do not have a `+` operator.
 - `*` multiplies two numbers. It also repeats a string or a list with a whole number on either side: `"ab" * 3` and `3 * "ab"` are `"ababab"`, and `[0] * 3` is `[0, 0, 0]`. `1.5` or `0.5` repetitions are errors, but `2.0` works.
-- `-`, `/` and `%` only work with numbers.
+- `-`, `/` and `%` only work with numbers, except that `-` on two sets is set difference.
+- **Bitwise operators:** `&`, `|`, `^`, `~`, `<<` and `>>` work on whole numbers only; booleans and decimals give an error. Negative numbers use two's-complement rules, so `-7 >> 1` is `-4` and `~x` is `-(x + 1)`. A shift by a negative number is an error. On two sets, `&`, `|` and `^` are intersection, union and symmetric difference.
 - Lists and maps can be compared with `==` and `!=`, but not with `<`, `>`, `<=` or `>=`.
 - `/` produces a decimal result when needed: `10 / 4` is `2.5`, and `6 / 2` is shown as `3`.
 
@@ -463,7 +478,7 @@ print(numbers[-2:])     # [40, 50]
 print(numbers[:])       # a copy of the whole list
 ```
 
-A slice is `start:end`; `start` is included and `end` is not. Negative positions count from the end, and positions outside the list are clamped instead of giving an error. A step (`numbers[::2]`) is not supported yet, and you cannot assign to a slice (`numbers[1:2] = [9]` is a syntax error). `lists.slice(numbers, start, end)` returns the same thing as a function call.
+A slice is `start:end` or `start:end:step`; `start` is included and `end` is not. Negative positions count from the end, negative steps go backwards (`numbers[::-1]` is the reversed list) and positions outside the list are clamped instead of giving an error. A step of `0` is an error, and you cannot assign to a slice (`numbers[1:2] = [9]` is a syntax error). `lists.slice(numbers, start, end)` returns the same slice without a step as a function call.
 
 `in` checks whether a list contains a value, using the same equality rules as `==`: `2 in [1, 2, 3]` is `true`. If both lengths match, `a, b = [1, 2]` unpacks a list into variables. `items[0] += 5` updates one item, and `items += [4]` is the same as `items = items + [4]`, which creates a new list.
 
@@ -506,6 +521,35 @@ print(user)                              # {"name": "Sam"}
 ```
 
 `maps.items` returns a list of `[key, value]` lists, because Bibo has no tuples. `maps.remove` changes the map and returns the removed value; removing a missing key is an error.
+
+### Sets
+
+A set is a collection with no duplicate values. Write it with braces and commas; `{}` stays an empty map, so use `set()` for an empty set. A set keeps the order in which values were first added when you print it or loop over it:
+
+```bibo
+s = {1, 2, 3, 2, 1}
+print(s)                 # {1, 2, 3}
+print(len(s), type(s))   # 3 set
+print(2 in s, 5 in s)    # true false
+empty = set()            # empty set
+```
+
+Sets hold numbers, text, booleans and null. Lists, maps and other sets cannot be items and give a clear error. `1` and `1.0` are the same item, while `true` and `1` are different, following Bibo's equality rules. `add(set, value)`, `remove(set, value)` (an error when the value is missing) and `discard(set, value)` change a set in place:
+
+```bibo
+s = {1, 2}
+add(s, 3)                # {1, 2, 3}
+remove(s, 1)             # {2, 3}
+discard(s, 9)            # no error when it is missing
+
+a = {1, 2}
+b = {2, 3}
+print(a | b, a & b, a - b, a ^ b)   # {1, 2, 3} {2} {1} {1, 3}
+print(a == {2, 1}, a == [1, 2])     # true false
+print(set([1, 2, 2, 3]), set("aba"))  # {1, 2, 3} {"a", "b"}
+```
+
+`|` is union, `&` is intersection, `-` is difference and `^` is symmetric difference; the same symbols work as bitwise operators on whole numbers. `for x in s { ... }`, `len(s)`, `x in s`, `set(s)` and equality all work as expected. An empty set is false in a condition. Sets are shown as `set()` when empty and as `{1, 2}` otherwise, with text quoted inside them. JSON cannot store sets: convert one to a list before calling `json.stringify`, or build a list with `for x in s { append(items, x) }`.
 
 ### for loops
 
@@ -728,14 +772,14 @@ print(math.pi)               # 3.141592653589793
 - `module.member` reads a member, which can be a function or a value such as `math.pi`. Only modules have members: `x.y` on a number is a runtime error. Assigning to a member (`math.pi = 3`) is a syntax error.
 - A module is a value with type `"module"`. `print(math)` shows `<module math>`. Importing the same module again returns the same module and does not run the file a second time, so names and lists inside the module keep their values.
 - Names that start with `_` are private. `text._lowercase` and `from text import _lowercase` give an error. This applies to the standard library too.
-- Bibo looks in the standard library (`bibo/lib/`) first, then for `name.bibo` in the same folder as the program you are running. Standard library names (`files`, `lists`, `maps`, `math`, `random`, `text`) are reserved, so a local `math.bibo` cannot replace the real `math`. If a module is missing, the error lists the standard library names.
+- Bibo looks in the standard library (`bibo/lib/`) first, then for `name.bibo` in the same folder as the program you are running. Standard library names (`files`, `json`, `lists`, `maps`, `math`, `random`, `sqlite`, `text`, `time`, `web`) are reserved, so a local `math.bibo` cannot replace the real `math`. If a module is missing, the error lists the standard library names.
 - Modules can import other modules. Circular imports are not allowed: if `a` imports `b` and `b` imports `a`, the program stops with `Circular import: a -> b -> a.`
 - An `import` inside a function is local to that function call, like any other assignment. The name is not visible outside, and reading it before the `import` line gives `Variable '...' is not defined yet.`
 - When code inside a module fails, the error shows the module's own file, line and source line.
 - Module names are plain names: there are no packages or dotted names like `import a.b` yet.
 - A local module can define its own function with a built-in name; for example `files` defines `append(path, text)` and `read(path)`.
 
-The standard library has six modules:
+The standard library has ten modules (`web` and `sqlite` are covered in [Web apps](#web-apps) below):
 
 | Module | What it has |
 |---|---|
@@ -744,7 +788,11 @@ The standard library has six modules:
 | `lists` | `sum`, `min`, `max`, `contains`, `index_of`, `reverse`, `slice`, `sort`, `unique`, `map`, `filter`, `reduce`, `zip` |
 | `random` | `seed`, `random`, `randint`, `choice`, `shuffle` |
 | `maps` | `keys`, `values`, `items`, `get`, `remove` |
-| `files` | `read`, `write`, `append`, `exists` |
+| `files` | `read`, `write`, `append`, `exists`, `make_dir`, `list_dir`, `copy`, `remove` |
+| `json` | `parse`, `stringify`, `pretty` |
+| `time` | `timestamp`, `today`, `now`, `clock`, `sleep` |
+
+`json.parse(text)` reads JSON into maps, lists, numbers, strings, booleans and null; `json.stringify(value)` turns Bibo values into JSON text; `json.stringify(value, true)` and `json.pretty(value)` indent it with two spaces. Sets and functions cannot be stored in JSON. `time.timestamp()` is seconds since 1970 as a decimal number, `time.today()` is `YYYY-MM-DD`, `time.now()` is a map with `date`, `time`, `year`, `month`, `day`, `hour`, `minute` and `second`, `time.clock()` is a monotonic timer in seconds and `time.sleep(seconds)` pauses the program.
 
 #### math
 
@@ -973,13 +1021,16 @@ Bibo's web style is intentionally different from Python frameworks: no classes a
 |---|---|---|
 | `print(...)` | Prints values separated by spaces, then a newline | `print("x =", 5)` |
 | `input(prompt?)` | Reads one line from the user and returns it as a string | `name = input("Name: ")` |
-| `len(text_list_or_map)` | Number of characters in a string, items in a list or keys in a map | `len("Bibo")` -> `4`, `len([1, 2])` -> `2`, `len({"a": 1})` -> `1` |
-| `type(value)` | Type name: `"number"`, `"string"`, `"bool"`, `"null"`, `"list"`, `"map"`, `"function"`, `"module"` | `type(3)` -> `"number"`, `type({})` -> `"map"` |
+| `len(text_list_map_or_set)` | Number of characters in a string, items in a list, keys in a map or items in a set | `len("Bibo")` -> `4`, `len([1, 2])` -> `2`, `len({1, 2, 2})` -> `2` |
+| `type(value)` | Type name: `"number"`, `"string"`, `"bool"`, `"null"`, `"list"`, `"map"`, `"set"`, `"function"`, `"module"` | `type(3)` -> `"number"`, `type(set())` -> `"set"` |
 | `str(value)` | Converts a value to a string | `str(42)` -> `"42"` |
 | `num(value)` | Converts a string (or number) to a number | `num("3.14")` -> `3.14` |
 | `is_number(value)` | `true` when the value is a number or a string that `num` accepts | `is_number("3.5")` -> `true`, `is_number("abc")` -> `false` |
 | `append(list, value)` | Adds a value to the end of a list (changes the list) | `append(items, 4)` |
 | `pop(list)` | Removes and returns the last item of a list | `last = pop(items)` |
+| `set()` / `set(list_or_string_or_set)` | An empty set or a new set of the given values | `set()`, `set([1, 2, 2])` |
+| `add(set, value)` | Adds a value to a set (changes the set) | `add(tags, "new")` |
+| `remove(set, value)` / `discard(set, value)` | Removes a value; `remove` errors when it is missing, `discard` does not | `remove(tags, "old")` |
 | `range(stop)` / `range(start, stop)` / `range(start, stop, step)` | Returns a list of numbers. Inside a `for` loop, `range(...)` is iterated lazily | `range(1, 4)` -> `[1, 2, 3]` |
 | `error(message)` | Stops the program and shows `message` as a runtime error | `error("Not allowed")` |
 | `exit(code?)` | Stops the program at once with the given exit code (0 by default). `try` / `catch` does not catch it | `exit(1)` |
@@ -993,7 +1044,7 @@ Bibo's web style is intentionally different from Python frameworks: no classes a
 Run `bibo` (or `python -m bibo` in the source folder) with no arguments to open the REPL. It runs each line as you type it and prints expression results:
 
 ```text
-Bibo 0.10.0 - interactive shell
+Bibo 0.11.0 - interactive shell
 Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit.
 Try: print("Hello!")   or   2 + 3 * 4   or   import math
 Tip: blocks use { }, indentation is free, and a line ending in an
@@ -1095,25 +1146,25 @@ try {
 }
 ```
 
-### Limitations (v0.10.0)
+### Limitations (v0.11.0)
 
 - Editor support is a VS Code extension only. Other editors show `.bibo` files as plain text.
-- No sets or tuples. Maps always use string keys. `maps.items` returns `[key, value]` lists instead of tuples.
+- No tuples. Sets exist (`{1, 2}`, `set()`); maps always use string keys and `maps.items` returns `[key, value]` lists.
 - No list or string methods (`"abc".upper()` does not work). Use the standard library functions and modules instead.
-- Slices use `start:end` only. A step (`items[::2]`), slice assignment (`items[1:2] = [9]`) and slicing maps are not supported.
+- Slices support `start:end:step`; slice assignment (`items[1:2] = [9]`) and slicing maps are not supported.
 - Bibo uses `//` for comments, so `7 // 2` is a comment, not floor division. Use `math.idiv(7, 2)`.
-- `**` gives a runtime error for a negative number to a fractional power (`(-1) ** 0.5`); there are no bitwise operators (`&`, `|`, `^`, `<<`, `>>`).
-- `try` / `catch` catches runtime errors only, gives the error as a message string (no error objects or fields), and has no `finally` or `raise` (use `error()` to raise a new error). Syntax errors in the program itself are not caught; a syntax error in an imported module is.
+- `**` gives a runtime error for a negative number to a fractional power (`(-1) ** 0.5`).
+- `try` / `catch` catches runtime errors only, gives the error as a message string (no error objects or fields) and has `finally` (with or without `catch`) but no `raise` (use `error()` to raise a new error). Syntax errors in the program itself are not caught; a syntax error in an imported module is.
 - `range` is lazy only directly inside a `for` loop. `numbers = range(1000000)` still creates a real list, so very large ranges use memory when stored.
 - No keyword arguments, anonymous functions (`fn(x) { ... }`) or lambdas.
 - Default parameter values are evaluated once at definition time. A list or map used as a default is shared by all calls, like in Python.
 - No `global` or `nonlocal`: a function cannot assign to an outer variable. Return the new value instead. A name assigned inside a function is local for the whole call, so read a local only after assigning it.
 - No classes or objects. Modules are the only values with members, and only lists, strings and maps can be indexed.
 - No packages, dotted module names (`import a.b`) or `from x import *`. Circular imports are not allowed.
-- Standard library names (`files`, `lists`, `maps`, `math`, `random`, `sqlite`, `text`, `web`) are reserved and cannot be replaced by a local file with the same name.
+- Standard library names (`files`, `json`, `lists`, `maps`, `math`, `random`, `sqlite`, `text`, `time`, `web`) are reserved and cannot be replaced by a local file with the same name.
 - Imported module files are searched only in the standard library and in the folder of the program being run.
 - `files` reads and writes UTF-8 text only, not binary data. Relative paths are relative to the folder where you started the program, not the folder of the script.
-- The REPL cannot add `elif`, `else` or `catch` on a new line after a finished block.
+- The REPL cannot add `elif` or `else` on a new line after a finished block; after a `try` block it does wait for `catch` or `finally` on the next line.
 - Assignment is a statement, so `x = y = 1` does not work and `=` cannot appear inside an expression.
 - Numbers use a dot as the decimal separator: `3.14`, not `3,14`.
 - Recursion is guarded so infinite recursion gives a clean error. Both engines stop at 1,000 nested calls and report the same Bibo error.
@@ -1244,7 +1295,7 @@ Bibo/
 ├── tools/
 │   ├── self_check.py    # one-command check
 │   ├── profile_bibo.py  # phase timings and cProfile for either backend
-│   ├── build_vscode_extension.py # builds dist/bibo-0.3.0.vsix
+│   ├── build_vscode_extension.py # builds dist/bibo-0.4.0.vsix
 │   ├── build_installer.py # builds dist/BiboSetup.exe (and the vsix)
 │   └── test_vscode_extension.js # checks for the extension helpers (Node.js)
 ├── docs/
@@ -1293,12 +1344,13 @@ When something goes wrong, the lexer, parser or engine raises a `BiboSyntaxError
 From the project root:
 
 ```bash
-bibo test                                                  # all 609 tests, about a minute
+bibo test                                                  # all 629 tests, about a minute
 bibo test v06 -v                                           # tests for maps, try/catch, f-strings, files ...
 bibo test v07 -v                                           # fast backend, VM parity, eval order, fuzzing, CLI options
 bibo test v08 -v                                           # web handle/server, templates, JSON, guestbook, fetch
 bibo test v09 -v                                           # templates, static, sessions, uploads, sqlite, notes site
 bibo test v10 -v                                           # helpers, commands and fast-backend regression tests
+bibo test v11 -v                                           # bitwise, sets, slice steps, finally, json and time modules
 bibo test website -v                                       # Bibo website build, previews, copied sources, Pages workflow
 bibo test tests.test_bibo.TestModules -v                   # modules and import tests (dotted names work too)
 bibo run examples/maps.bibo                                # run one example
@@ -1311,7 +1363,7 @@ python benchmarks/run_benchmarks.py                        # compare speed with 
 python benchmarks/run_benchmarks.py --backend vm           # the same with the reference VM
 python tools/profile_bibo.py benchmarks/fib.bibo           # phase timings and cProfile
 node tools/test_vscode_extension.js                        # 11 checks for the VS Code extension
-python tools/build_vscode_extension.py                     # build dist/bibo-0.3.0.vsix
+python tools/build_vscode_extension.py                     # build dist/bibo-0.4.0.vsix
 python tools/build_installer.py                            # build dist/BiboSetup.exe (and the vsix)
 ```
 
@@ -1319,7 +1371,7 @@ From a source checkout without installing, write `python -m bibo` (or `bibo.cmd`
 
 The tests check arithmetic, strings, variables, logic, `if` / `else if`, `while`, functions, closures, scopes, `break` / `continue`, lists, indexing, `for` loops, list built-ins, syntax errors, runtime errors, the REPL, every example file, the benchmark outputs and the command line. The v0.6 tests in `tests/test_v06.py` cover maps and the `maps` module, slicing, augmented assignment, `in` / `not in`, `**`, chained comparisons, `try` / `catch` (including `break`, `continue` and `return` inside `try`), default parameters, unpacking, f-strings, triple-quoted strings, lazy `range` loops, `files`, `args`, `exit`, `is_number`, call-site trace lines, typo hints and the new standard library helpers. The v0.7 tests in `tests/test_v07.py` compare the fast backend and the VM on every example, benchmark, error, module error, echo mode and evaluation-order case, fuzz 120 deterministic random expressions in both engines, check Python-keyword and Unicode identifiers, repeated engine runs, `--emit-python`, `--vm`, `--python` and script arguments after flag-like options. The v0.8 tests in `tests/test_v08.py` cover route maps and `{name}` parameters, `web.input` precedence, HTML escaping, template errors, JSON/form/header responses, 404/405/500 behavior, real HTTP servers on both engines, the guestbook example with file storage, client `web.get`/`web.post`/`web.fetch`, and the Python comparison app. The v0.9 tests in `tests/test_v09.py` cover template loops/conditions/filters/inheritance/includes, template error messages and folder safety, static files and traversal blocking, cookies, signed sessions and tampering, flash messages, `before`/`after` hooks, custom 404/500 handlers, route groups and wildcard routes, multipart uploads and saving, SQLite queries/parameters/errors, and the complete notes website end to end on both engines. The VS Code extension has its own 11 checks in `tools/test_vscode_extension.js` (run with Node.js); they cover launcher detection, PATH lookup, argument quoting and the Code Runner setup. The Code Runner setup itself is also tested in VS Code with a temporary profile (a `.bibo` file gets the `.bibo` executor without replacing Code Runner's own mappings).
 
-The v0.10 tests in `tests/test_v10.py` cover `files.make_dir` / `list_dir` / `copy` / `remove`, `web.escape` / `json_parse` / `today`, the `bibo run`, `bibo serve` and `bibo test` commands, and the fast-backend optimizations (published top-level locals, inferred int/str locals, direct and self-recursive calls, inline index and string fast paths, hoisted loop-condition type checks and their error parity). The website tests in `tests/test_website.py` run `website/site.bibo`, check every page and local link, the showcase previews and copied sources, the timeline and benchmark numbers, the preview scripts, personal data and the Pages workflow. The same tests and self check run on GitHub Actions for every push to `main`: Python 3.10 to 3.14 on Ubuntu, and Python 3.13 on Windows together with the extension checks and the extension build (`.github/workflows/ci.yml`). The Website workflow (`.github/workflows/pages.yml`) runs `website/site.bibo` and deploys `_site` to GitHub Pages on every push to `main`.
+The v0.11 tests in `tests/test_v11.py` cover bitwise operators, sets (literals, set(), add/remove/discard, operations, loops, templates and errors), slice steps, finally blocks (normal flow, errors, return/break/continue, exit, nested and REPL lines), and the json and time modules. The v0.10 tests in `tests/test_v10.py` cover `files.make_dir` / `list_dir` / `copy` / `remove`, `web.escape` / `json_parse` / `today`, the `bibo run`, `bibo serve` and `bibo test` commands, and the fast-backend optimizations (published top-level locals, inferred int/str locals, direct and self-recursive calls, inline index and string fast paths, hoisted loop-condition type checks and their error parity). The website tests in `tests/test_website.py` run `website/site.bibo`, check every page and local link, the showcase previews and copied sources, the timeline and benchmark numbers, the preview scripts, personal data and the Pages workflow. The same tests and self check run on GitHub Actions for every push to `main`: Python 3.10 to 3.14 on Ubuntu, and Python 3.13 on Windows together with the extension checks and the extension build (`.github/workflows/ci.yml`). The Website workflow (`.github/workflows/pages.yml`) runs `website/site.bibo` and deploys `_site` to GitHub Pages on every push to `main`.
 
 Turkish guides: [`docs/tr/getting-started.md`](docs/tr/getting-started.md) (step by step from zero), [`docs/tr/testing-guide.md`](docs/tr/testing-guide.md) (testing and small exercises), [`docs/tr/web.md`](docs/tr/web.md) (web module) and [`docs/tr/karsilastirma.md`](docs/tr/karsilastirma.md) (Bibo vs Python).
 
@@ -1339,8 +1391,8 @@ Turkish guides: [`docs/tr/getting-started.md`](docs/tr/getting-started.md) (step
 | **v0.8.0** | Web programming: built-in `web` module, route maps, safe HTML templates, local server and HTTP client, web examples, comparison hub (speed and ease) | Done |
 | **v0.9.0** | Full web toolkit: template inheritance/loops/filters, static files, cookies, signed sessions and flash, middleware, custom errors, uploads, route groups/wildcards, logging, SQLite module and the complete Bibo Notes example website | Done |
 | **v0.10.0** | Bibo-built website with a `bibo-website` showcase entry, `bibo run` / `serve` / `test` commands, files and JSON helpers, faster backend (1.3x-1.7x of CPython), release check tool and refreshed examples docs | Done |
-| **v0.11.0** | Language pack: bitwise operators, sets, slice step, `finally`, `json` and `time` modules | Next |
-| **v0.12.0** | Web hardening: body and upload limits, CSRF helpers, template `for-else`, final speed work and docs polish | Planned |
+| **v0.11.0** | Language pack: bitwise operators, sets, slice step, `finally`, `json` and `time` modules, VS Code extension 0.4.0 and refreshed docs | Done |
+| **v0.12.0** | Web hardening: body and upload limits, CSRF helpers, template `for-else`, final speed work and docs polish | Next |
 | **v1.0.0** | Stable language and complete documentation | Long-term goal |
 
 ## Contributing

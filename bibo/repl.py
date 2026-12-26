@@ -25,8 +25,9 @@ BANNER = (
 # turns multi-line expressions into one piece of code.
 _CONTINUE_OPS = {
     "+", "-", "*", "/", "%", "==", "!=", "<", "<=", ">", ">=", "=", "**", "+=", "-=", "*=", "/=", "%=",
+    "&", "|", "^", "~", "<<", ">>", "&=", "|=", "^=", "<<=", ">>=",
 }
-_CONTINUE_KEYWORDS = {"and", "or", "not", "else", "elif", "in"}
+_CONTINUE_KEYWORDS = {"and", "or", "not", "else", "elif", "in", "finally"}
 
 
 def _open_delimiters(tokens: list[Token]) -> int:
@@ -94,6 +95,14 @@ def run_repl(stdin=None, stdout=None) -> int:
 
         try:
             program = Parser(tokens).parse()
+        except BiboSyntaxError as error:
+            if error.message.startswith("Expected 'catch' after the 'try' block"):
+                # The next line may start with catch or finally for this try.
+                continue
+            stdout.write(format_error(error, source, "<stdin>") + "\n")
+            buffer.clear()
+            continue
+        try:
             machine.run(program)
         except BiboExit as stop:
             return stop.code

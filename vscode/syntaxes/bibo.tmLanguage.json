@@ -120,7 +120,7 @@
                 },
                 {
                     "name": "keyword.control.exception.bibo",
-                    "match": "\\b(try|catch)\\b"
+                    "match": "\\b(try|catch|finally)\\b"
                 },
                 {
                     "name": "keyword.control.import.bibo",
@@ -136,7 +136,7 @@
             "patterns": [
                 {
                     "name": "support.function.builtin.bibo",
-                    "match": "\\b(print|input|len|type|str|num|is_number|append|pop|range|error|exit)\\b(?=\\s*\\()"
+                    "match": "\\b(print|input|len|type|str|num|is_number|append|pop|set|add|remove|discard|range|error|exit)\\b(?=\\s*\\()"
                 }
             ]
         },
@@ -160,7 +160,7 @@
             "patterns": [
                 {
                     "name": "keyword.operator.bibo",
-                    "match": "==|!=|<=|>=|\\*\\*|\\+=|-=|\\*=|/=|%=|[+\\-*/%=<>]"
+                    "match": "==|!=|<=|>=|<<=|>>=|\\*\\*|<<|>>|\\+=|-=|\\*=|/=|%=|&=|\\|=|\\^=|&|\\||\\^|~|[+\\-*/%=<>]"
                 }
             ]
         }

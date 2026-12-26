@@ -3,6 +3,65 @@
 Notable changes to Bibo are recorded in this file. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.11.0] - 2026-12-26
+
+### Added
+
+- **Sets:** `{1, 2, 3}` literals (`{}` stays an empty map; `{1}` is a
+  set; `set()` makes an empty set), `set(list, string or set)`, ordered
+  output and iteration, `len`, `in` / `not in`, `for`, equality, truthiness,
+  printing as `{1, 2}` or `set()`, `type(s) == "set"`, `add`, `remove`,
+  `discard`, and `|` union, `&` intersection, `-` difference and `^`
+  symmetric difference. Set items may be numbers, text, booleans and null;
+  lists, maps and sets inside a set give a clear error. 1 and 1.0 are the
+  same item while true and 1 are different. Template `for` loops, `in`
+  and set operations work in `web.render`; JSON rejects sets with a clear
+  message.
+- **Bitwise operators:** `&`, `|`, `^`, `~`, `<<`, `>>` and the augmented
+  forms `&=`, `|=`, `^=`, `<<=`, `>>=` on whole numbers only. Precedence
+  follows Python (shifts, then `&`, `^`, `|`, below `+`/`-` and above
+  comparisons), negatives use two's-complement rules, and booleans,
+  decimals and negative shift counts give friendly errors. In templates and
+  in expressions, `-`, `&`, `|` and `^` on two sets are set operations.
+- **Slice steps:** `items[start:end:step]` for lists and strings, with
+  omitted parts, negative steps such as `items[::-1]`, whole-number float
+  steps, Python-style clamping and a clear error for a zero step.
+- **`finally`:** `try { ... } catch err { ... } finally { ... }` and
+  `try { ... } finally { ... }` (catch is optional). The finally block runs
+  on normal completion, errors, `return`, `break`, `continue` and `exit()`;
+  an error or return inside finally replaces the earlier outcome. Both
+  engines produce the same error line, column and call trace, including
+  nested finally blocks and errors inside called functions.
+- **`json` module** (`bibo/lib/json.bibo` + `bibo/jsonmodule.py`):
+  `json.parse(text)` with Bibo-friendly errors that include line and
+  column, `json.stringify(value)`, `json.stringify(value, true)`,
+  `json.pretty(value)`. Sets and functions cannot be stored in JSON.
+  `web.json_parse` and `web.json` keep working; `website/site.bibo` now
+  reads benchmark JSON with `json.parse`.
+- **`time` module** (`bibo/lib/time.bibo` + `bibo/timemodule.py`):
+  `time.timestamp()`, `time.today()`, `time.now()` (a map with `date`,
+  `time`, `year`, `month`, `day`, `hour`, `minute`, `second`),
+  `time.clock()` and `time.sleep(seconds)`.
+- **VS Code extension 0.4.0:** `finally`, bitwise operators and the set
+  built-ins (`set`, `add`, `remove`, `discard`) are highlighted.
+- `bibo test v11 -v` runs the new test group; `tests/test_v11.py` adds 20
+  tests that compare both engines. The suite now has 629 tests.
+- `docs/github/release-v0.11.0.md` release notes and refreshed
+  announcements (English and Turkish).
+
+### Changed
+
+- `try` now accepts `finally` and `try ... finally` without `catch`; the
+  REPL waits for `catch` or `finally` after a `try` block and continues
+  lines after bitwise operators.
+- The standard library has ten modules: `json` and `time` join `files`,
+  `lists`, `maps`, `math`, `random`, `sqlite`, `text` and `web`. Existing
+  error messages for `len`, `in` and `for` keep their wording.
+- README, README.tr, the web guides and the comparison pages document sets,
+  bitwise operators, slice steps, `finally`, `json` and `time`.
+- Version bumped to 0.11.0. The VS Code extension is 0.4.0
+  (`bibo-0.4.0.vsix`).
+
 ## [0.10.0] - 2026-12-26
 
 ### Added

@@ -60,9 +60,13 @@ from .errors import BiboSyntaxError
 from .tokens import Token, TokenType
 
 COMPARISON_OPS = ("==", "!=", "<", "<=", ">", ">=")
+BIT_OR_OPS = ("|",)
+BIT_XOR_OPS = ("^",)
+BIT_AND_OPS = ("&",)
+SHIFT_OPS = ("<<", ">>")
 ADDITIVE_OPS = ("+", "-")
 MULTIPLICATIVE_OPS = ("*", "/", "%")
-AUGMENTED_OPS = ("+=", "-=", "*=", "/=", "%=")
+AUGMENTED_OPS = ("+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=")
 
 ASSIGNMENT_HINT = "Single '=' is for assignment. Use '==' to compare values."
 BAD_TARGET = "You can only assign to a variable, a list element or a map entry."
@@ -188,6 +192,8 @@ class Parser:
                 return self.try_statement()
             if tok.value == "catch":
                 raise BiboSyntaxError("Unexpected 'catch': there is no matching 'try'.", tok.line, tok.col)
+            if tok.value == "finally":
+                raise BiboSyntaxError("Unexpected 'finally': there is no matching 'try'.", tok.line, tok.col)
             if tok.value == "else":
                 raise BiboSyntaxError("Unexpected 'else': there is no matching 'if'.", tok.line, tok.col)
         if self.at_op("}"):
@@ -229,34 +235,48 @@ class Parser:
         self.expect_op("{", "Expected '{' after 'try'")
         try_branch = self.block(brace_tok)
         self.skip_separators()
-        if not self.at_keyword("catch"):
+        catch_name: str | None = None
+        catch_branch: list[ast.Node] | None = None
+        if self.at_keyword("catch"):
+            self.advance()  # 'catch'
+            self.skip_newlines()
+            name_tok = self.current()
+            if name_tok.type == TokenType.KEYWORD:
+                raise BiboSyntaxError(
+                    f"'{name_tok.value}' is a keyword and cannot be used as an error variable name.",
+                    name_tok.line,
+                    name_tok.col,
+                )
+            if name_tok.type != TokenType.IDENT:
+                raise BiboSyntaxError(
+                    f"Expected a variable name after 'catch', but found {describe_token(name_tok)}.",
+                    name_tok.line,
+                    name_tok.col,
+                )
+            self.advance()  # catch variable
+            self.skip_newlines()
+            catch_brace = self.current()
+            self.expect_op("{", "Expected '{' after the 'catch' variable")
+            catch_name = str(name_tok.value)
+            catch_branch = self.block(catch_brace)
+            self.skip_separators()
+        finally_branch: list[ast.Node] | None = None
+        if self.at_keyword("finally"):
+            self.advance()  # 'finally'
+            self.skip_newlines()
+            finally_brace = self.current()
+            self.expect_op("{", "Expected '{' after 'finally'")
+            finally_branch = self.block(finally_brace)
+        if catch_branch is None and finally_branch is None:
             tok = self.current()
             raise BiboSyntaxError(
                 f"Expected 'catch' after the 'try' block, but found {describe_token(tok)}.",
                 tok.line,
                 tok.col,
             )
-        self.advance()  # 'catch'
-        self.skip_newlines()
-        name_tok = self.current()
-        if name_tok.type == TokenType.KEYWORD:
-            raise BiboSyntaxError(
-                f"'{name_tok.value}' is a keyword and cannot be used as an error variable name.",
-                name_tok.line,
-                name_tok.col,
-            )
-        if name_tok.type != TokenType.IDENT:
-            raise BiboSyntaxError(
-                f"Expected a variable name after 'catch', but found {describe_token(name_tok)}.",
-                name_tok.line,
-                name_tok.col,
-            )
-        self.advance()  # catch variable
-        self.skip_newlines()
-        catch_brace = self.current()
-        self.expect_op("{", "Expected '{' after the 'catch' variable")
-        catch_branch = self.block(catch_brace)
-        return ast.Try(try_branch, str(name_tok.value), catch_branch, line=try_tok.line, col=try_tok.col)
+        return ast.Try(
+            try_branch, catch_name, catch_branch, finally_branch, line=try_tok.line, col=try_tok.col
+        )
 
     def while_statement(self) -> ast.While:
         while_tok = self.advance()  # 'while'
@@ -653,7 +673,7 @@ class Parser:
         return self.comparison()
 
     def comparison(self) -> ast.Node:
-        first = self.term()
+        first = self.bit_or()
         operands = [first]
         ops: list[str] = []
         op_pos: Token | None = None
@@ -680,13 +700,49 @@ class Parser:
                 break
             if op_pos is None:
                 op_pos = op
-            operands.append(self.term())
+            operands.append(self.bit_or())
         if not ops:
             return first
         assert op_pos is not None
         if len(ops) == 1:
             return ast.BinOp(ops[0], operands[0], operands[1], line=op_pos.line, col=op_pos.col)
         return ast.Compare(operands, ops, line=op_pos.line, col=op_pos.col)
+
+    def bit_or(self) -> ast.Node:
+        expr = self.bit_xor()
+        while self.current().type == TokenType.OP and self.current().value in BIT_OR_OPS:
+            op = self.advance()
+            self.skip_newlines()
+            right = self.bit_xor()
+            expr = ast.BinOp(str(op.value), expr, right, line=op.line, col=op.col)
+        return expr
+
+    def bit_xor(self) -> ast.Node:
+        expr = self.bit_and()
+        while self.current().type == TokenType.OP and self.current().value in BIT_XOR_OPS:
+            op = self.advance()
+            self.skip_newlines()
+            right = self.bit_and()
+            expr = ast.BinOp(str(op.value), expr, right, line=op.line, col=op.col)
+        return expr
+
+    def bit_and(self) -> ast.Node:
+        expr = self.shift()
+        while self.current().type == TokenType.OP and self.current().value in BIT_AND_OPS:
+            op = self.advance()
+            self.skip_newlines()
+            right = self.shift()
+            expr = ast.BinOp(str(op.value), expr, right, line=op.line, col=op.col)
+        return expr
+
+    def shift(self) -> ast.Node:
+        expr = self.term()
+        while self.current().type == TokenType.OP and self.current().value in SHIFT_OPS:
+            op = self.advance()
+            self.skip_newlines()
+            right = self.term()
+            expr = ast.BinOp(str(op.value), expr, right, line=op.line, col=op.col)
+        return expr
 
     def term(self) -> ast.Node:
         expr = self.factor()
@@ -708,11 +764,11 @@ class Parser:
 
     def unary(self) -> ast.Node:
         tok = self.current()
-        if tok.type == TokenType.OP and tok.value == "-":
+        if tok.type == TokenType.OP and tok.value in ("-", "~"):
             self.advance()
             self.skip_newlines()
             operand = self.unary()
-            return ast.UnaryOp("-", operand, line=tok.line, col=tok.col)
+            return ast.UnaryOp(str(tok.value), operand, line=tok.line, col=tok.col)
         return self.power()
 
     def power(self) -> ast.Node:
@@ -786,7 +842,7 @@ class Parser:
         if self.at_op("["):
             return self.list_literal()
         if self.at_op("{"):
-            return self.map_literal()
+            return self.brace_literal()
         raise BiboSyntaxError(
             f"Expected an expression, but found {describe_token(tok)}.",
             tok.line,
@@ -810,25 +866,20 @@ class Parser:
                     )
                 self.advance()  # ']'
                 return ast.Index(obj, start, line=bracket_tok.line, col=bracket_tok.col)
-        # From here on it is a slice: obj[start:end]
-        self.advance()  # ':'
+        # From here on it is a slice: obj[start:end] or obj[start:end:step]
+        self.advance()  # first ':'
         self.skip_newlines()
-        if self.at_op(":"):
-            raise BiboSyntaxError(
-                "Slices with a step (like a[1:5:2]) are not supported yet.",
-                bracket_tok.line,
-                bracket_tok.col,
-            )
         end: ast.Node | None = None
-        if not self.at_op("]"):
+        if not self.at_op("]") and not self.at_op(":"):
             end = self.expression()
             self.skip_newlines()
+        step: ast.Node | None = None
         if self.at_op(":"):
-            raise BiboSyntaxError(
-                "Slices with a step (like a[1:5:2]) are not supported yet.",
-                bracket_tok.line,
-                bracket_tok.col,
-            )
+            self.advance()  # second ':'
+            self.skip_newlines()
+            if not self.at_op("]"):
+                step = self.expression()
+                self.skip_newlines()
         if not self.at_op("]"):
             raise BiboSyntaxError(
                 "Expected ']' to close this slice expression.",
@@ -836,35 +887,73 @@ class Parser:
                 bracket_tok.col,
             )
         self.advance()  # ']'
-        return ast.Slice(obj, start, end, line=bracket_tok.line, col=bracket_tok.col)
+        return ast.Slice(obj, start, end, step, line=bracket_tok.line, col=bracket_tok.col)
 
-    def map_literal(self) -> ast.MapLit:
+    def brace_literal(self) -> ast.Node:
+        """Parse a map literal or a set literal.
+
+        ``{}`` stays a map (for backward compatibility) and ``{"a": 1}`` is a
+        map; ``{1, 2}`` and ``{1}`` are sets. A comma after the first value
+        makes a set, a colon makes a map.
+        """
         open_tok = self.advance()  # '{'
-        entries: list[tuple[ast.Node, ast.Node]] = []
         self.skip_newlines()
-        if not self.at_op("}"):
-            while True:
-                key = self.expression()
+        if self.at_op("}"):
+            self.advance()
+            return ast.MapLit([], line=open_tok.line, col=open_tok.col)
+        first = self.expression()
+        self.skip_newlines()
+        if not self.at_op(":"):
+            if not self.at_op(",") and not self.at_op("}") and isinstance(first, ast.StringLit):
+                # Keep the helpful map hint for things like {"a" 1}.
+                tok = self.current()
+                raise BiboSyntaxError(
+                    f"Expected ':' after the key in a map literal, but found {describe_token(tok)}.",
+                    tok.line,
+                    tok.col,
+                )
+            elements = [first]
+            while self.at_op(","):
+                self.advance()
                 self.skip_newlines()
-                if not self.at_op(":"):
-                    tok = self.current()
-                    raise BiboSyntaxError(
-                        f"Expected ':' after the key in a map literal, but found {describe_token(tok)}.",
-                        tok.line,
-                        tok.col,
-                    )
-                self.advance()  # ':'
+                if self.at_op("}"):
+                    break  # trailing comma is fine
+                elements.append(self.expression())
                 self.skip_newlines()
-                value = self.expression()
-                self.skip_newlines()
-                entries.append((key, value))
-                if self.at_op(","):
-                    self.advance()
-                    self.skip_newlines()
-                    if self.at_op("}"):
-                        break  # trailing comma is fine
-                    continue
+            if not self.at_op("}"):
+                tok = self.current()
+                if tok.type == TokenType.EOF:
+                    raise BiboSyntaxError("Expected '}' to close this set.", open_tok.line, open_tok.col)
+                raise BiboSyntaxError(
+                    f"Expected ',' or '}}' in the set, but found {describe_token(tok)}.",
+                    tok.line,
+                    tok.col,
+                )
+            self.advance()  # '}'
+            return ast.SetLit(elements, line=open_tok.line, col=open_tok.col)
+        entries: list[tuple[ast.Node, ast.Node]] = []
+        key = first
+        while True:
+            if not self.at_op(":"):
+                tok = self.current()
+                raise BiboSyntaxError(
+                    f"Expected ':' after the key in a map literal, but found {describe_token(tok)}.",
+                    tok.line,
+                    tok.col,
+                )
+            self.advance()  # ':'
+            self.skip_newlines()
+            value = self.expression()
+            self.skip_newlines()
+            entries.append((key, value))
+            if not self.at_op(","):
                 break
+            self.advance()
+            self.skip_newlines()
+            if self.at_op("}"):
+                break  # trailing comma is fine
+            key = self.expression()
+            self.skip_newlines()
         if not self.at_op("}"):
             tok = self.current()
             if tok.type == TokenType.EOF:

@@ -175,17 +175,18 @@ class Index(Node):
 
 
 class Slice(Node):
-    """Slicing: ``items[1:3]``, ``text[:2]`` or ``items[2:]``.
+    """Slicing: ``items[1:3]``, ``text[:2]``, ``items[2:]`` or ``items[::2]``.
 
-        start and end are None when that side is left out.
+        start, end and step are None when that part is left out.
         
     """
-    __slots__ = ('obj', 'start', 'end')
+    __slots__ = ('obj', 'start', 'end', 'step')
 
-    def __init__(self, obj, start, end, *, line: int = 1, col: int = 1) -> None:
+    def __init__(self, obj, start, end, step=None, *, line: int = 1, col: int = 1) -> None:
         self.obj = obj
         self.start = start
         self.end = end
+        self.step = step
         self.line = line
         self.col = col
 
@@ -196,6 +197,16 @@ class MapLit(Node):
 
     def __init__(self, entries, *, line: int = 1, col: int = 1) -> None:
         self.entries = entries
+        self.line = line
+        self.col = col
+
+
+class SetLit(Node):
+    """Set literal: ``{1, 2, 3}``. An empty ``{}`` stays a map; use ``set()`` for an empty set."""
+    __slots__ = ('elements',)
+
+    def __init__(self, elements, *, line: int = 1, col: int = 1) -> None:
+        self.elements = elements
         self.line = line
         self.col = col
 
@@ -314,13 +325,18 @@ class FunctionDef(Node):
 
 
 class Try(Node):
-    """``try { ... } catch err { ... }``. Errors in try_branch are caught."""
-    __slots__ = ('try_branch', 'catch_name', 'catch_branch')
+    """``try { ... } catch err { ... } finally { ... }``.
 
-    def __init__(self, try_branch, catch_name, catch_branch, *, line: int = 1, col: int = 1) -> None:
+        catch_name, catch_branch and finally_branch may be None: there is
+        always a catch or a finally block, and finally can be used alone.
+    """
+    __slots__ = ('try_branch', 'catch_name', 'catch_branch', 'finally_branch')
+
+    def __init__(self, try_branch, catch_name, catch_branch, finally_branch=None, *, line: int = 1, col: int = 1) -> None:
         self.try_branch = try_branch
         self.catch_name = catch_name
         self.catch_branch = catch_branch
+        self.finally_branch = finally_branch
         self.line = line
         self.col = col
 

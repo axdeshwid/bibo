@@ -30,7 +30,7 @@ browser, so they work on GitHub Pages without a server. The real apps live in
 ## Files
 
 - `website/site.bibo`: the whole site builder, written in Bibo. It uses
-  `files` to read, copy and write files, `web.json_parse` to read benchmark
+  `files` to read, copy and write files, `json.parse` to read benchmark
   results, `web.render_file` to fill the templates and `web.today` for the
   sitemap date. It also contains `showcase_entries()`, the list of web
   releases shown on the showcase page.

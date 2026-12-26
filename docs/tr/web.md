@@ -195,17 +195,20 @@ Desteklenen sözdizimi:
   `length` / `len`, `default(value)`, `join(separator)`, `replace(old, new)`.
 - `{% if expr %}`, `{% elif expr %}`, `{% else %}`, `{% endif %}`;
   karşılaştırmalar, `and`, `or`, `not`, literaller ve matematik desteklenir.
-- `{% for item in items %}` listeler, metinler ve map anahtarları üzerinde.
-  Özel `loop` map'inde `index`, `index0`, `first`, `last`, `length` olur.
+- `{% for item in items %}` listeler, metinler, map anahtarları ve kümeler
+  üzerinde. Özel `loop` map'inde `index`, `index0`, `first`, `last`,
+  `length` olur.
 - `{% for key, value in data %}` map veya iki elemanlı çiftler üzerinde.
 - `{% include "partial.html" %}` ve `{% block name %}...{% endblock %}` ile
   `{% extends "base.html" %}` kalıtımı. Çocuk blok ebeveyn bloğunu ezer.
   Include ve ebeveynler şablon klasörünün dışına çıkamaz.
 - `{# yorum #}` yorumları.
 
-İfadeler küçük güvenli bir değerlendiriciyle çalışır: değer okuma, literal,
-karşılaştırma, mantık ve temel matematik var; fonksiyon çağrısı veya rastgele
-Python yok.
+İfadeler küçük güvenli bir değerlendiriciyle çalışır: değer okuma, literal
+(küme literalı `{1, 2}` dahil), karşılaştırma, mantık, temel matematik, bit
+düzeyi işlemler ve küme işlemleri (`|`, `&`, `-`, `^`) var; fonksiyon çağrısı
+veya rastgele Python yok. Küme değerleri sırayla gezilebilir ve
+`{{ items }}` ile yazdırılabilir.
 
 `web.page(title, body)` şablon dosyası olmadan küçük sayfalar için basit bir
 tam sayfa sarıcıdır.

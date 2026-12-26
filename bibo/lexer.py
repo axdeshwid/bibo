@@ -26,6 +26,7 @@ KEYWORDS = {
     "as",
     "try",
     "catch",
+    "finally",
     "true",
     "false",
     "null",
@@ -38,8 +39,9 @@ KEYWORDS = {
     "not",
 }
 
-SINGLE_CHAR_OPS = set("+-*/%=<>(),{}[];.:")
-TWO_CHAR_OPS = ("==", "!=", "<=", ">=", "+=", "-=", "*=", "/=", "%=", "**")
+SINGLE_CHAR_OPS = set("+-*/%=<>(),{}[];.:&|^~")
+THREE_CHAR_OPS = ("<<=", ">>=")
+TWO_CHAR_OPS = ("==", "!=", "<=", ">=", "+=", "-=", "*=", "/=", "%=", "**", "&=", "|=", "^=", "<<", ">>")
 ESCAPE_SEQUENCES = {"n": "\n", "t": "\t", "r": "\r", "\\": "\\", '"': '"', "'": "'"}
 
 
@@ -89,6 +91,11 @@ class Lexer:
                 tokens.append(self.string())
             elif ch.isalpha() or ch == "_":
                 tokens.append(self.identifier())
+            elif self.source[self.pos : self.pos + 3] in THREE_CHAR_OPS:
+                tokens.append(Token(TokenType.OP, self.source[self.pos : self.pos + 3], self.line, self.col))
+                self.advance()
+                self.advance()
+                self.advance()
             elif self.source[self.pos : self.pos + 2] in TWO_CHAR_OPS:
                 tokens.append(Token(TokenType.OP, self.source[self.pos : self.pos + 2], self.line, self.col))
                 self.advance()

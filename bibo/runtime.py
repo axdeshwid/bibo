@@ -117,6 +117,8 @@ def type_label(value: 'Any') -> str:
         return "a list"
     if isinstance(value, dict):
         return "a map"
+    if isinstance(value, BiboSet):
+        return "a set"
     if isinstance(value, _FUNCTION_CLASSES):
         return "a function"
     if isinstance(value, Module):
@@ -143,7 +145,7 @@ def format_value(value: 'Any') -> str:
         return format_number(value)
     if isinstance(value, str):
         return value
-    if isinstance(value, (list, dict)):
+    if isinstance(value, (list, dict, BiboSet)):
         return format_repr(value)
     if isinstance(value, BuiltinFunction):
         return f"<function {value.name}>"
@@ -166,6 +168,10 @@ def format_repr(value: 'Any') -> str:
         return "[" + ", ".join(format_repr(item) for item in value) + "]"
     if isinstance(value, dict):
         return "{" + ", ".join(f"{quote_string(k)}: {format_repr(v)}" for k, v in value.items()) + "}"
+    if isinstance(value, BiboSet):
+        if not value.items:
+            return "set()"
+        return "{" + ", ".join(format_repr(item) for item in value) + "}"
     return format_value(value)
 
 
@@ -209,9 +215,116 @@ def values_equal(a: 'Any', b: 'Any') -> bool:
         if len(a) != len(b) or a.keys() != b.keys():
             return False
         return all(values_equal(a[key], b[key]) for key in a)
+    if isinstance(a, BiboSet) or isinstance(b, BiboSet):
+        return isinstance(a, BiboSet) and isinstance(b, BiboSet) and a == b
     if isinstance(a, (*_FUNCTION_CLASSES, Module)) or isinstance(b, (*_FUNCTION_CLASSES, Module)):
         return a is b
     return False
+
+
+# ---------------------------------------------------------------------------
+# Sets (v0.11)
+# ---------------------------------------------------------------------------
+
+def set_key(value: 'Any', line: int, col: int) -> 'tuple':
+    """Hashable key for a set item using Bibo equality (1 == 1.0, true != 1)."""
+    if value is None:
+        return (0, 0)
+    if isinstance(value, bool):
+        return (1, value)
+    if is_number(value):
+        return (2, value)
+    if isinstance(value, str):
+        return (3, value)
+    raise BiboRuntimeError(
+        f"Sets can contain only numbers, text, booleans and null, but got {type_label(value)}.",
+        line,
+        col,
+    )
+
+
+class BiboSet:
+    """An ordered set of Bibo values.
+
+    items maps a type-tagged key to the original value, so insertion order is
+    kept (for printing and for loops) and Bibo's equality rules apply: 1 and
+    1.0 are the same item, while true and 1 are different.
+    """
+
+    __slots__ = ("items",)
+
+    def __init__(self, items: 'Any' = None) -> None:
+        self.items: dict = {}
+        if items is not None:
+            for value in items:
+                self.add(value, 0, 0)
+
+    def add(self, value: 'Any', line: int = 0, col: int = 0) -> None:
+        self.items[set_key(value, line, col)] = value
+
+    def discard(self, value: 'Any', line: int = 0, col: int = 0) -> None:
+        self.items.pop(set_key(value, line, col), None)
+
+    def remove(self, value: 'Any', line: int, col: int) -> None:
+        key = set_key(value, line, col)
+        if key not in self.items:
+            raise BiboRuntimeError(f"Value {format_repr(value)} was not found in the set.", line, col)
+        del self.items[key]
+
+    def contains(self, value: 'Any') -> bool:
+        try:
+            key = set_key(value, 0, 0)
+        except BiboRuntimeError:
+            return False
+        return key in self.items
+
+    def __len__(self) -> int:
+        return len(self.items)
+
+    def __iter__(self):
+        return iter(self.items.values())
+
+    def __contains__(self, value: 'Any') -> bool:
+        return self.contains(value)
+
+    def __bool__(self) -> bool:
+        return bool(self.items)
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, BiboSet):
+            return False
+        return self.items.keys() == other.items.keys()
+
+
+def _set_operation(op: str, left: BiboSet, right: BiboSet, line: int, col: int) -> BiboSet:
+    """Return the union, intersection, difference or symmetric difference of two sets."""
+    if op == "|":
+        result = BiboSet()
+        for value in left:
+            result.add(value, line, col)
+        for value in right:
+            result.add(value, line, col)
+        return result
+    if op == "&":
+        result = BiboSet()
+        for value in left:
+            if right.contains(value):
+                result.add(value, line, col)
+        return result
+    if op == "-":
+        result = BiboSet()
+        for value in left:
+            if not right.contains(value):
+                result.add(value, line, col)
+        return result
+    result = BiboSet()
+    for value in left:
+        if not right.contains(value):
+            result.add(value, line, col)
+    for value in right:
+        if not left.contains(value):
+            result.add(value, line, col)
+    return result
 
 
 # ---------------------------------------------------------------------------
@@ -281,6 +394,14 @@ def mul_values(left: 'Any', right: 'Any', line: int, col: int) -> 'Any':
 def sub_values(left: 'Any', right: 'Any', line: int, col: int) -> 'Any':
     if is_number(left) and is_number(right):
         return left - right
+    if isinstance(left, BiboSet) and isinstance(right, BiboSet):
+        return _set_operation("-", left, right, line, col)
+    if isinstance(left, BiboSet) or isinstance(right, BiboSet):
+        raise BiboRuntimeError(
+            f"'-' needs two numbers or two sets, but got {type_label(left)} and {type_label(right)}.",
+            line,
+            col,
+        )
     raise BiboRuntimeError(
         f"'-' needs two numbers, but got {type_label(left)} and {type_label(right)}.", line, col
     )
@@ -332,6 +453,41 @@ def neg_value(value: 'Any', line: int, col: int) -> 'Any':
     if not is_number(value):
         raise BiboRuntimeError(f"Unary '-' works only on numbers, but got {type_label(value)}.", line, col)
     return -value
+
+
+def bitwise_values(op: str, left: 'Any', right: 'Any', line: int, col: int) -> 'Any':
+    """Bitwise operators for whole numbers, or set operations on two sets."""
+    if type(left) is int and type(right) is int:
+        if op == "&":
+            return left & right
+        if op == "|":
+            return left | right
+        if op == "^":
+            return left ^ right
+        if right < 0:
+            raise BiboRuntimeError("Cannot shift by a negative number.", line, col)
+        if op == "<<":
+            return left << right
+        return left >> right
+    if isinstance(left, BiboSet) and isinstance(right, BiboSet) and op in ("&", "|", "^"):
+        return _set_operation(op, left, right, line, col)
+    if isinstance(left, BiboSet) or isinstance(right, BiboSet):
+        raise BiboRuntimeError(
+            f"'{op}' needs two whole numbers or two sets, but got {type_label(left)} and {type_label(right)}.",
+            line,
+            col,
+        )
+    raise BiboRuntimeError(
+        f"'{op}' needs two whole numbers, but got {type_label(left)} and {type_label(right)}.",
+        line,
+        col,
+    )
+
+
+def invert_value(value: 'Any', line: int, col: int) -> 'Any':
+    if type(value) is int:
+        return ~value
+    raise BiboRuntimeError(f"'~' works only on whole numbers, but got {type_label(value)}.", line, col)
 
 
 def resolve_index(index: 'Any', length: int, kind: str, line: int, col: int) -> int:
@@ -451,15 +607,29 @@ def _slice_bound(value: 'Any', line: int, col: int) -> int | None:
     return value
 
 
-def slice_value(target: 'Any', start: 'Any', end: 'Any', line: int, col: int) -> 'Any':
-    """Return target[start:end] for a list or a string (negative positions allowed)."""
+def slice_value(target: 'Any', start: 'Any', end: 'Any', line: int, col: int, step: 'Any' = None) -> 'Any':
+    """Return target[start:end] or target[start:end:step] for a list or a string."""
     if not isinstance(target, (list, str)):
         raise BiboRuntimeError(
             f"Cannot slice {type_label(target)}. Only lists and strings can be sliced.", line, col
         )
     start_index = _slice_bound(start, line, col)
     end_index = _slice_bound(end, line, col)
-    return target[start_index:end_index]
+    if step is None:
+        return target[start_index:end_index]
+    if not is_number(step):
+        raise BiboRuntimeError(
+            f"Slice step must be a whole number, but got {type_label(step)}.", line, col
+        )
+    if isinstance(step, float):
+        if not step.is_integer():
+            raise BiboRuntimeError(
+                f"Slice step must be a whole number, but got {format_number(step)}.", line, col
+            )
+        step = int(step)
+    if step == 0:
+        raise BiboRuntimeError("Slice step cannot be 0.", line, col)
+    return target[start_index:end_index:step]
 
 
 def power_values(left: 'Any', right: 'Any', line: int, col: int) -> 'Any':
@@ -491,8 +661,12 @@ def contains_values(left: 'Any', right: 'Any', line: int, col: int, op_label: st
         return left in right
     if isinstance(right, dict):
         return isinstance(left, str) and left in right
+    if isinstance(right, BiboSet):
+        return right.contains(left)
     raise BiboRuntimeError(
-        f"'{op_label}' needs a list, a string or a map on the right, but got {type_label(right)}.", line, col
+        f"'{op_label}' needs a list, a string or a map on the right, but got {type_label(right)}.",
+        line,
+        col,
     )
 
 
@@ -610,6 +784,36 @@ def op_ge(left: 'Any', right: 'Any', line: int = 0, col: int = 0) -> 'Any':
     return compare_values(">=", left, right, line, col)
 
 
+def op_bit_and(left: 'Any', right: 'Any', line: int = 0, col: int = 0) -> 'Any':
+    if type(left) is int and type(right) is int:
+        return left & right
+    return bitwise_values("&", left, right, line, col)
+
+
+def op_bit_or(left: 'Any', right: 'Any', line: int = 0, col: int = 0) -> 'Any':
+    if type(left) is int and type(right) is int:
+        return left | right
+    return bitwise_values("|", left, right, line, col)
+
+
+def op_bit_xor(left: 'Any', right: 'Any', line: int = 0, col: int = 0) -> 'Any':
+    if type(left) is int and type(right) is int:
+        return left ^ right
+    return bitwise_values("^", left, right, line, col)
+
+
+def op_lshift(left: 'Any', right: 'Any', line: int = 0, col: int = 0) -> 'Any':
+    if type(left) is int and type(right) is int and right >= 0:
+        return left << right
+    return bitwise_values("<<", left, right, line, col)
+
+
+def op_rshift(left: 'Any', right: 'Any', line: int = 0, col: int = 0) -> 'Any':
+    if type(left) is int and type(right) is int and right >= 0:
+        return left >> right
+    return bitwise_values(">>", left, right, line, col)
+
+
 def op_in(left: 'Any', right: 'Any', line: int = 0, col: int = 0) -> 'Any':
     if isinstance(right, list):
         return any(values_equal(item, left) for item in right)
@@ -656,16 +860,18 @@ def builtin_input(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -
 
 
 def builtin_len(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
-    """len(text, list or map) -> number of characters, items or keys."""
+    """len(text, list, map or set) -> number of characters, items or keys."""
     _check_argc(name, args, line, col, 1)
     value = args[0]
-    if isinstance(value, (str, list, dict)):
+    if isinstance(value, (str, list, dict, BiboSet)):
         return len(value)
-    raise BiboRuntimeError(f"'len' expects a string, a list or a map, but got {type_label(value)}.", line, col)
+    raise BiboRuntimeError(
+        f"'len' expects a string, a list or a map, but got {type_label(value)}.", line, col
+    )
 
 
 def builtin_type(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
-    """type(value) -> 'number', 'string', 'bool', 'null', 'list', 'map', 'function' or 'module'."""
+    """type(value) -> 'number', 'string', 'bool', 'null', 'list', 'map', 'set', 'function' or 'module'."""
     _check_argc(name, args, line, col, 1)
     value = args[0]
     if value is None:
@@ -680,6 +886,8 @@ def builtin_type(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) ->
         return "list"
     if isinstance(value, dict):
         return "map"
+    if isinstance(value, BiboSet):
+        return "set"
     if isinstance(value, _FUNCTION_CLASSES):
         return "function"
     if isinstance(value, Module):
@@ -766,6 +974,57 @@ def builtin_pop(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 
     if not target:
         raise BiboRuntimeError("Cannot pop from an empty list.", line, col)
     return target.pop()
+
+
+def builtin_set(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
+    """set() -> empty set; set(list, string or set) -> a new set of its values."""
+    if len(args) > 1:
+        raise BiboRuntimeError(f"'{name}' accepts at most 1 argument, but got {len(args)}.", line, col)
+    result = BiboSet()
+    if args:
+        source = args[0]
+        if isinstance(source, (list, BiboSet)):
+            items = list(source)
+        elif isinstance(source, str):
+            items = list(source)
+        else:
+            raise BiboRuntimeError(
+                f"'set' expects a list, a string or a set, but got {type_label(source)}.", line, col
+            )
+        for item in items:
+            result.add(item, line, col)
+    return result
+
+
+def _set_target(args: 'list[Any]', func_name: str, line: int, col: int) -> BiboSet:
+    _check_argc(func_name, args, line, col, 2)
+    target = args[0]
+    if not isinstance(target, BiboSet):
+        raise BiboRuntimeError(
+            f"'{func_name}' expects a set as its first argument, but got {type_label(target)}.", line, col
+        )
+    return target
+
+
+def builtin_add_set(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
+    """add(set, value) -> add value to the set (changes the set in place)."""
+    target = _set_target(args, "add", line, col)
+    target.add(args[1], line, col)
+    return None
+
+
+def builtin_remove_set(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
+    """remove(set, value) -> remove value from the set; error when it is missing."""
+    target = _set_target(args, "remove", line, col)
+    target.remove(args[1], line, col)
+    return None
+
+
+def builtin_discard_set(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
+    """discard(set, value) -> remove value from the set if it is there."""
+    target = _set_target(args, "discard", line, col)
+    target.discard(args[1], line, col)
+    return None
 
 
 def _whole_number(value: 'Any', func_name: str, line: int, col: int) -> int:
@@ -1015,6 +1274,10 @@ BUILTINS: 'dict[str, Callable[["VM", list[Any], int, int, str], Any]]' = {
     "is_number": builtin_is_number,
     "append": builtin_append,
     "pop": builtin_pop,
+    "set": builtin_set,
+    "add": builtin_add_set,
+    "remove": builtin_remove_set,
+    "discard": builtin_discard_set,
     "range": builtin_range,
     "error": builtin_error,
     "exit": builtin_exit,
@@ -1047,6 +1310,14 @@ BUILTINS: 'dict[str, Callable[["VM", list[Any], int, int, str], Any]]' = {
     "_web_static": _lazy_web_builtin("builtin_static"),
     "_web_save_upload": _lazy_web_builtin("builtin_save_upload"),
     "_web_upload_text": _lazy_web_builtin("builtin_upload_text"),
+    # Private helpers for the json and time modules (loaded lazily).
+    "_json_parse": _lazy_module_builtin("jsonmodule", "builtin_parse"),
+    "_json_stringify": _lazy_module_builtin("jsonmodule", "builtin_stringify"),
+    "_time_timestamp": _lazy_module_builtin("timemodule", "builtin_timestamp"),
+    "_time_today": _lazy_module_builtin("timemodule", "builtin_today"),
+    "_time_now": _lazy_module_builtin("timemodule", "builtin_now"),
+    "_time_clock": _lazy_module_builtin("timemodule", "builtin_clock"),
+    "_time_sleep": _lazy_module_builtin("timemodule", "builtin_sleep"),
     # Private helpers for the sqlite module (loaded lazily).
     "_sqlite_open": _lazy_module_builtin("sqlitemodule", "builtin_open"),
     "_sqlite_execute": _lazy_module_builtin("sqlitemodule", "builtin_execute"),
@@ -1146,8 +1417,8 @@ def call_value(
 
 
 def iter_for(value: 'Any', line: int, col: int) -> 'Any':
-    """Iterator for a Bibo for loop over a list, string or map."""
-    if isinstance(value, (list, str, dict)):
+    """Iterator for a Bibo for loop over a list, string, map or set."""
+    if isinstance(value, (list, str, dict, BiboSet)):
         return iter(value)
     raise BiboRuntimeError(
         f"'for' can only loop over a list, a string or a map, but got {type_label(value)}.",
@@ -1183,3 +1454,11 @@ def build_map(pairs: 'tuple[tuple[Any, Any], ...]', line: int, col: int) -> 'dic
     for key, value in pairs:
         new_map[map_key(key, line, col)] = value
     return new_map
+
+
+def build_set(items: 'tuple[Any, ...]', line: int, col: int) -> BiboSet:
+    """Build a set literal; values that cannot be set items give a friendly error."""
+    new_set = BiboSet()
+    for item in items:
+        new_set.add(item, line, col)
+    return new_set

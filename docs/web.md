@@ -234,8 +234,8 @@ Supported features:
   `length` / `len`, `default(value)`, `join(separator)`, `replace(old, new)`.
 - `{% if expr %}`, `{% elif expr %}`, `{% else %}`, `{% endif %}` with
   comparisons, `and`, `or`, `not`, literals and math.
-- `{% for item in items %}` over lists, strings and map keys. The special
-  `loop` map has `index`, `index0`, `first`, `last` and `length`.
+- `{% for item in items %}` over lists, strings, map keys and sets. The
+  special `loop` map has `index`, `index0`, `first`, `last` and `length`.
 - `{% for key, value in data %}` over a map (or a list of two-item pairs).
 - `{% include "partial.html" %}` and `{% block name %}...{% endblock %}` with
   `{% extends "base.html" %}` inheritance. Child blocks override parent
@@ -243,8 +243,10 @@ Supported features:
 - `{# comment #}` comments.
 
 Expressions are evaluated by a small safe evaluator: they can read values,
-use literals, comparisons, boolean logic and basic arithmetic, but cannot
-call functions or run arbitrary Python.
+use literals (including set literals such as `{1, 2}`), comparisons,
+boolean logic, basic arithmetic, bitwise operators and set operations
+(`|`, `&`, `-`, `^`), but cannot call functions or run arbitrary Python.
+Set values can be looped over in order and printed with `{{ items }}`.
 
 `web.page(title, body)` is a simple complete-page wrapper for small pages
 without a template file.

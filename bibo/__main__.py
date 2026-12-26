@@ -33,7 +33,7 @@ Options (place them before the file name):
   --vm              Use the reference bytecode VM instead
   --emit-python     Show what the fast backend compiles the program to
 
-Test targets for 'bibo test': bibo, v06, v07, v08, v09, v10, website, all
+Test targets for 'bibo test': bibo, v06, v07, v08, v09, v10, v11, website, all
 Run 'bibo test --help' for details.
 
 From the source folder without installing, use 'python -m bibo' instead of 'bibo'.
@@ -48,7 +48,7 @@ TEST_USAGE = """Run the Bibo test suite.
 
 Usage:
   bibo test                 Run every test in tests/
-  bibo test <target>        Run one group: bibo, v06, v07, v08, v09, v10 or website
+  bibo test <target>        Run one group: bibo, v06, v07, v08, v09, v10, v11 or website
   bibo test <target> -v     Show each test name (for example: bibo test v08 -v)
   bibo test all -v          Run every test and show each name
 
@@ -63,6 +63,7 @@ TEST_GROUPS = {
     "v08": "tests.test_v08",
     "v09": "tests.test_v09",
     "v10": "tests.test_v10",
+    "v11": "tests.test_v11",
     "website": "tests.test_website",
 }
 

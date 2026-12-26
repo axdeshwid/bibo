@@ -2,7 +2,7 @@
 
 Every example in the `examples/` folder, with its full code and output.
 The outputs below were re-run with Bibo's command line (`bibo run` or
-`python -m bibo`) on Bibo 0.10.0. Examples that ask for input were run with the sample input
+`python -m bibo`) on Bibo 0.11.0. Examples that ask for input were run with the sample input
 listed in their section.
 
 To run one from the project root:
@@ -15,7 +15,7 @@ python -m bibo examples/hello.bibo
 ```
 
 Bibo's own commands work from the project root too: `bibo test` runs the
-whole suite (609 tests, about a minute), `bibo test v10 -v` runs one group
+whole suite (629 tests, about a minute), `bibo test v11 -v` runs one group
 with each test name, and `bibo serve examples/web/notes_site.bibo 8080`
 starts a web example (see [Web examples](#web-examples)).
 

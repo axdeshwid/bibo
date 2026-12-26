@@ -2,7 +2,7 @@
 #
 # This program builds the static website that GitHub Pages serves at
 # https://axdeshwid.github.io/bibo/. It uses Bibo's own template engine
-# (web.render_file), file helpers (files) and JSON parser (web.json_parse):
+# (web.render_file), file helpers (files) and the json module (json.parse):
 #
 #   - reads the version from bibo/__init__.py
 #   - reads every release from CHANGELOG.md and turns the Markdown into HTML
@@ -27,6 +27,7 @@
 #      .github/workflows/pages.yml runs this file and deploys the result.
 
 import files
+import json
 import lists
 import maps
 import math
@@ -456,9 +457,9 @@ fn number_or_zero(m, key) {
 
 fn load_benchmarks() {
     # Read the raw benchmark results and build one row per benchmark.
-    base = web.json_parse(files.read("benchmarks/results/v0.6.0.json"))
-    fast = web.json_parse(files.read("benchmarks/results/v0.10.0-python.json"))
-    virtual = web.json_parse(files.read("benchmarks/results/v0.10.0-vm.json"))
+    base = json.parse(files.read("benchmarks/results/v0.6.0.json"))
+    fast = json.parse(files.read("benchmarks/results/v0.10.0-python.json"))
+    virtual = json.parse(files.read("benchmarks/results/v0.10.0-vm.json"))
     base_map = index_by_label(base["results"])
     fast_map = index_by_label(fast["results"])
     vm_map = index_by_label(virtual["results"])
@@ -655,9 +656,9 @@ fn showcase_entries() {
             "slug": "bibo-website",
             "title": "The website builds itself with Bibo",
             "tagline": "No Python generator: site.bibo reads the repository, fills templates and writes every page.",
-            "summary": "v0.10.0 moves the project website into the repository as a Bibo program. site.bibo uses the files and web modules to read the changelog, README and benchmark JSON, count source lines, render the templates and copy the showcase sources; GitHub Actions builds and deploys the result on every push.",
+            "summary": "v0.10.0 moves the project website into the repository as a Bibo program. site.bibo uses the files, json and web modules to read the changelog, README and benchmark JSON, count source lines, render the templates and copy the showcase sources; GitHub Actions builds and deploys the result on every push.",
             "iframe_class": "",
-            "tags": ["files", "web.json_parse", "web.render_file", "templates", "showcase", "GitHub Pages"],
+            "tags": ["files", "json.parse", "web.render_file", "templates", "showcase", "GitHub Pages"],
             "highlights": [
                 "One command builds the site: bibo run website/site.bibo build _site",
                 "Reads CHANGELOG.md and benchmarks/results/*.json directly from the repository",
@@ -964,10 +965,11 @@ sqlite.execute(db, "INSERT INTO notes (title) VALUES (?)", ["Hello"])
 print(sqlite.query(db, "SELECT id, title FROM notes"))
 sqlite.close(db)"""
     site = """import files
+import json
 import web
 
 web.set_templates("website/templates")
-data = web.json_parse(files.read("benchmarks/results/v0.10.0-python.json"))
+data = json.parse(files.read("benchmarks/results/v0.10.0-python.json"))
 html = web.render_file("page.html", {"rows": data["results"]})
 files.make_dir("_site")
 files.write("_site/page.html", html)"""
@@ -1065,7 +1067,9 @@ fn build_site(output) {
             "close_braces": "}}",
             "version": version,
             "github": GITHUB,
-            "site_url": SITE_URL
+            "site_url": SITE_URL,
+            "py_lines": stats["py_lines_s"],
+            "tests": tests
         }
         preview_html = web.render_file(entry["preview_template"], preview_values)
         write_page(output, "showcase/" + entry["slug"] + "/index.html", preview_html)

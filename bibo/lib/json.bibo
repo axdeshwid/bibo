@@ -1,0 +1,27 @@
+# json: read and write JSON text.
+#
+#   json.parse(text)             JSON text -> maps, lists, strings, numbers,
+#                                booleans and null. Broken JSON gives an error
+#                                with the line and column.
+#   json.stringify(value)        Bibo value -> JSON text
+#   json.stringify(value, true)  the same, indented with two spaces
+#   json.pretty(value)           shorthand for stringify(value, true)
+#
+# Sets cannot be stored in JSON; convert them to a list first.
+
+fn parse(source) {
+    # Read JSON text and return Bibo values.
+    return _json_parse(source)
+}
+
+
+fn stringify(value, pretty = false) {
+    # Turn a Bibo value into JSON text. pretty=true adds two-space indentation.
+    return _json_stringify(value, pretty)
+}
+
+
+fn pretty(value) {
+    # The same as stringify(value, true): readable JSON text with indentation.
+    return _json_stringify(value, true)
+}

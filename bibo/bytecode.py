@@ -97,6 +97,18 @@ GLOBAL_GLOBAL_CMP_JUMP = 62 # if not (global[a] OP global[b]): ip = target
 RETURN_LOCAL = 63           # return local[slot]
 RETURN_CONST = 64           # return const[k]
 
+# v0.11: bitwise operators, sets and slice steps
+BIT_AND = 65                # a & b (whole numbers or sets)
+BIT_OR = 66                 # a | b
+BIT_XOR = 67                # a ^ b
+LSHIFT = 68                 # a << b
+RSHIFT = 69                 # a >> b
+INVERT = 70                 # ~a
+BUILD_SET = 71              # pop arg values and push a set (duplicates collapse, order kept)
+LOAD_SLICE3 = 72            # pop end, start, step, obj and push obj[start:end:step]
+SETUP_FINALLY = 73          # push a finally handler at arg; errors keep the original error object
+RAISE_ERROR = 74            # re-raise the error object on top of the stack
+
 
 class Code:
     """Compiled instructions for a module or a function."""

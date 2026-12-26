@@ -227,12 +227,10 @@ class TestSlicing(unittest.TestCase):
             with self.subTest(source=source):
                 self.assertEqual(run_expecting_error(source).message, expected)
 
-    def test_slice_with_step_is_rejected_for_now(self):
-        error = run_expecting_error("a = [1, 2, 3]\nprint(a[::2])")
-        self.assertIsInstance(error, BiboSyntaxError)
-        self.assertIn("Slices with a step", error.message)
-        error = run_expecting_error("a = [1, 2, 3]\nprint(a[1:2:1])")
-        self.assertIn("Slices with a step", error.message)
+    def test_slice_with_step_runs(self):
+        self.assertEqual(run_source("a = [1, 2, 3]\nprint(a[::2])"), "[1, 3]\n")
+        self.assertEqual(run_source("a = [1, 2, 3]\nprint(a[1:2:1], a[::-1])"), "[2] [3, 2, 1]\n")
+        self.assertEqual(run_source('print("abcdef"[1:5:2], "abcdef"[::-1])'), "bd fedcba\n")
 
     def test_slice_assignment_is_rejected(self):
         error = run_expecting_error("a = [1, 2, 3]\na[1:2] = [9]")

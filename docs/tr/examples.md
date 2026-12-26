@@ -1,7 +1,7 @@
 # Bibo örnekleri
 
 `examples/` klasöründeki bütün örnekler, tam kodları ve çıktılarıyla.
-Aşağıdaki çıktılar Bibo 0.10.0 ile her dosya Bibo komut satırıyla
+Aşağıdaki çıktılar Bibo 0.11.0 ile her dosya Bibo komut satırıyla
 (`bibo run ...` veya `python -m bibo ...`) çalıştırılarak alındı. Girdi isteyen örnekler, kendi bölümlerinde yazan örnek
 girdiyle çalıştırıldı.
 
@@ -15,7 +15,7 @@ python -m bibo examples/hello.bibo
 ```
 
 Bibo'nun kendi komutları da proje klasöründe çalışır: `bibo test` bütün
-testleri (609 test, yaklaşık bir dakika), `bibo test v10 -v` tek grubu her
+testleri (629 test, yaklaşık bir dakika), `bibo test v11 -v` tek grubu her
 test adıyla çalıştırır, `bibo serve examples/web/notes_site.bibo 8080` ise
 bir web örneğini başlatır (bkz. [Web örnekleri](#web-örnekleri)).
 

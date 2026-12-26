@@ -195,7 +195,7 @@ syntax also means `7 // 2` is a comment, not division; that is why Bibo uses
 
 - **Speed:** Bibo's fast backend is about 1.3 to 1.7 times slower than CPython
   on the current main-branch benchmarks. See [`../COMPARISONS.md`](../COMPARISONS.md).
-- **Ecosystem:** Python has thousands of libraries; Bibo has eight standard
+- **Ecosystem:** Python has thousands of libraries; Bibo has ten standard
   library modules.
 - **Language size:** Python has classes, generators, decorators, type hints,
   async, packages and much more. Bibo deliberately keeps the language small

@@ -34,21 +34,28 @@ from .runtime import (
     Module,
     _arity_error,
     build_map,
+    build_set,
     call_value,
     depth_error,
     echo_value,
     index_value,
     iter_for,
     make_function,
+    invert_value,
     op_add,
+    op_bit_and,
+    op_bit_or,
+    op_bit_xor,
     op_div,
     op_eq,
     op_ge,
     op_gt,
     op_in,
     op_le,
+    op_lshift,
     op_lt,
     op_mod,
+    op_rshift,
     op_mul,
     op_ne,
     op_neg,
@@ -104,6 +111,11 @@ _HELPERS = {
     ">=": "ge",
     "in": "in",
     "not in": "not_in",
+    "&": "bit_and",
+    "|": "bit_or",
+    "^": "bit_xor",
+    "<<": "lshift",
+    ">>": "rshift",
 }
 
 _RUNTIME_FUNCTIONS = {
@@ -122,6 +134,12 @@ _RUNTIME_FUNCTIONS = {
     "ge": op_ge,
     "in": op_in,
     "not_in": op_not_in,
+    "bit_and": op_bit_and,
+    "bit_or": op_bit_or,
+    "bit_xor": op_bit_xor,
+    "lshift": op_lshift,
+    "rshift": op_rshift,
+    "invert": invert_value,
     "index": index_value,
     "store_index": store_index,
     "store_index_ordered": store_index_ordered,
@@ -130,6 +148,7 @@ _RUNTIME_FUNCTIONS = {
     "range_iter": range_iter,
     "unpack": unpack,
     "build_map": build_map,
+    "build_set": build_set,
     "make_function": make_function,
     "depth_error": depth_error,
 }
@@ -177,7 +196,11 @@ def _assigns_name(statements: list[ast.Node], name: str) -> bool:
         elif isinstance(stmt, (ast.While, ast.For, ast.FunctionDef)):
             children = [stmt.body]
         elif isinstance(stmt, ast.Try):
-            children = [stmt.try_branch, stmt.catch_branch]
+            children = [stmt.try_branch]
+            if stmt.catch_branch is not None:
+                children.append(stmt.catch_branch)
+            if stmt.finally_branch is not None:
+                children.append(stmt.finally_branch)
         for branch in children:
             if _assigns_name(branch, name):
                 return True
@@ -222,9 +245,13 @@ def collect_scope_names(statements: list[ast.Node]) -> list[str]:
             elif isinstance(stmt, ast.While):
                 visit(stmt.body)
             elif isinstance(stmt, ast.Try):
-                add(stmt.catch_name)
+                if stmt.catch_name is not None:
+                    add(stmt.catch_name)
                 visit(stmt.try_branch)
-                visit(stmt.catch_branch)
+                if stmt.catch_branch is not None:
+                    visit(stmt.catch_branch)
+                if stmt.finally_branch is not None:
+                    visit(stmt.finally_branch)
             elif isinstance(stmt, ast.Import):
                 for module_name, alias in stmt.names:
                     add(alias or module_name)
@@ -274,6 +301,9 @@ def _collect_function_reads(statements: list[ast.Node]) -> set[str]:
             for key, value in node.entries:
                 visit_expr(key)
                 visit_expr(value)
+        elif isinstance(node, ast.SetLit):
+            for element in node.elements:
+                visit_expr(element)
         elif isinstance(node, ast.Index):
             visit_expr(node.obj)
             visit_expr(node.index)
@@ -281,6 +311,7 @@ def _collect_function_reads(statements: list[ast.Node]) -> set[str]:
             visit_expr(node.obj)
             visit_expr(node.start)
             visit_expr(node.end)
+            visit_expr(node.step)
         elif isinstance(node, ast.Attribute):
             visit_expr(node.obj)
 
@@ -298,7 +329,10 @@ def _collect_function_reads(statements: list[ast.Node]) -> set[str]:
                 visit_expr(stmt.value)
             elif isinstance(stmt, ast.Try):
                 visit_block(stmt.try_branch)
-                visit_block(stmt.catch_branch)
+                if stmt.catch_branch is not None:
+                    visit_block(stmt.catch_branch)
+                if stmt.finally_branch is not None:
+                    visit_block(stmt.finally_branch)
             elif isinstance(stmt, ast.ExprStmt):
                 visit_expr(stmt.expr)
             elif isinstance(stmt, ast.If):
@@ -344,8 +378,12 @@ def _collect_function_reads(statements: list[ast.Node]) -> set[str]:
         elif isinstance(stmt, ast.Try):
             for child in stmt.try_branch:
                 collect_nested(child)
-            for child in stmt.catch_branch:
-                collect_nested(child)
+            if stmt.catch_branch is not None:
+                for child in stmt.catch_branch:
+                    collect_nested(child)
+            if stmt.finally_branch is not None:
+                for child in stmt.finally_branch:
+                    collect_nested(child)
 
     for stmt in statements:
         if isinstance(stmt, ast.FunctionDef):
@@ -707,10 +745,15 @@ class _ListUseScanner:
                 self.scan_expr(key, shadowed)
                 self.scan_expr(value, shadowed)
             return
+        if isinstance(node, ast.SetLit):
+            for element in node.elements:
+                self.scan_expr(element, shadowed)
+            return
         if isinstance(node, ast.Slice):
             self.scan_expr(node.obj, shadowed)
             self.scan_expr(node.start, shadowed)
             self.scan_expr(node.end, shadowed)
+            self.scan_expr(node.step, shadowed)
             return
 
     def scan_block(self, block: list[ast.Node], shadowed: 'Any') -> None:
@@ -796,7 +839,10 @@ class _ListUseScanner:
                 if stmt.catch_name == self.name and self.name not in shadowed:
                     self.ok = False
                 self.scan_block(stmt.try_branch, shadowed)
-                self.scan_block(stmt.catch_branch, shadowed)
+                if stmt.catch_branch is not None:
+                    self.scan_block(stmt.catch_branch, shadowed)
+                if stmt.finally_branch is not None:
+                    self.scan_block(stmt.finally_branch, shadowed)
             elif isinstance(stmt, ast.Return):
                 self.scan_expr(stmt.value, shadowed)
             elif isinstance(stmt, ast.Import):
@@ -837,9 +883,13 @@ def _scope_type_events(
                 for name in stmt.names:
                     add(name, "type", _TYPE_TOP)
             elif isinstance(stmt, ast.Try):
-                add(stmt.catch_name, "type", _TYPE_TOP)
+                if stmt.catch_name is not None:
+                    add(stmt.catch_name, "type", _TYPE_TOP)
                 visit(stmt.try_branch)
-                visit(stmt.catch_branch)
+                if stmt.catch_branch is not None:
+                    visit(stmt.catch_branch)
+                if stmt.finally_branch is not None:
+                    visit(stmt.finally_branch)
             elif isinstance(stmt, ast.If):
                 visit(stmt.then_branch)
                 if stmt.else_branch is not None:
@@ -994,9 +1044,13 @@ def _binding_counts(statements: list[ast.Node]) -> dict[str, int]:
             elif isinstance(stmt, ast.While):
                 visit(stmt.body)
             elif isinstance(stmt, ast.Try):
-                bump(stmt.catch_name)
+                if stmt.catch_name is not None:
+                    bump(stmt.catch_name)
                 visit(stmt.try_branch)
-                visit(stmt.catch_branch)
+                if stmt.catch_branch is not None:
+                    visit(stmt.catch_branch)
+                if stmt.finally_branch is not None:
+                    visit(stmt.finally_branch)
             elif isinstance(stmt, ast.Import):
                 for module_name, alias in stmt.names:
                     bump(alias or module_name)
@@ -1031,9 +1085,13 @@ def _assigned_names(statements: list[ast.Node]) -> set[str]:
                 if stmt.else_branch is not None:
                     visit(stmt.else_branch)
             elif isinstance(stmt, ast.Try):
-                names.add(stmt.catch_name)
+                if stmt.catch_name is not None:
+                    names.add(stmt.catch_name)
                 visit(stmt.try_branch)
-                visit(stmt.catch_branch)
+                if stmt.catch_branch is not None:
+                    visit(stmt.catch_branch)
+                if stmt.finally_branch is not None:
+                    visit(stmt.finally_branch)
             elif isinstance(stmt, ast.FunctionDef):
                 names.add(stmt.name)
             elif isinstance(stmt, ast.Import):
@@ -1069,6 +1127,8 @@ def _contains_call(node: ast.Node) -> bool:
         return any(_contains_call(element) for element in node.elements)
     if isinstance(node, ast.MapLit):
         return any(_contains_call(key) or _contains_call(value) for key, value in node.entries)
+    if isinstance(node, ast.SetLit):
+        return any(_contains_call(element) for element in node.elements)
     if isinstance(node, ast.Index):
         return _contains_call(node.obj) or _contains_call(node.index)
     if isinstance(node, ast.Slice):
@@ -1076,6 +1136,7 @@ def _contains_call(node: ast.Node) -> bool:
             _contains_call(node.obj)
             or (node.start is not None and _contains_call(node.start))
             or (node.end is not None and _contains_call(node.end))
+            or (node.step is not None and _contains_call(node.step))
         )
     if isinstance(node, ast.Attribute):
         return _contains_call(node.obj)
@@ -1287,16 +1348,25 @@ class PythonCodeGen:
             self.indent += 1
             self.compile_block(node.try_branch, node.line, node.col)
             self.indent -= 1
-            exc_name = helper("exc")
-            self.emit(f"except {helper('CATCH_ERRORS')} as {exc_name}:", node.line, node.col)
-            self.indent += 1
-            self.emit(f"{helper('engine')}.depth = {saved_depth}", node.line, node.col)
-            self.emit(
-                f"{py_identifier(node.catch_name)} = {helper('message')}({exc_name})",
-                node.line, node.col,
-            )
-            self.compile_block(node.catch_branch, node.line, node.col)
-            self.indent -= 1
+            if node.catch_branch is not None:
+                exc_name = helper("exc")
+                self.emit(f"except {helper('CATCH_ERRORS')} as {exc_name}:", node.line, node.col)
+                self.indent += 1
+                self.emit(f"{helper('engine')}.depth = {saved_depth}", node.line, node.col)
+                self.emit(
+                    f"{py_identifier(node.catch_name)} = {helper('message')}({exc_name})",
+                    node.line, node.col,
+                )
+                self.compile_block(node.catch_branch, node.line, node.col)
+                self.indent -= 1
+            if node.finally_branch is not None:
+                # Python's own finally runs on return, break, continue and
+                # errors, which is exactly Bibo's rule; an error inside the
+                # finally block replaces the earlier one.
+                self.emit("finally:", node.line, node.col)
+                self.indent += 1
+                self.compile_block(node.finally_branch, node.line, node.col)
+                self.indent -= 1
         elif isinstance(node, ast.ExprStmt):
             value = self.compile_expr(node.expr)
             if self.echo:
@@ -1731,6 +1801,10 @@ class PythonCodeGen:
             ]
             pair_text = "(" + ", ".join(pairs) + ("," if len(pairs) == 1 else "") + ")"
             return f"{helper('build_map')}({pair_text}, {line}, {col})"
+        if isinstance(node, ast.SetLit):
+            items = [self.compile_pure(element) for element in node.elements]
+            item_text = "(" + ", ".join(items) + ("," if len(items) == 1 else "") + ")"
+            return f"{helper('build_set')}({item_text}, {line}, {col})"
         if isinstance(node, ast.Index):
             obj = self.compile_pure(node.obj)
             index = self.compile_pure(node.index)
@@ -1745,6 +1819,9 @@ class PythonCodeGen:
             obj = self.compile_pure(node.obj)
             start = self.compile_pure(node.start) if node.start is not None else "None"
             end = self.compile_pure(node.end) if node.end is not None else "None"
+            if node.step is not None:
+                step = self.compile_pure(node.step)
+                return f"{helper('slice')}({obj}, {start}, {end}, {line}, {col}, {step})"
             return f"{helper('slice')}({obj}, {start}, {end}, {line}, {col})"
         if isinstance(node, ast.Attribute):
             return (
@@ -1762,12 +1839,21 @@ class PythonCodeGen:
             operand_node = node.operand
             if node.op == "-" and isinstance(operand_node, ast.NumberLit):
                 return repr(-operand_node.value)
+            if node.op == "~" and self.is_int_literal(operand_node):
+                return repr(~operand_node.value)  # type: ignore[attr-defined]
             operand = self.compile_pure(operand_node)
             if node.op == "-":
                 fallback = f"{helper('neg')}({operand}, {line}, {col})"
                 if isinstance(operand_node, ast.Var):
                     return (
                         f"(-{operand} if {self.int_type_check(operand, operand_node)} else {fallback})"
+                    )
+                return fallback
+            if node.op == "~":
+                fallback = f"{helper('invert')}({operand}, {line}, {col})"
+                if isinstance(operand_node, ast.Var):
+                    return (
+                        f"(~{operand} if {self.int_type_check(operand, operand_node)} else {fallback})"
                     )
                 return fallback
             return f"(not {operand})"
@@ -2099,6 +2185,8 @@ class PythonCodeGen:
             result = self.new_temp()
             if node.op == "-":
                 value = f"{helper('neg')}({parts[0]}, {line}, {col})"
+            elif node.op == "~":
+                value = f"{helper('invert')}({parts[0]}, {line}, {col})"
             else:
                 value = f"(not {parts[0]})"
             self.emit(f"{result} = {value}", line, col)
@@ -2120,6 +2208,12 @@ class PythonCodeGen:
             result = self.new_temp()
             self.emit(f"{result} = {helper('build_map')}({pair_text}, {line}, {col})", line, col)
             return result
+        if isinstance(node, ast.SetLit):
+            parts = self.compile_ordered_children(list(node.elements), line, col)
+            result = self.new_temp()
+            item_text = "(" + ", ".join(parts) + ("," if len(parts) == 1 else "") + ")"
+            self.emit(f"{result} = {helper('build_set')}({item_text}, {line}, {col})", line, col)
+            return result
         if isinstance(node, ast.Index):
             parts = self.compile_ordered_children([node.obj, node.index], line, col)
             result = self.new_temp()
@@ -2128,12 +2222,17 @@ class PythonCodeGen:
             )
             return result
         if isinstance(node, ast.Slice):
-            parts = self.compile_ordered_children([node.obj, node.start, node.end], line, col)
-            result = self.new_temp()
-            self.emit(
-                f"{result} = {helper('slice')}({parts[0]}, {parts[1]}, {parts[2]}, {line}, {col})",
-                line, col,
+            parts = self.compile_ordered_children(
+                [node.obj, node.start, node.end, node.step], line, col
             )
+            result = self.new_temp()
+            if node.step is not None:
+                call = (
+                    f"{helper('slice')}({parts[0]}, {parts[1]}, {parts[2]}, {line}, {col}, {parts[3]})"
+                )
+            else:
+                call = f"{helper('slice')}({parts[0]}, {parts[1]}, {parts[2]}, {line}, {col})"
+            self.emit(f"{result} = {call}", line, col)
             return result
         if isinstance(node, ast.Attribute):
             parts = self.compile_ordered_children([node.obj], line, col)

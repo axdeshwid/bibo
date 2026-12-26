@@ -93,7 +93,7 @@ bakabilirsin.
 ## Python'un hâlâ daha iyi olduğu yerler
 
 - **Kütüphaneler ve ekosistem:** Python'da neredeyse her iş için paket var.
-  Bibo'da sekiz standart kütüphane modülü var.
+  Bibo'da on standart kütüphane modülü var.
 - **Hız:** Bibo yukarıdaki testlerde CPython'dan yaklaşık 1,3 ile 1,7 kat
   yavaş; CPython da en hızlı Python çalıştırıcısı değil.
 - **Büyük programlar:** Sınıflar, tip ipuçları, paketleme, async ve olgun

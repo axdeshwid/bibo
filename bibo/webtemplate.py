@@ -345,6 +345,15 @@ def _eval(node, context, strict, origin=""):
             return _MISSING
     if isinstance(node, ast.List):
         return [_eval(item, context, strict, origin) for item in node.elts]
+    if isinstance(node, ast.Set):
+        from .runtime import build_set
+        from .errors import BiboRuntimeError
+
+        items = tuple(_eval(item, context, strict, origin) for item in node.elts)
+        try:
+            return build_set(items, 0, 0)
+        except BiboRuntimeError as error:
+            raise TemplateError(f"web.render: {error.message}") from None
     if isinstance(node, ast.Tuple):
         return tuple(_eval(item, context, strict, origin) for item in node.elts)
     if isinstance(node, ast.Dict):
@@ -360,6 +369,14 @@ def _eval(node, context, strict, origin=""):
             return -value
         if isinstance(node.op, ast.UAdd):
             return +value
+        if isinstance(node.op, ast.Invert):
+            from .runtime import invert_value
+            from .errors import BiboRuntimeError
+
+            try:
+                return invert_value(value, 0, 0)
+            except BiboRuntimeError as error:
+                raise TemplateError(f"web.render: {error.message}") from None
         raise TemplateError("web.render: unsupported unary operator in template expression.")
     if isinstance(node, ast.BoolOp):
         if isinstance(node.op, ast.And):
@@ -382,6 +399,14 @@ def _eval(node, context, strict, origin=""):
             if isinstance(node.op, ast.Add):
                 return left + right
             if isinstance(node.op, ast.Sub):
+                from .runtime import BiboSet, sub_values
+                from .errors import BiboRuntimeError
+
+                if isinstance(left, BiboSet) or isinstance(right, BiboSet):
+                    try:
+                        return sub_values(left, right, 0, 0)
+                    except BiboRuntimeError as error:
+                        raise TemplateError(f"web.render: {error.message}") from None
                 return left - right
             if isinstance(node.op, ast.Mult):
                 return left * right
@@ -389,6 +414,21 @@ def _eval(node, context, strict, origin=""):
                 return left / right
             if isinstance(node.op, ast.Mod):
                 return left % right
+            bitwise_ops = {
+                ast.BitAnd: "&", ast.BitOr: "|", ast.BitXor: "^",
+                ast.LShift: "<<", ast.RShift: ">>",
+            }
+            bitwise_name = bitwise_ops.get(type(node.op))
+            if bitwise_name is not None:
+                from .runtime import bitwise_values
+                from .errors import BiboRuntimeError
+
+                try:
+                    return bitwise_values(bitwise_name, left, right, 0, 0)
+                except BiboRuntimeError as error:
+                    raise TemplateError(f"web.render: {error.message}") from None
+        except TemplateError:
+            raise
         except Exception as error:
             raise TemplateError(f"web.render: template math failed: {error}.") from None
         raise TemplateError("web.render: unsupported math operator in template expression.")
@@ -492,6 +532,10 @@ def _stringify(value) -> str:
     if isinstance(value, (list, dict)):
         from .runtime import format_value
 
+        return format_value(value)
+    from .runtime import BiboSet, format_value
+
+    if isinstance(value, BiboSet):
         return format_value(value)
     return str(value)
 
@@ -617,7 +661,9 @@ def _render_nodes(nodes, context, loader, blocks, active_blocks=None) -> str:
             elif isinstance(iterable, (list, tuple, str)):
                 items = list(iterable)
             else:
-                items = []
+                from .runtime import BiboSet
+
+                items = list(iterable) if isinstance(iterable, BiboSet) else []
             total = len(items)
             for index, item in enumerate(items):
                 child = dict(context)

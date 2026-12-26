@@ -455,7 +455,7 @@ Bibo/
 ├── installer/
 │   └── BiboSetup.cs         ← Windows kurulum dosyasının kaynağı
 ├── vscode/                  ← VS Code eklentisinin kaynağı (renklendirme, oynat düğmesi)
-├── dist/                    ← üretince burada: BiboSetup.exe ve bibo-0.3.0.vsix
+├── dist/                    ← üretince burada: BiboSetup.exe ve bibo-0.4.0.vsix
 ├── examples/                ← hazır örnek programlar
 ├── docs/
 │   └── tr/                  ← Türkçe anlatımlar
@@ -470,12 +470,12 @@ Bibo/
 ├── COMPARISONS.md           ← hız ve kolaylık karşılaştırma merkezi (İngilizce)
 ├── comparisons/             ← çalıştırılabilir Bibo ve Python karşılaştırma uygulamaları
 ├── pyproject.toml           ← pip ile kurulum ve bibo komutu
-├── tests/                   ← otomatik testler (609 test: test_bibo.py, test_v06.py, test_v07.py, test_v08.py, test_v09.py, test_v10.py ve test_website.py)
+├── tests/                   ← otomatik testler (629 test: test_bibo.py, test_v06.py, test_v07.py, test_v08.py, test_v09.py, test_v10.py ve test_website.py)
 ├── website/                 ← Bibo'nun kendisiyle üretilen site: site.bibo, templates/, assets/, previews/ (site: https://axdeshwid.github.io/bibo/)
 ├── tools/
 │   ├── self_check.py        ← tek komutla kontrol aracı
 │   ├── profile_bibo.py      ← iki motor için aşama süreleri ve cProfile
-│   ├── build_vscode_extension.py ← dist/bibo-0.3.0.vsix dosyasını üretir
+│   ├── build_vscode_extension.py ← dist/bibo-0.4.0.vsix dosyasını üretir
 │   ├── build_installer.py   ← dist/BiboSetup.exe dosyasını (ve vsix'i) üretir
 │   └── test_vscode_extension.js  ← eklenti kontrolleri (Node.js)
 └── benchmarks/              ← hız karşılaştırmaları
@@ -516,13 +516,13 @@ Kurulum dosyasını kendin oluşturmak için:
 python tools\build_installer.py
 ```
 
-`dist\BiboSetup.exe` ve `dist\bibo-0.3.0.vsix` oluşur. `BiboSetup.exe` dosyasına çift tıkla; kurulum Python 3.10 veya üzerinin kurulu olup olmadığını kontrol eder ve Bibo'yu `%LOCALAPPDATA%\Programs\Bibo` klasörüne kurar. VS Code bulursa, kurulum penceresindeki "Install the Bibo extension for VS Code" onay kutusu işaretliyse eklentiyi de VS Code'a ekler. Sonra **yeni** bir terminal açıp `bibo --version` ve `bibo examples\hello.bibo` yazabilirsin. VS Code'u açıksa yeniden başlat (ya da **Developer: Reload Window**); `.bibo` dosyaları renklenir ve oynat düğmesiyle çalışır. Code Runner da kuruluysa **Run Code** düğmesi de `.bibo` dosyalarını çalıştırır. Aynı dosyalar GitHub sürümlerinde de var. Kaldırmak için Windows Ayarlar → Uygulamalar → Bibo → Kaldır yolunu kullanabilirsin; kaldırıcı eklentiyi de siler.
+`dist\BiboSetup.exe` ve `dist\bibo-0.4.0.vsix` oluşur. `BiboSetup.exe` dosyasına çift tıkla; kurulum Python 3.10 veya üzerinin kurulu olup olmadığını kontrol eder ve Bibo'yu `%LOCALAPPDATA%\Programs\Bibo` klasörüne kurar. VS Code bulursa, kurulum penceresindeki "Install the Bibo extension for VS Code" onay kutusu işaretliyse eklentiyi de VS Code'a ekler. Sonra **yeni** bir terminal açıp `bibo --version` ve `bibo examples\hello.bibo` yazabilirsin. VS Code'u açıksa yeniden başlat (ya da **Developer: Reload Window**); `.bibo` dosyaları renklenir ve oynat düğmesiyle çalışır. Code Runner da kuruluysa **Run Code** düğmesi de `.bibo` dosyalarını çalıştırır. Aynı dosyalar GitHub sürümlerinde de var. Kaldırmak için Windows Ayarlar → Uygulamalar → Bibo → Kaldır yolunu kullanabilirsin; kaldırıcı eklentiyi de siler.
 
 Eklentiyi elle kurmak istersen (örneğin VS Code'u sonradan kurduysan):
 
 ```powershell
 python tools\build_vscode_extension.py
-code --install-extension dist\bibo-0.3.0.vsix
+code --install-extension dist\bibo-0.4.0.vsix
 ```
 
-VS Code içinde **Extensions: Install from VSIX...** komutuyla `dist\bibo-0.3.0.vsix` dosyasını seçmek de olur. Kaldırmak için `code --uninstall-extension axdeshwid.bibo` yeterlidir. GitHub'dan indirdiğin sürümü kurduysan derlemen gerekmez; `BiboSetup.exe` VS Code'u bulamadıysa sürümün ekindeki `bibo-0.3.0.vsix` dosyasını `code --install-extension bibo-0.3.0.vsix` ile kurabilirsin.
+VS Code içinde **Extensions: Install from VSIX...** komutuyla `dist\bibo-0.4.0.vsix` dosyasını seçmek de olur. Kaldırmak için `code --uninstall-extension axdeshwid.bibo` yeterlidir. GitHub'dan indirdiğin sürümü kurduysan derlemen gerekmez; `BiboSetup.exe` VS Code'u bulamadıysa sürümün ekindeki `bibo-0.4.0.vsix` dosyasını `code --install-extension bibo-0.4.0.vsix` ile kurabilirsin.

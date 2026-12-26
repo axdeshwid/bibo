@@ -42,6 +42,11 @@ _OP_CODES = {
     "**": bc.POW,
     "in": bc.IN,
     "not in": bc.NOT_IN,
+    "&": bc.BIT_AND,
+    "|": bc.BIT_OR,
+    "^": bc.BIT_XOR,
+    "<<": bc.LSHIFT,
+    ">>": bc.RSHIFT,
 }
 
 
@@ -75,7 +80,11 @@ def _assigns_name(statements: list[ast.Node], name: str) -> bool:
         elif isinstance(stmt, (ast.While, ast.For, ast.FunctionDef)):
             children = [stmt.body]
         elif isinstance(stmt, ast.Try):
-            children = [stmt.try_branch, stmt.catch_branch]
+            children = [stmt.try_branch]
+            if stmt.catch_branch is not None:
+                children.append(stmt.catch_branch)
+            if stmt.finally_branch is not None:
+                children.append(stmt.finally_branch)
         for branch in children:
             if _assigns_name(branch, name):
                 return True
@@ -97,7 +106,10 @@ class _Loop:
 # superinstructions from bytecode.py. Jumps are updated so they still land on
 # the same logical instruction.
 
-_JUMP_OPS = {bc.JUMP, bc.POP_JUMP_IF_FALSE, bc.JUMP_IF_FALSE, bc.JUMP_IF_TRUE, bc.FOR_ITER, bc.SETUP_TRY}
+_JUMP_OPS = {
+    bc.JUMP, bc.POP_JUMP_IF_FALSE, bc.JUMP_IF_FALSE, bc.JUMP_IF_TRUE, bc.FOR_ITER,
+    bc.SETUP_TRY, bc.SETUP_FINALLY,
+}
 _CMP_JUMP_OPS = {
     bc.LOCAL_CONST_CMP_JUMP, bc.GLOBAL_CONST_CMP_JUMP,
     bc.LOCAL_LOCAL_CMP_JUMP, bc.GLOBAL_GLOBAL_CMP_JUMP,
@@ -282,6 +294,8 @@ class Compiler:
         self.echo = echo and is_global
         self.range_fast = range_fast
         self.try_depth = 0
+        # Active finally blocks: (handler depth before the try, finally body).
+        self.finally_stack: list[tuple[int, list[ast.Node]]] = []
         self.locals: dict[str, int] = {}
         self.local_names: list[str] = []
         self.ops: list[tuple[int, object]] = []
@@ -323,9 +337,13 @@ class Compiler:
             elif isinstance(stmt, ast.While):
                 self.collect_locals(stmt.body)
             elif isinstance(stmt, ast.Try):
-                self.declare(stmt.catch_name)
+                if stmt.catch_name is not None:
+                    self.declare(stmt.catch_name)
                 self.collect_locals(stmt.try_branch)
-                self.collect_locals(stmt.catch_branch)
+                if stmt.catch_branch is not None:
+                    self.collect_locals(stmt.catch_branch)
+                if stmt.finally_branch is not None:
+                    self.collect_locals(stmt.finally_branch)
             elif isinstance(stmt, ast.Import):
                 for module_name, alias in stmt.names:
                     self.declare(alias or module_name)
@@ -413,6 +431,34 @@ class Compiler:
         for stmt in statements:
             self.compile_statement(stmt)
 
+    def _emit_finally_chain(self, min_depth: int, pos: tuple[int, int]) -> None:
+        """Emit inline copies of finally blocks for return, break and continue.
+
+        Finally blocks between the current point and the exit run from the
+        innermost outwards. The handlers of each one are popped before its body
+        runs, so an error inside the finally block reaches the handlers outside
+        it. The compile-time depth and context are restored afterwards because
+        the rest of the protected block still needs them.
+        """
+        original_depth = self.try_depth
+        original_stack = self.finally_stack
+        try:
+            for index in range(len(original_stack) - 1, -1, -1):
+                outer_depth, body = original_stack[index]
+                if outer_depth < min_depth:
+                    break
+                while self.try_depth > outer_depth:
+                    self.emit(bc.POP_TRY, None, pos)
+                    self.try_depth -= 1
+                self.finally_stack = original_stack[:index]
+                self.compile_statements(body)
+            while self.try_depth > min_depth:
+                self.emit(bc.POP_TRY, None, pos)
+                self.try_depth -= 1
+        finally:
+            self.try_depth = original_depth
+            self.finally_stack = original_stack
+
     def compile_statement(self, node: ast.Node) -> None:
         if isinstance(node, ast.Assign):
             self.compile_expr(node.value)
@@ -451,17 +497,53 @@ class Compiler:
                 self.compile_store(name, pos)
         elif isinstance(node, ast.Try):
             pos = (node.line, node.col)
-            setup = self.emit(bc.SETUP_TRY, None, pos)
-            self.try_depth += 1
-            self.compile_statements(node.try_branch)
-            self.try_depth -= 1
-            self.emit(bc.POP_TRY, None, pos)
-            jump_end = self.emit(bc.JUMP, None, pos)
-            self.patch(setup, len(self.ops))
-            # The VM jumps here with the error message on the stack.
-            self.compile_store(node.catch_name, pos)
-            self.compile_statements(node.catch_branch)
-            self.patch(jump_end, len(self.ops))
+            if node.finally_branch is None:
+                setup = self.emit(bc.SETUP_TRY, None, pos)
+                self.try_depth += 1
+                self.compile_statements(node.try_branch)
+                self.try_depth -= 1
+                self.emit(bc.POP_TRY, None, pos)
+                jump_end = self.emit(bc.JUMP, None, pos)
+                self.patch(setup, len(self.ops))
+                # The VM jumps here with the error message on the stack.
+                self.compile_store(node.catch_name, pos)
+                self.compile_statements(node.catch_branch)
+                self.patch(jump_end, len(self.ops))
+            else:
+                # The finally handler is set up first, so an inner catch
+                # handler is above it and catches errors from the try block;
+                # errors from the catch block reach the finally handler.
+                outer_depth = self.try_depth
+                setup_finally = self.emit(bc.SETUP_FINALLY, None, pos)
+                self.try_depth += 1
+                self.finally_stack.append((outer_depth, node.finally_branch))
+                if node.catch_branch is not None:
+                    setup_catch = self.emit(bc.SETUP_TRY, None, pos)
+                    self.try_depth += 1
+                    self.compile_statements(node.try_branch)
+                    self.try_depth -= 1
+                    self.emit(bc.POP_TRY, None, pos)
+                    jump_after_catch = self.emit(bc.JUMP, None, pos)
+                    self.patch(setup_catch, len(self.ops))
+                    self.compile_store(node.catch_name, pos)
+                    self.compile_statements(node.catch_branch)
+                    self.patch(jump_after_catch, len(self.ops))
+                else:
+                    self.compile_statements(node.try_branch)
+                self.finally_stack.pop()
+                self.try_depth -= 1
+                self.emit(bc.POP_TRY, None, pos)
+                # Normal path: run the finally block, then skip the error path.
+                self.compile_statements(node.finally_branch)
+                jump_end = self.emit(bc.JUMP, None, pos)
+                # Error path: the VM pushes the original error object here.
+                self.patch(setup_finally, len(self.ops))
+                error_slot = self.new_temp()
+                self.emit(bc.STORE_LOCAL, error_slot, pos)
+                self.compile_statements(node.finally_branch)
+                self.emit(bc.LOAD_LOCAL, error_slot, pos)
+                self.emit(bc.RAISE_ERROR, None, pos)
+                self.patch(jump_end, len(self.ops))
         elif isinstance(node, ast.ExprStmt):
             self.compile_expr(node.expr)
             self.emit(bc.ECHO if self.echo else bc.POP_TOP, None, (node.line, node.col))
@@ -542,23 +624,29 @@ class Compiler:
                 self.emit(bc.LOAD_CONST, self.const(None), pos)
             else:
                 self.compile_expr(node.value)
-            for _ in range(self.try_depth):
-                self.emit(bc.POP_TRY, None, pos)
+            if self.finally_stack:
+                # Keep the result in a hidden local while the finally blocks run.
+                result_slot = self.new_temp()
+                self.emit(bc.STORE_LOCAL, result_slot, pos)
+                self._emit_finally_chain(0, pos)
+                self.emit(bc.LOAD_LOCAL, result_slot, pos)
+            else:
+                for _ in range(self.try_depth):
+                    self.emit(bc.POP_TRY, None, pos)
             self.emit(bc.RETURN, None, pos)
         elif isinstance(node, ast.Break):
             pos = (node.line, node.col)
             loop = self.loops[-1]
-            for _ in range(self.try_depth - loop.try_depth):
-                self.emit(bc.POP_TRY, None, pos)
+            self._emit_finally_chain(loop.try_depth, pos)
             if loop.is_for:
                 self.emit(bc.POP_TOP, None, pos)  # drop the for-loop iterator
             jump = self.emit(bc.JUMP, None, pos)
             loop.break_jumps.append(jump)
         elif isinstance(node, ast.Continue):
+            pos = (node.line, node.col)
             loop = self.loops[-1]
-            for _ in range(self.try_depth - loop.try_depth):
-                self.emit(bc.POP_TRY, None, (node.line, node.col))
-            self.emit(bc.JUMP, loop.start, (node.line, node.col))
+            self._emit_finally_chain(loop.try_depth, pos)
+            self.emit(bc.JUMP, loop.start, pos)
         elif isinstance(node, ast.Import):
             pos = (node.line, node.col)
             for module_name, alias in node.names:
@@ -594,6 +682,10 @@ class Compiler:
                 self.compile_expr(key)
                 self.compile_expr(value)
             self.emit(bc.BUILD_MAP, len(node.entries), pos)
+        elif isinstance(node, ast.SetLit):
+            for element in node.elements:
+                self.compile_expr(element)
+            self.emit(bc.BUILD_SET, len(node.elements), pos)
         elif isinstance(node, ast.Index):
             self.compile_expr(node.obj)
             self.compile_expr(node.index)
@@ -608,7 +700,11 @@ class Compiler:
                 self.emit(bc.LOAD_CONST, self.const(None), pos)
             else:
                 self.compile_expr(node.end)
-            self.emit(bc.LOAD_SLICE, None, pos)
+            if node.step is None:
+                self.emit(bc.LOAD_SLICE, None, pos)
+            else:
+                self.compile_expr(node.step)
+                self.emit(bc.LOAD_SLICE3, None, pos)
         elif isinstance(node, ast.Attribute):
             self.compile_expr(node.obj)
             self.emit(bc.LOAD_ATTR, node.name, pos)
@@ -632,7 +728,12 @@ class Compiler:
                 self.emit(_OP_CODES[op], None, pos)
         elif isinstance(node, ast.UnaryOp):
             self.compile_expr(node.operand)
-            self.emit(bc.NEG if node.op == "-" else bc.NOT, None, pos)
+            if node.op == "-":
+                self.emit(bc.NEG, None, pos)
+            elif node.op == "~":
+                self.emit(bc.INVERT, None, pos)
+            else:
+                self.emit(bc.NOT, None, pos)
         elif isinstance(node, ast.Compare):
             # Chained comparison: evaluate each operand once, stop as soon as a
             # comparison is false, and leave that false value on the stack.

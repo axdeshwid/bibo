@@ -126,7 +126,7 @@ implementation you can study and whose web tools are built in.
 ## Where Python is still better
 
 - **Libraries and ecosystem:** Python has packages for almost everything.
-  Bibo has eight standard library modules.
+  Bibo has ten standard library modules.
 - **Speed:** Bibo is about 1.3 to 1.7 times slower than CPython on the
   benchmarks above, and CPython itself is not the fastest Python runtime.
 - **Big programs:** classes, type hints, packaging, async and mature debuggers
