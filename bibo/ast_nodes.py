@@ -13,8 +13,6 @@ The node classes are plain Python classes with slots, so importing them is
 fast and creating nodes is cheap.
 """
 
-from __future__ import annotations
-
 
 
 class Node:

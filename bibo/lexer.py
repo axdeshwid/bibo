@@ -7,8 +7,6 @@ becomes:
     IDENT("age")  OP("=")  NUMBER(18)  NEWLINE  EOF
 """
 
-from __future__ import annotations
-
 from .errors import BiboSyntaxError
 from .tokens import Token, TokenType
 

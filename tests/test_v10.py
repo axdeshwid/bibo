@@ -282,6 +282,115 @@ class FastBackendOptimizationTests(unittest.TestCase):
         source = 'while false and missing < 1 { print("no") }\nprint("ok")\n'
         self.assertEqual(run_both(self, source), "ok\n")
 
+    def test_typed_list_elements_keep_guards_when_lists_can_change(self):
+        source = (
+            "fn make() {\n"
+            "    s = [0, 10]\n"
+            "    fn inc() {\n"
+            "        s[1] = s[1] + s[0]\n"
+            "        s[0] = s[0] + 1\n"
+            "        return s[1]\n"
+            "    }\n"
+            "    return inc\n"
+            "}\n"
+            "c = make()\n"
+            "print(c(), c())\n"
+        )
+        self.assertEqual(run_both(self, source), "10 11\n")
+        # Lists that escape, grow or change item types must keep the general rules.
+        self.assertEqual(
+            run_both(self, 's = [1]\nappend(s, "x")\nprint(s[0] + 1, s[1] + 1)\n'),
+            "2 x1\n",
+        )
+        self.assertEqual(
+            run_both(self, "s = [0]\ni = 0\ns[i] = 7\nprint(s[0] + 1)\n"),
+            "8\n",
+        )
+        message, _line, _col, _trace = both_errors(self, "s = []\ns[0] = 1\n")
+        self.assertIn("List index 0 is out of range for a list of length 0.", message)
+        self.assertEqual(
+            run_both(self, 's = [0]\ni = 0\ns[i] = "x"\nprint(s[0] + 1)\n'),
+            "x1\n",
+        )
+        source = (
+            "fn make() {\n"
+            "    s = [0]\n"
+            "    fn inc() { s[0] += 2\n return s[0] }\n"
+            "    return inc\n"
+            "}\n"
+            "c = make()\n"
+            "print(c(), c(), c())\n"
+        )
+        self.assertEqual(run_both(self, source), "2 4 6\n")
+
+    def test_map_index_and_store_fast_paths_keep_bibo_errors(self):
+        self.assertEqual(
+            run_both(self, 'm = {"a": null, "b": false, "c": 0}\nprint(m["a"], m["b"], m["c"], m["a"] == null)\n'),
+            "null false 0 true\n",
+        )
+        self.assertEqual(
+            run_both(self, 'm = {}\nkey = "x"\nm[key] = 7\nprint(m[key] + 1, m["x"])\n'),
+            "8 7\n",
+        )
+        self.assertEqual(
+            run_both(self, 'm = {}\nfor i in range(3) { m["k" + i] = i * 2 }\nprint(m["k0"], m["k1"], m["k2"])\n'),
+            "0 2 4\n",
+        )
+        message, _line, _col, _trace = both_errors(self, 'm = {"a": 1}\nprint(m["b"])\n')
+        self.assertIn("Key 'b' was not found in the map.", message)
+        message, _line, _col, _trace = both_errors(self, "m = {}\nk = 1\nm[k] = 2\n")
+        self.assertIn("Map keys must be strings, but got a number.", message)
+        message, _line, _col, _trace = both_errors(self, 'm = {"a": 1}\nk = 1\nprint(m[k])\n')
+        self.assertIn("Map keys must be strings, but got a number.", message)
+        self.assertEqual(run_both(self, 'm = {"a": "x"}\nprint(m["a"] + 1)\n'), "x1\n")
+
+    def test_int_specialized_functions_keep_limits_and_mixed_types(self):
+        source = (
+            "fn fib(n) {\n"
+            "    if n < 2 { return n }\n"
+            "    return fib(n - 1) + fib(n - 2)\n"
+            "}\n"
+            "fn sum_to(limit) {\n"
+            "    total = 0\n"
+            "    i = 0\n"
+            "    while i < limit {\n"
+            "        i += 1\n"
+            "        if i == 2 { continue }\n"
+            "        if i > 5 { break }\n"
+            "        total += i * 2\n"
+            "    }\n"
+            "    return total\n"
+            "}\n"
+            "fn fact(n) {\n"
+            "    if n <= 1 { return 1 }\n"
+            "    return n * fact(n - 1)\n"
+            "}\n"
+            "print(fib(10), fib(4.5), sum_to(0), sum_to(4), sum_to(50), sum_to(2.5), fact(10))\n"
+        )
+        self.assertEqual(run_both(self, source), "55 5.5 0 16 26 8 3628800\n")
+        message, _line, _col, _trace = both_errors(
+            self,
+            "fn sum_to(limit) {\n    total = 0\n    i = 1\n    while i <= limit {\n"
+            "        total = total + i\n        i = i + 1\n    }\n    return total\n}\n"
+            "print(sum_to())\n",
+        )
+        self.assertIn("Function 'sum_to' expects 1 argument, but got 0.", message)
+        message, _line, _col, _trace = both_errors(
+            self,
+            "fn sum_to(limit) {\n    total = 0\n    i = 1\n    while i <= limit {\n"
+            "        total = total + i\n        i = i + 1\n    }\n    return total\n}\n"
+            'print(sum_to("x"))\n',
+        )
+        self.assertIn("'<=' needs two numbers or two strings to compare", message)
+        # The call-depth limit and its trace are the same as the VM's.
+        down = "fn down(n) {\n    if n == 0 { return 0 }\n    return down(n - 1)\n}\n"
+        self.assertEqual(run_both(self, down + "print(down(999))\n"), "0\n")
+        message, line, col, trace = both_errors(self, down + "print(down(1000))\n")
+        self.assertIn("Maximum recursion depth exceeded", message)
+        self.assertEqual((line, col), (3, 12))
+        self.assertEqual(len(trace), 1000)
+        self.assertEqual(trace[-1], ("main", 5, 0))
+
     def test_reused_engine_keeps_published_globals(self):
         source_one = "x = 10\nx\n"
         source_two = "x + 5\n"

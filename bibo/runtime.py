@@ -9,13 +9,17 @@ The helpers here implement Bibo's friendly rules (for example, adding a number
 to a string joins them as text) and keep error messages in one place.
 """
 
-from __future__ import annotations
-
-from . import bytecode as bc
+# Type-only names such as Any are written as quoted strings below. That keeps
+# `from __future__ import annotations` and `typing` off the fast startup path;
+# both cost milliseconds that a small program should not pay for.
 from .errors import BiboError, BiboExit, BiboRuntimeError
 
 UNBOUND = object()  # marks a local slot that has not been assigned yet
 MAX_CALL_DEPTH = 1000  # Bibo function calls can be nested this many times
+RECURSION_MESSAGE = (
+    "Maximum recursion depth exceeded. Check that your function has a base case "
+    "that stops the recursion."
+)
 # The Python function type, without importing the types module on startup.
 _PyFunctionType = type(lambda: None)
 
@@ -24,7 +28,7 @@ _PyFunctionType = type(lambda: None)
 # Runtime values
 # ---------------------------------------------------------------------------
 
-def is_number(value: Any) -> bool:
+def is_number(value: 'Any') -> bool:
     """True for int/float but not bool (in Python, bool is a subclass of int)."""
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
@@ -34,7 +38,7 @@ class Frame:
 
     __slots__ = ("locals", "parent")
 
-    def __init__(self, locals_: list[Any], parent: "Frame | None") -> None:
+    def __init__(self, locals_: 'list[Any]', parent: "Frame | None") -> None:
         self.locals = locals_
         self.parent = parent
 
@@ -45,7 +49,7 @@ class Function:
     __slots__ = ("name", "params", "code", "closure", "globals", "defaults", "min_args", "max_args")
 
     def __init__(
-        self, code: Code, closure: "Frame | None", globals_: dict[str, Any], defaults: tuple[Any, ...] = ()
+        self, code: 'Code', closure: "Frame | None", globals_: 'dict[str, Any]', defaults: 'tuple[Any, ...]' = ()
     ) -> None:
         self.name = code.name
         self.params = code.params
@@ -64,12 +68,12 @@ class Module:
 
     __slots__ = ("name", "members", "path")
 
-    def __init__(self, name: str, members: dict[str, Any], path: Path) -> None:
+    def __init__(self, name: str, members: 'dict[str, Any]', path: 'Path') -> None:
         self.name = name
         self.members = members
         self.path = path
 
-    def get_member(self, name: str, line: int, col: int) -> Any:
+    def get_member(self, name: str, line: int, col: int) -> 'Any':
         if name in self.members:
             return self.members[name]
         available = ", ".join(sorted(self.members))
@@ -99,7 +103,7 @@ class BuiltinFunction:
 _FUNCTION_CLASSES = (BuiltinFunction, Function, _PyFunctionType)
 
 
-def type_label(value: Any) -> str:
+def type_label(value: 'Any') -> str:
     """Human-readable type name used in error messages."""
     if value is None:
         return "null"
@@ -129,7 +133,7 @@ def format_number(value: int | float) -> str:
     return str(value)
 
 
-def format_value(value: Any) -> str:
+def format_value(value: 'Any') -> str:
     """How a value looks on screen. Used by 'print' and 'str()'."""
     if value is None:
         return "null"
@@ -154,7 +158,7 @@ def format_value(value: Any) -> str:
     return str(value)
 
 
-def format_repr(value: Any) -> str:
+def format_repr(value: 'Any') -> str:
     """How a value looks inside a list or map, or as a REPL result: strings get quotes."""
     if isinstance(value, str):
         return quote_string(value)
@@ -176,14 +180,14 @@ def quote_string(value: str) -> str:
     return f'"{escaped}"'
 
 
-def echo_value(value: Any) -> str:
+def echo_value(value: 'Any') -> str:
     """How the REPL echoes a value. Strings are shown in quotes."""
     if isinstance(value, str):
         return quote_string(value)
     return format_value(value)
 
 
-def values_equal(a: Any, b: Any) -> bool:
+def values_equal(a: 'Any', b: 'Any') -> bool:
     """Equality in Bibo: values of different types are never equal (1 == true is false)."""
     if a is None or b is None:
         return a is None and b is None
@@ -215,7 +219,7 @@ def values_equal(a: Any, b: Any) -> bool:
 # ---------------------------------------------------------------------------
 # (line and col are 0 here; the VM fills them in when an error reaches it)
 
-def add_values(left: Any, right: Any, line: int, col: int) -> Any:
+def add_values(left: 'Any', right: 'Any', line: int, col: int) -> 'Any':
     """Numbers add, lists join, and if either side is a string both become text."""
     # The plain cases are checked first: they are by far the most common and
     # keep '+', '+=' and string building fast on both engines.
@@ -254,7 +258,7 @@ def repeat_count(value: int | float, line: int, col: int) -> int:
     return value
 
 
-def mul_values(left: Any, right: Any, line: int, col: int) -> Any:
+def mul_values(left: 'Any', right: 'Any', line: int, col: int) -> 'Any':
     """Numbers multiply; strings and lists can be repeated with a whole number."""
     if is_number(left) and is_number(right):
         return left * right
@@ -274,7 +278,7 @@ def mul_values(left: Any, right: Any, line: int, col: int) -> Any:
     )
 
 
-def sub_values(left: Any, right: Any, line: int, col: int) -> Any:
+def sub_values(left: 'Any', right: 'Any', line: int, col: int) -> 'Any':
     if is_number(left) and is_number(right):
         return left - right
     raise BiboRuntimeError(
@@ -282,7 +286,7 @@ def sub_values(left: Any, right: Any, line: int, col: int) -> Any:
     )
 
 
-def div_values(left: Any, right: Any, line: int, col: int) -> Any:
+def div_values(left: 'Any', right: 'Any', line: int, col: int) -> 'Any':
     if not (is_number(left) and is_number(right)):
         raise BiboRuntimeError(
             f"'/' needs two numbers, but got {type_label(left)} and {type_label(right)}.", line, col
@@ -292,7 +296,7 @@ def div_values(left: Any, right: Any, line: int, col: int) -> Any:
     return left / right
 
 
-def mod_values(left: Any, right: Any, line: int, col: int) -> Any:
+def mod_values(left: 'Any', right: 'Any', line: int, col: int) -> 'Any':
     if not (is_number(left) and is_number(right)):
         raise BiboRuntimeError(
             f"'%' needs two numbers, but got {type_label(left)} and {type_label(right)}.", line, col
@@ -302,7 +306,7 @@ def mod_values(left: Any, right: Any, line: int, col: int) -> Any:
     return left % right
 
 
-def compare_values(op: str, left: Any, right: Any, line: int, col: int) -> bool:
+def compare_values(op: str, left: 'Any', right: 'Any', line: int, col: int) -> bool:
     both_numbers = is_number(left) and is_number(right)
     both_strings = isinstance(left, str) and isinstance(right, str)
     if not (both_numbers or both_strings):
@@ -324,25 +328,13 @@ def compare_values(op: str, left: Any, right: Any, line: int, col: int) -> bool:
     return left >= right
 
 
-_CMP_TEXT = {bc.LT: "<", bc.LE: "<=", bc.GT: ">", bc.GE: ">="}
-
-
-def compare_op(sub: int, left: Any, right: Any, line: int, col: int) -> bool:
-    """Comparison opcode for the fused compare-and-jump instructions."""
-    if sub == bc.EQ:
-        return values_equal(left, right)
-    if sub == bc.NE:
-        return not values_equal(left, right)
-    return compare_values(_CMP_TEXT[sub], left, right, line, col)
-
-
-def neg_value(value: Any, line: int, col: int) -> Any:
+def neg_value(value: 'Any', line: int, col: int) -> 'Any':
     if not is_number(value):
         raise BiboRuntimeError(f"Unary '-' works only on numbers, but got {type_label(value)}.", line, col)
     return -value
 
 
-def resolve_index(index: Any, length: int, kind: str, line: int, col: int) -> int:
+def resolve_index(index: 'Any', length: int, kind: str, line: int, col: int) -> int:
     """Check an index against a list or string and turn negative indices positive."""
     if not is_number(index):
         raise BiboRuntimeError(f"{kind} indices must be numbers, but got {type_label(index)}.", line, col)
@@ -362,7 +354,7 @@ def resolve_index(index: Any, length: int, kind: str, line: int, col: int) -> in
     return index
 
 
-def map_key(key: Any, line: int, col: int) -> str:
+def map_key(key: 'Any', line: int, col: int) -> str:
     """Map keys in Bibo are always strings."""
     if type(key) is str:
         return key
@@ -371,7 +363,7 @@ def map_key(key: Any, line: int, col: int) -> str:
     return key
 
 
-def index_value(target: Any, index: Any, line: int, col: int) -> Any:
+def index_value(target: 'Any', index: 'Any', line: int, col: int) -> 'Any':
     # Fast paths for the common exact types: an in-range integer list index or
     # a string map key. Everything else goes through the full checks below.
     if type(target) is list:
@@ -406,7 +398,7 @@ def index_value(target: Any, index: Any, line: int, col: int) -> Any:
     )
 
 
-def store_index(target: Any, index: Any, value: Any, line: int, col: int) -> None:
+def store_index(target: 'Any', index: 'Any', value: 'Any', line: int, col: int) -> None:
     if type(target) is dict:
         if type(index) is str:
             target[index] = value
@@ -436,7 +428,7 @@ def store_index(target: Any, index: Any, value: Any, line: int, col: int) -> Non
     )
 
 
-def store_index_ordered(value: Any, target: Any, index: Any, line: int, col: int) -> None:
+def store_index_ordered(value: 'Any', target: 'Any', index: 'Any', line: int, col: int) -> None:
     """Like store_index, but takes arguments in Bibo's evaluation order (value first)."""
     if type(target) is dict and type(index) is str:
         target[index] = value
@@ -447,7 +439,7 @@ def store_index_ordered(value: Any, target: Any, index: Any, line: int, col: int
     store_index(target, index, value, line, col)
 
 
-def _slice_bound(value: Any, line: int, col: int) -> int | None:
+def _slice_bound(value: 'Any', line: int, col: int) -> int | None:
     if value is None:
         return None
     if not is_number(value):
@@ -459,7 +451,7 @@ def _slice_bound(value: Any, line: int, col: int) -> int | None:
     return value
 
 
-def slice_value(target: Any, start: Any, end: Any, line: int, col: int) -> Any:
+def slice_value(target: 'Any', start: 'Any', end: 'Any', line: int, col: int) -> 'Any':
     """Return target[start:end] for a list or a string (negative positions allowed)."""
     if not isinstance(target, (list, str)):
         raise BiboRuntimeError(
@@ -470,7 +462,7 @@ def slice_value(target: Any, start: Any, end: Any, line: int, col: int) -> Any:
     return target[start_index:end_index]
 
 
-def power_values(left: Any, right: Any, line: int, col: int) -> Any:
+def power_values(left: 'Any', right: 'Any', line: int, col: int) -> 'Any':
     if not (is_number(left) and is_number(right)):
         raise BiboRuntimeError(
             f"'**' needs two numbers, but got {type_label(left)} and {type_label(right)}.", line, col
@@ -484,7 +476,7 @@ def power_values(left: Any, right: Any, line: int, col: int) -> Any:
     return result
 
 
-def contains_values(left: Any, right: Any, line: int, col: int, op_label: str = "in") -> bool:
+def contains_values(left: 'Any', right: 'Any', line: int, col: int, op_label: str = "in") -> bool:
     """Check left in right for lists, strings and maps."""
     if isinstance(right, list):
         return any(values_equal(item, left) for item in right)
@@ -504,7 +496,7 @@ def contains_values(left: Any, right: Any, line: int, col: int, op_label: str = 
     )
 
 
-def _suggestion(name: str, candidates: Any) -> str:
+def _suggestion(name: str, candidates: 'Any') -> str:
     import difflib
 
     names = candidates.keys() if isinstance(candidates, dict) else candidates
@@ -514,14 +506,14 @@ def _suggestion(name: str, candidates: Any) -> str:
     return f" Did you mean '{close[0]}'?" if close else ""
 
 
-def undefined_variable_message(name: str, global_values: Any) -> str:
+def undefined_variable_message(name: str, global_values: 'Any') -> str:
     return (
         f"Variable '{name}' is not defined. Create it first with '{name} = ...'."
         + _suggestion(name, global_values)
     )
 
 
-def undefined_function_message(name: str, global_values: Any) -> str:
+def undefined_function_message(name: str, global_values: 'Any') -> str:
     public = [b for b in BUILTINS if not b.startswith("_")]
     return (
         f"Function '{name}' is not defined. Built-in functions: {', '.join(public)}"
@@ -532,7 +524,7 @@ def undefined_function_message(name: str, global_values: Any) -> str:
 # Fast paths for the fused superinstructions. Each one handles plain integers
 # directly (the common case) and falls back to the general rules above.
 
-def op_add(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
+def op_add(left: 'Any', right: 'Any', line: int = 0, col: int = 0) -> 'Any':
     left_type = type(left)
     if left_type is int and type(right) is int:
         return left + right
@@ -546,108 +538,95 @@ def op_add(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
     return add_values(left, right, line, col)
 
 
-def op_sub(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
+def op_sub(left: 'Any', right: 'Any', line: int = 0, col: int = 0) -> 'Any':
     if type(left) is int and type(right) is int:
         return left - right
     return sub_values(left, right, line, col)
 
 
-def op_mul(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
+def op_mul(left: 'Any', right: 'Any', line: int = 0, col: int = 0) -> 'Any':
     if type(left) is int and type(right) is int:
         return left * right
     return mul_values(left, right, line, col)
 
 
-def op_div(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
+def op_div(left: 'Any', right: 'Any', line: int = 0, col: int = 0) -> 'Any':
     if type(left) is int and type(right) is int and right != 0:
         return left / right
     return div_values(left, right, line, col)
 
 
-def op_mod(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
+def op_mod(left: 'Any', right: 'Any', line: int = 0, col: int = 0) -> 'Any':
     if type(left) is int and type(right) is int and right != 0:
         return left % right
     return mod_values(left, right, line, col)
 
 
-def op_pow(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
+def op_pow(left: 'Any', right: 'Any', line: int = 0, col: int = 0) -> 'Any':
     if type(left) is int and type(right) is int and right >= 0:
         return left ** right
     return power_values(left, right, line, col)
 
 
-def op_neg(value: Any, line: int = 0, col: int = 0) -> Any:
+def op_neg(value: 'Any', line: int = 0, col: int = 0) -> 'Any':
     if type(value) is int:
         return -value
     return neg_value(value, line, col)
 
 
-def op_eq(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
+def op_eq(left: 'Any', right: 'Any', line: int = 0, col: int = 0) -> 'Any':
     if type(left) is int and type(right) is int:
         return left == right
     return values_equal(left, right)
 
 
-def op_ne(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
+def op_ne(left: 'Any', right: 'Any', line: int = 0, col: int = 0) -> 'Any':
     if type(left) is int and type(right) is int:
         return left != right
     return not values_equal(left, right)
 
 
-def op_lt(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
+def op_lt(left: 'Any', right: 'Any', line: int = 0, col: int = 0) -> 'Any':
     if type(left) is int and type(right) is int:
         return left < right
     return compare_values("<", left, right, line, col)
 
 
-def op_le(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
+def op_le(left: 'Any', right: 'Any', line: int = 0, col: int = 0) -> 'Any':
     if type(left) is int and type(right) is int:
         return left <= right
     return compare_values("<=", left, right, line, col)
 
 
-def op_gt(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
+def op_gt(left: 'Any', right: 'Any', line: int = 0, col: int = 0) -> 'Any':
     if type(left) is int and type(right) is int:
         return left > right
     return compare_values(">", left, right, line, col)
 
 
-def op_ge(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
+def op_ge(left: 'Any', right: 'Any', line: int = 0, col: int = 0) -> 'Any':
     if type(left) is int and type(right) is int:
         return left >= right
     return compare_values(">=", left, right, line, col)
 
 
-def op_in(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
+def op_in(left: 'Any', right: 'Any', line: int = 0, col: int = 0) -> 'Any':
     if isinstance(right, list):
         return any(values_equal(item, left) for item in right)
     return contains_values(left, right, line, col, "in")
 
 
-def op_not_in(left: Any, right: Any, line: int = 0, col: int = 0) -> Any:
+def op_not_in(left: 'Any', right: 'Any', line: int = 0, col: int = 0) -> 'Any':
     if isinstance(right, list):
         return not any(values_equal(item, left) for item in right)
     return not contains_values(left, right, line, col, "not in")
-
-
-_BINOP_FUNCS: dict[int, Callable[[Any, Any], Any]] = {
-    bc.ADD: op_add,
-    bc.SUB: op_sub,
-    bc.MUL: op_mul,
-    bc.EQ: op_eq,
-    bc.NE: op_ne,
-    bc.LT: op_lt,
-    bc.LE: op_le,
-    bc.GT: op_gt,
-    bc.GE: op_ge,
-}
 
 
 # ---------------------------------------------------------------------------
 # Built-in functions
 # ---------------------------------------------------------------------------
 
-def _check_argc(name: str, args: list[Any], line: int, col: int, count: int) -> None:
+def _check_argc(name: str, args: 'list[Any]', line: int, col: int, count: int) -> None:
     if len(args) != count:
         plural = "" if count == 1 else "s"
         raise BiboRuntimeError(
@@ -655,13 +634,13 @@ def _check_argc(name: str, args: list[Any], line: int, col: int, count: int) -> 
         )
 
 
-def builtin_print(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+def builtin_print(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
     """print(...) -> write the arguments separated by spaces, then a newline."""
     vm.write(" ".join(format_value(arg) for arg in args) + "\n")
     return None
 
 
-def builtin_input(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+def builtin_input(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
     """input(prompt?) -> read one line from the user and return it as a string."""
     if len(args) > 1:
         raise BiboRuntimeError(f"'{name}' accepts at most 1 argument, but got {len(args)}.", line, col)
@@ -676,7 +655,7 @@ def builtin_input(vm: "VM", args: list[Any], line: int, col: int, name: str) -> 
     return text.rstrip("\r\n")
 
 
-def builtin_len(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+def builtin_len(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
     """len(text, list or map) -> number of characters, items or keys."""
     _check_argc(name, args, line, col, 1)
     value = args[0]
@@ -685,7 +664,7 @@ def builtin_len(vm: "VM", args: list[Any], line: int, col: int, name: str) -> An
     raise BiboRuntimeError(f"'len' expects a string, a list or a map, but got {type_label(value)}.", line, col)
 
 
-def builtin_type(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+def builtin_type(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
     """type(value) -> 'number', 'string', 'bool', 'null', 'list', 'map', 'function' or 'module'."""
     _check_argc(name, args, line, col, 1)
     value = args[0]
@@ -708,7 +687,7 @@ def builtin_type(vm: "VM", args: list[Any], line: int, col: int, name: str) -> A
     return "unknown"
 
 
-def builtin_str(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+def builtin_str(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
     """str(value) -> the printed form of a value, as a string."""
     _check_argc(name, args, line, col, 1)
     return format_value(args[0])
@@ -725,7 +704,7 @@ def _parse_number_text(value: str) -> int | float | None:
         return None
 
 
-def builtin_num(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+def builtin_num(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
     """num(value) -> convert a string (or number) to a number."""
     _check_argc(name, args, line, col, 1)
     value = args[0]
@@ -745,7 +724,7 @@ def builtin_num(vm: "VM", args: list[Any], line: int, col: int, name: str) -> An
     )
 
 
-def builtin_is_number(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+def builtin_is_number(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
     """is_number(value) -> true if value is a number or a string that num() accepts."""
     _check_argc(name, args, line, col, 1)
     value = args[0]
@@ -756,7 +735,7 @@ def builtin_is_number(vm: "VM", args: list[Any], line: int, col: int, name: str)
     return False
 
 
-def builtin_exit(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+def builtin_exit(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
     """exit(code?) -> stop the program with the given exit code (0 by default)."""
     if len(args) > 1:
         raise BiboRuntimeError(f"'exit' accepts at most 1 argument, but got {len(args)}.", line, col)
@@ -766,7 +745,7 @@ def builtin_exit(vm: "VM", args: list[Any], line: int, col: int, name: str) -> A
     raise BiboExit(code)
 
 
-def builtin_append(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+def builtin_append(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
     """append(list, value) -> add value to the end of the list (changes the list in place)."""
     _check_argc(name, args, line, col, 2)
     target, value = args
@@ -778,7 +757,7 @@ def builtin_append(vm: "VM", args: list[Any], line: int, col: int, name: str) ->
     return None
 
 
-def builtin_pop(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+def builtin_pop(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
     """pop(list) -> remove the last item from the list and return it."""
     _check_argc(name, args, line, col, 1)
     target = args[0]
@@ -789,7 +768,7 @@ def builtin_pop(vm: "VM", args: list[Any], line: int, col: int, name: str) -> An
     return target.pop()
 
 
-def _whole_number(value: Any, func_name: str, line: int, col: int) -> int:
+def _whole_number(value: 'Any', func_name: str, line: int, col: int) -> int:
     if not is_number(value):
         raise BiboRuntimeError(f"'{func_name}' expects numbers, but got {type_label(value)}.", line, col)
     if isinstance(value, float):
@@ -801,7 +780,7 @@ def _whole_number(value: Any, func_name: str, line: int, col: int) -> int:
     return value
 
 
-def _range_triple(args: list[Any], line: int, col: int) -> tuple[int, int, int]:
+def _range_triple(args: 'list[Any]', line: int, col: int) -> tuple[int, int, int]:
     if not (1 <= len(args) <= 3):
         raise BiboRuntimeError(f"'range' expects 1 to 3 arguments, but got {len(args)}.", line, col)
     numbers = [_whole_number(arg, "range", line, col) for arg in args]
@@ -816,13 +795,13 @@ def _range_triple(args: list[Any], line: int, col: int) -> tuple[int, int, int]:
     return start, stop, step
 
 
-def builtin_range(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+def builtin_range(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
     """range(stop), range(start, stop) or range(start, stop, step) -> a list of numbers."""
     start, stop, step = _range_triple(args, line, col)
     return list(range(start, stop, step))
 
 
-def builtin_error(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+def builtin_error(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
     """error(message) -> stop the program with a RuntimeError that shows message."""
     _check_argc(name, args, line, col, 1)
     raise BiboRuntimeError(format_value(args[0]), line, col)
@@ -830,7 +809,7 @@ def builtin_error(vm: "VM", args: list[Any], line: int, col: int, name: str) -> 
 
 # --- File helpers used by the files module ----------------------------------
 
-def _path_arg(value: Any, name: str, line: int, col: int) -> str:
+def _path_arg(value: 'Any', name: str, line: int, col: int) -> str:
     if not isinstance(value, str):
         raise BiboRuntimeError(
             f"'{name}' expects a file path as a string, but got {type_label(value)}.", line, col
@@ -838,7 +817,7 @@ def _path_arg(value: Any, name: str, line: int, col: int) -> str:
     return value
 
 
-def builtin_read_file(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+def builtin_read_file(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
     """_read_file(path) -> the whole file as text (UTF-8)."""
     _check_argc(name, args, line, col, 1)
     path = _path_arg(args[0], "files.read", line, col)
@@ -855,7 +834,7 @@ def builtin_read_file(vm: "VM", args: list[Any], line: int, col: int, name: str)
         ) from None
 
 
-def _write_file_text(args: list[Any], name: str, line: int, col: int) -> tuple[str, str]:
+def _write_file_text(args: 'list[Any]', name: str, line: int, col: int) -> tuple[str, str]:
     _check_argc(name, args, line, col, 2)
     path = _path_arg(args[0], name, line, col)
     if not isinstance(args[1], str):
@@ -865,7 +844,7 @@ def _write_file_text(args: list[Any], name: str, line: int, col: int) -> tuple[s
     return path, args[1]
 
 
-def builtin_write_file(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+def builtin_write_file(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
     """_write_file(path, text) -> create or replace a file with the given text (UTF-8)."""
     path, text = _write_file_text(args, "files.write", line, col)
     try:
@@ -878,7 +857,7 @@ def builtin_write_file(vm: "VM", args: list[Any], line: int, col: int, name: str
     return None
 
 
-def builtin_append_file(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+def builtin_append_file(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
     """_append_file(path, text) -> add text to the end of a file, creating it if needed."""
     path, text = _write_file_text(args, "files.append", line, col)
     try:
@@ -891,7 +870,7 @@ def builtin_append_file(vm: "VM", args: list[Any], line: int, col: int, name: st
     return None
 
 
-def builtin_file_exists(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+def builtin_file_exists(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
     """_file_exists(path) -> true when the path exists."""
     import os
 
@@ -903,7 +882,7 @@ def builtin_file_exists(vm: "VM", args: list[Any], line: int, col: int, name: st
         return False
 
 
-def builtin_make_dir(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+def builtin_make_dir(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
     """_make_dir(path) -> create a folder and any missing parent folders."""
     import os
 
@@ -918,7 +897,7 @@ def builtin_make_dir(vm: "VM", args: list[Any], line: int, col: int, name: str) 
     return None
 
 
-def builtin_remove_path(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+def builtin_remove_path(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
     """_remove_path(path) -> remove a file or a folder with everything inside it."""
     import os
     import shutil
@@ -939,7 +918,7 @@ def builtin_remove_path(vm: "VM", args: list[Any], line: int, col: int, name: st
     return None
 
 
-def builtin_copy_file(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+def builtin_copy_file(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
     """_copy_file(source, target) -> copy a file, creating the target folder if needed."""
     import os
     import shutil
@@ -959,7 +938,7 @@ def builtin_copy_file(vm: "VM", args: list[Any], line: int, col: int, name: str)
     return None
 
 
-def builtin_list_dir(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+def builtin_list_dir(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
     """_list_dir(path) -> sorted names of the files and folders inside a folder."""
     import os
 
@@ -977,28 +956,28 @@ def builtin_list_dir(vm: "VM", args: list[Any], line: int, col: int, name: str) 
 
 # --- Map helpers used by the maps module ------------------------------------
 
-def _map_arg(value: Any, name: str, line: int, col: int) -> dict[str, Any]:
+def _map_arg(value: 'Any', name: str, line: int, col: int) -> 'dict[str, Any]':
     if not isinstance(value, dict):
         raise BiboRuntimeError(f"'{name}' expects a map, but got {type_label(value)}.", line, col)
     return value
 
 
-def builtin_map_keys(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+def builtin_map_keys(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
     _check_argc(name, args, line, col, 1)
     return list(_map_arg(args[0], "maps.keys", line, col).keys())
 
 
-def builtin_map_values(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+def builtin_map_values(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
     _check_argc(name, args, line, col, 1)
     return list(_map_arg(args[0], "maps.values", line, col).values())
 
 
-def builtin_map_items(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+def builtin_map_items(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
     _check_argc(name, args, line, col, 1)
     return [[key, value] for key, value in _map_arg(args[0], "maps.items", line, col).items()]
 
 
-def builtin_map_remove(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+def builtin_map_remove(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
     _check_argc(name, args, line, col, 2)
     target = _map_arg(args[0], "maps.remove", line, col)
     key = map_key(args[1], line, col)
@@ -1007,18 +986,18 @@ def builtin_map_remove(vm: "VM", args: list[Any], line: int, col: int, name: str
     return target.pop(key)
 
 
-def _lazy_module_builtin(module_name: str, function_name: str) -> Callable[..., Any]:
+def _lazy_module_builtin(module_name: str, function_name: str) -> 'Callable[..., Any]':
     """Load standard-library helper modules only when a program uses them."""
-    def call(vm: Any, args: list[Any], line: int, col: int, name: str) -> Any:
+    def call(vm: 'Any', args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
         module = __import__("bibo." + module_name, fromlist=[function_name])
         return getattr(module, function_name)(vm, args, line, col, name)
 
     return call
 
 
-def _lazy_web_builtin(function_name: str) -> Callable[..., Any]:
+def _lazy_web_builtin(function_name: str) -> 'Callable[..., Any]':
     """Load the web helpers only when a program actually imports `web`."""
-    def call(vm: Any, args: list[Any], line: int, col: int, name: str) -> Any:
+    def call(vm: 'Any', args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
         from . import websupport
 
         return getattr(websupport, function_name)(vm, args, line, col, name)
@@ -1026,7 +1005,7 @@ def _lazy_web_builtin(function_name: str) -> Callable[..., Any]:
     return call
 
 
-BUILTINS: dict[str, Callable[["VM", list[Any], int, int, str], Any]] = {
+BUILTINS: 'dict[str, Callable[["VM", list[Any], int, int, str], Any]]' = {
     "print": builtin_print,
     "input": builtin_input,
     "len": builtin_len,
@@ -1107,7 +1086,7 @@ def _arity_error(func: Function, got: int, line: int, col: int) -> None:
     )
 
 
-def check_user_args(func: Function, args: list[Any], line: int, col: int) -> list[Any]:
+def check_user_args(func: Function, args: 'list[Any]', line: int, col: int) -> 'list[Any]':
     """Check a call to a Bibo function and fill in default parameter values."""
     got = len(args)
     if got < func.min_args or got > func.max_args:
@@ -1121,7 +1100,7 @@ def check_user_args(func: Function, args: list[Any], line: int, col: int) -> lis
 # Helpers used by the generated Python code (pybackend.py)
 # ---------------------------------------------------------------------------
 
-def make_function(func: Callable[..., Any], name: str, params: list[str], min_args: int) -> Any:
+def make_function(func: 'Callable[..., Any]', name: str, params: list[str], min_args: int) -> 'Any':
     """Mark a generated Python function as a first-class Bibo function.
 
     The function object itself is returned (no wrapper), so generated call
@@ -1135,9 +1114,14 @@ def make_function(func: Callable[..., Any], name: str, params: list[str], min_ar
     return func
 
 
+def depth_error(line: int, col: int) -> 'Any':
+    """Raise Bibo's recursion-limit error (used by specialized int functions)."""
+    raise BiboRuntimeError(RECURSION_MESSAGE, line, col)
+
+
 def call_value(
-    engine: Any, callee: Any, args: tuple[Any, ...], call_name: str | None, line: int, col: int
-) -> Any:
+    engine: 'Any', callee: 'Any', args: 'tuple[Any, ...]', call_name: str | None, line: int, col: int
+) -> 'Any':
     """Call any Bibo value from generated Python code."""
     if type(callee) is _PyFunctionType:
         nargs = len(args)
@@ -1145,12 +1129,7 @@ def call_value(
             _arity_error(callee, nargs, line, col)
         depth = engine.depth + 1
         if depth > MAX_CALL_DEPTH:
-            raise BiboRuntimeError(
-                "Maximum recursion depth exceeded. Check that your function has a base case "
-                "that stops the recursion.",
-                line,
-                col,
-            )
+            raise BiboRuntimeError(RECURSION_MESSAGE, line, col)
         engine.depth = depth
         try:
             return callee(*args)
@@ -1166,7 +1145,7 @@ def call_value(
     )
 
 
-def iter_for(value: Any, line: int, col: int) -> Any:
+def iter_for(value: 'Any', line: int, col: int) -> 'Any':
     """Iterator for a Bibo for loop over a list, string or map."""
     if isinstance(value, (list, str, dict)):
         return iter(value)
@@ -1177,13 +1156,13 @@ def iter_for(value: Any, line: int, col: int) -> Any:
     )
 
 
-def range_iter(line: int, col: int, *args: Any) -> Any:
+def range_iter(line: int, col: int, *args: 'Any') -> 'Any':
     """Lazy range iterator for the optimized 'for n in range(...)' path."""
     start, stop, step = _range_triple(list(args), line, col)
     return iter(range(start, stop, step))
 
 
-def unpack(value: Any, count: int, line: int, col: int) -> Any:
+def unpack(value: 'Any', count: int, line: int, col: int) -> 'Any':
     if not isinstance(value, list):
         raise BiboRuntimeError(
             f"Only a list can be unpacked into variables, but got {type_label(value)}.",
@@ -1199,8 +1178,8 @@ def unpack(value: Any, count: int, line: int, col: int) -> Any:
     return value
 
 
-def build_map(pairs: tuple[tuple[Any, Any], ...], line: int, col: int) -> dict[str, Any]:
-    new_map: dict[str, Any] = {}
+def build_map(pairs: 'tuple[tuple[Any, Any], ...]', line: int, col: int) -> 'dict[str, Any]':
+    new_map: 'dict[str, Any]' = {}
     for key, value in pairs:
         new_map[map_key(key, line, col)] = value
     return new_map

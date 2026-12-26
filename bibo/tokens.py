@@ -3,8 +3,6 @@
 The lexer splits source text into these small pieces; the parser reads them.
 """
 
-from __future__ import annotations
-
 
 class TokenType:
     """The kind of a token.

@@ -11,11 +11,14 @@ operations (adding a number to a string, strict equality, range and indexing
 checks) and keeps a source map so runtime errors report the same line, column
 and call trace as the VM.
 
-Helper names in the generated Python contain a middle dot, a character Bibo
-identifiers cannot contain, so user code can never shadow them.
-"""
+Helper names in the generated Python start with a double underscore. Bibo
+names with that prefix are always renamed by py_identifier, so user code can
+never shadow a helper. Keeping the generated identifiers plain ASCII also
+spares CPython from loading unicodedata during compile().
 
-from __future__ import annotations
+Type-only names in annotations are quoted strings here and in runtime.py, so
+the fast path never imports `__future__` or `typing` just to define functions.
+"""
 
 import os
 import sys
@@ -32,6 +35,7 @@ from .runtime import (
     _arity_error,
     build_map,
     call_value,
+    depth_error,
     echo_value,
     index_value,
     iter_for,
@@ -61,8 +65,9 @@ from .runtime import (
     unpack,
 )
 
-# A middle dot (U+00B7) is valid inside a Python identifier but not in a Bibo
-# identifier. Every internal name uses it, which prevents collisions.
+# Every generated helper and temporary uses the ASCII prefix _RT below. Bibo
+# names that start with "__" go through py_identifier and get their own prefix,
+# so the two groups cannot collide.
 _PY_KEYWORDS = frozenset(
     {
         "False", "None", "True", "and", "as", "assert", "async", "await", "break",
@@ -72,11 +77,11 @@ _PY_KEYWORDS = frozenset(
     }
 )
 
-_DOT = "\u00b7"
-_RT = "_bibo" + _DOT
+_RT = "__bibo_"
 _PY_TYPE = type
 _PY_INT = int
 _PY_FUNCTION_TYPE = type(lambda: None)
+_MISSING = object()  # marks a missing map key in the inlined map lookup
 
 
 def helper(name: str) -> str:
@@ -126,6 +131,7 @@ _RUNTIME_FUNCTIONS = {
     "unpack": unpack,
     "build_map": build_map,
     "make_function": make_function,
+    "depth_error": depth_error,
 }
 
 
@@ -138,7 +144,7 @@ def py_identifier(name: str) -> str:
         and not name.startswith("__")
     ):
         return name
-    return _RT + "id" + _DOT + name.encode("utf-8").hex()
+    return _RT + "id_" + name.encode("utf-8").hex()
 
 
 def _assigns_name(statements: list[ast.Node], name: str) -> bool:
@@ -354,6 +360,201 @@ def _collect_function_reads(statements: list[ast.Node]) -> set[str]:
 
 _TYPE_TOP = "top"
 _TYPE_BOTTOM = "bottom"
+_KNOWN_TYPES = ("int", "str", "list", "dict", "intlist")
+_INT_BINOPS = ("+", "-", "*")
+_INT_COMPARE_OPS = ("==", "!=", "<", "<=", ">", ">=")
+
+
+def _int_expr_kind(
+    node: ast.Node, int_vars: set[str], func_name: str, arity: int
+) -> str | None:
+    """Type ('int' or 'bool') of an expression in a pure int function, or None."""
+    if isinstance(node, ast.NumberLit):
+        return "int" if type(node.value) is int else None
+    if isinstance(node, ast.BoolLit):
+        return "bool"
+    if isinstance(node, ast.Var):
+        return "int" if node.name in int_vars else None
+    if isinstance(node, ast.UnaryOp):
+        inner = _int_expr_kind(node.operand, int_vars, func_name, arity)
+        if node.op == "-" and inner == "int":
+            return "int"
+        if node.op == "not" and inner == "bool":
+            return "bool"
+        return None
+    if isinstance(node, ast.BinOp):
+        if node.op in _INT_BINOPS or node.op in _INT_COMPARE_OPS:
+            left = _int_expr_kind(node.left, int_vars, func_name, arity)
+            right = _int_expr_kind(node.right, int_vars, func_name, arity)
+            if left == "int" and right == "int":
+                return "int" if node.op in _INT_BINOPS else "bool"
+        return None
+    if isinstance(node, ast.Compare):
+        if len(node.ops) != 1 or node.ops[0] not in _INT_COMPARE_OPS:
+            return None
+        left = _int_expr_kind(node.operands[0], int_vars, func_name, arity)
+        right = _int_expr_kind(node.operands[1], int_vars, func_name, arity)
+        return "bool" if left == "int" and right == "int" else None
+    if isinstance(node, ast.Call):
+        if (
+            isinstance(node.callee, ast.Var)
+            and node.callee.name == func_name
+            and node.callee.name not in int_vars
+            and len(node.args) == arity
+            and all(
+                _int_expr_kind(arg, int_vars, func_name, arity) == "int"
+                for arg in node.args
+            )
+        ):
+            # A self-call returns an int as long as every return path does,
+            # which _int_specializable checks before accepting the function.
+            return "int"
+        return None
+    return None
+
+
+def _int_assign_pass(
+    block: list[ast.Node], int_vars: set[str], func_name: str, arity: int
+) -> bool:
+    """Add locals that are assigned int expressions; True when something changed."""
+    changed = False
+    for stmt in block:
+        if isinstance(stmt, ast.Assign):
+            if (
+                stmt.name not in int_vars
+                and _int_expr_kind(stmt.value, int_vars, func_name, arity) == "int"
+            ):
+                int_vars.add(stmt.name)
+                changed = True
+        elif isinstance(stmt, ast.If):
+            if _int_assign_pass(stmt.then_branch, int_vars, func_name, arity):
+                changed = True
+            if stmt.else_branch is not None and _int_assign_pass(
+                stmt.else_branch, int_vars, func_name, arity
+            ):
+                changed = True
+        elif isinstance(stmt, ast.While):
+            if _int_assign_pass(stmt.body, int_vars, func_name, arity):
+                changed = True
+    return changed
+
+
+def _int_block_ok(
+    block: list[ast.Node], int_vars: set[str], func_name: str, arity: int
+) -> bool:
+    """True when every statement is plain int work: assignments, if, while, return."""
+    for stmt in block:
+        if isinstance(stmt, ast.Return):
+            if stmt.value is None or _int_expr_kind(stmt.value, int_vars, func_name, arity) != "int":
+                return False
+        elif isinstance(stmt, ast.Assign):
+            if (
+                stmt.name not in int_vars
+                or _int_expr_kind(stmt.value, int_vars, func_name, arity) != "int"
+            ):
+                return False
+        elif isinstance(stmt, ast.AugAssign):
+            if (
+                not isinstance(stmt.target, ast.Var)
+                or stmt.target.name not in int_vars
+                or stmt.op not in ("+=", "-=", "*=")
+                or _int_expr_kind(stmt.value, int_vars, func_name, arity) != "int"
+            ):
+                return False
+        elif isinstance(stmt, ast.If):
+            if _int_expr_kind(stmt.condition, int_vars, func_name, arity) != "bool":
+                return False
+            if not _int_block_ok(stmt.then_branch, int_vars, func_name, arity):
+                return False
+            if stmt.else_branch is not None and not _int_block_ok(
+                stmt.else_branch, int_vars, func_name, arity
+            ):
+                return False
+        elif isinstance(stmt, ast.While):
+            if _int_expr_kind(stmt.condition, int_vars, func_name, arity) != "bool":
+                return False
+            if not _int_block_ok(stmt.body, int_vars, func_name, arity):
+                return False
+        elif isinstance(stmt, (ast.Break, ast.Continue)):
+            continue
+        else:
+            return False
+    return True
+
+
+def _int_block_returns(block: list[ast.Node]) -> bool:
+    """True when control cannot fall off the end of the block."""
+    for stmt in block:
+        if isinstance(stmt, ast.Return):
+            return True
+        if (
+            isinstance(stmt, ast.If)
+            and stmt.else_branch is not None
+            and _int_block_returns(stmt.then_branch)
+            and _int_block_returns(stmt.else_branch)
+        ):
+            return True
+    return False
+
+
+def _int_features(block: list[ast.Node], func_name: str) -> tuple[bool, bool]:
+    """Return (has_self_call, has_loop) for a function body."""
+    found = {"call": False, "loop": False}
+
+    def visit(value: 'Any') -> None:
+        if isinstance(value, ast.While):
+            found["loop"] = True
+        if (
+            isinstance(value, ast.Call)
+            and isinstance(value.callee, ast.Var)
+            and value.callee.name == func_name
+        ):
+            found["call"] = True
+        if isinstance(value, ast.Node):
+            for slot in value.__slots__:
+                child = getattr(value, slot, None)
+                if isinstance(child, list):
+                    for item in child:
+                        if isinstance(item, ast.Node):
+                            visit(item)
+                elif isinstance(child, ast.Node):
+                    visit(child)
+
+    for statement in block:
+        visit(statement)
+    return found["call"], found["loop"]
+
+
+def _int_specializable(node: ast.FunctionDef, stable_functions: set[str]) -> dict | None:
+    """Info for a pure-integer twin of a function, or None when it has no twin.
+
+    A twin uses plain Python ints with no type guards and calls itself
+    directly. It is only generated for functions that either call themselves
+    (fib, factorial, countdown) or contain a loop (summing to a limit), where
+    the one-time dispatch more than pays for itself. Everything else keeps the
+    general body, so language rules and error messages stay in one place.
+    """
+    if node.name not in stable_functions or node.defaults or not node.params:
+        return None
+    params = set(node.params)
+    if len(params) != len(node.params):
+        return None
+    local_names = collect_scope_names(node.body)
+    if node.name in local_names:
+        return None
+    arity = len(node.params)
+    int_vars = set(params)
+    for _ in range(len(local_names) + 2):
+        if not _int_assign_pass(node.body, int_vars, node.name, arity):
+            break
+    has_call, has_loop = _int_features(node.body, node.name)
+    if not (has_call or has_loop):
+        return None
+    if not _int_block_ok(node.body, int_vars, node.name, arity):
+        return None
+    if has_call and not _int_block_returns(node.body):
+        return None
+    return {"self_call": has_call, "loop": has_loop}
 
 
 def _join_types(left: str, right: str) -> str:
@@ -364,6 +565,10 @@ def _join_types(left: str, right: str) -> str:
     if right == _TYPE_BOTTOM:
         return left
     return left if left == right else _TYPE_TOP
+
+
+def _is_nonneg_int_literal(node: ast.Node) -> bool:
+    return isinstance(node, ast.NumberLit) and type(node.value) is int and node.value >= 0
 
 
 def _infer_binop_type(op: str, left: str, right: str) -> str:
@@ -377,6 +582,8 @@ def _infer_binop_type(op: str, left: str, right: str) -> str:
             return "int"
         if left in ("int", "str") and right in ("int", "str"):
             return "str"
+        if left == "list" and right == "list":
+            return "list"
         return _TYPE_TOP
     if op == "-":
         return "int" if left == "int" and right == "int" else _TYPE_TOP
@@ -389,7 +596,7 @@ def _infer_binop_type(op: str, left: str, right: str) -> str:
     return _TYPE_TOP
 
 
-def _infer_expr_type(node: ast.Node, types: dict[str, str], allowed: set[str]) -> str:
+def _infer_expr_type(node: ast.Node, types: dict[str, str], allowed: 'Any') -> str:
     if isinstance(node, ast.NumberLit):
         return "int" if type(node.value) is int else _TYPE_TOP
     if isinstance(node, ast.StringLit):
@@ -397,6 +604,21 @@ def _infer_expr_type(node: ast.Node, types: dict[str, str], allowed: set[str]) -
     if isinstance(node, ast.Var):
         if node.name in allowed:
             return types.get(node.name, _TYPE_TOP)
+        return _TYPE_TOP
+    if isinstance(node, ast.ListLit):
+        return "list"
+    if isinstance(node, ast.MapLit):
+        return "dict"
+    if isinstance(node, ast.Index):
+        # Reading a constant position of a never-escaping int list gives an int.
+        obj = node.obj
+        if (
+            isinstance(obj, ast.Var)
+            and obj.name in allowed
+            and types.get(obj.name) == "intlist"
+            and _is_nonneg_int_literal(node.index)
+        ):
+            return "int"
         return _TYPE_TOP
     if isinstance(node, ast.UnaryOp):
         if node.op == "-":
@@ -415,20 +637,199 @@ def _infer_expr_type(node: ast.Node, types: dict[str, str], allowed: set[str]) -
     return _TYPE_TOP
 
 
+class _ListUseScanner:
+    """Check that a local list is only read and written at constant indexes.
+
+    A list that never escapes and is never resized keeps the same items, so
+    when every stored value is an int its reads are ints too. The classic
+    example is the ``state = [0]`` list shared by a closure.
+    """
+
+    def __init__(self, name: str) -> None:
+        self.name = name
+        self.ok = True
+        self.saw_list = False
+        self.writes: list[tuple[str, tuple]] = []
+        self.lengths: list[int] = []
+        self.max_index = -1
+
+    def note_literal_index(self, node: ast.Node) -> None:
+        if _is_nonneg_int_literal(node):
+            value = node.value  # type: ignore[attr-defined]
+            if value > self.max_index:
+                self.max_index = value
+
+    def scan_expr(self, node: ast.Node | None, shadowed: 'Any') -> None:
+        if node is None or not self.ok:
+            return
+        if isinstance(node, ast.Var):
+            if node.name == self.name and self.name not in shadowed:
+                self.ok = False
+            return
+        if isinstance(node, (ast.NumberLit, ast.StringLit, ast.BoolLit, ast.NullLit)):
+            return
+        if isinstance(node, ast.Index):
+            obj = node.obj
+            if isinstance(obj, ast.Var) and obj.name == self.name and self.name not in shadowed:
+                if not _is_nonneg_int_literal(node.index):
+                    self.ok = False
+                    return
+                self.note_literal_index(node.index)
+                return
+            self.scan_expr(obj, shadowed)
+            self.scan_expr(node.index, shadowed)
+            return
+        if isinstance(node, ast.BinOp):
+            self.scan_expr(node.left, shadowed)
+            self.scan_expr(node.right, shadowed)
+            return
+        if isinstance(node, ast.UnaryOp):
+            self.scan_expr(node.operand, shadowed)
+            return
+        if isinstance(node, ast.Compare):
+            for operand in node.operands:
+                self.scan_expr(operand, shadowed)
+            return
+        if isinstance(node, ast.Call):
+            self.scan_expr(node.callee, shadowed)
+            for argument in node.args:
+                self.scan_expr(argument, shadowed)
+            return
+        if isinstance(node, ast.Attribute):
+            self.scan_expr(node.obj, shadowed)
+            return
+        if isinstance(node, ast.ListLit):
+            for element in node.elements:
+                self.scan_expr(element, shadowed)
+            return
+        if isinstance(node, ast.MapLit):
+            for key, value in node.entries:
+                self.scan_expr(key, shadowed)
+                self.scan_expr(value, shadowed)
+            return
+        if isinstance(node, ast.Slice):
+            self.scan_expr(node.obj, shadowed)
+            self.scan_expr(node.start, shadowed)
+            self.scan_expr(node.end, shadowed)
+            return
+
+    def scan_block(self, block: list[ast.Node], shadowed: 'Any') -> None:
+        for stmt in block:
+            if not self.ok:
+                return
+            if isinstance(stmt, ast.Assign):
+                if stmt.name == self.name and self.name not in shadowed:
+                    if isinstance(stmt.value, ast.ListLit):
+                        self.saw_list = True
+                        self.lengths.append(len(stmt.value.elements))
+                        self.scan_expr(stmt.value, shadowed)
+                    else:
+                        self.ok = False
+                else:
+                    self.scan_expr(stmt.value, shadowed)
+            elif isinstance(stmt, ast.IndexAssign):
+                target = stmt.target
+                if (
+                    isinstance(target.obj, ast.Var)
+                    and target.obj.name == self.name
+                    and self.name not in shadowed
+                ):
+                    self.note_literal_index(target.index)
+                    self.scan_expr(target.index, shadowed)
+                    self.scan_expr(stmt.value, shadowed)
+                    self.writes.append(("index_assign", (stmt.value,)))
+                else:
+                    self.scan_expr(target.obj, shadowed)
+                    self.scan_expr(target.index, shadowed)
+                    self.scan_expr(stmt.value, shadowed)
+            elif isinstance(stmt, ast.AugAssign):
+                target = stmt.target
+                if (
+                    isinstance(target, ast.Index)
+                    and isinstance(target.obj, ast.Var)
+                    and target.obj.name == self.name
+                    and self.name not in shadowed
+                ):
+                    self.note_literal_index(target.index)
+                    self.scan_expr(target.index, shadowed)
+                    self.scan_expr(stmt.value, shadowed)
+                    op_char = stmt.op[:-1] if stmt.op.endswith("=") else stmt.op
+                    self.writes.append(("index_aug", (op_char, stmt.value)))
+                elif isinstance(target, ast.Var) and target.name == self.name and self.name not in shadowed:
+                    self.ok = False
+                elif isinstance(target, ast.Var):
+                    self.scan_expr(stmt.value, shadowed)
+                else:
+                    self.scan_expr(target.obj, shadowed)
+                    self.scan_expr(target.index, shadowed)
+                    self.scan_expr(stmt.value, shadowed)
+            elif isinstance(stmt, ast.UnpackAssign):
+                if self.name in stmt.names and self.name not in shadowed:
+                    self.ok = False
+                self.scan_expr(stmt.value, shadowed)
+            elif isinstance(stmt, ast.ExprStmt):
+                self.scan_expr(stmt.expr, shadowed)
+            elif isinstance(stmt, ast.If):
+                self.scan_expr(stmt.condition, shadowed)
+                self.scan_block(stmt.then_branch, shadowed)
+                if stmt.else_branch is not None:
+                    self.scan_block(stmt.else_branch, shadowed)
+            elif isinstance(stmt, ast.While):
+                self.scan_expr(stmt.condition, shadowed)
+                self.scan_block(stmt.body, shadowed)
+            elif isinstance(stmt, ast.For):
+                if stmt.name == self.name and self.name not in shadowed:
+                    self.ok = False
+                self.scan_expr(stmt.iterable, shadowed)
+                self.scan_block(stmt.body, shadowed)
+            elif isinstance(stmt, ast.FunctionDef):
+                if stmt.name == self.name and self.name not in shadowed:
+                    self.ok = False
+                    return
+                for default in stmt.defaults:
+                    self.scan_expr(default, shadowed)
+                inner_shadowed = set(stmt.params) | set(collect_scope_names(stmt.body))
+                if self.name in inner_shadowed:
+                    continue
+                self.scan_block(stmt.body, inner_shadowed)
+            elif isinstance(stmt, ast.Try):
+                if stmt.catch_name == self.name and self.name not in shadowed:
+                    self.ok = False
+                self.scan_block(stmt.try_branch, shadowed)
+                self.scan_block(stmt.catch_branch, shadowed)
+            elif isinstance(stmt, ast.Return):
+                self.scan_expr(stmt.value, shadowed)
+            elif isinstance(stmt, ast.Import):
+                for module_name, alias in stmt.names:
+                    if (alias or module_name) == self.name and self.name not in shadowed:
+                        self.ok = False
+            elif isinstance(stmt, ast.ImportFrom):
+                for member_name, alias in stmt.names:
+                    if (alias or member_name) == self.name and self.name not in shadowed:
+                        self.ok = False
+
+
 def _scope_type_events(
-    statements: list[ast.Node], allowed: set[str], range_allowed: bool
+    statements: list[ast.Node],
+    allowed: set[str],
+    range_allowed: bool,
+    list_candidates: dict[str, list[tuple[str, tuple]]] | None = None,
 ) -> list[tuple[str, str, tuple]]:
     """Collect (name, kind, payload) events that can change a local's type."""
+    candidates = list_candidates or {}
     events: list[tuple[str, str, tuple]] = []
 
-    def add(name: str, kind: str, *payload: Any) -> None:
+    def add(name: str, kind: str, *payload: 'Any') -> None:
         if name in allowed:
             events.append((name, kind, payload))
 
     def visit(block: list[ast.Node]) -> None:
         for stmt in block:
             if isinstance(stmt, ast.Assign):
-                add(stmt.name, "expr", stmt.value)
+                if stmt.name in candidates and isinstance(stmt.value, ast.ListLit):
+                    add(stmt.name, "listlit", stmt.value.elements)
+                else:
+                    add(stmt.name, "expr", stmt.value)
             elif isinstance(stmt, ast.AugAssign):
                 if isinstance(stmt.target, ast.Var):
                     add(stmt.target.name, "aug", stmt.op, stmt.value)
@@ -465,34 +866,84 @@ def _scope_type_events(
                     add(alias or member_name, "type", _TYPE_TOP)
 
     visit(statements)
+    # Writes inside nested functions come after the scope's own assignments,
+    # so a candidate's list literal is seen before the values stored into it.
+    for name, writes in candidates.items():
+        if name in allowed:
+            for kind, payload in writes:
+                events.append((name, kind, payload))
     return events
 
 
 def infer_scope_types(
-    statements: list[ast.Node], allowed_names: Any, params: Any = (), range_allowed: bool = False
+    statements: list[ast.Node],
+    allowed_names: 'Any',
+    params: 'Any' = (),
+    range_allowed: bool = False,
+    outer_types: dict[str, str] | None = None,
 ) -> dict[str, str]:
-    """Find local variables that always hold an int or a str in this scope.
+    """Find local variables whose type is known in this scope.
 
-    This is a small static analysis for the Python backend: when a local can
-    only ever be an int or only ever a str, generated code can use plain Python
-    operations instead of the guarded dynamic ones. Unknown or conflicting
-    assignments give no type, which falls back to the general rules.
+    This is a small static analysis for the Python backend. It tracks locals
+    that always hold an ``int``, a ``str``, a ``list``, a ``dict``, or an
+    ``intlist`` (a list that never escapes and only holds ints). Generated
+    code then uses plain Python operations instead of the guarded dynamic
+    ones. Unknown or conflicting assignments give no type, which falls back
+    to the general rules. ``outer_types`` carries the types of enclosing
+    scopes for free variables read by a nested function.
     """
-    allowed = set(allowed_names)
-    if not allowed:
+    own = set(allowed_names)
+    if not own:
         return {}
-    types = {name: _TYPE_BOTTOM for name in allowed}
+    types = dict(outer_types or {})
+    for name in own:
+        types[name] = _TYPE_BOTTOM
     for name in params:
-        if name in types:
+        if name in own:
             types[name] = _TYPE_TOP
-    events = _scope_type_events(statements, allowed, range_allowed)
-    for _ in range(len(allowed) + 2):
+    list_candidates: dict[str, list[tuple[str, tuple]]] = {}
+    for name in own:
+        scanner = _ListUseScanner(name)
+        scanner.scan_block(statements, frozenset())
+        # An int list also needs every list literal to be long enough for the
+        # constant indexes used on it, so no bounds check is needed later.
+        if (
+            scanner.ok
+            and scanner.saw_list
+            and scanner.lengths
+            and min(scanner.lengths) > scanner.max_index
+        ):
+            list_candidates[name] = scanner.writes
+    events = _scope_type_events(statements, own, range_allowed, list_candidates)
+    allowed = set(types)
+    for _ in range(len(own) + 2):
         changed = False
         for name, kind, payload in events:
             if kind == "expr":
                 event_type = _infer_expr_type(payload[0], types, allowed)
             elif kind == "type":
                 event_type = payload[0]
+            elif kind == "listlit":
+                elements = payload[0]
+                if all(_infer_expr_type(element, types, allowed) == "int" for element in elements):
+                    event_type = "intlist"
+                else:
+                    event_type = _TYPE_TOP
+            elif kind == "index_assign":
+                # These events constrain a candidate list's item type; the
+                # container stays an intlist when the stored value is an int.
+                event_type = (
+                    "intlist" if _infer_expr_type(payload[0], types, allowed) == "int" else _TYPE_TOP
+                )
+            elif kind == "index_aug":
+                op_char, value_node = payload
+                if op_char in ("+", "-", "*"):
+                    result_type = _infer_binop_type(
+                        op_char, "int", _infer_expr_type(value_node, types, allowed)
+                    )
+                    event_type = "intlist" if result_type == "int" else _TYPE_TOP
+                else:
+                    event_type = _TYPE_TOP
             elif kind == "aug":
                 op, value_node = payload
                 op_char = op[:-1] if op.endswith("=") else op
@@ -510,7 +961,7 @@ def infer_scope_types(
                 changed = True
         if not changed:
             break
-    return {name: kind for name, kind in types.items() if kind in ("int", "str")}
+    return {name: kind for name, kind in types.items() if name in own and kind in _KNOWN_TYPES}
 
 
 def _binding_counts(statements: list[ast.Node]) -> dict[str, int]:
@@ -704,6 +1155,7 @@ class PythonCodeGen:
             and stmt.name not in BUILTINS
         }
         self.current_arity: tuple[int, int] | None = None
+        self.int_name = ""
 
     # --- emitting ---------------------------------------------------------
     def new_temp(self) -> str:
@@ -773,10 +1225,38 @@ class PythonCodeGen:
                 value = self.compile_pure(node.value)
                 obj = self.compile_pure(obj_node)
                 index = self.compile_pure(index_node)
-                self.emit(
-                    f"{helper('store_index_ordered')}({value}, {obj}, {index}, {node.line}, {node.col})",
-                    node.line, node.col,
-                )
+                obj_kind = self.expr_kind(obj_node) if isinstance(obj_node, ast.Var) else None
+                if obj_kind == "dict" and self.expr_kind(index_node) == "str":
+                    # Python stores value, object, index in the same order as Bibo.
+                    self.emit(f"{obj}[{index}] = {value}", node.line, node.col)
+                elif obj_kind == "intlist" and _is_nonneg_int_literal(index_node):
+                    # Fixed-size list with a guaranteed in-range index: one
+                    # plain store. The value was already evaluated above.
+                    tmp = self.lock_value(value, node.value, node.line, node.col)
+                    self.note_var(obj_node)
+                    self.emit(f"{obj}[{index}] = {tmp}", node.line, node.col)
+                elif obj_kind == "list" and _is_nonneg_int_literal(index_node):
+                    # The value is evaluated first, as Bibo requires. The guard
+                    # inlines the common in-range store; everything else keeps
+                    # the helper's checks and error message.
+                    tmp = self.lock_value(value, node.value, node.line, node.col)
+                    self.note_var(obj_node)
+                    self.emit(f"if {index} < {helper('len')}({obj}):", node.line, node.col)
+                    self.indent += 1
+                    self.emit(f"{obj}[{index}] = {tmp}", node.line, node.col)
+                    self.indent -= 1
+                    self.emit("else:", node.line, node.col)
+                    self.indent += 1
+                    self.emit(
+                        f"{helper('store_index_ordered')}({tmp}, {obj}, {index}, {node.line}, {node.col})",
+                        node.line, node.col,
+                    )
+                    self.indent -= 1
+                else:
+                    self.emit(
+                        f"{helper('store_index_ordered')}({value}, {obj}, {index}, {node.line}, {node.col})",
+                        node.line, node.col,
+                    )
             else:
                 value = self.compile_expr(node.value)
                 if _contains_call(obj_node) or _contains_call(index_node):
@@ -985,6 +1465,8 @@ class PythonCodeGen:
             default_values.append(tmp)
 
         body_name = helper("fn_" + py_identifier(node.name).lstrip("_"))
+        int_spec = _int_specializable(node, self.stable_functions)
+        int_name = body_name + "__int" if int_spec else ""
         min_args = len(node.params) - len(node.defaults)
         py_params = [py_identifier(param) for param in node.params]
         first_default = len(node.params) - len(node.defaults)
@@ -996,7 +1478,7 @@ class PythonCodeGen:
                 header_params.append(param)
         self.emit(f"def {body_name}({', '.join(header_params)}):", node.line, node.col)
         self.indent += 1
-        self.emit(self.type_aliases(), node.line, node.col)
+        body_start = len(self.lines)
 
         old_func, old_top = self.current_func, self.is_top
         old_arity = self.current_arity
@@ -1006,13 +1488,40 @@ class PythonCodeGen:
         scope = set(node.params) | set(collect_scope_names(node.body))
         self.func_scopes.append(scope)
         try:
+            if int_spec:
+                # All-int calls go to the pure integer twin below. The twin
+                # counts its own calls with a depth parameter, so the limit
+                # and the error trace match the VM.
+                conditions = " and ".join(
+                    f"{helper('type')}({param}) is {helper('int')}" for param in py_params
+                )
+                self.emit(f"if {conditions}:", node.line, node.col)
+                self.indent += 1
+                self.emit(
+                    f"return {int_name}({', '.join(py_params)}, {helper('engine')}.depth)",
+                    node.line,
+                    node.col,
+                    "int_dispatch",
+                )
+                self.indent -= 1
+            outer_types: dict[str, str] = {}
+            for mapping in self.type_scopes:
+                outer_types.update(mapping)
             body_types = infer_scope_types(
                 node.body,
                 scope,
                 node.params,
                 range_allowed=self.range_fast and not self.is_local_or_free("range"),
+                outer_types=outer_types,
             )
-            self.type_scopes.append(body_types)
+            # The function sees its own locals plus the typed variables of the
+            # scopes around it (nested functions can read those, never rebind
+            # them). Its own names shadow the outer ones.
+            visible_types = dict(outer_types)
+            for name in scope:
+                visible_types.pop(name, None)
+            visible_types.update(body_types)
+            self.type_scopes.append(visible_types)
             try:
                 self.compile_block(node.body, node.line, node.col)
             finally:
@@ -1021,12 +1530,130 @@ class PythonCodeGen:
             self.func_scopes.pop()
             self.current_func, self.is_top, self.current_arity = old_func, old_top, old_arity
             self.indent -= 1
+        # Alias only the helpers this body actually uses. Assigning all three
+        # aliases on every call would slow down small hot functions; adding
+        # them as default parameters would hide wrong-argument-count errors.
+        body_text = "\n".join(self.lines[body_start:])
+        aliases: list[str] = []
+        if helper("type") in body_text:
+            aliases.append(f"{helper('type')} = {helper('pytype')}")
+        if helper("int") in body_text:
+            aliases.append(f"{helper('int')} = {helper('pyint')}")
+        if helper("engine") in body_text:
+            aliases.append(f"{helper('engine')} = {helper('engine_obj')}")
+        if aliases:
+            self.lines.insert(body_start, "    " * (self.indent + 1) + "; ".join(aliases))
+            self.line_map.insert(
+                body_start, LineRecord(node.line, node.col, node.name, is_top=False)
+            )
 
         self.emit(
             f"{py_identifier(node.name)} = {helper('make_function')}({body_name}, "
             f"{node.name!r}, {node.params!r}, {min_args})",
             node.line, node.col,
         )
+        if int_spec:
+            self.emit_int_function(node, int_name)
+
+    def emit_int_function(self, node: ast.FunctionDef, int_name: str) -> None:
+        """Emit the pure-integer twin of a specialized function."""
+        py_params = [py_identifier(param) for param in node.params]
+        params = ", ".join(py_params + [helper("depth")])
+        old_func, old_top, old_arity = self.current_func, self.is_top, self.current_arity
+        old_int = self.int_name
+        self.current_func = node.name
+        self.is_top = False
+        self.current_arity = None
+        self.int_name = int_name
+        try:
+            self.emit(f"def {int_name}({params}):", node.line, node.col)
+            self.indent += 1
+            try:
+                self.emit_int_block(node.body)
+            finally:
+                self.indent -= 1
+        finally:
+            self.current_func, self.is_top, self.current_arity = old_func, old_top, old_arity
+            self.int_name = old_int
+
+    def emit_int_block(self, block: list[ast.Node]) -> None:
+        for stmt in block:
+            if isinstance(stmt, ast.Return):
+                value = self.int_expr(stmt.value)
+                self.emit(f"return {value}", stmt.line, stmt.col)
+            elif isinstance(stmt, ast.Assign):
+                value = self.int_expr(stmt.value)
+                self.emit(f"{py_identifier(stmt.name)} = {value}", stmt.line, stmt.col)
+            elif isinstance(stmt, ast.AugAssign):
+                name = py_identifier(stmt.target.name)
+                value = self.int_expr(stmt.value)
+                op = stmt.op[0]
+                self.emit(f"{name} = (({name}) {op} ({value}))", stmt.line, stmt.col)
+            elif isinstance(stmt, ast.If):
+                condition = self.int_expr(stmt.condition)
+                self.emit(f"if {condition}:", stmt.condition.line, stmt.condition.col)
+                self.indent += 1
+                self.emit_int_block(stmt.then_branch)
+                self.indent -= 1
+                if stmt.else_branch is not None:
+                    self.emit("else:", stmt.line, stmt.col)
+                    self.indent += 1
+                    self.emit_int_block(stmt.else_branch)
+                    self.indent -= 1
+            elif isinstance(stmt, ast.While):
+                condition = self.int_expr(stmt.condition)
+                self.emit(f"while {condition}:", stmt.condition.line, stmt.condition.col)
+                self.indent += 1
+                self.emit_int_block(stmt.body)
+                self.indent -= 1
+            elif isinstance(stmt, ast.Break):
+                self.emit("break", stmt.line, stmt.col)
+            elif isinstance(stmt, ast.Continue):
+                self.emit("continue", stmt.line, stmt.col)
+            else:
+                raise AssertionError(f"Unexpected int function statement: {type(stmt).__name__}")
+
+    def int_expr(self, node: ast.Node) -> str:
+        """Compile an expression of a validated int function (calls emit statements)."""
+        if isinstance(node, ast.NumberLit):
+            return repr(node.value)
+        if isinstance(node, ast.BoolLit):
+            return "True" if node.value else "False"
+        if isinstance(node, ast.Var):
+            return py_identifier(node.name)
+        if isinstance(node, ast.UnaryOp):
+            inner = self.int_expr(node.operand)
+            if node.op == "-":
+                return f"(-({inner}))"
+            return f"(not ({inner}))"
+        if isinstance(node, ast.BinOp):
+            left = self.int_expr(node.left)
+            right = self.int_expr(node.right)
+            return f"(({left}) {node.op} ({right}))"
+        if isinstance(node, ast.Compare):
+            left = self.int_expr(node.operands[0])
+            right = self.int_expr(node.operands[1])
+            return f"(({left}) {node.ops[0]} ({right}))"
+        if isinstance(node, ast.Call):
+            args = [self.int_expr(argument) for argument in node.args]
+            return self.int_self_call(node, args)
+        raise AssertionError(f"Unexpected int function expression: {type(node).__name__}")
+
+    def int_self_call(self, node: ast.Call, args: list[str]) -> str:
+        """Call the int twin directly, checking Bibo's recursion limit at the call site."""
+        line, col = node.line, node.col
+        depth = self.new_temp()
+        tmp = self.new_temp()
+        self.emit(f"{depth} = {helper('depth')} + 1", line, col)
+        self.emit(f"if {depth} <= {MAX_CALL_DEPTH}:", line, col)
+        self.indent += 1
+        self.emit(f"{tmp} = {self.int_name}({', '.join(args)}, {depth})", line, col)
+        self.indent -= 1
+        self.emit("else:", line, col)
+        self.indent += 1
+        self.emit(f"{helper('depth_error')}({line}, {col})", line, col)
+        self.indent -= 1
+        return tmp
 
     # --- expression helpers ----------------------------------------------
     def lock_value(self, expression: str, node: ast.Node | None, line: int = 1, col: int = 1) -> str:
@@ -1057,7 +1684,15 @@ class PythonCodeGen:
                 continue
             if _contains_call(child):
                 for expression, pending_node in pending:
-                    parts.append(self.lock_value(expression, pending_node, line, col))
+                    if (
+                        isinstance(pending_node, ast.Var)
+                        and self.is_call_stable(pending_node.name)
+                    ):
+                        # Reading this local variable again after the call is
+                        # safe: no function can see or change it.
+                        parts.append(expression)
+                    else:
+                        parts.append(self.lock_value(expression, pending_node, line, col))
                 pending = []
                 parts.append(self.compile_expr(child))
             else:
@@ -1100,6 +1735,9 @@ class PythonCodeGen:
             obj = self.compile_pure(node.obj)
             index = self.compile_pure(node.index)
             fast = self.list_index_fast(node.obj, node.index, obj, index, line, col)
+            if fast is not None:
+                return fast
+            fast = self.map_index_fast(node.obj, node.index, obj, index, line, col)
             if fast is not None:
                 return fast
             return f"{helper('index')}({obj}, {index}, {line}, {col})"
@@ -1147,9 +1785,10 @@ class PythonCodeGen:
     ) -> str | None:
         """Inline list[constant] for a simple target, with the helper as fallback.
 
-        For example the state[0] in a closure counter. The guard only inlines
-        exact lists and a non-negative literal index, so strings, maps,
-        negative indexes and out-of-range errors keep their normal rules.
+        For example the state[0] in a closure counter. A non-negative literal
+        index is required, so strings, maps, negative indexes and out-of-range
+        errors keep their normal rules. An intlist is a fixed-size local list
+        that cannot fail here, so it needs no check at all.
         """
         if not (self.is_simple_atom(obj_node) and self.is_int_literal(index_node)):
             return None
@@ -1158,22 +1797,56 @@ class PythonCodeGen:
         value = index_node.value  # type: ignore[attr-defined]
         if value < 0:
             return None
+        kind = self.expr_kind(obj_node) if isinstance(obj_node, ast.Var) else None
+        if kind == "intlist":
+            return f"{obj}[{index}]"
         fallback = f"{helper('index')}({obj}, {index}, {line}, {col})"
-        guard = (
-            f"{helper('type')}({obj}) is {helper('list')} "
-            f"and {index} < {helper('len')}({obj})"
-        )
+        if kind == "list":
+            # The analysis already knows this local is always a list.
+            guard = f"{index} < {helper('len')}({obj})"
+        else:
+            guard = (
+                f"{helper('type')}({obj}) is {helper('list')} "
+                f"and {index} < {helper('len')}({obj})"
+            )
         return f"({obj}[{index}] if {guard} else {fallback})"
 
-    def known_type(self, node: ast.Node) -> str | None:
-        """The inferred type ('int' or 'str') of a simple expression, if known."""
+    def map_index_fast(
+        self, obj_node: ast.Node, index_node: ast.Node, obj: str, index: str, line: int, col: int
+    ) -> str | None:
+        """Inline map[string key] for a known map and string key.
+
+        ``dict.get`` with a private sentinel does the lookup in one step. A
+        missing key takes the helper path so Bibo's error message, line and
+        column stay the same. The sentinel never leaves the runtime, so a
+        Bibo map can never contain it.
+        """
+        if self.expr_kind(obj_node) != "dict" or self.expr_kind(index_node) != "str":
+            return None
+        found = self.new_temp()
+        missing = helper("missing")
+        fallback = f"{helper('index')}({obj}, {index}, {line}, {col})"
+        return (
+            f"({found} if ({found} := {obj}.get({index}, {missing})) is not {missing} "
+            f"else {fallback})"
+        )
+
+    def expr_kind(self, node: ast.Node) -> str | None:
+        """The inferred type of an expression when the analysis knows it."""
         if isinstance(node, ast.NumberLit):
             return "int" if type(node.value) is int else None
         if isinstance(node, ast.StringLit):
             return "str"
-        if isinstance(node, ast.Var) and self.type_scopes:
-            return self.type_scopes[-1].get(node.name)
-        return None
+        if isinstance(node, ast.BoolLit) or not self.type_scopes:
+            return None
+        types = self.type_scopes[-1]
+        kind = _infer_expr_type(node, types, types)
+        return kind if kind in _KNOWN_TYPES else None
+
+    def known_type(self, node: ast.Node) -> str | None:
+        """The inferred type ('int' or 'str') of a simple expression, if known."""
+        kind = self.expr_kind(node)
+        return kind if kind in ("int", "str") else None
 
     @staticmethod
     def is_int_literal(node: ast.Node) -> bool:
@@ -1205,6 +1878,17 @@ class PythonCodeGen:
         if isinstance(node, ast.Compare):
             return any(self.has_short_circuit(operand) for operand in node.operands)
         return False
+
+    def is_call_stable(self, name: str) -> bool:
+        """True when a function call cannot change this variable's binding.
+
+        Function locals and parameters are private to their call, and the
+        localized top-level variables are not read by any function. Such a
+        read may stay in place across a call in the same expression.
+        """
+        if self.func_scopes:
+            return name in self.func_scopes[-1]
+        return name in self.localized_top
 
     def can_cache_in_loop(self, name: str) -> bool:
         """A local (or localized top-level) variable whose value a loop body cannot rebind."""
@@ -1256,44 +1940,51 @@ class PythonCodeGen:
     ) -> str:
         """Inline plain integer arithmetic, falling back to the shared helper.
 
-        The fast path only duplicates variables and literals, never calls or
-        operations, so evaluation order and side effects stay the same.
+        Operands with an inferred type use plain Python operators directly.
+        Unknown operands only inline when they are simple atoms, because a
+        runtime guard may repeat an operand; evaluation order stays the same.
         """
         fallback = f"{helper(_HELPERS[op])}({left}, {right}, {line}, {col})"
         if op not in ("+", "-", "*", "/", "%", "**"):
-            return fallback
-        if not (self.is_simple_atom(left_node) and self.is_simple_atom(right_node)):
             return fallback
         if isinstance(left_node, ast.BoolLit) or isinstance(right_node, ast.BoolLit):
             return fallback
         left_known = self.known_type(left_node)
         right_known = self.known_type(right_node)
         # Both operands have an inferred type: plain Python gives the same
-        # result as Bibo's rules, so no runtime type checks are needed.
+        # result as Bibo's rules, so no runtime type checks are needed. Each
+        # operand appears once, so this also works for index reads and other
+        # pure expressions, not just variables and literals.
         if left_known == "int" and right_known == "int":
+            # Parenthesize both sides: a left operand such as the compiled
+            # "-2" of (-2) ** 2 must not be re-parsed as -(2 ** 2).
             if op in ("+", "-", "*"):
-                return f"({left} {op} {right})"
+                return f"(({left}) {op} ({right}))"
             if op == "**":
                 if self.is_int_literal(right_node) and right_node.value >= 0:  # type: ignore[attr-defined]
-                    return f"({left} ** {right})"
+                    return f"(({left}) ** ({right}))"
             elif op in ("/", "%"):
                 if self.is_int_literal(right_node) and right_node.value != 0:  # type: ignore[attr-defined]
-                    return f"({left} {op} {right})"
+                    return f"(({left}) {op} ({right}))"
         elif op == "+":
             if left_known == "str" and right_known == "str":
-                return f"({left} + {right})"
+                return f"(({left}) + ({right}))"
             if left_known == "str" and right_known == "int":
-                return f"({left} + {helper('text')}({right}))"
+                return f"(({left}) + {helper('text')}({right}))"
             if left_known == "int" and right_known == "str":
-                return f"({helper('text')}({left}) + {right})"
+                return f"({helper('text')}({left}) + ({right}))"
         if left_known == "str" or right_known == "str":
+            return fallback
+        if isinstance(left_node, ast.NumberLit) and not self.is_int_literal(left_node):
+            return fallback
+        if isinstance(right_node, ast.NumberLit) and not self.is_int_literal(right_node):
+            return fallback
+        # A runtime guard may repeat an operand, so it only handles simple
+        # variables and literals; anything else keeps the helper call.
+        if not (self.is_simple_atom(left_node) and self.is_simple_atom(right_node)):
             return fallback
         left_lit = self.is_int_literal(left_node)
         right_lit = self.is_int_literal(right_node)
-        if isinstance(left_node, ast.NumberLit) and not left_lit:
-            return fallback
-        if isinstance(right_node, ast.NumberLit) and not right_lit:
-            return fallback
         checks: list[str] = []
         if not left_lit and left_known != "int":
             checks.append(self.int_type_check(left, left_node))
@@ -1322,22 +2013,24 @@ class PythonCodeGen:
         line: int, col: int,
     ) -> str:
         fallback = f"{helper(_HELPERS[op])}({left}, {right}, {line}, {col})"
-        if not (self.is_simple_atom(left_node) and self.is_simple_atom(right_node)):
-            return fallback
         if isinstance(left_node, ast.BoolLit) or isinstance(right_node, ast.BoolLit):
             return fallback
         left_known = self.known_type(left_node)
         right_known = self.known_type(right_node)
         if left_known is not None and left_known == right_known:
-            return f"({left} {op} {right})"
+            return f"(({left}) {op} ({right}))"
         if left_known == "str" or right_known == "str":
+            return fallback
+        if isinstance(left_node, ast.NumberLit) and not self.is_int_literal(left_node):
+            return fallback
+        if isinstance(right_node, ast.NumberLit) and not self.is_int_literal(right_node):
+            return fallback
+        # A runtime guard may repeat an operand, so it only handles simple
+        # variables and literals; anything else keeps the helper call.
+        if not (self.is_simple_atom(left_node) and self.is_simple_atom(right_node)):
             return fallback
         left_lit = self.is_int_literal(left_node)
         right_lit = self.is_int_literal(right_node)
-        if isinstance(left_node, ast.NumberLit) and not left_lit:
-            return fallback
-        if isinstance(right_node, ast.NumberLit) and not right_lit:
-            return fallback
         checks: list[str] = []
         if not left_lit and left_known != "int":
             checks.append(self.int_type_check(left, left_node))
@@ -1479,14 +2172,27 @@ class PythonCodeGen:
     def compile_call(self, node: ast.Call) -> str:
         line, col = node.line, node.col
         label = _callee_label(node.callee)
+        self_recursive = (
+            isinstance(node.callee, ast.Var)
+            and node.callee.name == self.current_func
+            and self.current_func in self.stable_functions
+            and self.current_arity is not None
+            and self.current_arity[0] <= len(node.args) <= self.current_arity[1]
+            and not (self.func_scopes and self.current_func in self.func_scopes[-1])
+        )
         if isinstance(node.callee, ast.Var):
             name = node.callee.name
-            callee = self.new_temp()
-            kind = "var" if self.is_local_or_free(name) else "call_global"
-            self.emit(
-                f"{callee} = {py_identifier(name)}",
-                node.callee.line, node.callee.col, kind, name,
-            )
+            if self_recursive:
+                # The call goes straight to the generated function below, so
+                # reading the (stable) function name again is dead work.
+                callee = ""
+            else:
+                callee = self.new_temp()
+                kind = "var" if self.is_local_or_free(name) else "call_global"
+                self.emit(
+                    f"{callee} = {py_identifier(name)}",
+                    node.callee.line, node.callee.col, kind, name,
+                )
         else:
             callee_value = self.compile_expr(node.callee)
             callee = self.lock_value(callee_value, node.callee)
@@ -1509,14 +2215,6 @@ class PythonCodeGen:
         )
         depth = self.new_temp()
         error = self.new_temp()
-        self_recursive = (
-            isinstance(node.callee, ast.Var)
-            and node.callee.name == self.current_func
-            and self.current_func in self.stable_functions
-            and self.current_arity is not None
-            and self.current_arity[0] <= len(args) <= self.current_arity[1]
-            and not (self.func_scopes and self.current_func in self.func_scopes[-1])
-        )
         if self_recursive:
             body_name = helper("fn_" + py_identifier(self.current_func).lstrip("_"))
             self.emit(f"{depth} = {helper('engine')}.depth + 1", line, col)
@@ -1634,7 +2332,7 @@ class ModuleInfo:
         return None
 
 
-def _read_member(target: Any, name: str, line: int, col: int) -> Any:
+def _read_member(target: 'Any', name: str, line: int, col: int) -> 'Any':
     if isinstance(target, Module):
         return target.get_member(name, line, col)
     raise BiboRuntimeError(
@@ -1649,10 +2347,10 @@ class PyBackend:
 
     def __init__(
         self,
-        stdout: Any = None,
-        stdin: Any = None,
+        stdout: 'Any' = None,
+        stdin: 'Any' = None,
         echo: bool = False,
-        base_dir: str | Path | None = None,
+        base_dir: 'str | Path | None' = None,
         argv: list[str] | None = None,
     ) -> None:
         self.stdout = stdout if stdout is not None else sys.stdout
@@ -1661,17 +2359,17 @@ class PyBackend:
         self.base_dir = os.fspath(base_dir) if base_dir is not None else os.getcwd()
         self.stdlib_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib")
         self.argv = list(argv or [])
-        self.builtins: dict[str, Any] = {
+        self.builtins: 'dict[str, Any]' = {
             name: BuiltinFunction(name, func) for name, func in BUILTINS.items()
         }
-        self.globals: dict[str, Any] = dict(self.builtins)
+        self.globals: 'dict[str, Any]' = dict(self.builtins)
         self.globals["args"] = list(self.argv)
         self.modules: dict = {}
         self.loading: list = []
         self.depth = 0
         self._infos: dict[str, ModuleInfo] = {}
         self._info_counter = 0
-        self._main_namespace: dict[str, Any] | None = None
+        self._main_namespace: 'dict[str, Any] | None' = None
 
     # --- output -----------------------------------------------------------
     def write(self, text: str) -> None:
@@ -1681,8 +2379,8 @@ class PyBackend:
         self.stdout.flush()
 
     # --- namespace --------------------------------------------------------
-    def _new_namespace(self, include_args: bool) -> dict[str, Any]:
-        ns: dict[str, Any] = {name: value for name, value in self.builtins.items()}
+    def _new_namespace(self, include_args: bool) -> 'dict[str, Any]':
+        ns: 'dict[str, Any]' = {name: value for name, value in self.builtins.items()}
         ns["__builtins__"] = {}
         ns[helper("CATCH_ERRORS")] = (BiboRuntimeError, NameError, RecursionError)
         ns[helper("pytype")] = _PY_TYPE
@@ -1692,6 +2390,7 @@ class PyBackend:
         ns[helper("text")] = str
         ns[helper("len")] = len
         ns[helper("list")] = list
+        ns[helper("missing")] = _MISSING
         for name, function in _RUNTIME_FUNCTIONS.items():
             ns[helper(name)] = function
         ns[helper("call")] = call_value
@@ -1707,14 +2406,14 @@ class PyBackend:
             ns["args"] = self.globals["args"]
         return ns
 
-    def _helper_import_module(self, name: str, line: int, col: int) -> Any:
+    def _helper_import_module(self, name: str, line: int, col: int) -> 'Any':
         return self.load_module(name, line, col)
 
-    def _helper_import_from(self, module_name: str, member_name: str, line: int, col: int) -> Any:
+    def _helper_import_from(self, module_name: str, member_name: str, line: int, col: int) -> 'Any':
         loaded = self.load_module(module_name, line, col)
         return loaded.get_member(member_name, line, col)
 
-    def _helper_echo(self, value: Any) -> None:
+    def _helper_echo(self, value: 'Any') -> None:
         if value is not None:
             self.write(echo_value(value) + "\n")
 
@@ -1747,7 +2446,7 @@ class PyBackend:
         )
 
     @staticmethod
-    def _attach_module_source(error: BiboError, path: Path, source: str) -> None:
+    def _attach_module_source(error: BiboError, path: 'Path', source: str) -> None:
         if error.filename is None:
             error.filename = str(path)
             error.source = source
@@ -1806,7 +2505,7 @@ class PyBackend:
         finally:
             self.loading.pop()
 
-        members: dict[str, Any] = {}
+        members: 'dict[str, Any]' = {}
         for bibo_name in generated.global_names:
             if bibo_name.startswith("_"):
                 continue
@@ -1822,11 +2521,11 @@ class PyBackend:
         return module
 
     # --- running ----------------------------------------------------------
-    def run(self, program: ast.Program, source: str | None = None) -> Any:
+    def run(self, program: ast.Program, source: str | None = None) -> 'Any':
         generated = generate_python(program, echo=self.echo)
         return self.run_generated(generated, source)
 
-    def run_generated(self, generated: GeneratedCode, source: str | None = None) -> Any:
+    def run_generated(self, generated: GeneratedCode, source: str | None = None) -> 'Any':
         """Run code returned by generate_python (used by run() and profiling)."""
         info = self._register_info(generated, source, None, True)
         if self._main_namespace is None:
@@ -1839,28 +2538,28 @@ class PyBackend:
             self._sync_globals(info, self._main_namespace)
         return result
 
-    def _sync_globals(self, info: ModuleInfo, ns: dict[str, Any]) -> None:
+    def _sync_globals(self, info: ModuleInfo, ns: 'dict[str, Any]') -> None:
         for name in info.global_names:
             python_name = py_identifier(name)
             if python_name in ns:
                 self.globals[name] = ns[python_name]
 
-    def call_function(self, func: Any, args: list[Any], line: int, col: int) -> Any:
+    def call_function(self, func: 'Any', args: 'list[Any]', line: int, col: int) -> 'Any':
         """Call a Bibo function directly from Python."""
         return call_value(self, func, tuple(args), func.name if hasattr(func, "name") else None, line, col)
 
-    def _make_publisher(self, info: ModuleInfo, ns: dict[str, Any]):
+    def _make_publisher(self, info: ModuleInfo, ns: 'dict[str, Any]'):
         """Return a helper that copies generated main locals into the module namespace."""
         names = [py_identifier(name) for name in info.global_names]
 
-        def publish(values: dict[str, Any]) -> None:
+        def publish(values: 'dict[str, Any]') -> None:
             for name in names:
                 if name in values:
                     ns[name] = values[name]
 
         return publish
 
-    def _execute(self, source: str, info: ModuleInfo, ns: dict[str, Any]) -> Any:
+    def _execute(self, source: str, info: ModuleInfo, ns: 'dict[str, Any]') -> 'Any':
         ns[helper("publish")] = self._make_publisher(info, ns)
         code = compile(source, info.pyfile, "exec")
         old_limit = sys.getrecursionlimit()
@@ -1881,7 +2580,7 @@ class PyBackend:
         return None
 
     # --- error translation ------------------------------------------------
-    def _generated_frames(self, tb: Any) -> list[tuple[ModuleInfo, int]]:
+    def _generated_frames(self, tb: 'Any') -> list[tuple[ModuleInfo, int]]:
         frames: list[tuple[ModuleInfo, int]] = []
         while tb is not None:
             code = tb.tb_frame.f_code
@@ -1935,7 +2634,7 @@ class PyBackend:
         error._bibo_finalized = True  # type: ignore[attr-defined]
         return error
 
-    def _finalize_error(self, error: BiboError, tb: Any) -> None:
+    def _finalize_error(self, error: BiboError, tb: 'Any') -> None:
         if getattr(error, "_bibo_finalized", False):
             return
         frames = self._generated_frames(tb)
@@ -1963,7 +2662,9 @@ class PyBackend:
         trace: list[tuple[str, int, int]] = []
         for info, lineno in reversed(kept[:-1]):
             record = info.record(lineno)
-            if record is not None:
+            # The wrapper frame that hands an all-int call to its specialized
+            # twin is not a Bibo call of its own, so it adds no trace line.
+            if record is not None and record.kind != "int_dispatch":
                 trace.append((record.func_name, record.line, 0))
         if not error.trace:
             error.trace = trace[:MAX_CALL_DEPTH]

@@ -55,8 +55,6 @@ Notes:
 - f-strings are turned into ordinary string concatenations by the lexer.
 """
 
-from __future__ import annotations
-
 from . import ast_nodes as ast
 from .errors import BiboSyntaxError
 from .tokens import Token, TokenType

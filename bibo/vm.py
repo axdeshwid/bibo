@@ -113,12 +113,10 @@ from .runtime import (
     Function,
     Frame,
     Module,
-    _BINOP_FUNCS,
     _arity_error,
     _range_triple,
     add_values,
     check_user_args,
-    compare_op,
     compare_values,
     contains_values,
     div_values,
@@ -129,6 +127,15 @@ from .runtime import (
     mod_values,
     mul_values,
     neg_value,
+    op_add,
+    op_eq,
+    op_ge,
+    op_gt,
+    op_le,
+    op_lt,
+    op_mul,
+    op_ne,
+    op_sub,
     power_values,
     slice_value,
     store_index,
@@ -138,6 +145,31 @@ from .runtime import (
     undefined_variable_message,
     values_equal,
 )
+
+# Comparison and binary opcode tables belong to the VM; the fast backend
+# never touches opcodes, so runtime.py stays free of a bytecode import.
+_CMP_TEXT = {bc.LT: "<", bc.LE: "<=", bc.GT: ">", bc.GE: ">="}
+
+_BINOP_FUNCS: dict[int, Callable[[Any, Any], Any]] = {
+    bc.ADD: op_add,
+    bc.SUB: op_sub,
+    bc.MUL: op_mul,
+    bc.EQ: op_eq,
+    bc.NE: op_ne,
+    bc.LT: op_lt,
+    bc.LE: op_le,
+    bc.GT: op_gt,
+    bc.GE: op_ge,
+}
+
+
+def compare_op(sub: int, left: Any, right: Any, line: int, col: int) -> bool:
+    """Comparison opcode for the fused compare-and-jump instructions."""
+    if sub == bc.EQ:
+        return values_equal(left, right)
+    if sub == bc.NE:
+        return not values_equal(left, right)
+    return compare_values(_CMP_TEXT[sub], left, right, line, col)
 
 class VM:
     def __init__(

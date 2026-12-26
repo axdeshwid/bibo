@@ -9,8 +9,6 @@ Usage:
     python -m bibo file.bibo   (from the source folder, without installing)
 """
 
-from __future__ import annotations
-
 import os
 import sys
 
@@ -196,14 +194,21 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Error: file not found: {first}", file=sys.stderr)
         return 2
     try:
-        with open(first, "r", encoding="utf-8-sig") as handle:
-            source = handle.read()
-    except UnicodeDecodeError:
-        print(f"Error: '{first}' is not valid UTF-8. Save the file with UTF-8 encoding.", file=sys.stderr)
-        return 2
+        with open(first, "rb") as handle:
+            data = handle.read()
     except OSError as error:
         print(f"Error: could not read '{first}': {error}", file=sys.stderr)
         return 2
+    if data.startswith(b"\xef\xbb\xbf"):
+        data = data[3:]
+    try:
+        source = data.decode("utf-8")
+    except UnicodeDecodeError:
+        print(f"Error: '{first}' is not valid UTF-8. Save the file with UTF-8 encoding.", file=sys.stderr)
+        return 2
+    if "\r" in source:
+        # Keep the same line endings as text mode's universal newlines.
+        source = source.replace("\r\n", "\n").replace("\r", "\n")
 
     try:
         from .lexer import Lexer

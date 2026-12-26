@@ -8,7 +8,7 @@
             <p>Honest measurements and the same small web app in both languages. Bibo is not trying to replace Python; it is a small, readable language for learning and small projects.</p>
         </div>
         <div class="compare-grid">
-            <div class="compare-card"><h3>Speed improvement</h3><p class="big-number">{{ best_speedup_s }}x <small>faster than v0.6.0 on {{ best_benchmark }} (best benchmark)</small></p><p>The fast backend compiles Bibo to Python source. The main branch adds typed locals, fast top-level locals, direct Python function calls and inline list/string/index fast paths on top of the v0.7.0 work; the reference VM also got faster.</p></div>
+            <div class="compare-card"><h3>Speed improvement</h3><p class="big-number">{{ best_speedup_s }}x <small>faster than v0.6.0 on {{ best_benchmark }} (best benchmark)</small></p><p>The fast backend compiles Bibo to Python source. The main branch adds typed locals, pure-integer twins for recursive and loop functions, typed lists and maps with inline lookup/store paths, fast top-level locals and direct Python function calls on top of the v0.7.0 work; the reference VM also got faster.</p></div>
             <div class="compare-card"><h3>Gap to CPython</h3><p class="big-number">{{ best_ratio_s }}&ndash;{{ worst_ratio_s }}x <small>slower than CPython 3.11</small></p><p>CPython is still faster and has a huge ecosystem. On the current main branch Bibo's fast backend is about {{ best_ratio_s }} to {{ worst_ratio_s }} times slower on these programs, instead of about 3 to 40 times slower in v0.6.0.</p></div>
         </div>
         <h3 class="mt-3" style="font-size:1.35rem;letter-spacing:-.03em">Speed comparison</h3>

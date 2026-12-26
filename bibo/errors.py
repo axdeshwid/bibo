@@ -1,7 +1,5 @@
 """Bibo error classes and pretty error formatting."""
 
-from __future__ import annotations
-
 
 class BiboError(Exception):
     """Base class of every error Bibo can raise."""
