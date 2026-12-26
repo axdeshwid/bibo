@@ -1302,6 +1302,7 @@ bibo test v06 -v                                           # map, try/catch, f-s
 bibo test v07 -v                                           # hızlı arka uç, VM eşdeğerliği, sıra, rastgele ifadeler, CLI
 bibo test v08 -v                                           # web handle/sunucu, şablon, JSON, defter, fetch
 bibo test v09 -v                                           # şablonlar, statik, oturum, yükleme, sqlite, notes sitesi
+bibo test v10 -v                                           # yardımcılar, komutlar ve hızlı arka uç regresyon testleri
 bibo test website -v                                       # Bibo site derlemesi, önizlemeler, kaynaklar, Pages workflow
 bibo test tests.test_bibo.TestModules -v                   # modül ve import testleri (noktalı adlar da çalışır)
 bibo run examples/maps.bibo                                # tek bir örneği çalıştır

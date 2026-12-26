@@ -54,6 +54,7 @@ Son satırlarda `Ran 605 tests in ...` ve `OK` görmelisin. Bibo'nun kendi test 
 .\bibo.cmd test v07 -v                                 # v0.7: hızlı arka uç, VM eşdeğerliği, CLI seçenekleri
 .\bibo.cmd test v08 -v                                 # v0.8: web handle/sunucu, şablon, JSON, defter, fetch
 .\bibo.cmd test v09 -v                                 # v0.9: şablonlar, statik, oturum, yükleme, sqlite, notes sitesi
+.\bibo.cmd test v10 -v                                 # yardımcılar, komutlar ve hızlı arka uç regresyon testleri
 .\bibo.cmd test website -v                             # proje sitesi: Bibo ile derleme, önizlemeler, kaynaklar, Pages workflow
 .\bibo.cmd run --emit-python examples/hello.bibo       # hızlı arka ucun ürettiği Python kodu
 .\bibo.cmd run --vm examples/hello.bibo                # referans VM ile çalıştır

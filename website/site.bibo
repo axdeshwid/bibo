@@ -392,7 +392,7 @@ fn is_space(ch) {
 }
 
 fn scan_test_count(source) {
-    # Find the number in text like "suite now has 604 tests".
+    # Find the number in text like "suite now has 605 tests".
     markers = ["suite now has", "suite has", "has"]
     i = 0
     while i < len(source) {
