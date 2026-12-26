@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section" style="padding-bottom:0">
+    <div class="wrap">
+        <div class="section-head">
+            <p class="eyebrow">Web showcase</p>
+            <h2>See every website innovation and its code.</h2>
+            <p>The previous simple website from v0.8.0 and the complete Bibo Notes site from v0.9.0 are both here, with live browser previews and the actual source files. Future web releases are added to <code>showcase_entries()</code> in <code>website/site.bibo</code> and to <code>website/templates/</code>.</p>
+        </div>
+        <div class="callout"><div><strong>How to run the real sites</strong><p>From the Bibo folder: <code>bibo serve examples/web/hello_site.bibo 8080</code> for the v0.8 example, or <code>bibo serve examples/web/notes_site.bibo 8080</code> for the v0.9 notes site. Then open <code>http://127.0.0.1:8080/</code>.</p></div></div>
+    </div>
+</section>
+{% for entry in entries %}
+<section class="section" id="{{ entry.slug }}">
+    <div class="wrap">
+        <div class="section-head">
+            <p class="eyebrow">{{ entry.version }} · {{ entry.date }}{% if entry.current %} · current{% endif %}</p>
+            <h2>{{ entry.title }}</h2>
+            <p>{{ entry.summary }}</p>
+        </div>
+        <div class="showcase-grid">
+            <div class="showcase-card">
+                <div class="browser {{ entry.iframe_class }}">
+                    <div class="browser-bar"><span class="window-dot red"></span><span class="window-dot yellow"></span><span class="window-dot green"></span><span class="browser-url">axdeshwid.github.io/bibo/{{ entry.preview_label }}</span></div>
+                    <iframe src="{{ entry.preview }}" title="{{ entry.title }} live preview" loading="lazy"></iframe>
+                </div>
+                <div class="showcase-body">
+                    <span class="version{% if entry.current %} current{% endif %}">{{ entry.version }}{% if entry.current %} · current{% endif %}</span>
+                    <h3>Live browser preview</h3>
+                    <p>{{ entry.tagline }}</p>
+                    <div class="button-row"><a class="button small" href="{{ entry.preview }}">Open full preview</a></div>
+                </div>
+            </div>
+            <div class="card">
+                <h3>What this release added</h3>
+                <ul style="margin:.6rem 0 0;padding-left:1.15rem;color:var(--muted)">{% for item in entry.highlights %}<li>{{ item }}</li>{% endfor %}</ul>
+                <div class="tag-list" style="margin-top:1rem">{% for tag in entry.tags %}<span class="tag">{{ tag }}</span>{% endfor %}</div>
+                <p style="font-size:.88rem;margin-top:.5rem">The browser previews are static demos. The real code below runs with Bibo, the built-in web server and SQLite.</p>
+            </div>
+        </div>
+        <div class="mt-3">
+            <h3 style="letter-spacing:-.03em;margin-bottom:.7rem">Source code from {{ entry.version }}</h3>
+            <div class="code-browser" data-code-browser>
+                <div class="code-tabs">{% for source in entry.sources %}<button class="code-tab{% if loop.first %} active{% endif %}" data-tab="code-{{ entry.slug }}-{{ loop.index0 }}" type="button">{{ source.name }}</button>{% endfor %}</div>
+                <div class="code-panes">{% for source in entry.sources %}<section class="code-pane{% if loop.first %} active{% endif %}" id="code-{{ entry.slug }}-{{ loop.index0 }}"><div class="code-head"><span>{{ source.name }}</span><span><a href="{{ github }}/blob/main/{{ source.repo }}" style="color:#7dd3fc;margin-right:.7rem" rel="noopener">GitHub</a><a href="{{ source.raw }}" style="color:#7dd3fc;margin-right:.7rem">Raw file</a><button class="copy-button" data-copy type="button">Copy</button></span></div><pre><code>{{ source.code }}</code></pre></section>{% endfor %}</div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endfor %}
+<section class="section">
+    <div class="wrap">
+        <div class="section-head">
+            <p class="eyebrow">Under the hood</p>
+            <h2>Small pieces, easy to follow.</h2>
+        </div>
+        <div class="feature-grid">
+            <div class="card"><span class="icon">W</span><h3>bibo/lib/web.bibo</h3><p>Routes, static registration, input helper, sessions wiring, flash, middleware, responses, dispatch and error handling, written in Bibo.</p></div>
+            <div class="card"><span class="icon">P</span><h3>bibo/websupport.py</h3><p>HTTP parsing, multipart uploads, cookies, signed session files, static file reading, the local server and the HTTP client.</p></div>
+            <div class="card"><span class="icon">T</span><h3>bibo/webtemplate.py</h3><p>A safe template parser and evaluator: inheritance, loops, conditions, filters and HTML escaping by default, with no arbitrary Python calls.</p></div>
+            <div class="card"><span class="icon">S</span><h3>bibo/sqlitemodule.py</h3><p>SQLite helpers behind the sqlite module: connections, parameterized queries, row maps and readable SQL errors.</p></div>
+        </div>
+        <div class="callout mt-3"><div><strong>Built by Bibo itself</strong><p>This page is generated by <code>website/site.bibo</code>, a Bibo program that reads this repository with the <code>files</code> module, reads the benchmark JSON with <code>web.json_parse</code>, fills the templates in <code>website/templates/</code> with <code>web.render_file</code> and writes the static site. Adding an entry to <code>showcase_entries()</code> and a preview template adds a new card, preview and code browser automatically. Future releases continue from here.</p></div></div>
+    </div>
+</section>
+{% endblock %}

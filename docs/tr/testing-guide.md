@@ -10,7 +10,7 @@ Bu rehber Bibo'yu kendi bilgisayarında adım adım denemen için yazıldı. Ter
 python tools/self_check.py
 ```
 
-Bu script sırayla Python sürümünü, 582 otomatik testi, dilin özelliklerini (v0.5'ten modüller ve standart kütüphane, v0.6'dan map'ler, dilimleme, `try` / `catch`, f-string'ler ve dosyalar, v0.8'den `web` modülü, v0.9'dan şablonlar, statik dosyalar, oturumlar ve `sqlite` dahil), örnek dosyaları, proje sitesinin derlemesini ve REPL'i kontrol eder. Her satırın başında `[OK]` görürsen iş tamamdır:
+Bu script sırayla Python sürümünü, 598 otomatik testi, dilin özelliklerini (v0.5'ten modüller ve standart kütüphane, v0.6'dan map'ler, dilimleme, `try` / `catch`, f-string'ler ve dosyalar, v0.8'den `web` modülü, v0.9'dan şablonlar, statik dosyalar, oturumlar ve `sqlite` dahil), örnek dosyaları, Bibo'nun kendi ürettiği proje sitesinin derlemesini ve REPL'i kontrol eder. Her satırın başında `[OK]` görürsen iş tamamdır:
 
 ```text
 Bibo 0.9.0 - self check
@@ -22,7 +22,7 @@ Bibo 0.9.0 - self check
 All good! Bibo works.
 ```
 
-Bir satırda `[FAIL]` görürsen ayrıntı için `python -m unittest` çalıştır.
+Bir satırda `[FAIL]` görürsen ayrıntı için `.\bibo.cmd test` (ya da `python -m bibo test`) çalıştır.
 
 VS Code eklentisinin yardımcı fonksiyonlarının ayrı kontrolleri de var. Node.js kuruluysa şunu çalıştır:
 
@@ -35,31 +35,31 @@ On bir `ok` satırı ve `All 11 extension checks passed.` görmelisin. Bu kontro
 ## 2. Otomatik testleri kendin çalıştır
 
 ```powershell
-python -m unittest
+.\bibo.cmd test
 ```
 
-Son satırlarda `Ran 582 tests in ...` ve `OK` görmelisin. Tek bir grubu görmek istersen:
+Son satırlarda `Ran 598 tests in ...` ve `OK` görmelisin. Bibo'nun kendi test komutu budur; `pip install .` ile kurduysan `bibo test`, kurmadan Windows'ta `bibo.cmd test`, Linux/macOS'ta ya da kaynak klasörde `python -m bibo test` aynı işi yapar. Tek bir grubu ya da tek bir testi görmek istersen:
 
 ```powershell
-python -m unittest tests.test_bibo.TestLists -v           # liste testleri
-python -m unittest tests.test_bibo.TestForLoops -v        # for döngüsü testleri
-python -m unittest tests.test_bibo.TestFunctions -v       # fonksiyon testleri
-python -m unittest tests.test_bibo.TestFlexibleSyntax -v  # esnek sözdizimi testleri
-python -m unittest tests.test_bibo.TestTruthiness -v      # koşul ve mantık testleri
-python -m unittest tests.test_bibo.TestMixedOperators -v  # metin birleştirme ve tekrar
-python -m unittest tests.test_bibo.TestModules -v         # modüller ve import
-python -m unittest tests.test_bibo.TestStandardLibrary -v # standart kütüphane
-python -m unittest tests.test_bibo.TestErrorBuiltin -v    # error() hazır fonksiyonu
-python -m unittest tests.test_v06 -v                      # v0.6: map, try/catch, f-string, dosya ...
-python -m unittest tests.test_v07 -v                      # v0.7: hızlı arka uç, VM eşdeğerliği, CLI seçenekleri
-python -m unittest tests.test_v08 -v                      # v0.8: web handle/sunucu, şablon, JSON, defter, fetch
-python -m unittest tests.test_v09 -v                      # v0.9: şablonlar, statik, oturum, yükleme, sqlite, notes sitesi
-python -m unittest tests.test_website -v                  # proje sitesi: derleme, önizlemeler, kaynak kopyaları, Pages workflow
-python -m bibo --emit-python examples/hello.bibo           # hızlı arka ucun ürettiği Python kodu
-python -m bibo --vm examples/hello.bibo                    # referans VM ile çalıştır
-python -m bibo examples/web/hello_site.bibo 8080           # küçük web örneğini başlat
-python -m bibo examples/web/notes_site.bibo 8080           # tam not defteri sitesini başlat
-python tools/build_website.py --output _site               # GitHub Pages sitesini _site klasörüne derle
+.\bibo.cmd test tests.test_bibo.TestLists -v           # liste testleri
+.\bibo.cmd test tests.test_bibo.TestForLoops -v        # for döngüsü testleri
+.\bibo.cmd test tests.test_bibo.TestFunctions -v       # fonksiyon testleri
+.\bibo.cmd test tests.test_bibo.TestFlexibleSyntax -v  # esnek sözdizimi testleri
+.\bibo.cmd test tests.test_bibo.TestTruthiness -v      # koşul ve mantık testleri
+.\bibo.cmd test tests.test_bibo.TestMixedOperators -v  # metin birleştirme ve tekrar
+.\bibo.cmd test tests.test_bibo.TestModules -v         # modüller ve import
+.\bibo.cmd test tests.test_bibo.TestStandardLibrary -v # standart kütüphane
+.\bibo.cmd test tests.test_bibo.TestErrorBuiltin -v    # error() hazır fonksiyonu
+.\bibo.cmd test v06 -v                                 # v0.6: map, try/catch, f-string, dosya ...
+.\bibo.cmd test v07 -v                                 # v0.7: hızlı arka uç, VM eşdeğerliği, CLI seçenekleri
+.\bibo.cmd test v08 -v                                 # v0.8: web handle/sunucu, şablon, JSON, defter, fetch
+.\bibo.cmd test v09 -v                                 # v0.9: şablonlar, statik, oturum, yükleme, sqlite, notes sitesi
+.\bibo.cmd test website -v                             # proje sitesi: Bibo ile derleme, önizlemeler, kaynaklar, Pages workflow
+.\bibo.cmd run --emit-python examples/hello.bibo       # hızlı arka ucun ürettiği Python kodu
+.\bibo.cmd run --vm examples/hello.bibo                # referans VM ile çalıştır
+.\bibo.cmd serve examples/web/hello_site.bibo 8080     # küçük web örneğini başlat
+.\bibo.cmd serve examples/web/notes_site.bibo 8080     # tam not defteri sitesini başlat
+.\bibo.cmd run website/site.bibo build _site           # GitHub Pages sitesini Bibo ile derle
 ```
 
 Testler `tests/test_bibo.py` dosyasında. Kendi testini eklemek için dosyanın sonundaki `if __name__ == "__main__":` satırının üstüne şunu ekle:

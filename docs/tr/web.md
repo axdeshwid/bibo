@@ -14,6 +14,7 @@ kurmak gerekmez:
 - dosya yükleme (`multipart/form-data`)
 - gerçek veritabanlı uygulamalar için küçük bir SQLite modülü
 - yerel HTTP sunucusu ve HTTP istemcisi
+- `web.json_parse`, `web.escape` ve `web.today` yardımcıları
 - port açmadan istek denemek için `web.handle`
 
 Amiral gemisi örnek
@@ -22,7 +23,7 @@ Amiral gemisi örnek
 ve özel 404 sayfası olan eksiksiz bir not defteri. Proje kökünden çalıştır:
 
 ```powershell
-python -m bibo examples/web/notes_site.bibo 8080
+bibo serve examples/web/notes_site.bibo 8080
 ```
 
 Sonra `http://127.0.0.1:8080/` adresini aç.
@@ -162,6 +163,16 @@ Yanıt map'inde `"status"`, `"headers"`, `"body"` ve `"set_cookies"` olur.
 bir `Set-Cookie` başlığı ekler. `web.delete_cookie(response, name)` çerezi
 sona erdirir. Çerez değerleri otomatik URL kodlanır, `req["cookies"]`
 içinde geri çözülür.
+
+### JSON, kaçış ve tarih
+
+- `web.json_parse(source)` JSON metnini Bibo map'leri, listeleri, metinleri,
+  sayıları, boolean'ları ve null değerlerine çevirir. Bozuk JSON satır ve
+  sütun bilgisiyle hata verir. Proje sitesi benchmark sonuçlarını
+  `benchmarks/results/*.json` bu fonksiyonla okur.
+- `web.escape(value)` elle Bibo koduyla kurulan HTML için bir değeri
+  HTML-kaçışından geçirir. `web.render` şablon çıktısını zaten kaçırır.
+- `web.today()` bugünün yerel tarihini `YYYY-MM-DD` olarak döndürür.
 
 ## Şablonlar
 
@@ -329,19 +340,22 @@ Proje kökünde dosya bırakmamak için kendi veritabanı ve oturum yollarını 
 verebilirsin:
 
 ```powershell
-python -m bibo examples/web/notes_site.bibo 8080 notes.db notes_sessions
+bibo serve examples/web/notes_site.bibo 8080 notes.db notes_sessions
 ```
 
 ## Proje sitesi
 
-Proje sitesi https://axdeshwid.github.io/bibo/ adresinde yayında. Bu
-repodan `tools/build_website.py` ile üretiliyor ve
-`.github/workflows/pages.yml` ile GitHub Pages'e gönderiliyor. v0.8.0'daki
-ilk web modülü ve v0.9.0'daki Bibo Notes sitesi dahil her web sürümü canlı
-tarayıcı önizlemesi ve kaynak koduyla sitede duruyor; sürüm zaman
-çizelgesi, hız ve kolaylık karşılaştırmaları da sitede var. Sitenin
-neleri gösterdiği ve yeni web sürümlerinin nasıl ekleneceği
-[`docs/website.md`](../website.md) dosyasında anlatılıyor.
+Proje sitesi https://axdeshwid.github.io/bibo/ adresinde yayında ve onu
+Bibo'nun kendisi üretiyor: `website/site.bibo` repoyu okuyup
+`website/templates/` içindeki şablonları `web.render_file` ile dolduruyor,
+benchmark JSON dosyalarını `web.json_parse` ile ayrıştırıyor ve statik siteyi
+`_site/` klasörüne yazıyor. `.github/workflows/pages.yml` bu programı
+çalıştırıp sonucu GitHub Pages'e gönderiyor. v0.8.0'daki ilk web modülü ve
+v0.9.0'daki Bibo Notes sitesi dahil her web sürümü canlı tarayıcı önizlemesi
+ve kaynak koduyla sitede duruyor; sürüm zaman çizelgesi, hız ve kolaylık
+karşılaştırmaları da sitede var. Sitenin neleri gösterdiği ve yeni web
+sürümlerinin nasıl ekleneceği [`docs/website.md`](../website.md) dosyasında
+anlatılıyor.
 
 ## Sınırlar
 
@@ -368,8 +382,9 @@ neleri gösterdiği ve yeni web sürümlerinin nasıl ekleneceği
 - `bibo/sqlitemodule.py`: SQLite yardımcıları
 - Tüm parçalar iki motorda (hızlı Python arka ucu ve referans VM) çalışır;
   `tests/test_v08.py` ve `tests/test_v09.py` bunları dener.
-- `tools/build_website.py` örnekleri, karşılaştırmaları ve changelog'u
-  `website/` klasöründeki statik GitHub Pages sitesine dönüştürür.
+- `website/site.bibo` ve `website/templates/` klasöründeki şablonlar statik
+  GitHub Pages sitesini üretir; Bibo ile yazılmıştır ve `web.render_file`,
+  `web.json_parse` ile `files` modülünü kullanır.
 
 Python ile hız ve kolaylık karşılaştırması için
 [`docs/tr/karsilastirma.md`](karsilastirma.md) ve

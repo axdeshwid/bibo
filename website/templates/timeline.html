@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section">
+    <div class="wrap">
+        <div class="section-head">
+            <p class="eyebrow">Release history</p>
+            <h2>Every version, generated from CHANGELOG.md.</h2>
+            <p>Bibo grows one release at a time. This timeline is read straight from the repository changelog by Bibo code and rendered with Bibo templates, so the website always follows the code.</p>
+        </div>
+        <div class="timeline">
+{% for release in timeline %}
+            <details class="release{% if release.unreleased %} unreleased{% endif %}"{% if release.open %} open{% endif %}>
+                <summary><span class="ver">{{ release.label }}</span><span class="date">{{ release.date }}</span>{% if release.badge %} <span class="pill accent" style="margin-left:.35rem">{{ release.badge }}</span>{% endif %}</summary>
+                <div class="release-body">{{ release.html | raw }}{% if release.link %}<div class="button-row mt-1"><a class="button small secondary" href="{{ release.link }}" rel="noopener">Release page</a></div>{% endif %}</div>
+            </details>
+{% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

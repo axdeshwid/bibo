@@ -16,7 +16,7 @@ Files:
 Run both from the project root:
 
 ```bash
-python -m bibo comparisons/bibo/hello_web.bibo 8000
+bibo serve comparisons/bibo/hello_web.bibo 8000
 python comparisons/python/hello_web.py 8001
 ```
 
@@ -207,8 +207,8 @@ syntax also means `7 // 2` is a comment, not division; that is why Bibo uses
 ## 5. Run the comparisons yourself
 
 ```bash
-python -m unittest tests.test_v08 -v
-python -m unittest tests.test_v07 -v
+bibo test v08 -v
+bibo test v07 -v
 python benchmarks/run_benchmarks.py
 ```
 

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section">
+    <div class="wrap">
+        <div class="empty" style="text-align:center;padding:4rem 1rem">
+            <p class="eyebrow">404</p>
+            <h1 style="font-size:clamp(2rem,6vw,3.4rem);letter-spacing:-.05em">We could not find that page.</h1>
+            <p class="muted" style="max-width:34rem;margin:0 auto 1.2rem">The link may be old, or the page moved. Try the showcase or go back to the home page.</p>
+            <div class="button-row" style="justify-content:center">
+                <a class="button" href="{{ home_href }}">Home</a>
+                <a class="button secondary" href="{{ showcase_href }}">Web showcase</a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

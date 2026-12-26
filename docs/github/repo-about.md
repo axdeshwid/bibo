@@ -7,7 +7,7 @@ and topics. Update this file at the same time so it stays in sync.
 ## Description (About)
 
 ```text
-A small programming language written from scratch in Python: lexer, parser, bytecode compiler, reference VM, fast backend, maps, modules, a Bibo stdlib with a web toolkit and SQLite, REPL and tests. No dependencies. v0.9.0 adds templates, sessions and a notes website. Site: https://axdeshwid.github.io/bibo/
+A small programming language written from scratch in Python: lexer, parser, bytecode compiler, reference VM, fast backend, maps, modules, a Bibo stdlib with a web toolkit and SQLite, REPL and tests. No dependencies. v0.9.0 adds templates, sessions and a notes website. Site: https://axdeshwid.github.io/bibo/ (built by Bibo itself)
 ```
 
 ## Website
@@ -17,8 +17,9 @@ https://axdeshwid.github.io/bibo/
 ```
 
 Set as the "Website" field on the GitHub About panel. The site is built by
-`tools/build_website.py` and deployed by `.github/workflows/pages.yml`
-(GitHub Pages source: GitHub Actions).
+Bibo itself: `website/site.bibo` reads the repository and fills the templates
+in `website/templates/`; `.github/workflows/pages.yml` runs it and deploys
+`_site` (GitHub Pages source: GitHub Actions).
 
 ## Topics
 

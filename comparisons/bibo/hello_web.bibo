@@ -1,6 +1,6 @@
 # The same small web app written in Bibo. Run it with:
 #
-#   python -m bibo comparisons/bibo/hello_web.bibo 8000
+#   bibo serve comparisons/bibo/hello_web.bibo 8000
 #
 # Endpoints:
 #   GET /                    HTML page with a safe {{ name }} value

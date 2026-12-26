@@ -13,6 +13,7 @@ installed. It includes:
 - file uploads (`multipart/form-data`)
 - a small SQLite module for real database-backed apps
 - a local HTTP server and an HTTP client
+- `web.json_parse`, `web.escape` and `web.today` helpers
 - `web.handle` for trying requests without opening a port
 
 The flagship example is [`examples/web/notes_site.bibo`](../examples/web/notes_site.bibo):
@@ -21,7 +22,7 @@ flash messages, search, a JSON API and a custom 404 page. Run it from the
 project root:
 
 ```bash
-python -m bibo examples/web/notes_site.bibo 8080
+bibo serve examples/web/notes_site.bibo 8080
 ```
 
 Then open `http://127.0.0.1:8080/`.
@@ -177,6 +178,16 @@ fn login(req) {
 
 Cookie values are URL-quoted automatically and URL-decoded again in
 `req["cookies"]`.
+
+### JSON, escaping and dates
+
+- `web.json_parse(source)` reads JSON text into Bibo maps, lists, strings,
+  numbers, booleans and null. Broken JSON gives an error with the line and
+  column. The project website uses it to read `benchmarks/results/*.json`.
+- `web.escape(value)` HTML-escapes a value for HTML built by hand in Bibo
+  code. `web.render` already escapes template output, so this is only for
+  markup you join together yourself.
+- `web.today()` returns today's local date as `YYYY-MM-DD`.
 
 ## Templates
 
@@ -384,18 +395,21 @@ Run with custom database and session paths if you do not want files in the
 project root:
 
 ```bash
-python -m bibo examples/web/notes_site.bibo 8080 notes.db notes_sessions
+bibo serve examples/web/notes_site.bibo 8080 notes.db notes_sessions
 ```
 
 ## The project website
 
-The project website at https://axdeshwid.github.io/bibo/ is generated from
-this repository by `tools/build_website.py` and deployed by
-`.github/workflows/pages.yml`. It shows every web release with a browser
-preview and its source code, including the v0.8.0 first web module and the
-v0.9.0 Bibo Notes website, plus the changelog timeline and the speed and
-ease comparisons. See [`docs/website.md`](website.md) for what the site
-shows and how future web releases are added.
+The project website at https://axdeshwid.github.io/bibo/ is built by Bibo
+itself: `website/site.bibo` is a Bibo program that reads the repository,
+fills the templates in `website/templates/` with `web.render_file`, parses
+the benchmark JSON with `web.json_parse` and writes the static site to
+`_site/`. `.github/workflows/pages.yml` runs it and deploys the result. The
+site shows every web release with a browser preview and its source code,
+including the v0.8.0 first web module and the v0.9.0 Bibo Notes website, plus
+the changelog timeline and the speed and ease comparisons. See
+[`docs/website.md`](website.md) for what the site shows and how future web
+releases are added.
 
 ## Limitations
 
@@ -422,8 +436,9 @@ shows and how future web releases are added.
 - `bibo/sqlitemodule.py`: SQLite helpers.
 - All parts run on both engines (the fast Python backend and the reference
   VM), and `tests/test_v08.py` plus `tests/test_v09.py` check them.
-- `tools/build_website.py` turns the examples, comparisons and changelog
-  into the static GitHub Pages site in `website/`.
+- `website/site.bibo` and the templates in `website/templates/` build the
+  static GitHub Pages site; they are written in Bibo and use
+  `web.render_file`, `web.json_parse` and the `files` module.
 
 See [`COMPARISONS.md`](../COMPARISONS.md) for speed and ease comparisons with
 Python.

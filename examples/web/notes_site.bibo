@@ -2,11 +2,11 @@
 #
 # From the project root (or the installed Bibo folder):
 #
-#   python -m bibo examples/web/notes_site.bibo 8080
+#   bibo serve examples/web/notes_site.bibo 8080
 #
 # Optional arguments: port, database file, session folder.
 #
-#   python -m bibo examples/web/notes_site.bibo 8080 notes.db notes_sessions
+#   bibo serve examples/web/notes_site.bibo 8080 notes.db notes_sessions
 #
 # What it shows:
 #   - templates with extends/include/for/if/filters and automatic HTML escaping

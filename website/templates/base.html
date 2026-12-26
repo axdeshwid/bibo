@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title }}</title>
+    <meta name="description" content="{{ description }}">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ site_url }}">
+    <link rel="icon" href="{{ assets }}favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ assets }}site.css">
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+        <div class="wrap header-inner">
+            <a class="brand" href="{{ home_href }}" aria-label="Bibo home">
+                <img src="{{ assets }}logo.svg" alt="">
+                <span>Bibo<em>.</em></span>
+            </a>
+            <nav class="site-nav" aria-label="Main navigation">
+                <a href="{{ home_href }}"{% if active == "home" %} class="active"{% endif %}>Home</a>
+                <a href="{{ timeline_href }}"{% if active == "timeline" %} class="active"{% endif %}>Releases</a>
+                <a href="{{ showcase_href }}"{% if active == "showcase" %} class="active"{% endif %}>Web showcase</a>
+                <a href="{{ comparisons_href }}"{% if active == "comparisons" %} class="active"{% endif %}>Comparisons</a>
+                <a href="{{ learn_href }}"{% if active == "learn" %} class="active"{% endif %}>Learn</a>
+                <a class="nav-github" href="{{ github }}" rel="noopener">GitHub</a>
+            </nav>
+        </div>
+    </header>
+    <main id="main">
+{% block content %}{% endblock %}
+    </main>
+    <footer class="site-footer">
+        <div class="wrap footer-grid">
+            <div>
+                <a class="brand" href="{{ home_href }}" style="font-size:1.1rem"><img src="{{ assets }}logo.svg" alt="" style="width:1.6rem;height:1.6rem">Bibo<em>.</em></a>
+                <p style="margin:.5rem 0 0;max-width:26rem">A small, beginner-friendly language written from scratch in Python. Small enough to read, real enough to build things.</p>
+                <p style="margin:.4rem 0 0">v{{ version }} · {{ year }}{% if footer_note %} · {{ footer_note }}{% endif %}</p>
+                <p style="margin:.4rem 0 0;max-width:26rem">This website is built by Bibo itself: <code>website/site.bibo</code> fills the templates in <code>website/templates/</code> and writes these static pages.</p>
+            </div>
+            <div class="footer-links">
+                <a href="{{ github }}" rel="noopener">GitHub</a>
+                <a href="{{ releases }}" rel="noopener">Releases</a>
+                <a href="{{ showcase_href }}">Web showcase</a>
+                <a href="{{ comparisons_href }}">Comparisons</a>
+                <a href="{{ github }}/blob/main/docs/web.md" rel="noopener">Web guide</a>
+                <a href="{{ github }}/blob/main/CHANGELOG.md" rel="noopener">Changelog</a>
+            </div>
+        </div>
+    </footer>
+    <script src="{{ assets }}site.js"></script>
+</body>
+</html>

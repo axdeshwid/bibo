@@ -1,14 +1,14 @@
 # Bibo örnekleri
 
 `examples/` klasöründeki bütün örnekler, tam kodları ve çıktılarıyla.
-Aşağıdaki çıktılar Bibo 0.9.0 ile her dosya `python -m bibo` komutuyla
-çalıştırılarak alındı. Girdi isteyen örnekler, kendi bölümlerinde yazan örnek
+Aşağıdaki çıktılar Bibo 0.9.0 ile her dosya Bibo komut satırıyla
+(`python -m bibo ...`) çalıştırılarak alındı. Girdi isteyen örnekler, kendi bölümlerinde yazan örnek
 girdiyle çalıştırıldı.
 
 Bir örneği proje klasöründe çalıştırmak için:
 
 ```bash
-python -m bibo examples/hello.bibo
+bibo run examples/hello.bibo
 ```
 
 | Örnek | Gösterdikleri |
@@ -45,7 +45,7 @@ Kaynak: [`examples/hello.bibo`](../../examples/hello.bibo)
 
 ```bibo
 // Hello from Bibo!
-// Run it with:  python -m bibo examples/hello.bibo
+// Run it with:  bibo run examples/hello.bibo
 
 print("Hello, Bibo!")
 

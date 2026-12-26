@@ -1,6 +1,6 @@
 // first_program.bibo
 // Open this file, change it, save (Ctrl+S) and run:
-//   python -m bibo first_program.bibo
+//   bibo run first_program.bibo
 
 print("Hello! This is my first Bibo program.")
 

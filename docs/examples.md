@@ -1,14 +1,14 @@
 # Bibo examples
 
 Every example in the `examples/` folder, with its full code and output.
-The outputs below come from running each file with `python -m bibo` on
-Bibo 0.6.0. Examples that ask for input were run with the sample input
+The outputs below come from running each file with Bibo's command line
+(`python -m bibo` at that time) on Bibo 0.6.0. Examples that ask for input were run with the sample input
 listed in their section.
 
 To run one from the project root:
 
 ```bash
-python -m bibo examples/hello.bibo
+bibo run examples/hello.bibo
 ```
 
 | Example | What it shows |
@@ -45,7 +45,7 @@ Source: [`examples/hello.bibo`](../examples/hello.bibo)
 
 ```bibo
 // Hello from Bibo!
-// Run it with:  python -m bibo examples/hello.bibo
+// Run it with:  bibo run examples/hello.bibo
 
 print("Hello, Bibo!")
 

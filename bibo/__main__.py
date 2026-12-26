@@ -2,6 +2,9 @@
 
 Usage:
     bibo file.bibo
+    bibo run file.bibo [arguments...]
+    bibo serve app.bibo [arguments...]
+    bibo test [target] [-v]
     bibo
     python -m bibo file.bibo   (from the source folder, without installing)
 """
@@ -10,6 +13,7 @@ from __future__ import annotations
 
 import os
 import sys
+from pathlib import Path
 
 from . import __version__
 from .errors import BiboError, BiboExit, format_error
@@ -17,23 +21,106 @@ from .errors import BiboError, BiboExit, format_error
 USAGE = f"""Bibo {__version__} - a small, beginner-friendly programming language
 
 Usage:
-  bibo <file.bibo> [arguments...]   Run a Bibo program ('args' holds the arguments)
-  bibo --vm <file.bibo> [arguments...]  Run with the reference stack VM
-  bibo --emit-python <file.bibo>    Print the generated Python code and exit
-  bibo                              Start the interactive shell (REPL)
-  bibo --version                    Show the version
-  bibo --help                       Show this help message
+  bibo <file.bibo> [arguments...]        Run a Bibo program ('args' holds the arguments)
+  bibo run <file.bibo> [arguments...]    The same, with an explicit run command
+  bibo serve <file.bibo> [arguments...]  Run a web program (for example a small web server)
+  bibo test [target] [-v]                Run the test suite from the project folder
+  bibo --vm <file.bibo> [arguments...]   Run with the reference stack VM
+  bibo --emit-python <file.bibo>         Print the generated Python code and exit
+  bibo                                   Start the interactive shell (REPL)
+  bibo --version                         Show the version
+  bibo --help                            Show this help message
 
 Options (place them before the file name):
   --python          Use the fast Python backend (the default)
   --vm              Use the reference bytecode VM instead
   --emit-python     Show what the fast backend compiles the program to
 
+Test targets for 'bibo test': bibo, v06, v07, v08, v09, website, all
+Run 'bibo test --help' for details.
+
 From the source folder without installing, use 'python -m bibo' instead of 'bibo'.
 
-Example:
-  bibo examples/hello.bibo
+Examples:
+  bibo run examples/hello.bibo
+  bibo serve examples/web/guestbook.bibo 8000
+  bibo test v08 -v
 """
+
+TEST_USAGE = """Run the Bibo test suite.
+
+Usage:
+  bibo test                 Run every test in tests/
+  bibo test <target>        Run one group: bibo, v06, v07, v08, v09 or website
+  bibo test <target> -v     Show each test name (for example: bibo test v08 -v)
+  bibo test all -v          Run every test and show each name
+
+<target> may also be a dotted test name such as tests.test_v08.TestWebServer.
+Run the command from the Bibo project folder (the folder that contains tests/).
+"""
+
+TEST_GROUPS = {
+    "bibo": "tests.test_bibo",
+    "v06": "tests.test_v06",
+    "v07": "tests.test_v07",
+    "v08": "tests.test_v08",
+    "v09": "tests.test_v09",
+    "website": "tests.test_website",
+}
+
+
+def _run_test_command(arguments: list[str]) -> int:
+    import unittest
+
+    target = None
+    verbosity = 1
+    for token in arguments:
+        if token in ("-v", "--verbose"):
+            verbosity = 2
+        elif token in ("-h", "--help"):
+            print(TEST_USAGE)
+            return 0
+        elif token.startswith("-"):
+            print(f"Error: unknown option for bibo test: {token}\n", file=sys.stderr)
+            print(TEST_USAGE, file=sys.stderr)
+            return 2
+        elif target is None:
+            target = token
+        else:
+            print(
+                f"Error: bibo test takes one test name, but got '{target}' and '{token}'.\n",
+                file=sys.stderr,
+            )
+            print(TEST_USAGE, file=sys.stderr)
+            return 2
+
+    project = Path.cwd()
+    tests_dir = project / "tests"
+    if not tests_dir.is_dir():
+        print(
+            "Error: the tests folder was not found here. Run bibo test from the Bibo project folder.",
+            file=sys.stderr,
+        )
+        return 2
+    project_text = str(project)
+    if project_text not in sys.path:
+        sys.path.insert(0, project_text)
+
+    loader = unittest.TestLoader()
+    try:
+        if target is None or target == "all":
+            suite = loader.discover("tests", top_level_dir=project_text)
+        else:
+            module_name = TEST_GROUPS.get(target, target)
+            suite = loader.loadTestsFromNames([module_name])
+    except Exception as error:  # noqa: BLE001
+        print(f"Error: could not load tests: {error}", file=sys.stderr)
+        return 2
+
+    print(f"Bibo {__version__} tests" + (f" - {target}" if target else ""))
+    runner = unittest.TextTestRunner(verbosity=verbosity)
+    result = runner.run(suite)
+    return 0 if result.wasSuccessful() else 1
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -56,6 +143,17 @@ def main(argv: list[str] | None = None) -> int:
         except KeyboardInterrupt:
             print()
             return 0
+
+    # Bibo's own commands. 'run' and 'serve' both run a program; 'serve' just
+    # reads better for web examples. Plain 'bibo file.bibo' keeps working.
+    if args[0] == "test":
+        return _run_test_command(args[1:])
+    if args[0] in ("run", "serve"):
+        args = args[1:]
+        if not args:
+            print("Error: missing file name.\n", file=sys.stderr)
+            print(USAGE, file=sys.stderr)
+            return 2
 
     backend = "python"
     emit_python_code = False

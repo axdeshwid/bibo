@@ -2,8 +2,10 @@
 
 Bibo has a static website at **https://axdeshwid.github.io/bibo/**.
 
-It is generated from this repository by `tools/build_website.py` and deployed
-to GitHub Pages by `.github/workflows/pages.yml` on every push to `main`.
+The website is built by Bibo itself. `website/site.bibo` is a Bibo program
+that reads this repository, fills the templates in `website/templates/` with
+Bibo's own template engine and writes the static files to `_site/`. GitHub
+Pages then serves those files. There is no separate Python site generator.
 
 ## What the site shows
 
@@ -17,53 +19,86 @@ to GitHub Pages by `.github/workflows/pages.yml` on every push to `main`.
   `benchmarks/results/` and the ease comparison from `comparisons/`.
 - **Learn (`learn.html`):** a small language tour.
 
-Previews under `website/previews/<slug>/` are static demos that run entirely
-in the browser, so they work on GitHub Pages without a server. The real apps
-live in `examples/web/` and run with `python -m bibo`.
+Previews under `showcase/<slug>/` are static demos that run entirely in the
+browser, so they work on GitHub Pages without a server. The real apps live in
+`examples/web/` and run with `bibo serve examples/web/notes_site.bibo 8080`.
 
 ## Files
 
-- `tools/build_website.py`: the generator. It reads the version from
-  `bibo/__init__.py`, releases from `CHANGELOG.md`, benchmark numbers from
-  `benchmarks/results/` and line counts from `comparisons/`.
+- `website/site.bibo`: the whole site builder, written in Bibo. It uses
+  `files` to read, copy and write files, `web.json_parse` to read benchmark
+  results, `web.render_file` to fill the templates and `web.today` for the
+  sitemap date. It also contains `showcase_entries()`, the list of web
+  releases shown on the showcase page.
+- `website/templates/`: every page template: `base.html`, `index.html`,
+  `timeline.html`, `showcase.html`, `comparisons.html`, `learn.html`,
+  `404.html`, and the preview pages `previews/hello-site.html` and
+  `previews/notes.html`.
 - `website/assets/`: shared CSS, JavaScript, logo and favicon.
-- `website/previews/<slug>/`: static browser previews for each showcase
-  entry.
-- `.github/workflows/pages.yml`: builds the site and deploys it with the
-  official GitHub Pages actions.
+- `website/previews/notes/preview.js`: the browser-side script for the static
+  Notes preview. The Notes preview HTML shell is
+  `website/templates/previews/notes.html`; it uses the real example's
+  stylesheet, which the builder copies.
+- `.github/workflows/pages.yml`: runs
+  `python -m bibo run website/site.bibo build _site` and deploys `_site` with
+  the official GitHub Pages actions.
+
+All HTML pages, including the preview shells, are rendered by Bibo templates.
+CSS and JavaScript stay static assets, as on any static website.
+
+## Build it yourself
+
+From the project root:
+
+```bash
+bibo run website/site.bibo                 # build _site
+bibo run website/site.bibo build _site     # the same, with explicit arguments
+```
+
+From a source checkout without installing the `bibo` command, use
+`python -m bibo run website/site.bibo build _site` or, on Windows,
+`bibo.cmd run website/site.bibo build _site`.
+
+To look at the result locally, serve the `_site` folder with any static
+server, for example `python -m http.server 8000 --directory _site`, then open
+`http://127.0.0.1:8000/`. The generated `_site/` folder is ignored by git.
 
 ## How to add a future website release
 
 1. Put the new runnable app in the repository, for example
    `examples/web/<name>_site.bibo` with its templates and static files.
-2. If you want a browser preview, add `website/previews/<slug>/index.html`
-   plus any local CSS or JS it needs. Keep it self-contained: no CDNs and no
-   external requests.
-3. Add one entry to `SHOWCASE` in `tools/build_website.py` with the version,
-   date, slug, preview path, tags, highlights, `code_version` and the source
-   files to publish under `code/<code_version>/`.
-4. Update `CHANGELOG.md`.
-5. Run the build and tests from the project root:
+2. Add a preview template at `website/templates/previews/<name>.html`. Keep it
+   self-contained: no CDNs and no external requests. It is rendered with
+   `version`, `github`, `site_url`, `open_braces` and `close_braces` values.
+3. Add one entry to `showcase_entries()` in `website/site.bibo` with the
+   version, date, slug, title, tagline, summary, tags, highlights,
+   `code_version`, `preview_template` and `sources` (`name` and `path` in the
+   repository). The builder copies every source under `code/<code_version>/`,
+   adds a code browser tab and stops with a clear error when a source file or
+   preview template is missing.
+4. Add any new static file copies to `build_site()` in `website/site.bibo`.
+5. Update `CHANGELOG.md`. The release timeline, the test count and the latest
+   release box are read from it automatically.
+6. Build and test:
 
    ```bash
-   python tools/build_website.py --output _site
-   python -m unittest tests.test_website -v
+   bibo run website/site.bibo build _site
+   bibo test website -v
    ```
 
-6. Commit and push to `main`. The Website workflow rebuilds the site and
-   deploys it automatically.
+7. Commit and push to `main`. The Website workflow rebuilds the site with
+   Bibo and deploys it automatically.
 
-`tests/test_website.py` checks that every `SHOWCASE` entry has a preview and
-copied source files, that local links work, that the timeline and comparison
-numbers come from the repository files and that the built site contains no
-personal data.
+`tests/test_website.py` builds the site with `website/site.bibo` in a
+temporary folder and checks the pages, local links, showcase previews and
+copied sources, timeline and benchmark numbers, preview scripts, personal
+data and the Pages workflow.
 
-## Local preview
+## Why Bibo?
 
-```bash
-python tools/build_website.py --output _site
-python -m http.server 8000 --directory _site
-```
-
-Then open `http://127.0.0.1:8000/`. The generated `_site/` folder is ignored
-by git.
+The site is a working Bibo project: it reads files, parses JSON, builds HTML
+with templates, escapes values and writes folders and files with the same
+standard library that Bibo programs use. Building it grew the `files` module
+(`make_dir`, `list_dir`, `copy`, `remove`) and the `web` module (`json_parse`,
+`escape`, `today`), so the website is both documentation and a test bed for
+the language.

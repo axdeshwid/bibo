@@ -1,8 +1,12 @@
-# files: reading and writing text files (UTF-8).
+# files: reading, writing, copying and removing files and folders.
 #
 #   import files
 #   files.write("notes.txt", "hello\n")
 #   print(files.read("notes.txt"))
+#   files.make_dir("output")
+#   files.copy("notes.txt", "output/notes.txt")
+#   print(files.list_dir("output"))
+#   files.remove("output")
 #
 # Paths are relative to the folder where you started the program unless they
 # are absolute. Text is always read and written as UTF-8.
@@ -47,4 +51,37 @@ fn exists(path) {
     # True when path exists (a file or a folder).
     path = _path(path, "exists")
     return _file_exists(path)
+}
+
+
+fn make_dir(path) {
+    # Create a folder, and any missing parent folders too. An existing folder
+    # is left as it is.
+    path = _path(path, "make_dir")
+    _make_dir(path)
+    return path
+}
+
+
+fn list_dir(path) {
+    # A sorted list of the names of files and folders inside a folder.
+    path = _path(path, "list_dir")
+    return _list_dir(path)
+}
+
+
+fn copy(source, target) {
+    # Copy a file to target, creating target's folder when it is missing.
+    source = _path(source, "copy")
+    target = _path(target, "copy")
+    _copy_file(source, target)
+    return target
+}
+
+
+fn remove(path) {
+    # Remove a file, or a folder with everything inside it.
+    path = _path(path, "remove")
+    _remove_path(path)
+    return null
 }

@@ -30,6 +30,8 @@
 #   status, headers, body, set_cookies
 # Response helper functions:
 #   html, text, json, redirect
+# JSON, dates and escaping:
+#   json_parse, today, escape
 # Routing and app settings:
 #   app, route, mount, static, handle, serve, before, after, on_error, sessions
 # Templates:
@@ -98,6 +100,27 @@ fn text(body, status = 200) {
 fn json(value, status = 200) {
     # A JSON response. status is optional and defaults to 200.
     return _response(_web_json_encode(value), "application/json; charset=utf-8", status)
+}
+
+
+fn json_parse(source) {
+    # Read JSON text and return Bibo values: maps, lists, strings, numbers,
+    # booleans and null. Broken JSON gives an error with the line and column.
+    _yes(type(source) == "string", "json_parse needs JSON text as a string.")
+    return _web_json_parse(source)
+}
+
+
+fn today() {
+    # Today's local date as text, for example "2026-12-26".
+    return _web_today()
+}
+
+
+fn escape(value) {
+    # HTML-escape a value. web.render escapes template output automatically;
+    # use this when building HTML by hand in Bibo code.
+    return _web_escape(value)
 }
 
 

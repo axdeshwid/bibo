@@ -11,7 +11,7 @@ and [`ease.md`](ease.md).
 Run the Bibo app:
 
 ```bash
-python -m bibo comparisons/bibo/hello_web.bibo 8000
+bibo serve comparisons/bibo/hello_web.bibo 8000
 ```
 
 Run the Python app in another terminal:

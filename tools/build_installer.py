@@ -64,6 +64,7 @@ TOP_LEVEL_FOLDERS = (
     "examples",
     "comparisons",
     "benchmarks",
+    "website",
     "docs/tr",
 )
 

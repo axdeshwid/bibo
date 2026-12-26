@@ -121,13 +121,13 @@
         <div class="panel">
             <h2>Routes in the v0.8 example</h2>
             <ul class="routes">
-                <li><span class="method">GET</span> <code>/</code> HTML page with a safely escaped <code>{{ name }}</code></li>
+                <li><span class="method">GET</span> <code>/</code> HTML page with a safely escaped <code>{{ open_braces }} name {{ close_braces }}</code></li>
                 <li><span class="method">GET</span> <code>/api/greet</code> JSON greeting</li>
                 <li><span class="method">POST</span> <code>/api/echo</code> JSON echo</li>
             </ul>
         </div>
 
-        <p class="note">Static preview: the real files are <code>examples/web/hello_site.bibo</code> and <code>examples/web/guestbook.bibo</code>. The full source is on the showcase page.</p>
+        <p class="note">Preview page rendered by Bibo's template engine. The real files are <code>examples/web/hello_site.bibo</code> and <code>examples/web/guestbook.bibo</code>; the full source is on the showcase page.</p>
     </main>
     <script>
         const input = document.getElementById("name");

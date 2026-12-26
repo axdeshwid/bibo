@@ -1,5 +1,5 @@
 // Hello from Bibo!
-// Run it with:  python -m bibo examples/hello.bibo
+// Run it with:  bibo run examples/hello.bibo
 
 print("Hello, Bibo!")
 

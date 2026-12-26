@@ -1,0 +1,1102 @@
+# site.bibo: the Bibo project website, written in Bibo.
+#
+# This program builds the static website that GitHub Pages serves at
+# https://axdeshwid.github.io/bibo/. It uses Bibo's own template engine
+# (web.render_file), file helpers (files) and JSON parser (web.json_parse):
+#
+#   - reads the version from bibo/__init__.py
+#   - reads every release from CHANGELOG.md and turns the Markdown into HTML
+#   - reads the benchmark JSON files in benchmarks/results/
+#   - counts lines in the Python sources and in comparisons/
+#   - reads the showcase source files and copies them under code/<version>/
+#   - renders the templates in website/templates/ and writes them to _site/
+#
+# Usage (from the project root):
+#   bibo run website/site.bibo                 build _site
+#   bibo run website/site.bibo build _site     the same, with explicit arguments
+#   bibo run website/site.bibo build docs-site build into another folder
+#
+# How to add a future website release:
+#   1. Put the runnable app in the repository (examples/web/...).
+#   2. Add a preview page template to website/templates/previews/<slug>.html.
+#   3. Add the release to showcase_entries() below with its version, title,
+#      highlights, tags, sources and preview template. The program copies the
+#      source files under code/<code_version>/ and embeds them in the code
+#      browser on the showcase page.
+#   4. Update CHANGELOG.md and push to main. The Website workflow in
+#      .github/workflows/pages.yml runs this file and deploys the result.
+
+import files
+import lists
+import maps
+import math
+import text as txt
+import web
+
+
+GITHUB = "https://github.com/axdeshwid/bibo"
+RELEASES = GITHUB + "/releases"
+LATEST_DOWNLOAD = RELEASES + "/latest/download"
+SITE_URL = "https://axdeshwid.github.io/bibo/"
+TEMPLATES = "website/templates"
+DEFAULT_OUTPUT = "_site"
+
+SPEED_LABELS = [
+    ["fib(25)", "Recursive fib(25)"],
+    ["loop 200000", "while loop, 200,000"],
+    ["loop local 200000", "while loop in a function"],
+    ["for range 200000", "for over range(200000)"],
+    ["closures 100000", "100,000 closure calls"],
+    ["string build 4000", "String build, 4,000 steps"],
+    ["map ops 50000", "Map fill and lookup, 50,000 keys"],
+    ["startup", "Empty program (startup)"]
+]
+
+QUICK_LABELS = ["fib(25)", "loop 200000", "closures 100000", "startup"]
+
+
+# --- small helpers ------------------------------------------------------------
+
+fn is_digit(ch) {
+    return ch >= "0" and ch <= "9"
+}
+
+fn fmt_fixed(value, digits) {
+    # Format a non-negative number with exactly 'digits' decimal places.
+    # Halves are rounded up, which matches Python's format() for our numbers.
+    scale = math.power(10, digits)
+    scaled = math.floor(value * scale + 0.5)
+    whole = math.floor(scaled / scale)
+    frac = scaled - whole * scale
+    frac_text = txt.pad_left(str(frac), digits, "0")
+    return str(whole) + "." + frac_text
+}
+
+fn fmt3(value) {
+    return fmt_fixed(value, 3)
+}
+
+fn fmt1(value) {
+    return fmt_fixed(value, 1)
+}
+
+fn fmt_thousands(value) {
+    # 7969 -> "7,969"
+    s = str(value)
+    result = ""
+    count = 0
+    i = len(s) - 1
+    while i >= 0 {
+        if count > 0 and count % 3 == 0 {
+            result = "," + result
+        }
+        result = s[i] + result
+        count = count + 1
+        i = i - 1
+    }
+    return result
+}
+
+fn last_index_of(s, part) {
+    # Position of the last part inside s, or -1 when it is not there.
+    last = -1
+    offset = 0
+    while offset <= len(s) {
+        found = txt.index_of(s[offset:], part)
+        if found < 0 {
+            break
+        }
+        last = offset + found
+        offset = last + 1
+    }
+    return last
+}
+
+fn parent_folder(path) {
+    # Folder part of a path, or "." when the path has no folder.
+    i = len(path) - 1
+    while i >= 0 {
+        if path[i] == "/" or path[i] == "\\" {
+            return path[:i]
+        }
+        i = i - 1
+    }
+    return "."
+}
+
+
+# --- repository data ----------------------------------------------------------
+
+fn current_version() {
+    for line in txt.lines(files.read("bibo/__init__.py")) {
+        if txt.starts_with(txt.trim(line), "__version__") {
+            parts = txt.split(line, "\"")
+            if len(parts) >= 2 {
+                return parts[1]
+            }
+        }
+    }
+    return "0.0.0"
+}
+
+fn count_lines(path) {
+    # [total lines, code lines]. Blank lines and lines starting with # or // do
+    # not count as code. The same rule is used on the comparisons page.
+    lines = txt.lines(files.read(path))
+    code = 0
+    for line in lines {
+        stripped = txt.trim(line)
+        if stripped != "" and not txt.starts_with(stripped, "#") and not txt.starts_with(stripped, "//") {
+            code = code + 1
+        }
+    }
+    return [len(lines), code]
+}
+
+fn implementation_stats() {
+    py_files = []
+    for name in files.list_dir("bibo") {
+        if txt.ends_with(name, ".py") {
+            append(py_files, name)
+        }
+    }
+    lib_files = []
+    for name in files.list_dir("bibo/lib") {
+        if txt.ends_with(name, ".bibo") {
+            append(lib_files, name)
+        }
+    }
+    py_lines = 0
+    for name in py_files {
+        py_lines = py_lines + len(txt.lines(files.read("bibo/" + name)))
+    }
+    lib_lines = 0
+    for name in lib_files {
+        lib_lines = lib_lines + len(txt.lines(files.read("bibo/lib/" + name)))
+    }
+    return {
+        "py_files": len(py_files),
+        "py_lines": py_lines,
+        "py_lines_s": fmt_thousands(py_lines),
+        "lib_files": len(lib_files),
+        "lib_lines": lib_lines,
+        "lib_lines_s": fmt_thousands(lib_lines)
+    }
+}
+
+
+# --- CHANGELOG.md -> release list with HTML bodies ---------------------------
+
+fn replace_code_spans(s) {
+    # `code` -> <code>code</code>
+    out = ""
+    i = 0
+    while i < len(s) {
+        if s[i] == "`" {
+            j = i + 1
+            while j < len(s) and s[j] != "`" {
+                j = j + 1
+            }
+            if j < len(s) and j > i + 1 {
+                out = out + "<code>" + s[i + 1:j] + "</code>"
+                i = j + 1
+            } else {
+                out = out + s[i]
+                i = i + 1
+            }
+        } else {
+            out = out + s[i]
+            i = i + 1
+        }
+    }
+    return out
+}
+
+fn replace_bold(s) {
+    # **text** -> <strong>text</strong>
+    out = ""
+    i = 0
+    while i < len(s) {
+        if s[i] == "*" and i + 1 < len(s) and s[i + 1] == "*" {
+            j = i + 2
+            while j < len(s) and s[j] != "*" {
+                j = j + 1
+            }
+            if j > i + 2 and j + 1 < len(s) and s[j + 1] == "*" {
+                out = out + "<strong>" + s[i + 2:j] + "</strong>"
+                i = j + 2
+                continue
+            }
+        }
+        out = out + s[i]
+        i = i + 1
+    }
+    return out
+}
+
+fn replace_links(s) {
+    # [label](url) -> <a href="url">label</a>
+    out = ""
+    i = 0
+    while i < len(s) {
+        if s[i] == "[" {
+            j = i + 1
+            while j < len(s) and s[j] != "]" {
+                j = j + 1
+            }
+            if j > i + 1 and j + 1 < len(s) and s[j + 1] == "(" {
+                k = j + 2
+                while k < len(s) and s[k] != ")" {
+                    k = k + 1
+                }
+                if k > j + 2 and k < len(s) {
+                    out = out + "<a href=\"" + s[j + 2:k] + "\">" + s[i + 1:j] + "</a>"
+                    i = k + 1
+                    continue
+                }
+            }
+        }
+        out = out + s[i]
+        i = i + 1
+    }
+    return out
+}
+
+fn inline_md(line) {
+    # Small Markdown subset used by CHANGELOG.md: `code`, **bold** and links.
+    s = web.escape(line)
+    s = replace_code_spans(s)
+    s = replace_bold(s)
+    s = replace_links(s)
+    return s
+}
+
+fn render_changelog_body(lines) {
+    # Turn the lines of one CHANGELOG section into HTML. Supports "### "
+    # headings, code fences, nested bullet lists and paragraphs.
+    out = []
+    i = 0
+    while i < len(lines) {
+        line = lines[i]
+        if txt.trim(line) == "" {
+            i = i + 1
+            continue
+        }
+        if txt.starts_with(line, "### ") {
+            append(out, "<h4>" + inline_md(txt.trim(line[4:])) + "</h4>")
+            i = i + 1
+            continue
+        }
+        if txt.starts_with(line, "```") {
+            i = i + 1
+            code_lines = []
+            while i < len(lines) and not txt.starts_with(lines[i], "```") {
+                append(code_lines, lines[i])
+                i = i + 1
+            }
+            i = i + 1
+            append(out, "<pre><code>" + web.escape(txt.join(code_lines, "\n")) + "</code></pre>")
+            continue
+        }
+        if txt.starts_with(line, "- ") {
+            items = []
+            while i < len(lines) {
+                current = lines[i]
+                if txt.starts_with(current, "- ") {
+                    append(items, {"text": txt.trim(current[2:]), "subs": []})
+                    i = i + 1
+                } elif txt.starts_with(current, "  - ") and len(items) > 0 {
+                    append(items[len(items) - 1]["subs"], txt.trim(current[4:]))
+                    i = i + 1
+                } elif txt.starts_with(current, "  ") and txt.trim(current) != "" and len(items) > 0 {
+                    last = items[len(items) - 1]
+                    if len(last["subs"]) > 0 {
+                        subs = last["subs"]
+                        subs[len(subs) - 1] = subs[len(subs) - 1] + " " + txt.trim(current)
+                    } else {
+                        last["text"] = last["text"] + " " + txt.trim(current)
+                    }
+                    i = i + 1
+                } elif txt.trim(current) == "" {
+                    break
+                } else {
+                    break
+                }
+            }
+            parts = []
+            for item in items {
+                html_item = "<li>" + inline_md(item["text"])
+                if len(item["subs"]) > 0 {
+                    html_item = html_item + "<ul>"
+                    for sub in item["subs"] {
+                        html_item = html_item + "<li>" + inline_md(sub) + "</li>"
+                    }
+                    html_item = html_item + "</ul>"
+                }
+                append(parts, html_item + "</li>")
+            }
+            append(out, "<ul>" + txt.join(parts, "") + "</ul>")
+            continue
+        }
+        paragraph = [txt.trim(line)]
+        i = i + 1
+        while i < len(lines) and txt.trim(lines[i]) != "" and not txt.starts_with(lines[i], "- ") and not txt.starts_with(lines[i], "### ") and not txt.starts_with(lines[i], "```") {
+            append(paragraph, txt.trim(lines[i]))
+            i = i + 1
+        }
+        append(out, "<p>" + inline_md(txt.join(paragraph, " ")) + "</p>")
+    }
+    return txt.join(out, "\n")
+}
+
+fn parse_release_header(line) {
+    # "## [0.9.0] - 2026-12-26" or "## [Unreleased]"
+    rest = line[4:]
+    close = txt.index_of(rest, "]")
+    if close < 0 {
+        return {"version": txt.trim(rest), "date": ""}
+    }
+    version = rest[:close]
+    tail = txt.trim(rest[close + 1:])
+    date = ""
+    if txt.starts_with(tail, "- ") {
+        date = txt.trim(tail[2:])
+    }
+    return {"version": version, "date": date}
+}
+
+fn parse_changelog() {
+    releases = []
+    current = null
+    for line in txt.lines(files.read("CHANGELOG.md")) {
+        if txt.starts_with(line, "## [") {
+            if current != null {
+                current["html"] = render_changelog_body(current["lines"])
+                append(releases, current)
+            }
+            header = parse_release_header(line)
+            current = {"version": header["version"], "date": header["date"], "lines": []}
+        } elif current != null {
+            append(current["lines"], line)
+        }
+    }
+    if current != null {
+        current["html"] = render_changelog_body(current["lines"])
+        append(releases, current)
+    }
+    return releases
+}
+
+fn is_space(ch) {
+    return ch == " " or ch == "\n" or ch == "\t" or ch == "\r"
+}
+
+fn scan_test_count(source) {
+    # Find the number in text like "suite now has 598 tests".
+    markers = ["suite now has", "suite has", "has"]
+    i = 0
+    while i < len(source) {
+        for marker in markers {
+            if txt.starts_with(source[i:], marker) {
+                j = i + len(marker)
+                spaces = 0
+                while j < len(source) and is_space(source[j]) {
+                    j = j + 1
+                    spaces = spaces + 1
+                }
+                start = j
+                while j < len(source) and is_digit(source[j]) {
+                    j = j + 1
+                }
+                digits_end = j
+                if spaces > 0 and digits_end > start {
+                    after = 0
+                    while j < len(source) and is_space(source[j]) {
+                        j = j + 1
+                        after = after + 1
+                    }
+                    if after > 0 and txt.starts_with(source[j:], "tests") {
+                        return source[start:digits_end]
+                    }
+                }
+            }
+        }
+        i = i + 1
+    }
+    return ""
+}
+
+fn test_count(releases) {
+    for release in releases {
+        found = scan_test_count(txt.join(release["lines"], "\n"))
+        if found != "" {
+            return found
+        }
+    }
+    return "?"
+}
+
+
+# --- benchmarks and comparisons ----------------------------------------------
+
+fn index_by_label(results) {
+    by_label = {}
+    for item in results {
+        by_label[item["label"]] = item
+    }
+    return by_label
+}
+
+fn number_or_zero(m, key) {
+    if key in m and type(m[key]) == "number" {
+        return m[key]
+    }
+    return 0.0
+}
+
+fn load_benchmarks() {
+    # Read the raw benchmark results and build one row per benchmark.
+    base = web.json_parse(files.read("benchmarks/results/v0.6.0.json"))
+    fast = web.json_parse(files.read("benchmarks/results/v0.7.0-python.json"))
+    virtual = web.json_parse(files.read("benchmarks/results/v0.7.0-vm.json"))
+    base_map = index_by_label(base["results"])
+    fast_map = index_by_label(fast["results"])
+    vm_map = index_by_label(virtual["results"])
+    rows = []
+    for pair in SPEED_LABELS {
+        label = pair[0]
+        display = pair[1]
+        if not (label in base_map) or not (label in fast_map) {
+            continue
+        }
+        b = base_map[label]["bibo"]["best"]
+        f = fast_map[label]["bibo"]["best"]
+        c = fast_map[label]["cpython"]["best"]
+        v = 0.0
+        if label in vm_map {
+            v = vm_map[label]["bibo"]["best"]
+        }
+        speedup = 0.0
+        if f != 0 {
+            speedup = b / f
+        }
+        ratio = 0.0
+        if c != 0 {
+            ratio = f / c
+        }
+        append(rows, {
+            "label": label,
+            "display": display,
+            "v06": b,
+            "v09": f,
+            "vm": v,
+            "cpython": c,
+            "speedup": speedup,
+            "ratio": ratio,
+            "median": number_or_zero(fast_map[label]["bibo"], "median"),
+            "mad": number_or_zero(fast_map[label]["bibo"], "mad")
+        })
+    }
+    return rows
+}
+
+fn prepare_speed_rows(rows) {
+    # Add formatted text so templates stay simple. Templates have filters but
+    # no number formatting function, so Bibo prepares the strings here.
+    max_value = 1.0
+    for row in rows {
+        if row["v09"] > max_value {
+            max_value = row["v09"]
+        }
+    }
+    result = []
+    for row in rows {
+        width = row["v09"] / max_value * 55
+        if width < 3.0 {
+            width = 3.0
+        }
+        item = {}
+        for key in row {
+            item[key] = row[key]
+        }
+        item["v06_s"] = fmt3(row["v06"])
+        item["vm_s"] = fmt3(row["vm"])
+        item["v09_s"] = fmt3(row["v09"])
+        item["cpython_s"] = fmt3(row["cpython"])
+        item["speedup_s"] = fmt1(row["speedup"])
+        item["ratio_s"] = fmt1(row["ratio"])
+        item["median_s"] = fmt3(row["median"])
+        item["mad_s"] = fmt3(row["mad"])
+        item["bar_width_s"] = fmt1(width)
+        append(result, item)
+    }
+    return result
+}
+
+fn speed_summary(rows) {
+    best_speedup = 1.0
+    best_benchmark = ""
+    best_ratio = 1.0
+    worst_ratio = 1.0
+    first = true
+    fib = null
+    startup = null
+    for row in rows {
+        if row["speedup"] > best_speedup {
+            best_speedup = row["speedup"]
+            best_benchmark = row["display"]
+        }
+        if first {
+            best_ratio = row["ratio"]
+            worst_ratio = row["ratio"]
+            first = false
+        } else {
+            if row["ratio"] < best_ratio {
+                best_ratio = row["ratio"]
+            }
+            if row["ratio"] > worst_ratio {
+                worst_ratio = row["ratio"]
+            }
+        }
+        if row["label"] == "fib(25)" {
+            fib = row
+        }
+        if row["label"] == "startup" {
+            startup = row
+        }
+    }
+    return {
+        "best_speedup_s": fmt1(best_speedup),
+        "best_benchmark": best_benchmark,
+        "best_ratio_s": fmt1(best_ratio),
+        "worst_ratio_s": fmt1(worst_ratio),
+        "fib": fib,
+        "startup": startup
+    }
+}
+
+fn ease_line_counts() {
+    bibo = count_lines("comparisons/bibo/hello_web.bibo")
+    python = count_lines("comparisons/python/hello_web.py")
+    return {
+        "bibo_total": bibo[0],
+        "bibo_code": bibo[1],
+        "python_total": python[0],
+        "python_code": python[1]
+    }
+}
+
+
+# --- web showcase -------------------------------------------------------------
+
+fn showcase_entries() {
+    # Every website innovation shown on the site. To add a future release:
+    # copy the shape of an entry below, set its version, date, slug, preview
+    # template and source files, and add the preview template under
+    # website/templates/previews/.
+    return [
+        {
+            "version": "v0.8.0",
+            "date": "2026-12-26",
+            "slug": "hello-site",
+            "title": "The first web module",
+            "tagline": "One tiny module, a route map, a safe template value and a built-in server.",
+            "summary": "v0.8.0 added the first web module. Routes were a Bibo map, handlers were ordinary functions and templates escaped values by default. The example site was deliberately small: an HTML greeting, a JSON API and a file-backed guestbook.",
+            "iframe_class": "",
+            "tags": ["route map", "web.input", "web.render", "JSON API", "handle / serve", "web.fetch"],
+            "highlights": [
+                "Routes are a plain map: \"GET /api/greet\": greet",
+                "One helper for query, form and JSON input: web.input(req, \"name\", \"guest\")",
+                "Safe HTML by default with web.render and web.page",
+                "No port needed for tests: web.handle(app, \"GET\", \"/\")",
+                "Outbound requests with web.get, web.post and web.fetch"
+            ],
+            "code_version": "v08",
+            "preview_template": "previews/hello-site.html",
+            "sources": [
+                {"name": "hello_site.bibo", "path": "examples/web/hello_site.bibo"},
+                {"name": "guestbook.bibo", "path": "examples/web/guestbook.bibo"},
+                {"name": "comparison_hello_web.bibo", "path": "comparisons/bibo/hello_web.bibo"}
+            ]
+        },
+        {
+            "version": "v0.9.0",
+            "date": "2026-12-26",
+            "slug": "notes",
+            "title": "Bibo Notes and the full web toolkit",
+            "tagline": "Templates with inheritance, static files, sessions, middleware, uploads and SQLite.",
+            "summary": "v0.9.0 turned the small web module into a complete little toolkit. Bibo Notes is a real notebook app with a base template, child templates, static CSS and JavaScript, SQLite storage, flash messages, search, edit and delete pages, a JSON API and a custom 404 page.",
+            "iframe_class": "tall",
+            "tags": ["templates", "inheritance", "static files", "sessions", "flash", "middleware", "custom errors", "uploads", "SQLite", "JSON API"],
+            "highlights": [
+                "Templates: {{ value }} escaping, filters, {% if %}, {% for %}, {% include %}, {% extends %}, {% block %}",
+                "Static files via web.static with content types, binary files and path traversal protection",
+                "Signed server-side sessions with web.sessions, flash messages with web.flash and web.flashes",
+                "web.before, web.after, web.on_error and web.log_requests",
+                "Multipart uploads with web.upload, web.upload_text and web.save_upload",
+                "SQLite module: sqlite.open, execute, query, last_id, close"
+            ],
+            "code_version": "v09",
+            "preview_template": "previews/notes.html",
+            "sources": [
+                {"name": "notes_site.bibo", "path": "examples/web/notes_site.bibo"},
+                {"name": "base.html", "path": "examples/web/notes_templates/base.html"},
+                {"name": "index.html", "path": "examples/web/notes_templates/index.html"},
+                {"name": "note.html", "path": "examples/web/notes_templates/note.html"},
+                {"name": "form.html", "path": "examples/web/notes_templates/form.html"},
+                {"name": "404.html", "path": "examples/web/notes_templates/404.html"},
+                {"name": "style.css", "path": "examples/web/notes_static/style.css"},
+                {"name": "app.js", "path": "examples/web/notes_static/app.js"}
+            ]
+        }
+    ]
+}
+
+fn prepare_showcase(version) {
+    # Read every source file once. Missing files stop the build with a clear
+    # error, so a future showcase entry cannot ship with broken links.
+    entries = []
+    for entry in showcase_entries() {
+        item = {}
+        for key in entry {
+            item[key] = entry[key]
+        }
+        item["preview"] = "showcase/" + entry["slug"] + "/index.html"
+        item["preview_label"] = "showcase/" + entry["slug"] + "/"
+        item["current"] = txt.slice(entry["version"], 1, len(entry["version"])) == version
+        sources = []
+        for source in entry["sources"] {
+            path = source["path"]
+            raw = "code/" + entry["code_version"] + "/" + source["name"]
+            append(sources, {
+                "name": source["name"],
+                "path": path,
+                "raw": raw,
+                "repo": path,
+                "code": files.read(path)
+            })
+        }
+        item["sources"] = sources
+        tags8 = []
+        count = 0
+        for tag in entry["tags"] {
+            if count < 8 {
+                append(tags8, tag)
+                count = count + 1
+            }
+        }
+        item["tags8"] = tags8
+        append(entries, item)
+    }
+    return entries
+}
+
+
+# --- page values and page builders -------------------------------------------
+
+fn link_values(prefix, home) {
+    return {
+        "site_url": SITE_URL,
+        "github": GITHUB,
+        "releases": RELEASES,
+        "latest_download": LATEST_DOWNLOAD,
+        "assets": prefix + "assets/",
+        "home_href": home,
+        "timeline_href": prefix + "timeline.html",
+        "showcase_href": prefix + "showcase.html",
+        "comparisons_href": prefix + "comparisons.html",
+        "learn_href": prefix + "learn.html"
+    }
+}
+
+fn normal_links() {
+    return link_values("", "index.html")
+}
+
+fn absolute_links() {
+    # The 404 page can be shown under any path, so it uses /bibo/ links.
+    return link_values("/bibo/", "/bibo/")
+}
+
+fn page_values(links, title, description, active, version, footer_note = "") {
+    values = {
+        "title": title,
+        "description": description,
+        "active": active,
+        "version": version,
+        "year": txt.split(web.today(), "-")[0],
+        "footer_note": footer_note
+    }
+    for key in links {
+        values[key] = links[key]
+    }
+    return values
+}
+
+fn build_index(version, stats, releases, rows, summary, ease, showcases, tests) {
+    latest = null
+    for release in releases {
+        if latest == null and len(release["version"]) > 0 and is_digit(release["version"][0]) {
+            latest = release
+        }
+    }
+    if latest == null {
+        error("CHANGELOG.md has no released version yet.")
+    }
+    latest_html = latest["html"]
+    if len(latest_html) > 5200 {
+        head = latest_html[:5200]
+        cut = last_index_of(head, "</li>")
+        if cut >= 0 {
+            latest_html = head[:cut] + "</li></ul>"
+        }
+    }
+    testing_note = ""
+    shipped_tests = scan_test_count(txt.join(latest["lines"], " "))
+    if shipped_tests != "" and shipped_tests != tests {
+        testing_note = "<p class=\"muted\" style=\"margin:.45rem 0 0;font-size:.9rem\">The v" + web.escape(latest["version"]) +
+            " notes below mention " + web.escape(shipped_tests) + " tests, the count when that version shipped. The current main branch has " +
+            web.escape(tests) + " tests, including the website and self-check tests added afterwards.</p>"
+    }
+    quick_rows = []
+    for row in rows {
+        if lists.contains(QUICK_LABELS, row["label"]) {
+            append(quick_rows, row)
+        }
+    }
+    values = page_values(
+        normal_links(),
+        "Bibo - a small language you can read from top to bottom",
+        "Bibo is a beginner-friendly programming language written from scratch in Python, with a fast backend, templates, SQLite and a complete web toolkit.",
+        "home",
+        version
+    )
+    values["stats"] = stats
+    values["tests"] = tests
+    values["showcases"] = showcases
+    values["quick_rows"] = quick_rows
+    values["best_speedup_s"] = summary["best_speedup_s"]
+    values["best_benchmark"] = summary["best_benchmark"]
+    values["best_ratio_s"] = summary["best_ratio_s"]
+    values["worst_ratio_s"] = summary["worst_ratio_s"]
+    values["fib"] = summary["fib"]
+    values["startup"] = summary["startup"]
+    values["ease"] = ease
+    values["latest_date"] = latest["date"]
+    values["latest_html"] = latest_html
+    values["testing_note"] = testing_note
+    return web.render_file("index.html", values)
+}
+
+fn build_timeline(version, releases) {
+    timeline = []
+    index = 0
+    for release in releases {
+        ver = release["version"]
+        unreleased = ver == "Unreleased"
+        label = "Unreleased"
+        if not unreleased {
+            label = "v" + ver
+        }
+        badge = ""
+        if index == 0 and not unreleased {
+            badge = "latest"
+        }
+        if index == 1 and len(releases) > 0 and releases[0]["version"] == "Unreleased" {
+            badge = "latest release"
+        }
+        link = ""
+        if not unreleased {
+            link = GITHUB + "/releases/tag/" + label
+        }
+        append(timeline, {
+            "label": label,
+            "date": release["date"],
+            "unreleased": unreleased,
+            "open": index == 0,
+            "badge": badge,
+            "html": release["html"],
+            "link": link
+        })
+        index = index + 1
+    }
+    values = page_values(
+        normal_links(),
+        "Releases - Bibo",
+        "The full release history of Bibo, from v0.1.0 to the latest web toolkit.",
+        "timeline",
+        version
+    )
+    values["timeline"] = timeline
+    return web.render_file("timeline.html", values)
+}
+
+fn build_showcase(version, entries) {
+    values = page_values(
+        normal_links(),
+        "Web showcase - Bibo",
+        "Browser previews and source code for every Bibo website release, from the first web module to the complete notes site.",
+        "showcase",
+        version
+    )
+    values["entries"] = entries
+    return web.render_file("showcase.html", values)
+}
+
+fn build_comparisons(version, rows, summary, ease) {
+    median_parts = []
+    count = 0
+    for row in rows {
+        if count < 3 {
+            append(median_parts, row["label"] + " " + row["median_s"] + "s (MAD " + row["mad_s"] + "s)")
+            count = count + 1
+        }
+    }
+    values = page_values(
+        normal_links(),
+        "Comparisons - Bibo",
+        "Bibo vs Python: measured speed benchmarks and ease comparison for the same small web app.",
+        "comparisons",
+        version
+    )
+    values["rows"] = rows
+    values["best_speedup_s"] = summary["best_speedup_s"]
+    values["best_benchmark"] = summary["best_benchmark"]
+    values["best_ratio_s"] = summary["best_ratio_s"]
+    values["worst_ratio_s"] = summary["worst_ratio_s"]
+    values["ease"] = ease
+    values["medians_text"] = txt.join(median_parts, ", ")
+    return web.render_file("comparisons.html", values)
+}
+
+fn learn_snippets() {
+    hello = """print("Hello, Bibo!")
+
+age = 18
+print("Age: " + age)          // text joining without str()
+
+items = [1, 2, 3]
+user = {"name": "Ada", "age": 36}
+print(items, user["name"])"""
+    functions = """fn greet(name, greeting = "Hello") {
+    return greeting + ", " + name + "!"
+}
+
+fn factorial(n) {
+    if n <= 1 { return 1 }
+    return n * factorial(n - 1)
+}
+
+print(greet("Sam"), factorial(5))"""
+    errors = """try {
+    print(10 / 0)
+} catch err {
+    print("Caught:", err)
+}
+
+import text
+print(text.upper("bibo"))"""
+    web_code = """import web
+
+fn home(req) {
+    name = web.input(req, "name", "world")
+    body = web.render_file("home.html", {"name": name})
+    return web.html(web.page("Home", body))
+}
+
+fn greet(req) {
+    name = web.input(req, "name", "world")
+    return web.json({"message": "Hello, " + name + "!"})
+}
+
+app = web.app({
+    "GET /": home,
+    "GET /api/greet": greet
+})
+web.serve(app, 8080)"""
+    template = """{% extends "base.html" %}
+{% block content %}
+<h1>{{ title }}</h1>
+{% if notes %}
+    {% for note in notes %}
+    <article>
+        <a href="/notes/{{ note.id }}">{{ note.title }}</a>
+    </article>
+    {% endfor %}
+{% else %}
+    <p>No notes yet.</p>
+{% endif %}
+{% endblock %}"""
+    database = """import sqlite
+
+db = sqlite.open("notes.db")
+sqlite.execute(db, "CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY, title TEXT)")
+sqlite.execute(db, "INSERT INTO notes (title) VALUES (?)", ["Hello"])
+print(sqlite.query(db, "SELECT id, title FROM notes"))
+sqlite.close(db)"""
+    site = """import files
+import web
+
+web.set_templates("website/templates")
+data = web.json_parse(files.read("benchmarks/results/v0.7.0-python.json"))
+html = web.render_file("page.html", {"rows": data["results"]})
+files.make_dir("_site")
+files.write("_site/page.html", html)"""
+    return [
+        {"title": "hello.bibo - values and text joining", "code": hello},
+        {"title": "functions.bibo - functions, defaults and recursion", "code": functions},
+        {"title": "try.bibo - friendly errors and standard library", "code": errors},
+        {"title": "app.bibo - a route map and safe template", "code": web_code},
+        {"title": "home.html - template inheritance, loops and escaped values", "code": template},
+        {"title": "notes.bibo - SQLite with parameterized queries", "code": database},
+        {"title": "build_page.bibo - the same Bibo modules that build this website", "code": site}
+    ]
+}
+
+fn build_learn(version) {
+    values = page_values(
+        normal_links(),
+        "Learn Bibo",
+        "A short tour of Bibo: values, functions, errors, web routes, templates, files and SQLite.",
+        "learn",
+        version
+    )
+    values["snippets"] = learn_snippets()
+    return web.render_file("learn.html", values)
+}
+
+fn build_404(version) {
+    values = page_values(
+        absolute_links(),
+        "Page not found - Bibo",
+        "Page not found",
+        "",
+        version
+    )
+    return web.render_file("404.html", values)
+}
+
+
+# --- writing the site ---------------------------------------------------------
+
+fn write_page(output, relative_path, html_text) {
+    full_path = output + "/" + relative_path
+    files.make_dir(parent_folder(full_path))
+    files.write(full_path, html_text)
+}
+
+fn clean_output(output) {
+    if output == "" or output == "." or output == ".." or output == "/" or output == "\\" {
+        error("Refusing to use this folder as website output: '" + output + "'.")
+    }
+    if files.exists(output) {
+        files.remove(output)
+    }
+    files.make_dir(output)
+}
+
+fn build_site(output) {
+    web.set_templates(TEMPLATES)
+    version = current_version()
+    stats = implementation_stats()
+    releases = parse_changelog()
+    tests = test_count(releases)
+    rows = prepare_speed_rows(load_benchmarks())
+    summary = speed_summary(rows)
+    ease = ease_line_counts()
+    showcases = prepare_showcase(version)
+    today = web.today()
+
+    clean_output(output)
+
+    # CSS, JavaScript, images, preview scripts and the showcase source files.
+    for name in ["site.css", "site.js", "logo.svg", "favicon.svg"] {
+        files.copy("website/assets/" + name, output + "/assets/" + name)
+    }
+    files.copy("website/previews/notes/preview.js", output + "/showcase/notes/preview.js")
+    files.copy("examples/web/notes_static/style.css", output + "/showcase/notes/notes.css")
+    for entry in showcases {
+        for source in entry["sources"] {
+            files.copy(source["path"], output + "/" + source["raw"])
+        }
+    }
+
+    # The pages. Every one of them is a Bibo template filled with Bibo values.
+    write_page(output, "index.html", build_index(version, stats, releases, rows, summary, ease, showcases, tests))
+    write_page(output, "timeline.html", build_timeline(version, releases))
+    write_page(output, "showcase.html", build_showcase(version, showcases))
+    write_page(output, "comparisons.html", build_comparisons(version, rows, summary, ease))
+    write_page(output, "learn.html", build_learn(version))
+    write_page(output, "404.html", build_404(version))
+
+    # The browser previews shown in the showcase.
+    for entry in showcases {
+        preview_values = {
+            "open_braces": "{{",
+            "close_braces": "}}",
+            "version": version,
+            "github": GITHUB,
+            "site_url": SITE_URL
+        }
+        preview_html = web.render_file(entry["preview_template"], preview_values)
+        write_page(output, "showcase/" + entry["slug"] + "/index.html", preview_html)
+    }
+
+    write_page(output, ".nojekyll", "")
+    write_page(output, "robots.txt", "User-agent: *\nAllow: /\nSitemap: " + SITE_URL + "sitemap.xml\n")
+    sitemap_urls = ""
+    for name in ["", "timeline.html", "showcase.html", "comparisons.html", "learn.html"] {
+        sitemap_urls = sitemap_urls + "<url><loc>" + SITE_URL + name + "</loc><lastmod>" + today + "</lastmod></url>"
+    }
+    write_page(
+        output,
+        "sitemap.xml",
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">" + sitemap_urls + "</urlset>\n"
+    )
+    return version
+}
+
+
+# --- command line -------------------------------------------------------------
+
+fn print_usage() {
+    print("Bibo website builder, written in Bibo")
+    print("")
+    print("Usage (from the project root):")
+    print("  bibo run website/site.bibo                 build _site")
+    print("  bibo run website/site.bibo build _site     build into _site")
+    print("  bibo run website/site.bibo build <folder>  build into another folder")
+}
+
+fn main(arguments) {
+    command = "build"
+    output = DEFAULT_OUTPUT
+    if len(arguments) >= 1 {
+        command = arguments[0]
+    }
+    if command == "help" or command == "--help" or command == "-h" {
+        print_usage()
+        return 0
+    }
+    if command != "build" {
+        print("Unknown command: " + command)
+        print_usage()
+        return 2
+    }
+    if len(arguments) > 2 {
+        print("Too many arguments.")
+        print_usage()
+        return 2
+    }
+    if len(arguments) >= 2 {
+        output = arguments[1]
+    }
+    version = build_site(output)
+    print("Bibo website built with Bibo " + version + ": " + output)
+    return 0
+}
+
+exit_code = main(args)
+if exit_code != 0 {
+    exit(exit_code)
+}

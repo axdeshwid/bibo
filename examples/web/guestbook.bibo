@@ -1,6 +1,6 @@
 # A tiny guestbook website that saves messages to a text file.
 #
-#   python -m bibo examples/web/guestbook.bibo 8000
+#   bibo serve examples/web/guestbook.bibo 8000
 #
 # Messages are appended to guestbook.txt in the folder where you start the
 # program. The page escapes every message before putting it into HTML.

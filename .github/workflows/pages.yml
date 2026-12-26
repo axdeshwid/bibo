@@ -23,8 +23,8 @@ jobs:
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.13"
-      - name: Build the static site
-        run: python tools/build_website.py --output _site
+      - name: Build the static site with Bibo
+        run: python -m bibo run website/site.bibo build _site
       - uses: actions/configure-pages@v6.0.0
       - uses: actions/upload-pages-artifact@v5.0.1
         with:

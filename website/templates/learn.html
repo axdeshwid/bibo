@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section">
+    <div class="wrap">
+        <div class="section-head">
+            <p class="eyebrow">Learn Bibo</p>
+            <h2>A five-minute tour of the language.</h2>
+            <p>Everything here runs with <code>bibo run file.bibo</code> (or <code>python -m bibo file.bibo</code> from a source checkout). The full guides are in <a href="{{ github }}/blob/main/README.md" rel="noopener">README.md</a>, <a href="{{ github }}/blob/main/docs/web.md" rel="noopener">docs/web.md</a> and the Turkish guides in docs/tr/.</p>
+        </div>
+        <div class="snippet-grid">
+{% for snippet in snippets %}
+            <div class="snippet">
+                <div class="snippet-head"><span>{{ snippet.title }}</span><button class="copy-button" data-copy type="button">Copy</button></div>
+                <pre><code>{{ snippet.code }}</code></pre>
+            </div>
+{% endfor %}
+        </div>
+        <div class="callout mt-3"><div><strong>This page is a Bibo program's output</strong><p>The pages you are reading were written to <code>_site/</code> by <code>website/site.bibo</code>. It uses the same template engine, file helpers and JSON parser that the snippets above show, so the website is a working Bibo project as well as documentation.</p></div></div>
+        <div class="button-row mt-3">
+            <a class="button" href="{{ github }}/tree/main/examples" rel="noopener">Browse all examples</a>
+            <a class="button secondary" href="{{ github }}/blob/main/docs/web.md" rel="noopener">Web guide</a>
+            <a class="button secondary" href="showcase.html">Web showcase</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

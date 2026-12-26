@@ -1,5 +1,5 @@
 // Benchmark: naive recursive Fibonacci.
-// Run it with:  python -m bibo benchmarks/fib.bibo
+// Run it with:  bibo run benchmarks/fib.bibo
 
 fn fib(n) {
     if n < 2 {

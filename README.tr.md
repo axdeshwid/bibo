@@ -6,11 +6,11 @@
 
 > **Bibo'yu ilk kez kullanacaksan:** sıfırdan adım adım anlatan [docs/tr/getting-started.md](docs/tr/getting-started.md) rehberinden başla (Türkçe). İçinde hazır bir `first_program.bibo` dosyası ve çift tıklamalık `bibo.cmd` başlatıcısı da var.
 
-**Website: [axdeshwid.github.io/bibo](https://axdeshwid.github.io/bibo/)** her web sürümünü canlı tarayıcı önizlemesi ve kaynak koduyla, tüm sürüm zaman çizelgesini, hız ve kolaylık karşılaştırmalarını ve kısa bir dil turunu gösterir. Bu repodan üretiliyor ve `main` dalına her gönderimde güncelleniyor.
+**Website: [axdeshwid.github.io/bibo](https://axdeshwid.github.io/bibo/)** her web sürümünü canlı tarayıcı önizlemesi ve kaynak koduyla, tüm sürüm zaman çizelgesini, hız ve kolaylık karşılaştırmalarını ve kısa bir dil turunu gösterir. Siteyi Bibo'nun kendisi üretiyor: [`website/site.bibo`](website/site.bibo) ve [`website/templates/`](website/templates/) içindeki şablonlar `main` dalına her gönderimde siteyi yeniden oluşturuyor.
 
 Bibo, Python ile sıfırdan yazdığım küçük bir programlama dili. Bir dilin nasıl çalıştığını öğrenmek için başladım ve her sürümde biraz daha büyütüyorum.
 
-Uygulama, harici bağımlılık olmadan Python 3.10+ ile yazılmış yaklaşık 7.950 satır: lexer, parser, bytecode derleyici, referans yığın sanal makinesi, hızlı Python arka ucu, `web` ve `sqlite` standart kütüphane motorları, şablon motoru, REPL ve modül yükleyici. Standart kütüphane `bibo/lib/` içinde Bibo ile yazılmış sekiz modülden (`math`, `text`, `lists`, `random`, `maps`, `files`, `web`, `sqlite`) ve yaklaşık 1.700 satırdan oluşuyor; test sayısı 582. `vscode/` klasöründeki VS Code eklentisinin de Node.js ile çalışan 11 kontrolü var.
+Uygulama, harici bağımlılık olmadan Python 3.10+ ile yazılmış yaklaşık 8.200 satır: lexer, parser, bytecode derleyici, referans yığın sanal makinesi, hızlı Python arka ucu, `web` ve `sqlite` standart kütüphane motorları, şablon motoru, REPL ve modül yükleyici. Standart kütüphane `bibo/lib/` içinde Bibo ile yazılmış sekiz modülden (`math`, `text`, `lists`, `random`, `maps`, `files`, `web`, `sqlite`) ve yaklaşık 1.800 satırdan oluşuyor; test sayısı 598. `vscode/` klasöründeki VS Code eklentisinin de Node.js ile çalışan 11 kontrolü var.
 
 **Güncel sürüm: v0.9.0** (eksiksiz web araç seti: kalıtımlı, döngülü ve filtreli şablonlar, statik dosyalar, oturumlar ve flash mesajları, ara katmanlar, özel hata sayfaları, dosya yükleme, SQLite veritabanı modülü ve tam Bibo Notes örnek sitesi; v0.8 web temelleri, v0.7 performans çalışmaları ve tüm v0.6 dil özellikleri dahil; VS Code eklentisi 0.3.0). Sürümlerde ne değiştiğini [CHANGELOG.md](CHANGELOG.md) dosyasında bulabilirsin.
 
@@ -54,12 +54,18 @@ Varsayılan hızlı arka uçla Bibo, aşağıdaki benchmark'larda CPython'dan ya
 - **Daha iyi rotalar:** `{name}` parametreleri, `{path...}` joker parçaları, `web.mount(app, "/api", routes)` rota grupları ve yanlış metotta otomatik 405
 - **Dosya yükleme:** `multipart/form-data` `req["files"]` içine ayrıştırılır; `web.upload`, `web.upload_text` ve `web.save_upload` dosyaları kaydeder veya okur
 - **SQLite standart kütüphane modülü:** `sqlite.open`, `sqlite.execute`, `sqlite.query`, `sqlite.last_id`, `sqlite.close`; güvenli `?` parametreleri ve Bibo dostu hatalar
-- **Bibo Notes örnek sitesi:** [`examples/web/notes_site.bibo`](examples/web/notes_site.bibo); şablonlar, statik CSS/JS, SQLite, oturumlar, flash mesajları, arama, düzenleme/silme, JSON API ve özel 404 sayfası. `python -m bibo examples/web/notes_site.bibo 8080` ile çalıştır
+- **Bibo Notes örnek sitesi:** [`examples/web/notes_site.bibo`](examples/web/notes_site.bibo); şablonlar, statik CSS/JS, SQLite, oturumlar, flash mesajları, arama, düzenleme/silme, JSON API ve özel 404 sayfası. `bibo serve examples/web/notes_site.bibo 8080` ile çalıştır
 - **Hâlâ sade ve bağımlılıksız:** rotalar Bibo map'i, handler'lar sıradan fonksiyon. `web.app({...})`, `web.input`, `web.html`, `web.text`, `web.json`, `web.redirect`, `web.handle`, `web.serve`, `web.get`, `web.post`, `web.fetch` aynen çalışmaya devam ediyor
-- **İki motor:** tüm yeni web özellikleri ve SQLite modülü hem hızlı Python arka ucunda hem referans VM'de `tests/test_v08.py` ve `tests/test_v09.py` ile test ediliyor. Test sayısı artık 582; statik proje sitesi için `tests/test_website.py` de var
+- **İki motor:** tüm yeni web özellikleri ve SQLite modülü hem hızlı Python arka ucunda hem referans VM'de `tests/test_v08.py` ve `tests/test_v09.py` ile test ediliyor. Test sayısı artık 598; statik proje sitesi için `tests/test_website.py`, yeni yardımcılar ve komutlar için `tests/test_v10.py` de var
 - **Rehberler:** Türkçe [`docs/tr/web.md`](docs/tr/web.md) ve İngilizce [`docs/web.md`](docs/web.md) her özelliği örneklerle anlatır
 - **Karşılaştırma merkezi:** [`docs/tr/karsilastirma.md`](docs/tr/karsilastirma.md), [`COMPARISONS.md`](COMPARISONS.md), [`comparisons/ease.md`](comparisons/ease.md) ve çalıştırılabilir karşılaştırma uygulamaları README'nin üstünde kalıyor
-- **Proje sitesi:** [axdeshwid.github.io/bibo](https://axdeshwid.github.io/bibo/) `tools/build_website.py` ile repodaki changelog, benchmark, karşılaştırma, önizleme ve kaynak dosyalardan üretiliyor ve `.github/workflows/pages.yml` ile yayınlanıyor. Yeni web sürümleri build script'indeki `SHOWCASE` listesine ekleniyor; ayrıntılar [`docs/website.md`](docs/website.md) dosyasında
+- **Bibo ile üretilen proje sitesi:** [axdeshwid.github.io/bibo](https://axdeshwid.github.io/bibo/) sitesini Bibo'nun kendisi üretiyor: `website/site.bibo` changelog'u, benchmark'ları, karşılaştırmaları ve örnekleri okuyup `website/templates/` içindeki şablonları dolduruyor; `.github/workflows/pages.yml` siteyi yayınlıyor. Yeni web sürümleri `website/site.bibo` içindeki `showcase_entries()` listesine ekleniyor; ayrıntılar [`docs/website.md`](docs/website.md) dosyasında
+
+### Yayınlanmamış: site Bibo ile yazıldı, Bibo'nun kendi komutları var
+
+- **Bibo ile üretilen site:** [axdeshwid.github.io/bibo](https://axdeshwid.github.io/bibo/) artık bir Python site betiğiyle değil, [`website/site.bibo`](website/site.bibo) ve [`website/templates/`](website/templates/) içindeki şablonlarla üretiliyor. Aynı Bibo programı repoyu okuyor, JSON ayrıştırıyor, HTML şablonlarını dolduruyor ve dosyaları yazıyor
+- **Bibo komutları:** `bibo run dosya.bibo`, `bibo serve examples/web/notes_site.bibo 8080` ve `bibo test v08 -v` artık `python -m ...` yazmadan çalışıyor. Windows'ta kaynak klasördeki başlatıcı kurulum gerekmeden `bibo.cmd run ...`, `bibo.cmd serve ...` ve `bibo.cmd test ...` komutlarını çalıştırır; `python -m bibo` yedek olarak duruyor
+- **Site için eklenen yardımcılar:** `files.make_dir`, `files.list_dir`, `files.copy`, `files.remove`, `web.json_parse`, `web.escape` ve `web.today` artık standart kütüphanede
 
 ### v0.7.0 performansı (hâlâ güncel)
 
@@ -164,37 +170,33 @@ code --install-extension dist/bibo-0.3.0.vsix
 git clone https://github.com/axdeshwid/bibo.git
 cd bibo
 
-# Bir programı çalıştır
-python -m bibo examples/hello.bibo
+# Bir programı çalıştır ve etkileşimli kabuğu aç (Windows başlatıcısı)
+bibo.cmd run examples\hello.bibo
+bibo.cmd
 
-# Etkileşimli kabuğu aç
-python -m bibo
-
-# Aynısını Windows başlatıcısıyla yap (her klasörden çalışır)
-bibo.cmd examples\hello.bibo
-
-# Testleri çalıştır
-python -m unittest
+# Testleri Bibo'nun kendi komutuyla çalıştır
+bibo.cmd test
 
 # Hızlı arka ucun ürettiği Python kodunu yazdır
-python -m bibo --emit-python examples/hello.bibo
+bibo.cmd run --emit-python examples/hello.bibo
 
 # Referans yığın VM'iyle çalıştır
-python -m bibo --vm examples/hello.bibo
+bibo.cmd run --vm examples/hello.bibo
 
 # CPython ile hızı karşılaştır
 python benchmarks/run_benchmarks.py
 python benchmarks/run_benchmarks.py --backend vm --repeats 5
 ```
 
-Windows'ta `python` komutu tanınmıyorsa `py -m bibo ...` deneyebilirsin. Kaynak klasörde `bibo.cmd` senin yerine `bibo` paketini çağırır; yani hiçbir şey kurmadan `bibo.cmd examples\hello.bibo` çalışır.
+Windows'ta `bibo.cmd` senin yerine Bibo'yu çağırır; hiçbir şey kurmadan `bibo.cmd run examples\hello.bibo` çalışır. Linux veya macOS'ta (ya da Windows başlatıcısı olmadan) `bibo.cmd` yerine `python -m bibo` yaz ya da bir kez `pip install .` çalıştırıp her yerde `bibo` kullan: `bibo test v08 -v`, `bibo run examples/hello.bibo`, `bibo serve examples/web/notes_site.bibo 8080`.
 
 ### pip ile
 
 ```bash
 pip install .
 bibo --version
-bibo examples/hello.bibo
+bibo run examples/hello.bibo
+bibo test v08 -v
 ```
 
 Bu komut, bu depoyu klonladığın klasörden `bibo-lang` paketini, standart kütüphane dosyalarını ve `bibo` komutunu kurar. Kaldırmak için `pip uninstall bibo-lang` yaz. Paket PyPI'da yayınlanmadı.
@@ -225,7 +227,7 @@ if age >= 18 {
 }
 ```
 
-Dosyayı `hello.bibo` adıyla kaydet ve `bibo hello.bibo` (ya da kaynak klasörde `python -m bibo hello.bibo`) ile çalıştır.
+Dosyayı `hello.bibo` adıyla kaydet ve `bibo run hello.bibo` (ya da `bibo hello.bibo`; kurulum yapmadan Windows kaynak klasöründe `bibo.cmd run hello.bibo`) ile çalıştır.
 
 ### Fonksiyonlar
 
@@ -898,7 +900,7 @@ Standart kütüphane argümanlarını kontrol eder ve hataları sade bir dille a
 En iyi örnek [`examples/web/notes_site.bibo`](examples/web/notes_site.bibo): şablonlar, statik CSS/JavaScript, SQLite, oturumlar, flash mesajları, arama, düzenleme/silme, JSON API ve özel 404 sayfası olan tam bir not defteri sitesi:
 
 ```powershell
-python -m bibo examples/web/notes_site.bibo 8080
+bibo serve examples/web/notes_site.bibo 8080
 ```
 
 Sonra `http://127.0.0.1:8080/` adresini aç. Daha küçük örnekler `examples/web/hello_site.bibo` ve `examples/web/guestbook.bibo`.
@@ -1164,7 +1166,7 @@ Web örnekleri `examples/web/` klasöründe kendi şablonları, statik dosyalar�
 - [`examples/web/guestbook.bibo`](examples/web/guestbook.bibo): dosya tabanlı defter
 
 ```bash
-python -m bibo examples/web/notes_site.bibo 8080
+bibo serve examples/web/notes_site.bibo 8080
 ```
 
 ## Performans
@@ -1198,7 +1200,7 @@ Hız nasıl elde edildi:
 Bibo/
 ├── bibo/
 │   ├── __init__.py      # paket giriş noktası, run() kolaylığı ve sürüm
-│   ├── __main__.py      # komut satırı: bibo / python -m bibo
+│   ├── __main__.py      # komut satırı: bibo run / serve / test, REPL, python -m bibo yedeği
 │   ├── tokens.py        # token türleri
 │   ├── lexer.py         # kaynak kod -> token'lar
 │   ├── ast_nodes.py     # AST düğüm sınıfları
@@ -1233,7 +1235,12 @@ Bibo/
 ├── examples/            # örnek Bibo programları (web uygulamaları, şablonları ve statik dosyaları examples/web/ içinde)
 ├── comparisons/         # çalıştırılabilir Bibo ve Python karşılaştırma uygulamaları + ease.md
 ├── benchmarks/          # CPython ile hız karşılaştırmaları, JSON sonuç dosyaları
-├── tests/               # otomatik testler (unittest): test_bibo.py, test_v06.py, test_v07.py, test_v08.py, test_v09.py
+├── website/             # Bibo'nun kendisiyle üretilen proje sitesi
+│   ├── site.bibo        # Bibo programı: repoyu okur, şablonları doldurur, _site/ yazar
+│   ├── templates/       # taban ve sayfa şablonları; previews/ vitrin önizleme sayfaları
+│   ├── assets/          # site.css, site.js, logo, favicon
+│   └── previews/        # statik Notes önizlemesinin JavaScript dosyası
+├── tests/               # otomatik testler: test_bibo.py, test_v06.py, test_v07.py, test_v08.py, test_v09.py, test_v10.py, test_website.py
 ├── tools/
 │   ├── self_check.py    # tek komutla kontrol aracı
 │   ├── profile_bibo.py  # iki arka uç için aşama süreleri ve cProfile
@@ -1243,6 +1250,7 @@ Bibo/
 ├── docs/
 │   ├── examples.md      # her örnek, kodu ve çıktısıyla (İngilizce)
 │   ├── web.md           # web modülü rehberi (İngilizce)
+│   ├── website.md       # Bibo ile üretilen site ve yeni sürüm ekleme (İngilizce)
 │   ├── github/          # repo ayarları, sürüm notları ve gönderi taslakları (İngilizce)
 │   └── tr/              # Türkçe anlatımlar (başlangıç, test, paylaşım rehberi, örnekler, web, karşılaştırma)
 ├── first_program.bibo   # yeni başlayanlar için ilk program
@@ -1253,9 +1261,11 @@ Bibo/
 ├── README.md            # İngilizce dokümantasyon
 ├── README.tr.md         # bu dosya (Türkçe)
 ├── .github/
-│   └── workflows/ci.yml # GitHub Actions: testler ve eklenti kontrolleri
+│   └── workflows/
+│       ├── ci.yml       # GitHub Actions: testler ve eklenti kontrolleri
+│       └── pages.yml    # siteyi Bibo ile derler ve GitHub Pages'e gönderir
 ├── LICENSE              # MIT
-└── .gitignore           # derleme çıktılarını, dist/ dahil, yok sayar
+└── .gitignore           # derleme çıktılarını (_site, dist, build) yok sayar
 ```
 
 ## Bibo nasıl çalışır?
@@ -1283,21 +1293,20 @@ Bir şey ters giderse lexer, parser ya da motor bir `BiboSyntaxError` veya `Bibo
 Proje klasöründe:
 
 ```bash
-python tools/self_check.py                                 # tek komutla kontrol
-python -m unittest                                         # 582 testin hepsi, ~30 saniye
-python -m unittest tests.test_v06 -v                       # map, try/catch, f-string, dosya testleri ...
-python -m unittest tests.test_v07 -v                       # hızlı arka uç, VM eşdeğerliği, sıra, rastgele ifadeler, CLI
-python -m unittest tests.test_v08 -v                       # web handle/sunucu, şablon, JSON, defter, fetch
-python -m unittest tests.test_v09 -v                       # şablonlar, statik, oturum, yükleme, sqlite, notes sitesi
-python -m unittest tests.test_website -v                   # site derleme, vitrin önizlemeleri, kaynak kopyaları, Pages workflow
-python -m unittest tests.test_bibo.TestModules -v          # modül ve import testleri
-python -m unittest tests.test_bibo.TestStandardLibrary -v  # standart kütüphane testleri
-python -m unittest tests.test_bibo.TestBytecodeFusion -v   # birleşik bytecode komutları
-python -m bibo examples/maps.bibo                          # tek bir örneği çalıştır
-python -m bibo examples/web/hello_site.bibo 8080           # küçük web örneğini başlat
-python -m bibo examples/web/notes_site.bibo 8080           # tam not defteri sitesini başlat
-python -m bibo comparisons/bibo/hello_web.bibo 8080        # Bibo karşılaştırma uygulamasını çalıştır
-python -m bibo                                             # REPL'i aç
+bibo test                                                  # 598 testin hepsi, ~1 dakika (pip ile kuruluysa)
+.\bibo.cmd test                                            # Windows'ta kurulum yapmadan aynı komut
+bibo test v06 -v                                           # map, try/catch, f-string, dosya testleri ...
+bibo test v07 -v                                           # hızlı arka uç, VM eşdeğerliği, sıra, rastgele ifadeler, CLI
+bibo test v08 -v                                           # web handle/sunucu, şablon, JSON, defter, fetch
+bibo test v09 -v                                           # şablonlar, statik, oturum, yükleme, sqlite, notes sitesi
+bibo test website -v                                       # Bibo site derlemesi, önizlemeler, kaynaklar, Pages workflow
+bibo test tests.test_bibo.TestModules -v                   # modül ve import testleri (noktalı adlar da çalışır)
+bibo run examples/maps.bibo                                # tek bir örneği çalıştır
+bibo serve examples/web/hello_site.bibo 8080               # küçük web örneğini başlat
+bibo serve examples/web/notes_site.bibo 8080               # tam not defteri sitesini başlat
+bibo serve comparisons/bibo/hello_web.bibo 8080            # Bibo karşılaştırma uygulamasını çalıştır
+bibo run website/site.bibo build _site                     # siteyi Bibo ile derle
+python tools/self_check.py                                 # tek komutla kontrol (testleri de çalıştırır)
 python benchmarks/run_benchmarks.py                        # CPython ile hızı karşılaştır (hızlı arka uç)
 python benchmarks/run_benchmarks.py --backend vm           # aynısı referans VM ile
 python tools/profile_bibo.py benchmarks/fib.bibo           # aşama süreleri ve cProfile
@@ -1306,7 +1315,9 @@ python tools/build_vscode_extension.py                     # dist/bibo-0.3.0.vsi
 python tools/build_installer.py                            # dist/BiboSetup.exe oluştur (ve vsix)
 ```
 
-Testler aritmetiği, metinleri, değişkenleri, mantığı, `if` / `else if`, `while`, fonksiyonları, closure'ları, kapsamları, `break` / `continue`'yu, listeleri, indekslemeyi, `for` döngülerini, liste fonksiyonlarını, sözdizimi ve çalışma zamanı hatalarını, REPL'i, tüm örnek dosyaları, benchmark çıktılarını ve komut satırını denetler. `tests/test_v06.py` içindeki v0.6 testleri map'leri ve `maps` modülünü, dilimlemeyi, birleşik atamayı, `in` / `not in`, `**`, zincirleme karşılaştırmaları, `try` / `catch` (içinde `break`, `continue`, `return` dahil), varsayılan parametreleri, liste ayırmayı, f-string'leri, üç tırnaklı metinleri, tembel `range` döngülerini, `files`, `args`, `exit`, `is_number`, çağrı zinciri satırlarını, yazım önerilerini ve yeni standart kütüphane yardımcılarını denetler. `tests/test_v07.py` içindeki v0.7 testleri hızlı arka uçla VM'i tüm örnekler, benchmark'lar, hatalar, modül hataları, echo modu ve değerlendirme sırası durumlarında karşılaştırır; 120 belirli rastgele ifadeyi iki motorda dener; Python anahtar kelimesi ve Unicode isimleri, motorun tekrar kullanımını, `--emit-python`, `--vm`, `--python` ve dosyadan sonra gelen tireli argümanları denetler. `tests/test_v08.py` içindeki v0.8 testleri rota map'lerini ve `{name}` parametrelerini, `web.input` sırasını, HTML kaçışını, şablon hatalarını, JSON/form/başlık yanıtlarını, 404/405/500 davranışını, iki motorda gerçek HTTP sunucularını, defter örneğinin dosyaya yazmasını, istemci `web.get`/`web.post`/`web.fetch` işlemlerini ve Python karşılaştırma uygulamasını denetler. `tests/test_v09.py` içindeki v0.9 testleri şablon döngülerini/koşullarını/filtrelerini/kalıtımını/include'ları, şablon hata mesajlarını ve klasör güvenliğini, statik dosyaları ve yol geçişi engelini, çerezleri, imzalı oturumları ve kurcalamayı, flash mesajlarını, `before`/`after` kancalarını, özel 404/500 handler'larını, rota gruplarını ve joker rotaları, multipart yüklemeyi ve kaydetmeyi, SQLite sorgularını/parametrelerini/hatalarını ve tam notes sitesini iki motorda uçtan uca denetler. VS Code eklentisinin `tools/test_vscode_extension.js` dosyasında Node.js ile çalışan 11 kontrolü vardır; başlatıcı seçimini, PATH aramasını, argüman tırnaklamasını ve Code Runner kurulumunu denetler. Code Runner kurulumu ayrıca VS Code içinde geçici bir profille test edildi (bir `.bibo` dosyası, Code Runner'ın kendi eşlemelerini silmeden `.bibo` çalıştırıcısını alıyor).
+Kurulum yapmadan kaynak klasörden çalıştırıyorsan yukarıdaki `bibo` komutlarının yerine `python -m bibo` (Windows'ta `bibo.cmd`) yaz; örneğin `python -m bibo test v08 -v`. `bibo test` komutu `python -m unittest` ile aynı testleri çalıştırır.
+
+Testler aritmetiği, metinleri, değişkenleri, mantığı, `if` / `else if`, `while`, fonksiyonları, closure'ları, kapsamları, `break` / `continue`'yu, listeleri, indekslemeyi, `for` döngülerini, liste fonksiyonlarını, sözdizimi ve çalışma zamanı hatalarını, REPL'i, tüm örnek dosyaları, benchmark çıktılarını ve komut satırını denetler. `tests/test_v06.py` içindeki v0.6 testleri map'leri ve `maps` modülünü, dilimlemeyi, birleşik atamayı, `in` / `not in`, `**`, zincirleme karşılaştırmaları, `try` / `catch` (içinde `break`, `continue`, `return` dahil), varsayılan parametreleri, liste ayırmayı, f-string'leri, üç tırnaklı metinleri, tembel `range` döngülerini, `files`, `args`, `exit`, `is_number`, çağrı zinciri satırlarını, yazım önerilerini ve yeni standart kütüphane yardımcılarını denetler. `tests/test_v07.py` içindeki v0.7 testleri hızlı arka uçla VM'i tüm örnekler, benchmark'lar, hatalar, modül hataları, echo modu ve değerlendirme sırası durumlarında karşılaştırır; 120 belirli rastgele ifadeyi iki motorda dener; Python anahtar kelimesi ve Unicode isimleri, motorun tekrar kullanımını, `--emit-python`, `--vm`, `--python` ve dosyadan sonra gelen tireli argümanları denetler. `tests/test_v08.py` içindeki v0.8 testleri rota map'lerini ve `{name}` parametrelerini, `web.input` sırasını, HTML kaçışını, şablon hatalarını, JSON/form/başlık yanıtlarını, 404/405/500 davranışını, iki motorda gerçek HTTP sunucularını, defter örneğinin dosyaya yazmasını, istemci `web.get`/`web.post`/`web.fetch` işlemlerini ve Python karşılaştırma uygulamasını denetler. `tests/test_v09.py` içindeki v0.9 testleri şablon döngülerini/koşullarını/filtrelerini/kalıtımını/include'ları, şablon hata mesajlarını ve klasör güvenliğini, statik dosyaları ve yol geçişi engelini, çerezleri, imzalı oturumları ve kurcalamayı, flash mesajlarını, `before`/`after` kancalarını, özel 404/500 handler'larını, rota gruplarını ve joker rotaları, multipart yüklemeyi ve kaydetmeyi, SQLite sorgularını/parametrelerini/hatalarını ve tam notes sitesini iki motorda uçtan uca denetler. VS Code eklentisinin `tools/test_vscode_extension.js` dosyasında Node.js ile çalışan 11 kontrolü vardır; başlatıcı seçimini, PATH aramasını, argüman tırnaklamasını ve Code Runner kurulumunu denetler. Code Runner kurulumu ayrıca VS Code içinde geçici bir profille test edildi (bir `.bibo` dosyası, Code Runner'ın kendi eşlemelerini silmeden `.bibo` çalıştırıcısını alıyor). `tests/test_v10.py` içindeki v0.10 testleri `files.make_dir` / `list_dir` / `copy` / `remove`, `web.escape` / `json_parse` / `today` ve `bibo run`, `bibo serve`, `bibo test` komutlarını denetler. `tests/test_website.py` içindeki site testleri `website/site.bibo` programını çalıştırıp tüm sayfaları ve yerel bağlantıları, vitrin önizlemelerini ve kopyalanan kaynakları, zaman çizelgesini ve benchmark sayılarını, önizleme betiklerini, kişisel veri bulunmadığını ve Pages iş akışını denetler.
 
 Aynı testler ve self check her `main` push'unda GitHub Actions'ta da çalışır: Ubuntu'da Python 3.10-3.14, Windows'ta Python 3.13 ile birlikte eklenti kontrolleri ve eklenti derlemesi (`.github/workflows/ci.yml`).
 
@@ -1327,14 +1338,14 @@ Türkçe anlatımlar: [`docs/tr/getting-started.md`](docs/tr/getting-started.md)
 | **v0.7.0** | Performans: hızlı Python arka ucu (varsayılan), iyileştirilmiş referans VM, `--vm` yedeği, `--emit-python`, daha hızlı başlangıç, eşdeğerlik ve rastgele ifade testleri, yeni benchmark aracı | Bitti |
 | **v0.8.0** | Web programlama: yerleşik `web` modülü, rota map'leri, güvenli HTML şablonları, yerel sunucu ve HTTP istemcisi, web örnekleri, karşılaştırma merkezi (hız ve kolaylık) | Bitti |
 | **v0.9.0** | Tam web araç seti: şablon kalıtımı/döngüleri/filtreleri, statik dosyalar, çerezler, imzalı oturumlar ve flash, ara katmanlar, özel hatalar, yükleme, rota grupları/jokerler, istek günlüğü, SQLite modülü ve tam Bibo Notes örnek sitesi | Bitti |
-| **v0.10.0** | Web oyun alanı, kümeler ve daha fazla rehber | Sırada |
+| **v0.10.0** | Bibo ile üretilen site, `bibo run` / `serve` / `test` komutları, dosya ve JSON yardımcıları, web oyun alanı, kümeler ve daha fazla rehber | Sırada |
 | **v1.0.0** | Kararlı dil ve eksiksiz dokümantasyon | Uzun vadeli hedef |
 
 ## Katkı
 
 Hata bildirimleri, sorular ve pull request'ler memnuniyetle karşılanır. Bir değişiklik göndermek istersen:
 
-- Önce `python -m unittest` çalıştır; yeni davranış için test ekle.
+- Önce `bibo test` çalıştır; yeni davranış için test ekle.
 - Kodu sade tut. `bibo/` içindeki dosyalar baştan sona okunacak şekilde yazıldı.
 - Neyi neden değiştirdiğini ve nasıl test ettiğini kendi cümlelerinle anlat.
 

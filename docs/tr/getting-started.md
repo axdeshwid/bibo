@@ -8,7 +8,7 @@ Bu rehber hiç kod yazmamış biri için hazırlandı. Sonunda Bibo'yu kendi bil
 
 - Bibo, indirdiğin ya da klonladığın Bibo klasöründe duruyor. Aşağıdaki komutları hep o klasörün içinde çalıştıracaksın.
 - Bibo'yu ayrıca kurman gerekmiyor. Python 3.10 veya üzeri kuruluysa Bibo onunla çalışıyor.
-- Üç şey yapacaksın: **klasörde terminal açmak**, **`.bibo` dosyasına kod yazmak**, **`python -m bibo dosya.bibo` (ya da `bibo.cmd dosya.bibo`) komutuyla çalıştırmak**.
+- Üç şey yapacaksın: **klasörde terminal açmak**, **`.bibo` dosyasına kod yazmak**, **`.\bibo.cmd run dosya.bibo` (ya da kurduysan `bibo run dosya.bibo`) komutuyla çalıştırmak**.
 - İstersen `BiboSetup.exe` kurulum dosyasıyla Bibo'yu Windows'a kurabilirsin: `bibo` komutu her terminalde çalışır, Başlat menüsüne kısayol gelir ve VS Code kuruluysa Bibo eklentisi VS Code'a eklenir (renklendirme ve oynat düğmesi). Bu adım isteğe bağlı; kurmadan da çalışır (9. bölümün sonunda anlatılıyor).
 
 ## 1. Terminali Bibo klasöründe aç
@@ -28,7 +28,7 @@ Sonra `python --version` yaz. `Python 3.11.6` gibi bir şey yazmalı. "tanınmı
 Terminale şunu yaz ve Enter'a bas:
 
 ```powershell
-python -m bibo examples\hello.bibo
+.\bibo.cmd run examples\hello.bibo
 ```
 
 Şunu görmelisin:
@@ -38,9 +38,9 @@ Hello, Bibo!
 I'm Axdesh and I'm building this language in the open.
 ```
 
-Tebrikler, ilk Bibo programını çalıştırdın. Bu komut şu anlama geliyor: "Python'u çalıştır, `bibo` paketini kullan ve `examples\hello.bibo` dosyasını çalıştır." Bundan sonra hep bu kalıbı kullanacaksın: `python -m bibo <dosya>`.
+Tebrikler, ilk Bibo programını çalıştırdın. Bu komut şu anlama geliyor: "Bibo'yu çalıştır ve `examples\hello.bibo` dosyasını koştur." Bundan sonra hep bu kalıbı kullanacaksın: `.\bibo.cmd run <dosya>`. `bibo.cmd` yerine `python -m bibo run <dosya>` da yazabilirsin; Bibo'yu `BiboSetup.exe` ile kurduysan komut kısaca `bibo run <dosya>` olur.
 
-İstersen `bibo.cmd` ile de aynısını yapabilirsin: `.\bibo.cmd examples\hello.bibo`. `bibo.cmd` artık her klasörden çalışır; başka bir klasördeyken programın tam yolunu verirsin: `C:\Bibo\bibo.cmd C:\Bibo\examples\hello.bibo` (Bibo `C:\Bibo` klasöründeyse). Bibo'yu `BiboSetup.exe` ile kurduysan aynı komut `bibo examples\hello.bibo` olur.
+`bibo.cmd` her klasörden çalışır; başka bir klasördeyken programın tam yolunu verirsin: `C:\Bibo\bibo.cmd run C:\Bibo\examples\hello.bibo` (Bibo `C:\Bibo` klasöründeyse). Bibo'yu `BiboSetup.exe` ile kurduysan aynı komut `bibo run examples\hello.bibo` olur. Web örnekleri için `run` yerine `serve` yazabilirsin: `.\bibo.cmd serve examples\web\notes_site.bibo 8080`. Testleri çalıştırmak için `.\bibo.cmd test` yeterlidir.
 
 ## 3. Kendi programını değiştir ve çalıştır
 
@@ -74,7 +74,7 @@ for number in range(1, 6) {
 `name = "Axdesh"` satırındaki adı kendi adınla değiştir, `age = 18` değerini `15` yap, başka şeyler de yaz (metinlerin içine Türkçe yazabilirsin). Kaydet (Ctrl+S) ve terminalde çalıştır:
 
 ```powershell
-python -m bibo first_program.bibo
+.\bibo.cmd run first_program.bibo
 ```
 
 Beklenen çıktı:
@@ -111,7 +111,7 @@ Notepad ile: dosyayı kaydederken "Kayıt türü" olarak **Tüm Dosyalar** seç 
 Kural basit: dosya adı `.bibo` ile biter. Çalıştırmak için:
 
 ```powershell
-python -m bibo deneme.bibo
+.\bibo.cmd run deneme.bibo
 ```
 
 ## 5. İnteraktif mod (REPL): dosya oluşturmadan deneme
@@ -119,7 +119,7 @@ python -m bibo deneme.bibo
 Dosya adı vermeden çalıştırırsan Bibo seninle sohbet eder gibi çalışır:
 
 ```powershell
-python -m bibo
+.\bibo.cmd
 ```
 
 `bibo>` yazısını görünce bir şeyler yazıp Enter'a bas:
@@ -374,7 +374,7 @@ print(low, high)             # 2 9
 
 **Dosyalar:** `import files` ile `files.write("notes.txt", "hello\n")`, `files.read("notes.txt")`, `files.append(...)`, `files.exists(...)`.
 
-**Komut satırı:** `python -m bibo say.bibo Sam 18` çalıştırınca programda `args` listesi `["Sam", "18"]` olur. `is_number("3.5")` -> `true`; `exit(1)` programı 1 koduyla durdurur.
+**Komut satırı:** `.\bibo.cmd run say.bibo Sam 18` çalıştırınca programda `args` listesi `["Sam", "18"]` olur. `is_number("3.5")` -> `true`; `exit(1)` programı 1 koduyla durdurur.
 
 **Hız:** `for n in range(10000000)` artık önce listeyi oluşturmaz.
 
@@ -383,8 +383,8 @@ print(low, high)             # 2 9
 v0.7.0 yeni bir dil özelliği eklemez; programlarını hızlandırır. Varsayılan olarak AST'yi Python kaynağına çeviren hızlı arka uç kullanılır; eski bytecode VM `--vm` ile çalışmaya devam eder. Ne üretildiğini görmek için:
 
 ```powershell
-python -m bibo --emit-python examples/hello.bibo
-python -m bibo --vm examples/hello.bibo
+.\bibo.cmd run --emit-python examples/hello.bibo
+.\bibo.cmd run --vm examples/hello.bibo
 ```
 
 Benchmark'ta `fib(25)` yaklaşık 7,6 kat, 200.000 turluk döngü 5,8 kat hızlandı; başlangıç da kısaldı. Ayrıntılı sayılar `README.tr.md` ve `benchmarks/README.md` dosyalarında.
@@ -396,7 +396,7 @@ Bibo artık eksiksiz bir küçük web araç setine sahip: rota map'leri, `{name}
 En iyi örnek tam bir not defteri sitesi:
 
 ```powershell
-python -m bibo examples/web/notes_site.bibo 8080
+.\bibo.cmd serve examples/web/notes_site.bibo 8080
 ```
 
 Tarayıcıda `http://127.0.0.1:8080/` adresini aç. Şablonlar, statik CSS/JS, SQLite, oturumlar, flash mesajları, arama, düzenleme/silme, JSON API ve özel 404 sayfası çalışır. Daha küçük örnekler `examples/web/hello_site.bibo` ve `examples/web/guestbook.bibo`; ayrıntılı rehber [`docs/tr/web.md`](web.md). Python ile hız ve kolaylık karşılaştırması [`docs/tr/karsilastirma.md`](karsilastirma.md) sayfasında.
@@ -470,11 +470,10 @@ Bibo/
 ├── COMPARISONS.md           ← hız ve kolaylık karşılaştırma merkezi (İngilizce)
 ├── comparisons/             ← çalıştırılabilir Bibo ve Python karşılaştırma uygulamaları
 ├── pyproject.toml           ← pip ile kurulum ve bibo komutu
-├── tests/                   ← otomatik testler (582 test: test_bibo.py, test_v06.py, test_v07.py, test_v08.py, test_v09.py ve test_website.py)
-├── website/                 ← GitHub Pages sitesinin önizlemeleri, CSS'i ve JS'i (site: https://axdeshwid.github.io/bibo/)
+├── tests/                   ← otomatik testler (598 test: test_bibo.py, test_v06.py, test_v07.py, test_v08.py, test_v09.py, test_v10.py ve test_website.py)
+├── website/                 ← Bibo'nun kendisiyle üretilen site: site.bibo, templates/, assets/, previews/ (site: https://axdeshwid.github.io/bibo/)
 ├── tools/
 │   ├── self_check.py        ← tek komutla kontrol aracı
-│   ├── build_website.py     ← GitHub Pages sitesini _site klasörüne derler
 │   ├── profile_bibo.py      ← iki motor için aşama süreleri ve cProfile
 │   ├── build_vscode_extension.py ← dist/bibo-0.3.0.vsix dosyasını üretir
 │   ├── build_installer.py   ← dist/BiboSetup.exe dosyasını (ve vsix'i) üretir
@@ -486,15 +485,15 @@ Bibo/
 
 1. `first_program.bibo` ile oyna: değerleri değiştir, yeni `print` satırları ekle, çalıştır.
 2. `examples/` içindeki örnekleri çalıştır ve değiştir:
-   - `python -m bibo examples\modules.bibo`
-   - `python -m bibo examples\word_stats.bibo`
-   - `python -m bibo examples\guess_number.bibo`
-   - `python -m bibo examples\fizzbuzz.bibo`
-   - `python -m bibo examples\lists.bibo`
-   - `python -m bibo examples\flexible_syntax.bibo`
-   - `python -m bibo examples\repeat_and_join.bibo`
-   - `python -m bibo examples\todo_list.bibo`
-   - `python -m bibo examples\closures.bibo`
+   - `.\bibo.cmd run examples\modules.bibo`
+   - `.\bibo.cmd run examples\word_stats.bibo`
+   - `.\bibo.cmd run examples\guess_number.bibo`
+   - `.\bibo.cmd run examples\fizzbuzz.bibo`
+   - `.\bibo.cmd run examples\lists.bibo`
+   - `.\bibo.cmd run examples\flexible_syntax.bibo`
+   - `.\bibo.cmd run examples\repeat_and_join.bibo`
+   - `.\bibo.cmd run examples\todo_list.bibo`
+   - `.\bibo.cmd run examples\closures.bibo`
    Bütün örneklerin kodu ve gerçek çıktısı: [`docs/tr/examples.md`](examples.md).
 3. `docs\tr\testing-guide.md` içindeki 13 alıştırmayı çöz.
 4. Dilin tamamı için `README.tr.md` → "Dil Kılavuzu" ve "Modüller ve standart kütüphane".

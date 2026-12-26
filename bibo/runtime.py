@@ -853,6 +853,78 @@ def builtin_file_exists(vm: "VM", args: list[Any], line: int, col: int, name: st
         return False
 
 
+def builtin_make_dir(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    """_make_dir(path) -> create a folder and any missing parent folders."""
+    import os
+
+    _check_argc(name, args, line, col, 1)
+    path = _path_arg(args[0], "files.make_dir", line, col)
+    try:
+        os.makedirs(path, exist_ok=True)
+    except OSError as error:
+        raise BiboRuntimeError(
+            f"Could not create folder '{path}': {error.strerror or error}.", line, col
+        ) from None
+    return None
+
+
+def builtin_remove_path(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    """_remove_path(path) -> remove a file or a folder with everything inside it."""
+    import os
+    import shutil
+
+    _check_argc(name, args, line, col, 1)
+    path = _path_arg(args[0], "files.remove", line, col)
+    try:
+        if os.path.isdir(path) and not os.path.islink(path):
+            shutil.rmtree(path)
+        else:
+            os.remove(path)
+    except FileNotFoundError:
+        raise BiboRuntimeError(f"Path '{path}' was not found.", line, col) from None
+    except OSError as error:
+        raise BiboRuntimeError(
+            f"Could not remove '{path}': {error.strerror or error}.", line, col
+        ) from None
+    return None
+
+
+def builtin_copy_file(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    """_copy_file(source, target) -> copy a file, creating the target folder if needed."""
+    import os
+    import shutil
+
+    _check_argc(name, args, line, col, 2)
+    source = _path_arg(args[0], "files.copy", line, col)
+    target = _path_arg(args[1], "files.copy", line, col)
+    try:
+        os.makedirs(os.path.dirname(os.path.abspath(target)), exist_ok=True)
+        shutil.copyfile(source, target)
+    except FileNotFoundError:
+        raise BiboRuntimeError(f"File '{source}' was not found.", line, col) from None
+    except OSError as error:
+        raise BiboRuntimeError(
+            f"Could not copy '{source}' to '{target}': {error.strerror or error}.", line, col
+        ) from None
+    return None
+
+
+def builtin_list_dir(vm: "VM", args: list[Any], line: int, col: int, name: str) -> Any:
+    """_list_dir(path) -> sorted names of the files and folders inside a folder."""
+    import os
+
+    _check_argc(name, args, line, col, 1)
+    path = _path_arg(args[0], "files.list_dir", line, col)
+    try:
+        return sorted(os.listdir(path))
+    except FileNotFoundError:
+        raise BiboRuntimeError(f"Folder '{path}' was not found.", line, col) from None
+    except OSError as error:
+        raise BiboRuntimeError(
+            f"Could not list folder '{path}': {error.strerror or error}.", line, col
+        ) from None
+
+
 # --- Map helpers used by the maps module ------------------------------------
 
 def _map_arg(value: Any, name: str, line: int, col: int) -> dict[str, Any]:
@@ -922,6 +994,10 @@ BUILTINS: dict[str, Callable[["VM", list[Any], int, int, str], Any]] = {
     "_write_file": builtin_write_file,
     "_append_file": builtin_append_file,
     "_file_exists": builtin_file_exists,
+    "_make_dir": builtin_make_dir,
+    "_remove_path": builtin_remove_path,
+    "_copy_file": builtin_copy_file,
+    "_list_dir": builtin_list_dir,
     "_map_keys": builtin_map_keys,
     "_map_values": builtin_map_values,
     "_map_items": builtin_map_items,
@@ -929,6 +1005,8 @@ BUILTINS: dict[str, Callable[["VM", list[Any], int, int, str], Any]] = {
     # Private helpers for the web module (loaded lazily).
     "_web_escape": _lazy_web_builtin("builtin_escape"),
     "_web_json_encode": _lazy_web_builtin("builtin_json_encode"),
+    "_web_json_parse": _lazy_web_builtin("builtin_json_parse"),
+    "_web_today": _lazy_web_builtin("builtin_today"),
     "_web_request": _lazy_web_builtin("builtin_request"),
     "_web_fetch": _lazy_web_builtin("builtin_fetch"),
     "_web_serve": _lazy_web_builtin("builtin_serve"),

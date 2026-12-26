@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section">
+    <div class="wrap">
+        <div class="section-head">
+            <p class="eyebrow">Bibo vs Python</p>
+            <h2>Speed and ease, side by side.</h2>
+            <p>Honest measurements and the same small web app in both languages. Bibo is not trying to replace Python; it is a small, readable language for learning and small projects.</p>
+        </div>
+        <div class="compare-grid">
+            <div class="compare-card"><h3>Speed improvement</h3><p class="big-number">{{ best_speedup_s }}x <small>faster than v0.6.0 on {{ best_benchmark }} (best benchmark)</small></p><p>The v0.7.0 fast backend compiles Bibo to Python source, with guarded integer fast paths and direct Bibo function calls. The reference VM also got faster.</p></div>
+            <div class="compare-card"><h3>Gap to CPython</h3><p class="big-number">{{ best_ratio_s }}&ndash;{{ worst_ratio_s }}x <small>slower than CPython 3.11</small></p><p>CPython is still faster and has a huge ecosystem. Bibo's fast backend is about 2 to 4 times slower on these programs, instead of 9 to 20 times slower in v0.6.0.</p></div>
+        </div>
+        <h3 class="mt-3" style="font-size:1.35rem;letter-spacing:-.03em">Speed comparison</h3>
+        <p class="muted" style="margin-top:.2rem">Best wall-clock time in fresh processes, Windows with Python 3.11.6, process startup included. The engine is unchanged since v0.7.0.</p>
+        <div class="table-wrap mt-1">
+            <table>
+                <thead><tr><th>Benchmark</th><th class="num">v0.6.0 VM</th><th class="num">v{{ version }} VM</th><th class="num">v{{ version }} fast backend</th><th class="num">CPython 3.11</th><th class="num">Faster than v0.6</th><th class="num">Fast vs CPython</th></tr></thead>
+                <tbody>
+{% for row in rows %}
+                    <tr><td>{{ row.display }}</td><td class="num">{{ row.v06_s }} s</td><td class="num">{{ row.vm_s }} s</td><td class="num" style="white-space:nowrap"><span class="bar" style="width:{{ row.bar_width_s }}%"></span><strong>{{ row.v09_s }} s</strong></td><td class="num">{{ row.cpython_s }} s</td><td class="num"><strong>{{ row.speedup_s }}x</strong></td><td class="num">{{ row.ratio_s }}x slower</td></tr>
+{% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="muted mt-1" style="font-size:.86rem">Medians: {{ medians_text }}. Full JSON results live in benchmarks/results/ in the repository.</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="wrap">
+        <div class="section-head">
+            <p class="eyebrow">Ease comparison</p>
+            <h2>The same small web app in Bibo and Python.</h2>
+            <p>HTML page, JSON greeting and JSON echo. Python's version uses only the standard library; a framework like Flask can be shorter, but needs an installed dependency.</p>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>What</th><th>Bibo</th><th>Python standard library</th></tr></thead>
+                <tbody>
+                    <tr><td>Route table</td><td>One map: <code>"GET /api/greet": greet</code></td><td><code>BaseHTTPRequestHandler</code> subclass with <code>do_GET</code> / <code>do_POST</code></td></tr>
+                    <tr><td>Query, form and JSON input</td><td><code>web.input(req, "name", "guest")</code></td><td><code>parse_qs</code>, form parsing and <code>json.loads</code> separately</td></tr>
+                    <tr><td>Safe HTML values</td><td><code>web.render("&lt;h1&gt;&#123;&#123; name &#125;&#125;&lt;/h1&gt;", values)</code> escapes by default</td><td><code>html.escape(name)</code> for every value</td></tr>
+                    <tr><td>JSON response</td><td><code>return web.json({"ok": true})</code></td><td><code>json.dumps(...)</code>, headers and length yourself</td></tr>
+                    <tr><td>JSON input</td><td><code>web.json_parse(text)</code> returns maps and lists</td><td><code>json.loads(...)</code></td></tr>
+                    <tr><td>Local server</td><td><code>web.serve(app, 8080)</code>, started with <code>bibo serve app.bibo 8080</code></td><td><code>HTTPServer</code>, handler class, <code>serve_forever()</code></td></tr>
+                    <tr><td>Dependencies</td><td>None; <code>web</code> is built in</td><td>Standard library only in the compared file; Flask/FastAPI need pip</td></tr>
+                    <tr><td>Code size of the example</td><td><strong>{{ ease.bibo_total }} lines ({{ ease.bibo_code }} code lines)</strong></td><td><strong>{{ ease.python_total }} lines ({{ ease.python_code }} code lines)</strong></td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="button-row mt-2">
+            <a class="button small" href="{{ github }}/blob/main/comparisons/bibo/hello_web.bibo" rel="noopener">Bibo app source</a>
+            <a class="button small secondary" href="{{ github }}/blob/main/comparisons/python/hello_web.py" rel="noopener">Python app source</a>
+            <a class="button small secondary" href="showcase.html#notes">See the full Bibo Notes site</a>
+        </div>
+        <div class="callout mt-3"><div><strong>Where Python is still better</strong><p>Libraries and ecosystem, raw speed, classes and large-program tooling, async, type checkers and production web frameworks. Bibo's web server is a single-threaded local development server, not a production server. The comparison pages say this clearly.</p></div></div>
+    </div>
+</section>
+{% endblock %}
