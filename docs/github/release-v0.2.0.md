@@ -39,7 +39,7 @@ print(factorial(5))   // 120
   parameter name.
 - Four new examples: `examples/functions.bibo`, `examples/recursion.bibo`,
   `examples/closures.bibo`, `examples/break_continue.bibo`.
-- `benchmarks/` with two comparisons against CPython and `run_benchmarks.py`.
+- `tools/benchmarks/` with two comparisons against CPython and `run_benchmarks.py`.
 - Readable `RuntimeError` when the maximum recursion depth is reached.
 
 ### Speed
@@ -53,13 +53,13 @@ Windows, Python 3.11.6, best of 3 runs, process startup included:
 
 Bibo v0.2 still uses a tree-walking interpreter written in Python, so these
 programs run about 19 to 41 times slower than in CPython. A bytecode compiler
-and stack VM are planned for v1.0.0. See `benchmarks/README.md` for the
+and stack VM are planned for v1.0.0. See `tools/benchmarks/README.md` for the
 speed roadmap.
 
 ### Tests
 
 `python -m unittest` runs 212 tests and all pass.
-`python benchmarks/run_benchmarks.py` reproduces the table above.
+`python tools/benchmarks/run_benchmarks.py` reproduces the table above.
 
 ### Upgrading from v0.1.0
 

@@ -1,5 +1,5 @@
 // Benchmark: a simple counting loop.
-// Run it with:  bibo run benchmarks/loop.bibo
+// Run it with:  bibo run tools/benchmarks/loop.bibo
 
 total = 0
 i = 1

@@ -2,10 +2,10 @@
 
 Usage (from the project root):
 
-    python benchmarks/run_benchmarks.py
-    python benchmarks/run_benchmarks.py --repeats 9 --json benchmarks/results/latest.json
-    python benchmarks/run_benchmarks.py --filter fib --repeats 3 --warmups 0
-    python benchmarks/run_benchmarks.py --backend vm --repeats 5 --json benchmarks/results/vm.json
+    python tools/benchmarks/run_benchmarks.py
+    python tools/benchmarks/run_benchmarks.py --repeats 9 --json tools/benchmarks/results/latest.json
+    python tools/benchmarks/run_benchmarks.py --filter fib --repeats 3 --warmups 0
+    python tools/benchmarks/run_benchmarks.py --backend vm --repeats 5 --json tools/benchmarks/results/vm.json
 
 Each program is run in a fresh process: a number of warm-up runs, then the
 requested number of measured runs. Process startup is included in every time,
@@ -27,7 +27,7 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 HERE = Path(__file__).resolve().parent
 
 CASES = [
@@ -96,7 +96,7 @@ def main(argv: list[str] | None = None) -> int:
 
     print(f"Python {platform.python_version()} on {platform.system()} {platform.machine()}")
     print(f"Bibo engine: {args.backend}")
-    print("Bibo command: python -S bibo_launcher.py (launcher; the python -m row is kept for comparison)")
+    print("Bibo command: python -S bibo/launcher.py (launcher; the python -m row is kept for comparison)")
     print(f"Runs per program: {args.warmups} warm-up, {args.repeats} measured (fresh process each time)\n")
     header = (
         f"{'Benchmark':<22}{'Bibo best':>11}{'Bibo med':>11}{'MAD':>8}"
@@ -109,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
         if case.get("python_m"):
             bibo_prefix = [sys.executable, "-m", "bibo"]
         else:
-            bibo_prefix = [sys.executable, "-S", str(ROOT / "bibo_launcher.py")]
+            bibo_prefix = [sys.executable, "-S", str(ROOT / "bibo" / "launcher.py")]
         if args.backend == "vm":
             bibo_prefix = bibo_prefix + ["--vm"]
         bibo_command = bibo_prefix + [str(HERE / case["bibo"])]

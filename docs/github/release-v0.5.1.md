@@ -18,7 +18,7 @@ the extension automatically when VS Code is found.
 
 ### Added
 
-- VS Code extension `axdeshwid.bibo` in `vscode/`:
+- VS Code extension `axdeshwid.bibo` in `tools/vscode/`:
   - `.bibo` language support and syntax highlighting for keywords, built-in
     functions, strings, numbers, comments (`#` and `//`) and operators;
   - a play button in the editor title for `.bibo` files and a **Run Bibo

@@ -11,7 +11,7 @@ What it does:
      first_program.bibo) into bibo_payload.zip.
   3. Builds the VS Code extension (dist/bibo-<extension version>.vsix) with
      tools/build_vscode_extension.py.
-  4. Fills in the version in installer/BiboSetup.cs.
+  4. Fills in the version in tools/installer/BiboSetup.cs.
   5. Compiles it with the C# compiler that comes with .NET Framework 4.x and
      embeds the zip and the extension as resources. The result is one file:
      dist/BiboSetup.exe.
@@ -48,24 +48,24 @@ CSC_CANDIDATES = (
 
 TOP_LEVEL_FILES = (
     "bibo.cmd",
-    "bibo_launcher.py",
     "README.md",
     "README.tr.md",
     "CHANGELOG.md",
-    "COMPARISONS.md",
+    "docs/comparisons.md",
     "LICENSE",
     "first_program.bibo",
     "docs/web.md",
     "docs/examples.md",
     "docs/website.md",
+    "tools/vscode/package.json",
 )
 
 TOP_LEVEL_FOLDERS = (
     "bibo",
     "examples",
-    "comparisons",
-    "benchmarks",
-    "website",
+    "docs/comparisons",
+    "docs/website",
+    "tools/benchmarks",
     "docs/tr",
 )
 
@@ -185,9 +185,9 @@ def main() -> int:
     shutil.copy2(vsix_dist, vsix_path)
     print(f"VS Code extension: {len(vsix_entries)} files, {vsix_dist.stat().st_size / 1024:.1f} KB ({vsix_dist.name})")
 
-    template = (ROOT / "installer" / "BiboSetup.cs").read_text(encoding="utf-8")
+    template = (ROOT / "tools" / "installer" / "BiboSetup.cs").read_text(encoding="utf-8")
     if "@@VERSION@@" not in template:
-        raise SystemExit("installer/BiboSetup.cs does not contain @@VERSION@@")
+        raise SystemExit("tools/installer/BiboSetup.cs does not contain @@VERSION@@")
     source = BUILD_DIR / "BiboSetup.cs"
     source.write_text(template.replace("@@VERSION@@", version), encoding="utf-8")
 

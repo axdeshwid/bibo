@@ -1,6 +1,6 @@
 # Bibo comparison programs
 
-Runnable side-by-side programs used by [`../COMPARISONS.md`](../COMPARISONS.md)
+Runnable side-by-side programs used by [`../comparisons.md`](../comparisons.md)
 and [`ease.md`](ease.md).
 
 | Folder | What it contains |
@@ -11,17 +11,17 @@ and [`ease.md`](ease.md).
 Run the Bibo app:
 
 ```bash
-bibo serve comparisons/bibo/hello_web.bibo 8000
+bibo serve docs/comparisons/bibo/hello_web.bibo 8000
 ```
 
 Run the Python app in another terminal:
 
 ```bash
-python comparisons/python/hello_web.py 8001
+python docs/comparisons/python/hello_web.py 8001
 ```
 
 Both serve `/`, `/api/greet?name=Ada` and `POST /api/echo`. The tests in
 `tests/test_v08.py` check that they answer requests correctly.
 
 For the full explanation and speed tables, start at
-[`../COMPARISONS.md`](../COMPARISONS.md).
+[`../comparisons.md`](../comparisons.md).

@@ -60,9 +60,9 @@ Windows machine with Python 3.11.6. That is 7.6x and 5.8x faster, and within
 - Startup paths use lazy imports and plain slot-based AST, token and bytecode
   classes; `pathlib`, `re`, `typing` and `difflib` stay off the default
   startup path.
-- `benchmarks/run_benchmarks.py` has seven programs plus a startup check,
+- `tools/benchmarks/run_benchmarks.py` has seven programs plus a startup check,
   warm-ups, median and MAD, JSON output and `--backend python|vm`. Baseline
-  and v0.7.0 results are in `benchmarks/results/`.
+  and v0.7.0 results are in `tools/benchmarks/results/`.
 - Documentation rewritten for the two engines, new CLI options and measured
   v0.7.0 numbers. Version bumped to 0.7.0; the VS Code extension stays at
   0.3.0 and the Windows installer embeds it.
@@ -85,7 +85,7 @@ included. v0.6.0 baseline: 3 runs; v0.7.0 fast: 9 runs and 2 warm-ups; v0.7.0 VM
 
 The v0.6.0 numbers were measured with other programs open on the same
 machine (CPython was slower too), so the ratios to CPython are the most
-useful comparison. Full runs, medians and MAD are in `benchmarks/results/`.
+useful comparison. Full runs, medians and MAD are in `tools/benchmarks/results/`.
 
 ### Upgrading
 

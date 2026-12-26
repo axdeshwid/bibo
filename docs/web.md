@@ -190,7 +190,7 @@ Cookie values are URL-quoted automatically and URL-decoded again in
   numbers, booleans and null. Broken JSON gives an error with the line and
   column. The `json` module (`json.parse`, `json.stringify`) is the general
   way to read and write JSON; `web.json_parse` keeps working and the project
-  website now uses `json.parse` to read `benchmarks/results/*.json`.
+  website now uses `json.parse` to read `tools/benchmarks/results/*.json`.
 - `web.escape(value)` HTML-escapes a value for HTML built by hand in Bibo
   code. `web.render` already escapes template output, so this is only for
   markup you join together yourself.
@@ -492,8 +492,8 @@ bibo serve examples/web/notes_site.bibo 8080 notes.db notes_sessions
 ## The project website
 
 The project website at https://axdeshwid.github.io/bibo/ is built by Bibo
-itself: `website/site.bibo` is a Bibo program that reads the repository,
-fills the templates in `website/templates/` with `web.render_file`, parses
+itself: `docs/website/site.bibo` is a Bibo program that reads the repository,
+fills the templates in `docs/website/templates/` with `web.render_file`, parses
 the benchmark JSON with `json.parse` and writes the static site to
 `_site/`. `.github/workflows/pages.yml` runs it and deploys the result. The
 site shows every web release with a browser preview and its source code,
@@ -532,9 +532,9 @@ releases are added.
 - All parts run on both engines (the fast Python backend and the reference
   VM), and `tests/test_v08.py`, `tests/test_v09.py` and `tests/test_v12.py`
   check them.
-- `website/site.bibo` and the templates in `website/templates/` build the
+- `docs/website/site.bibo` and the templates in `docs/website/templates/` build the
   static GitHub Pages site; they are written in Bibo and use
   `web.render_file`, `web.json_parse` and the `files` module.
 
-See [`COMPARISONS.md`](../COMPARISONS.md) for speed and ease comparisons with
+See [`docs/comparisons.md`](../docs/comparisons.md) for speed and ease comparisons with
 Python.

@@ -64,11 +64,11 @@ web.serve(app, 8000)
 - Documentation: `docs/web.md` (English) and `docs/tr/web.md` (Turkish), plus
   a Web apps section in README.md and README.tr.md.
 - Comparison hub to make Bibo vs Python easy to see on GitHub:
-  - `COMPARISONS.md`: speed and ease tables near the root of the repository.
-  - `comparisons/ease.md`: the same small web app in Bibo and Python
+  - `docs/comparisons.md`: speed and ease tables near the root of the repository.
+  - `docs/comparisons/ease.md`: the same small web app in Bibo and Python
     side by side, with real error output and honest limits.
-  - Runnable pair: `comparisons/bibo/hello_web.bibo` (36 lines, 22 code lines)
-    and `comparisons/python/hello_web.py` (63 lines, 52 code lines).
+  - Runnable pair: `docs/comparisons/bibo/hello_web.bibo` (36 lines, 22 code lines)
+    and `docs/comparisons/python/hello_web.py` (63 lines, 52 code lines).
   - `docs/tr/karsilastirma.md`: Turkish comparison overview.
 - `tests/test_v08.py`: 17 new tests for routing, input, escaping, JSON,
   forms, headers, 404/405/500, both engines, real HTTP servers, the
@@ -78,7 +78,7 @@ web.serve(app, 8000)
 ### Performance
 
 The engines are unchanged from v0.7.0, so the speed numbers are the same.
-They are included in `COMPARISONS.md`:
+They are included in `docs/comparisons.md`:
 
 | Benchmark | Bibo v0.6.0 VM | Bibo v0.8.0 fast | CPython 3.11 |
 |---|---:|---:|---:|
@@ -89,7 +89,7 @@ They are included in `COMPARISONS.md`:
 | Empty program (startup) | 0.187 s | 0.106 s | 0.062 s |
 
 Fast times include process startup. Raw results, medians and MAD are in
-`benchmarks/results/`. Bibo's fast backend is about 1.7 to 4.2 times slower
+`tools/benchmarks/results/`. Bibo's fast backend is about 1.7 to 4.2 times slower
 than CPython on these benchmarks.
 
 ### Ease summary

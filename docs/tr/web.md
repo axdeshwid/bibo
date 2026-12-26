@@ -175,7 +175,7 @@ içinde geri çözülür.
   sayıları, boolean'ları ve null değerlerine çevirir. Bozuk JSON satır ve
   sütun bilgisiyle hata verir. Genel JSON okuma ve yazma için `json` modülü
   (`json.parse`, `json.stringify`) var; `web.json_parse` çalışmaya devam
-  ediyor ve proje sitesi artık `benchmarks/results/*.json` dosyalarını
+  ediyor ve proje sitesi artık `tools/benchmarks/results/*.json` dosyalarını
   `json.parse` ile okuyor.
 - `web.escape(value)` elle Bibo koduyla kurulan HTML için bir değeri
   HTML-kaçışından geçirir. `web.render` şablon çıktısını zaten kaçırır.
@@ -439,8 +439,8 @@ bibo serve examples/web/notes_site.bibo 8080 notes.db notes_sessions
 ## Proje sitesi
 
 Proje sitesi https://axdeshwid.github.io/bibo/ adresinde yayında ve onu
-Bibo'nun kendisi üretiyor: `website/site.bibo` repoyu okuyup
-`website/templates/` içindeki şablonları `web.render_file` ile dolduruyor,
+Bibo'nun kendisi üretiyor: `docs/website/site.bibo` repoyu okuyup
+`docs/website/templates/` içindeki şablonları `web.render_file` ile dolduruyor,
 benchmark JSON dosyalarını `json.parse` ile ayrıştırıyor ve statik siteyi
 `_site/` klasörüne yazıyor. `.github/workflows/pages.yml` bu programı
 çalıştırıp sonucu GitHub Pages'e gönderiyor. v0.8.0'daki ilk web modülü,
@@ -481,10 +481,10 @@ anlatılıyor.
 - Tüm parçalar iki motorda (hızlı Python arka ucu ve referans VM) çalışır;
   `tests/test_v08.py`, `tests/test_v09.py` ve `tests/test_v12.py` bunları
   dener.
-- `website/site.bibo` ve `website/templates/` klasöründeki şablonlar statik
+- `docs/website/site.bibo` ve `docs/website/templates/` klasöründeki şablonlar statik
   GitHub Pages sitesini üretir; Bibo ile yazılmıştır ve `web.render_file`,
   `web.json_parse` ile `files` modülünü kullanır.
 
 Python ile hız ve kolaylık karşılaştırması için
 [`docs/tr/karsilastirma.md`](karsilastirma.md) ve
-[`COMPARISONS.md`](../../COMPARISONS.md) sayfalarına bak.
+[`docs/comparisons.md`](../../docs/comparisons.md) sayfalarına bak.

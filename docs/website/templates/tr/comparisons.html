@@ -9,10 +9,10 @@
         </div>
         <div class="compare-grid">
             <div class="compare-card"><h3>Hız artışı</h3><p class="big-number">{{ best_speedup_s }}x <small>en iyi benchmark'ta ({{ best_benchmark_tr }}) v0.6.0'a göre daha hızlı</small></p><p>Hızlı arka uç Bibo'yu Python kaynağına derler. v1.0 çalışması tipli yereller, özyinelemeli ve döngülü fonksiyonlar için saf tam sayı ikizleri, paylaşılan derinlik kontrolleri, bilinen yaprak fabrika çağrıları, satır içi okuma/yazma yolları olan tipli liste ve map'ler, hızlı üst düzey yereller ve Python'un <code>runpy</code> ile <code>site</code> başlangıç yükünü atlayan bir launcher ekler.</p></div>
-            <div class="compare-card"><h3>CPython süresine oran</h3><p class="big-number">{{ best_ratio_s }}&ndash;{{ worst_ratio_s }}x <small>CPython 3.11 süresinin katı</small></p><p><code>bibo</code> launcher'ı ile hızlı arka uç bu programları CPython süresinin yaklaşık {{ best_ratio_s }} ile {{ worst_ratio_s }} katında çalıştırıyor (v0.6.0'da yaklaşık 3-40 kat yavaştı). CPython'un ekosistemi hâlâ çok büyük ve başka programlarda sıklıkla daha hızlı; <code>python -m bibo</code> başlangıç satırı benchmarks/README.md dosyasında gösteriliyor.</p></div>
+            <div class="compare-card"><h3>CPython süresine oran</h3><p class="big-number">{{ best_ratio_s }}&ndash;{{ worst_ratio_s }}x <small>CPython 3.11 süresinin katı</small></p><p><code>bibo</code> launcher'ı ile hızlı arka uç bu programları CPython süresinin yaklaşık {{ best_ratio_s }} ile {{ worst_ratio_s }} katında çalıştırıyor (v0.6.0'da yaklaşık 3-40 kat yavaştı). CPython'un ekosistemi hâlâ çok büyük ve başka programlarda sıklıkla daha hızlı; <code>python -m bibo</code> başlangıç satırı tools/benchmarks/README.md dosyasında gösteriliyor.</p></div>
         </div>
         <h3 class="mt-3" style="font-size:1.35rem;letter-spacing:-.03em">Hız karşılaştırması</h3>
-        <p class="muted" style="margin-top:.2rem">Yeni süreçlerde en iyi duvar saati süresi; Windows, Python 3.11.6, süreç başlangıcı dahil. Hızlı arka uç satırları bibo launcher'ını kullanır (python -S bibo_launcher.py). Ölçümler: benchmarks/results/v1.0.0-python.json ve v1.0.0-vm.json.</p>
+        <p class="muted" style="margin-top:.2rem">Yeni süreçlerde en iyi duvar saati süresi; Windows, Python 3.11.6, süreç başlangıcı dahil. Hızlı arka uç satırları bibo launcher'ını kullanır (python -S bibo/launcher.py). Ölçümler: tools/benchmarks/results/v1.0.0-python.json ve v1.0.0-vm.json.</p>
         <div class="table-wrap mt-1">
             <table>
                 <thead><tr><th>Benchmark</th><th class="num">v0.6.0 VM</th><th class="num">güncel VM</th><th class="num">güncel hızlı arka uç</th><th class="num">CPython 3.11</th><th class="num">v0.6'ya göre</th><th class="num">CPython süresine oranı</th></tr></thead>
@@ -23,7 +23,7 @@
                 </tbody>
             </table>
         </div>
-        <p class="muted mt-1" style="font-size:.86rem">Medyanlar: {{ medians_text }}. Tam JSON sonuçları repodaki benchmarks/results/ klasöründe.</p>
+        <p class="muted mt-1" style="font-size:.86rem">Medyanlar: {{ medians_text }}. Tam JSON sonuçları repodaki tools/benchmarks/results/ klasöründe.</p>
     </div>
 </section>
 
@@ -50,8 +50,8 @@
             </table>
         </div>
         <div class="button-row mt-2">
-            <a class="button small" href="{{ github }}/blob/main/comparisons/bibo/hello_web.bibo" rel="noopener">Bibo uygulama kaynağı</a>
-            <a class="button small secondary" href="{{ github }}/blob/main/comparisons/python/hello_web.py" rel="noopener">Python uygulama kaynağı</a>
+            <a class="button small" href="{{ github }}/blob/main/docs/comparisons/bibo/hello_web.bibo" rel="noopener">Bibo uygulama kaynağı</a>
+            <a class="button small secondary" href="{{ github }}/blob/main/docs/comparisons/python/hello_web.py" rel="noopener">Python uygulama kaynağı</a>
             <a class="button small secondary" href="showcase.html#notes">Tam Bibo Notes sitesini gör</a>
         </div>
         <div class="callout mt-3"><div><strong>Python'un hâlâ daha iyi olduğu yerler</strong><p>Kütüphaneler ve ekosistem, genel hız, sınıflar ve büyük program araçları, async, tip denetleyicileri ve üretim web çerçeveleri. Bibo'nun web sunucusu tek iş parçacıklı yerel bir geliştirme sunucusudur, üretim sunucusu değildir. Karşılaştırma sayfaları bunu açıkça söylüyor.</p></div></div>

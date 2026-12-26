@@ -21,8 +21,8 @@ speed-up since the fast backend arrived.
 
 ### Added
 
-- **Project website built by Bibo:** `website/site.bibo` and the templates in
-  `website/templates/` replace the old Python site builder. The program uses
+- **Project website built by Bibo:** `docs/website/site.bibo` and the templates in
+  `docs/website/templates/` replace the old Python site builder. The program uses
   the `files` and `web` modules to read the changelog, README, benchmark JSON
   files and showcase sources, then writes the static pages to `_site/`.
   GitHub Actions builds the site with Bibo and deploys it to GitHub Pages on
@@ -30,8 +30,8 @@ speed-up since the fast backend arrived.
 - **New showcase entry `bibo-website`:** the website showcase now has a
   v0.10.0 entry that explains the build pipeline with real template and output
   samples, alongside the v0.8.0 first web module and the v0.9.0 Bibo Notes
-  site. Its preview is `website/templates/previews/bibo-website.html`; the code
-  browser shows `website/site.bibo` and the seven main HTML templates.
+  site. Its preview is `docs/website/templates/previews/bibo-website.html`; the code
+  browser shows `docs/website/site.bibo` and the seven main HTML templates.
 - **Bibo commands:** `bibo run <file.bibo> [arguments...]`,
   `bibo serve <file.bibo> [arguments...]` and `bibo test [target] [-v]`.
   Test groups are `bibo`, `v06`, `v07`, `v08`, `v09`, `v10`, `website`, `all`
@@ -66,7 +66,7 @@ speed-up since the fast backend arrived.
   codec, plain ASCII helper names, and a single-process `-S` `bibo.cmd`
   launcher on Windows.
 - **Current numbers** (best times, Windows, Python 3.11.6, process startup
-  included; `benchmarks/results/v0.10.0-python.json` and `v0.10.0-vm.json`):
+  included; `tools/benchmarks/results/v0.10.0-python.json` and `v0.10.0-vm.json`):
 
   | Benchmark | Bibo fast | CPython 3.11 | Ratio |
   |---|---:|---:|---:|

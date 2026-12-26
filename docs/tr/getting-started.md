@@ -387,7 +387,7 @@ v0.7.0 yeni bir dil özelliği eklemez; programlarını hızlandırır. Varsayı
 .\bibo.cmd run --vm examples/hello.bibo
 ```
 
-Benchmark'ta `fib(25)` yaklaşık 7,6 kat, 200.000 turluk döngü 5,8 kat hızlandı; başlangıç da kısaldı. Ayrıntılı sayılar `README.tr.md` ve `benchmarks/README.md` dosyalarında.
+Benchmark'ta `fib(25)` yaklaşık 7,6 kat, 200.000 turluk döngü 5,8 kat hızlandı; başlangıç da kısaldı. Ayrıntılı sayılar `README.tr.md` ve `tools/benchmarks/README.md` dosyalarında.
 
 ### v0.8.0 ve v0.9.0 ile gelenler (web)
 
@@ -448,37 +448,41 @@ Hata mesajının tamamını oku: içinde dosya adı, satır (`line`) ve sütun (
 
 ```text
 Bibo/
-├── first_program.bibo       ← ilk kendi programın (düzenle ve çalıştır)
-├── bibo.cmd                 ← çift tıkla: Bibo kabuğu açılır (her klasörden çalışır)
-├── bibo/                    ← dilin motoru (lexer, parser, derleyici, referans VM, hızlı Python arka ucu, web/sqlite)
-│   └── lib/                 ← Bibo ile yazılmış standart kütüphane (math, text, lists, random, maps, files, json, time, web, sqlite)
-├── installer/
-│   └── BiboSetup.cs         ← Windows kurulum dosyasının kaynağı
-├── vscode/                  ← VS Code eklentisinin kaynağı (renklendirme, oynat düğmesi)
-├── dist/                    ← üretince burada: BiboSetup.exe ve bibo-0.5.0.vsix
-├── examples/                ← hazır örnek programlar
+├── bibo/                # dilin motoru
+│   ├── launcher.py      # bibo.cmd'nin kullandığı hızlı launcher (python -S, runpy yok)
+│   ├── *.py             # lexer, parser, derleyici, bytecode, VM, hızlı arka uç, web/sqlite yardımcıları, REPL
+│   └── lib/             # Bibo ile yazılmış standart kütüphane (10 modül)
 ├── docs/
-│   └── tr/                  ← Türkçe anlatımlar
-│       ├── getting-started.md   ← bu rehber
-│       ├── testing-guide.md     ← test etme rehberi + 13 alıştırma
-│       ├── github-posting.md    ← GitHub paylaşımları için yazım rehberi
-│       ├── web.md               ← web modülü rehberi
-│       ├── karsilastirma.md     ← Bibo vs Python hız ve kolaylık
-│       └── announcement.md      ← sürüm duyurusu taslağı (Türkçe)
-├── README.tr.md             ← dilin tam dokümantasyonu (Türkçe)
-├── README.md                ← İngilizce dokümantasyon
-├── COMPARISONS.md           ← hız ve kolaylık karşılaştırma merkezi (İngilizce)
-├── comparisons/             ← çalıştırılabilir Bibo ve Python karşılaştırma uygulamaları
-├── pyproject.toml           ← pip ile kurulum ve bibo komutu
-├── tests/                   ← otomatik testler (647 test: test_bibo.py, test_v06.py, test_v07.py, test_v08.py, test_v09.py, test_v10.py, test_v11.py, test_v12.py ve test_website.py)
-├── website/                 ← Bibo'nun kendisiyle üretilen site: site.bibo, templates/, assets/, previews/ (site: https://axdeshwid.github.io/bibo/)
+│   ├── web.md           # web modülü rehberi (İngilizce)
+│   ├── website.md       # Bibo ile üretilen site ve yeni sürüm ekleme (İngilizce)
+│   ├── examples.md      # her örnek, kodu ve çıktısıyla (İngilizce)
+│   ├── comparisons.md   # hız ve kolaylık karşılaştırma merkezi (İngilizce)
+│   ├── comparisons/     # çalıştırılabilir Bibo ve Python karşılaştırma uygulamaları + ease.md
+│   ├── website/         # Bibo'nun kendisiyle üretilen proje sitesi (site.bibo, templates/, assets/, previews/)
+│   ├── github/          # repo ayarları, sürüm notları ve gönderi taslakları (İngilizce)
+│   └── tr/              # Türkçe anlatımlar (başlangıç, test, örnekler, web, karşılaştırma)
+├── examples/            # hazır örnek programlar (examples/web/ web uygulamaları)
+├── tests/               # otomatik testler (647 test): test_bibo.py, test_v06.py - test_v12.py, test_website.py
 ├── tools/
-│   ├── self_check.py        ← tek komutla kontrol aracı
-│   ├── profile_bibo.py      ← iki motor için aşama süreleri ve cProfile
-│   ├── build_vscode_extension.py ← dist/bibo-0.5.0.vsix dosyasını üretir
-│   ├── build_installer.py   ← dist/BiboSetup.exe dosyasını (ve vsix'i) üretir
-│   └── test_vscode_extension.js  ← eklenti kontrolleri (Node.js)
-└── benchmarks/              ← hız karşılaştırmaları
+│   ├── benchmarks/      # hız karşılaştırmaları, programlar ve JSON sonuçları
+│   ├── installer/       # BiboSetup.cs (Windows kurulum kaynağı)
+│   ├── vscode/          # VS Code eklentisinin kaynağı
+│   ├── self_check.py    # tek komutla kontrol aracı
+│   ├── profile_bibo.py  # iki arka uç için aşama süreleri ve cProfile
+│   ├── build_vscode_extension.py # dist/bibo-0.5.0.vsix dosyasını üretir
+│   ├── build_installer.py # dist/BiboSetup.exe dosyasını (ve vsix'i) üretir
+│   └── test_vscode_extension.js # eklenti kontrolleri (Node.js)
+├── first_program.bibo   # yeni başlayanlar için ilk program
+├── bibo.cmd             # Windows başlatıcı (her klasörden çalışır)
+├── pyproject.toml       # pip paketleme ve bibo komutu
+├── CHANGELOG.md         # sürümlerde nelerin değiştiği
+├── README.md            # İngilizce dokümantasyon
+├── README.tr.md         # bu dosya (Türkçe)
+├── LICENSE              # MIT
+└── .github/
+    └── workflows/
+        ├── ci.yml       # GitHub Actions: testler ve eklenti kontrolleri
+        └── pages.yml    # siteyi Bibo ile derler ve GitHub Pages'e gönderir
 ```
 
 ## 9. Sıradaki adımlar

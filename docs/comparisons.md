@@ -2,10 +2,10 @@
 
 This page is the quickest place to see how Bibo compares with Python. It has
 two parts: measured speed and everyday ease. For raw numbers and how to run
-the benchmarks yourself, see [`benchmarks/README.md`](benchmarks/README.md).
+the benchmarks yourself, see [`tools/benchmarks/README.md`](tools/benchmarks/README.md).
 For full side-by-side code and runnable programs, see
-[`comparisons/ease.md`](comparisons/ease.md) and the
-[`comparisons/`](comparisons/) folder.
+[`docs/comparisons/ease.md`](docs/comparisons/ease.md) and the
+[`docs/comparisons/`](docs/comparisons/) folder.
 
 Bibo is not trying to replace Python. Python has a huge ecosystem and is often
 faster on other programs, and is better for large programs. Bibo is a small language built from scratch
@@ -17,7 +17,7 @@ honest about both sides.
 The same programs are run in fresh processes, in Bibo and in CPython 3.11.6,
 on Windows. Process startup is included. Times are best wall-clock seconds;
 the numbers below are v1.0.0 measurements. Fast-backend rows use the `bibo`
-launcher (`python -S bibo_launcher.py`, the same entry point as `bibo.cmd`);
+launcher (`python -S bibo/launcher.py`, the same entry point as `bibo.cmd`);
 CPython runs the matching `.py` file directly. The `python -m bibo` startup
 row is kept for reference and shows the extra cost of Python's `runpy`.
 
@@ -42,7 +42,7 @@ What changed since v0.7.0:
   functions, typed lists and maps with inline lookup/store paths, direct
   calls to Bibo functions and a faster launcher path (`-S`). That brought the
   gap from 1.9x-3.6x down to 1.3x-1.7x.
-- v1.0 adds a fast launcher (`bibo_launcher.py`, `python -S`, no `runpy`),
+- v1.0 adds a fast launcher (`bibo/launcher.py`, `python -S`, no `runpy`),
   shares one depth check across self-calls in the same statement, and lets
   top-level calls to a leaf function returned by a known factory skip the
   generic call boilerplate.
@@ -55,12 +55,12 @@ What changed since v0.7.0:
 Reproduce it:
 
 ```bash
-python benchmarks/run_benchmarks.py --repeats 9 --warmups 2 --json benchmarks/results/v1.0.0-python.json
-python benchmarks/run_benchmarks.py --backend vm --repeats 5 --warmups 1 --json benchmarks/results/v1.0.0-vm.json
+python tools/benchmarks/run_benchmarks.py --repeats 9 --warmups 2 --json tools/benchmarks/results/v1.0.0-python.json
+python tools/benchmarks/run_benchmarks.py --backend vm --repeats 5 --warmups 1 --json tools/benchmarks/results/v1.0.0-vm.json
 ```
 
 Raw results, medians and MAD are in
-[`benchmarks/results/`](benchmarks/results/): `v0.6.0.json`,
+[`tools/benchmarks/results/`](tools/benchmarks/results/): `v0.6.0.json`,
 `v0.10.0-baseline-python.json`, `v0.10.0-baseline-vm.json`,
 `v0.10.0-python.json`, `v0.10.0-vm.json`, `v1.0.0-python.json` and
 `v1.0.0-vm.json`. The earlier v0.7.0 files are kept for history.
@@ -82,8 +82,8 @@ Python's standard library:
 | Code size of the example | **36 lines total, 22 code lines** | **63 lines total, 52 code lines** |
 
 See the runnable pair:
-[`comparisons/bibo/hello_web.bibo`](comparisons/bibo/hello_web.bibo) and
-[`comparisons/python/hello_web.py`](comparisons/python/hello_web.py).
+[`docs/comparisons/bibo/hello_web.bibo`](docs/comparisons/bibo/hello_web.bibo) and
+[`docs/comparisons/python/hello_web.py`](docs/comparisons/python/hello_web.py).
 
 Bibo's web code is deliberately different from Python frameworks: handlers
 are ordinary Bibo functions, routes are a plain map, there are no classes or
@@ -127,9 +127,9 @@ implementation you can study and whose web tools are built in.
 
 ## Detailed pages
 
-- [`comparisons/ease.md`](comparisons/ease.md): full side-by-side code and
+- [`docs/comparisons/ease.md`](docs/comparisons/ease.md): full side-by-side code and
   explanation.
-- [`comparisons/README.md`](comparisons/README.md): runnable comparison apps.
-- [`benchmarks/README.md`](benchmarks/README.md): benchmark programs, tables
+- [`docs/comparisons/README.md`](docs/comparisons/README.md): runnable comparison apps.
+- [`tools/benchmarks/README.md`](tools/benchmarks/README.md): benchmark programs, tables
   and methodology.
 - Turkish overview: [`docs/tr/karsilastirma.md`](docs/tr/karsilastirma.md).

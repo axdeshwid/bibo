@@ -9,11 +9,11 @@ engines: the fast Python backend (the default) and the reference stack VM
 From the project root:
 
 ```bash
-python benchmarks/run_benchmarks.py --repeats 9 --warmups 2 --json benchmarks/results/v1.0.0-python.json
-python benchmarks/run_benchmarks.py --backend vm --repeats 5 --warmups 1 --json benchmarks/results/v1.0.0-vm.json
-python benchmarks/run_benchmarks.py --filter fib --repeats 7
-python tools/profile_bibo.py benchmarks/loop.bibo
-python tools/profile_bibo.py benchmarks/fib.bibo --backend vm
+python tools/benchmarks/run_benchmarks.py --repeats 9 --warmups 2 --json tools/benchmarks/results/v1.0.0-python.json
+python tools/benchmarks/run_benchmarks.py --backend vm --repeats 5 --warmups 1 --json tools/benchmarks/results/v1.0.0-vm.json
+python tools/benchmarks/run_benchmarks.py --filter fib --repeats 7
+python tools/profile_bibo.py tools/benchmarks/loop.bibo
+python tools/profile_bibo.py tools/benchmarks/fib.bibo --backend vm
 ```
 
 Each program runs in a fresh process. Every time includes process startup, so
@@ -23,7 +23,7 @@ deviation, a robust spread measure), checks that the program prints the
 expected output, and can save a JSON file.
 
 Since v1.0.0 the regular benchmark rows run Bibo through
-`python -S bibo_launcher.py` (the same entry point as `bibo.cmd`; it skips
+`python -S bibo/launcher.py` (the same entry point as `bibo.cmd`; it skips
 the `site` module and Python's `runpy` import). The `startup (python -m)` row
 is kept for comparison: it runs `python -m bibo` and shows the extra startup
 cost of `runpy`. CPython runs the matching `.py` program directly with
@@ -109,7 +109,7 @@ VM is kept as the readable semantic reference, not as the fast engine.
 
 v0.8.0 to v0.12.0 added web features, language features and templates
 without changing the compiler or the engines' core speed. The comparison hub at
-[`../COMPARISONS.md`](../COMPARISONS.md) shows the speed tables next to ease
+[`../../docs/comparisons.md`](../../docs/comparisons.md) shows the speed tables next to ease
 comparisons.
 
 ## The programs
@@ -144,7 +144,7 @@ runs it in CPython without leaving the process. Its main techniques:
   skip the generic type, arity and depth boilerplate. Wrong argument counts,
   reassignment and factories that return other functions still use the normal
   path and keep Bibo's messages.
-- `bibo_launcher.py` runs the CLI with `python -S`, without Python's `site`
+- `bibo/launcher.py` runs the CLI with `python -S`, without Python's `site`
   or `runpy` startup work. `bibo.cmd` and the installer use the same launcher.
 - The shared runtime helpers in `bibo/runtime.py` keep Bibo's errors, and the
   generator keeps a source map for every line so errors match the VM exactly.

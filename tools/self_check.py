@@ -361,12 +361,12 @@ def main() -> int:
         f"missing: {sorted(present - listed)} extra: {sorted(listed - present)}",
     )
 
-    print("\n5) Project website (built by website/site.bibo)")
-    site_message = "website/site.bibo builds the GitHub Pages site"
+    print("\n5) Project website (built by docs/website/site.bibo)")
+    site_message = "docs/website/site.bibo builds the GitHub Pages site"
     try:
         with tempfile.TemporaryDirectory() as website_dir:
             result = subprocess.run(
-                [sys.executable, "-m", "bibo", "run", "website/site.bibo", "build", website_dir],
+                [sys.executable, "-m", "bibo", "run", "docs/website/site.bibo", "build", website_dir],
                 cwd=ROOT,
                 capture_output=True,
                 text=True,
@@ -415,7 +415,7 @@ def main() -> int:
     print("  bibo run examples/modules.bibo             # see the standard library")
     print("  bibo run examples/guess_number.bibo        # play a small game")
     print("  bibo serve examples/web/notes_site.bibo 8080  # the notes website")
-    print("  bibo run website/site.bibo build _site     # build the website with Bibo")
+    print("  bibo run docs/website/site.bibo build _site     # build the website with Bibo")
     print("  bibo test                                  # run the tests with the bibo command")
     print("  python -m bibo first_program.bibo          # run your first program (or: bibo first_program.bibo)")
     print("  python tools/build_vscode_extension.py     # build the VS Code extension (.vsix)")

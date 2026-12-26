@@ -2,9 +2,9 @@
 
 Usage (from the project root):
 
-    python tools/profile_bibo.py benchmarks/loop.bibo
-    python tools/profile_bibo.py benchmarks/fib.bibo --backend vm --top 20
-    python tools/profile_bibo.py benchmarks/loop.bibo --no-cprofile
+    python tools/profile_bibo.py tools/benchmarks/loop.bibo
+    python tools/profile_bibo.py tools/benchmarks/fib.bibo --backend vm --top 20
+    python tools/profile_bibo.py tools/benchmarks/loop.bibo --no-cprofile
 
 The phase table shows how long lexing, parsing, compiling and running take
 (inside this process, so Python startup is not included). The cProfile table

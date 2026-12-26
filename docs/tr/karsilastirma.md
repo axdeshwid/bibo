@@ -2,9 +2,9 @@
 
 Bu sayfa Bibo ile Python arasındaki farkı hızlıca görmek için hazırlandı. İki
 bölüm var: ölçülen hız ve günlük kullanım kolaylığı. Ayrıntılı kodlar için
-[`comparisons/ease.md`](../../comparisons/ease.md) ve
-[`comparisons/`](../../comparisons/) klasörüne, ham ölçümler için
-[`benchmarks/README.md`](../../benchmarks/README.md) dosyasına bakabilirsin.
+[`comparisons/ease.md`](../comparisons/ease.md) ve
+[`comparisons/`](../comparisons/) klasörüne, ham ölçümler için
+[`tools/benchmarks/README.md`](../../tools/benchmarks/README.md) dosyasına bakabilirsin.
 
 Bibo, Python'un yerini almak için yazılmadı. Python çok daha geniş bir
 ekosisteme sahip, başka programlarda sıklıkla daha hızlı ve büyük programlar için daha uygun. Bibo öğrenmek, küçük
@@ -17,7 +17,7 @@ eksiklerini saklamıyor.
 Aynı programlar Bibo ve CPython 3.11.6 ile yeni süreçlerde, Windows'ta
 çalıştırıldı. Süreç başlangıcı sürelere dahil. Süreler en iyi (best) saniye
 değerleri. Aşağıdaki sayılar v1.0.0 ölçümleridir. Hızlı arka uç satırları
-`bibo` launcher'ını kullanır (`python -S bibo_launcher.py`, `bibo.cmd` ile aynı
+`bibo` launcher'ını kullanır (`python -S bibo/launcher.py`, `bibo.cmd` ile aynı
 giriş noktası); CPython ilgili `.py` dosyasını doğrudan çalıştırır.
 `python -m bibo` başlangıç satırı karşılaştırma için duruyor ve Python'un
 `runpy` yükünü gösteriyor.
@@ -37,11 +37,11 @@ giriş noktası); CPython ilgili `.py` dosyasını doğrudan çalıştırır.
 Kendin ölçmek için:
 
 ```bash
-python benchmarks/run_benchmarks.py --repeats 9 --warmups 2 --json benchmarks/results/v1.0.0-python.json
-python benchmarks/run_benchmarks.py --backend vm --repeats 5 --warmups 1 --json benchmarks/results/v1.0.0-vm.json
+python tools/benchmarks/run_benchmarks.py --repeats 9 --warmups 2 --json tools/benchmarks/results/v1.0.0-python.json
+python tools/benchmarks/run_benchmarks.py --backend vm --repeats 5 --warmups 1 --json tools/benchmarks/results/v1.0.0-vm.json
 ```
 
-Ham sonuçlar, medyanlar ve MAD değerleri `benchmarks/results/` klasöründe:
+Ham sonuçlar, medyanlar ve MAD değerleri `tools/benchmarks/results/` klasöründe:
 `v0.6.0.json`, `v0.10.0-baseline-python.json`, `v0.10.0-baseline-vm.json`,
 `v0.10.0-python.json`, `v0.10.0-vm.json`, `v1.0.0-python.json`,
 `v1.0.0-vm.json`. v0.7.0 dosyaları tarih için duruyor.
@@ -70,8 +70,8 @@ Python standart kütüphanesiyle:
 | Örnek kod boyutu | **36 satır (22 kod satırı)** | **63 satır (52 kod satırı)** |
 
 Çalıştırılabilir dosyalar:
-[`comparisons/bibo/hello_web.bibo`](../../comparisons/bibo/hello_web.bibo) ve
-[`comparisons/python/hello_web.py`](../../comparisons/python/hello_web.py).
+[`comparisons/bibo/hello_web.bibo`](../comparisons/bibo/hello_web.bibo) ve
+[`comparisons/python/hello_web.py`](../comparisons/python/hello_web.py).
 
 Bibo'nun web kodu Python çerçevelerinden bilerek farklı: handler'lar sıradan
 Bibo fonksiyonları, rotalar düz bir map, sınıf ve dekoratör yok, şablonlar
@@ -115,7 +115,7 @@ bakabilirsin.
 
 ## Ayrıntılı sayfalar
 
-- [`COMPARISONS.md`](../../COMPARISONS.md): İngilizce özet ve tablolar.
-- [`comparisons/ease.md`](../../comparisons/ease.md): tam yan yana kodlar.
-- [`benchmarks/README.md`](../../benchmarks/README.md): benchmark programları
+- [`comparisons.md`](../comparisons.md): İngilizce özet ve tablolar.
+- [`comparisons/ease.md`](../comparisons/ease.md): tam yan yana kodlar.
+- [`tools/benchmarks/README.md`](../../tools/benchmarks/README.md): benchmark programları
   ve yöntem.

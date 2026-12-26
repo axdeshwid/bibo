@@ -1,7 +1,7 @@
 # Bibo vs Python: ease comparison
 
 This page shows the same tasks written in Bibo and in Python, with runnable
-files in [`comparisons/`](.). The goal is not to claim Bibo is better at
+files in [`docs/comparisons/`](.). The goal is not to claim Bibo is better at
 everything. It is to show the places where Bibo lets a beginner write less
 code and get clearer feedback, and the places where Python is the better
 tool.
@@ -16,8 +16,8 @@ Files:
 Run both from the project root:
 
 ```bash
-bibo serve comparisons/bibo/hello_web.bibo 8000
-python comparisons/python/hello_web.py 8001
+bibo serve docs/comparisons/bibo/hello_web.bibo 8000
+python docs/comparisons/python/hello_web.py 8001
 ```
 
 Then try:
@@ -196,7 +196,7 @@ syntax also means `7 // 2` is a comment, not division; that is why Bibo uses
 - **Speed:** through the v1.0 launcher Bibo's fast backend runs the benchmark
   programs in 0.8x to 1.1x of CPython's time, and launcher startup is 0.055 s
   against 0.057 s; CPython is still often faster on other programs. See
-  [`../COMPARISONS.md`](../COMPARISONS.md).
+  [`../comparisons.md`](../comparisons.md).
 - **Ecosystem:** Python has thousands of libraries; Bibo has ten standard
   library modules.
 - **Language size:** Python has classes, generators, decorators, type hints,
@@ -211,7 +211,7 @@ syntax also means `7 // 2` is a comment, not division; that is why Bibo uses
 ```bash
 bibo test v08 -v
 bibo test v07 -v
-python benchmarks/run_benchmarks.py
+python tools/benchmarks/run_benchmarks.py
 ```
 
 The web tests check that both engines handle the same requests and responses,

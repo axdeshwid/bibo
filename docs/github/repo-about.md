@@ -17,8 +17,8 @@ https://axdeshwid.github.io/bibo/
 ```
 
 Set as the "Website" field on the GitHub About panel. The site is built by
-Bibo itself: `website/site.bibo` reads the repository and fills the templates
-in `website/templates/`; `.github/workflows/pages.yml` runs it and deploys
+Bibo itself: `docs/website/site.bibo` reads the repository and fills the templates
+in `docs/website/templates/`; `.github/workflows/pages.yml` runs it and deploys
 `_site` (GitHub Pages source: GitHub Actions).
 
 ## Topics

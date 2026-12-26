@@ -24,7 +24,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Build the static site with Bibo
-        run: python -m bibo run website/site.bibo build _site
+        run: python -m bibo run docs/website/site.bibo build _site
       - uses: actions/configure-pages@v6.0.0
       - uses: actions/upload-pages-artifact@v5.0.1
         with:

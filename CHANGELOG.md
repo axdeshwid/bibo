@@ -4,6 +4,14 @@
 
 ### Added
 
+- **Cleaner repository layout:** the root now keeps only `bibo/`, `docs/`,
+  `examples/`, `tests/`, `tools/` and the essential project files. The
+  website moved to `docs/website/`, comparison apps and the comparison hub
+  to `docs/comparisons/` and `docs/comparisons.md`, benchmarks to
+  `tools/benchmarks/`, the VS Code extension to `tools/vscode/`, the
+  installer source to `tools/installer/`, and the fast launcher to
+  `bibo/launcher.py`. All commands, workflows, tests, installer payload and
+  documentation use the new paths.
 - **Turkish website:** the Bibo-built project website now has a full Turkish
   edition under `tr/`: `tr/index.html`, `tr/timeline.html`,
   `tr/showcase.html`, `tr/comparisons.html`, `tr/learn.html` and
@@ -11,14 +19,14 @@
   footer, translated showcase titles, summaries, tags and highlights,
   Turkish benchmark labels and ratio notes, and translated CHANGELOG
   section headings (the release notes themselves stay from the English
-  `CHANGELOG.md`). `website/site.bibo` renders both languages from the
+  `CHANGELOG.md`). `docs/website/site.bibo` renders both languages from the
   same repository data, `site.js` localizes copy-button messages, and the
   sitemap lists both editions.
 - **Website tests and docs:** `tests/test_website.py` checks the Turkish
   pages, language switch, translated content, local links and sitemap.
   The suite now has 647 tests. `docs/website.md` documents the bilingual
   templates and files.
-- Also includes the v1.0.0 README/tr `bibo_launcher.py` documentation and
+- Also includes the v1.0.0 README/tr `bibo/launcher.py` documentation and
   the English/Turkish `README` website link fixes.
 
 Notable changes to Bibo are recorded in this file. Versions follow
@@ -28,7 +36,7 @@ Notable changes to Bibo are recorded in this file. Versions follow
 
 ### Added
 
-- **Fast launcher and Gate 3 benchmark protocol:** `bibo_launcher.py` runs
+- **Fast launcher and Gate 3 benchmark protocol:** `bibo/launcher.py` runs
   the same command line as `python -m bibo` without Python's `runpy` or
   `site` (`python -S`), and `bibo.cmd` uses it. The benchmark harness now
   runs Bibo programs through this launcher and keeps a separate
@@ -55,11 +63,11 @@ Notable changes to Bibo are recorded in this file. Versions follow
 
 ### Changed
 
-- Version bumped to 1.0.0. `benchmarks/README.md`, `COMPARISONS.md`,
+- Version bumped to 1.0.0. `tools/benchmarks/README.md`, `docs/comparisons.md`,
   `docs/tr/karsilastirma.md` and the website use the v1.0.0 benchmark
   results measured through the launcher.
-- `bibo.cmd` runs `bibo_launcher.py` instead of `python -S -m bibo`; the
-  installer payload includes `bibo_launcher.py`.
+- `bibo.cmd` runs `bibo/launcher.py` instead of `python -S -m bibo`; the
+  installer payload includes `bibo/launcher.py`.
 - Roadmap status: v1.0.0 is the first stable release; later ideas stay
   in the post-v1 parking area.
 
@@ -146,7 +154,7 @@ Notable changes to Bibo are recorded in this file. Versions follow
   `json.parse(text)` with Bibo-friendly errors that include line and
   column, `json.stringify(value)`, `json.stringify(value, true)`,
   `json.pretty(value)`. Sets and functions cannot be stored in JSON.
-  `web.json_parse` and `web.json` keep working; `website/site.bibo` now
+  `web.json_parse` and `web.json` keep working; `docs/website/site.bibo` now
   reads benchmark JSON with `json.parse`.
 - **`time` module** (`bibo/lib/time.bibo` + `bibo/timemodule.py`):
   `time.timestamp()`, `time.today()`, `time.now()` (a map with `date`,
@@ -177,21 +185,21 @@ Notable changes to Bibo are recorded in this file. Versions follow
 ### Added
 
 - Project website at https://axdeshwid.github.io/bibo/, built by Bibo itself.
-  `website/site.bibo` is a Bibo program that reads the repository with the
+  `docs/website/site.bibo` is a Bibo program that reads the repository with the
   `files` module, reads benchmark JSON with `web.json_parse`, turns
-  `CHANGELOG.md` into HTML and fills the templates in `website/templates/`
+  `CHANGELOG.md` into HTML and fills the templates in `docs/website/templates/`
   with `web.render_file` to write the static site into `_site/`. The Pages
   workflow runs it with Bibo and deploys the result. The site shows the
   release timeline, speed and ease comparisons, a language tour, and a web
   showcase with live browser previews and source code for the v0.8.0 first web
   module, the v0.9.0 Bibo Notes website and the v0.10.0 website that builds
   itself. Future releases are added to `showcase_entries()` in
-  `website/site.bibo`; see `docs/website.md`.
+  `docs/website/site.bibo`; see `docs/website.md`.
 - New website showcase entry `bibo-website` (v0.10.0): a self-contained
-  preview page in `website/templates/previews/bibo-website.html` explains the
-  build pipeline (repository -> `website/site.bibo` -> templates -> `_site/`)
+  preview page in `docs/website/templates/previews/bibo-website.html` explains the
+  build pipeline (repository -> `docs/website/site.bibo` -> templates -> `_site/`)
   with real template and output samples, and the code browser shows
-  `website/site.bibo` plus the seven main HTML templates.
+  `docs/website/site.bibo` plus the seven main HTML templates.
 - `files` module helpers for building things: `files.make_dir`,
   `files.list_dir`, `files.copy` and `files.remove` (folders are removed with
   everything inside them).
@@ -206,7 +214,7 @@ Notable changes to Bibo are recorded in this file. Versions follow
   `bibo <file.bibo>` and `python -m bibo` keep working.
 - `tests/test_v10.py` (26 tests) covers the files helpers, the web helpers,
   the new commands, the fast-backend optimizations and `tools/release_check.py`;
-  `tests/test_website.py` (8 tests) builds the site with `website/site.bibo`
+  `tests/test_website.py` (8 tests) builds the site with `docs/website/site.bibo`
   and checks the pages, local links, showcase previews and copied sources,
   timeline and benchmark numbers, preview scripts, personal data and the Pages
   workflow. The suite now has 609 tests.
@@ -262,7 +270,7 @@ Notable changes to Bibo are recorded in this file. Versions follow
   finds Python with cmd's own PATH lookup and runs one `-S` process instead of
   an extra version-check process.
 - Current benchmark numbers (best times, Windows, Python 3.11.6, startup
-  included, `benchmarks/results/v0.10.0-python.json` and `v0.10.0-vm.json`):
+  included, `tools/benchmarks/results/v0.10.0-python.json` and `v0.10.0-vm.json`):
   `fib(25)` 0.119 s vs CPython 0.072 s (1.7x slower; 0.242 s / 3.0x at the
   start of this work), `while` loop 0.102 s vs 0.081 s (1.3x; 0.209 s / 2.4x),
   local loop 0.104 s vs 0.069 s (1.5x; 0.186 s / 2.6x), `for` over range
@@ -273,14 +281,14 @@ Notable changes to Bibo are recorded in this file. Versions follow
   slower than CPython across the eight benchmarks and four benchmarks are at
   1.5x or better (local loop is right on the line); the v1.0 target is 1.5x
   or better on every benchmark, so speed work continues. Baseline
-  measurements are kept in `benchmarks/results/v0.10.0-baseline-python.json`
+  measurements are kept in `tools/benchmarks/results/v0.10.0-baseline-python.json`
   and `-vm.json`. All existing tests stay green and `tests/test_v10.py` adds
   10 regression tests that compare both engines.
 
 ### Changed
 
-- The static website is no longer generated by Python: `website/site.bibo`
-  and the templates in `website/templates/` replace `tools/build_website.py`.
+- The static website is no longer generated by Python: `docs/website/site.bibo`
+  and the templates in `docs/website/templates/` replace `tools/build_website.py`.
   All HTML pages, including the preview shells, are rendered by Bibo
   templates; CSS and JavaScript stay static assets.
 - `tools/self_check.py` checks the Bibo-built website and the new helpers; CI
@@ -398,9 +406,9 @@ Notable changes to Bibo are recorded in this file. Versions follow
   `examples/web/guestbook.bibo` (saves messages to a file and escapes them).
 - Documentation: `docs/web.md` (English), `docs/tr/web.md` (Turkish) and a
   Web apps section in both READMEs.
-- Comparison hub: root `COMPARISONS.md`, `comparisons/ease.md`,
-  `comparisons/README.md`, runnable `comparisons/bibo/hello_web.bibo` and
-  `comparisons/python/hello_web.py` (36 lines vs 63 lines for the same
+- Comparison hub: root `docs/comparisons.md`, `docs/comparisons/ease.md`,
+  `docs/comparisons/README.md`, runnable `docs/comparisons/bibo/hello_web.bibo` and
+  `docs/comparisons/python/hello_web.py` (36 lines vs 63 lines for the same
   three-endpoint app), plus Turkish `docs/tr/karsilastirma.md`. README and
   README.tr now show speed and ease tables near the top.
 - `tests/test_v08.py` with 17 tests for web handle/server behavior, escaping,
@@ -414,7 +422,7 @@ Notable changes to Bibo are recorded in this file. Versions follow
   `math`, `random`, `text` and `web`.
 - Version bumped to 0.8.0. The VS Code extension stays at 0.3.0.
 - Performance numbers are unchanged from v0.7.0; the comparison pages use
-  the saved v0.7.0 benchmark results (`benchmarks/results/`).
+  the saved v0.7.0 benchmark results (`tools/benchmarks/results/`).
 
 ## [0.7.0] - 2026-12-26
 
@@ -450,16 +458,16 @@ Notable changes to Bibo are recorded in this file. Versions follow
 - Startup is faster: lazy imports in `bibo/__init__.py`, plain slot-based AST
   and token classes instead of dataclasses, slot-based bytecode `Code`, and
   `pathlib`, `re`, `typing` and `difflib` stay off the default startup path.
-- `benchmarks/run_benchmarks.py` now has seven programs plus a startup check,
+- `tools/benchmarks/run_benchmarks.py` now has seven programs plus a startup check,
   warm-ups, median and MAD, JSON output and `--backend python|vm`. Baseline
-  and v0.7.0 results live in `benchmarks/results/`.
+  and v0.7.0 results live in `tools/benchmarks/results/`.
 - Benchmarks on the same Windows machine with Python 3.11.6 (best times,
   process startup included): `fib(25)` went from 1.644 s to 0.217 s (7.6x
   faster, 2.8x slower than CPython 3.11), the 200,000-iteration loop from
   1.092 s to 0.189 s (5.8x faster, 2.1x slower than CPython), closures from
   3.831 s to 0.340 s, map operations from 1.886 s to 0.305 s and startup
   from 0.187 s to 0.106 s.
-- Documentation, README.md, README.tr.md and benchmarks/README.md updated for
+- Documentation, README.md, README.tr.md and tools/benchmarks/README.md updated for
   the two engines, new CLI options and measured v0.7.0 numbers.
 - Version bumped to 0.7.0. The VS Code extension stays at 0.3.0.
 
@@ -518,7 +526,7 @@ Notable changes to Bibo are recorded in this file. Versions follow
   `catch`, f-strings, default parameters and unpacking, and covers all 23
   examples.
 - Documentation rewritten for the new features (README.md, README.tr.md, the
-  Turkish guides and benchmarks/README.md).
+  Turkish guides and tools/benchmarks/README.md).
 - Benchmarks re-measured on v0.6.0: `fib(25)` takes 1.657 s against 0.081 s
   for CPython 3.11 (about 20 times slower), and the 200,000-iteration `while`
   loop takes 0.886 s against 0.094 s (about 9 times slower).
@@ -567,7 +575,7 @@ Notable changes to Bibo are recorded in this file. Versions follow
 
 ### Added
 
-- VS Code extension `axdeshwid.bibo` in `vscode/`: language support and
+- VS Code extension `axdeshwid.bibo` in `tools/vscode/`: language support and
   syntax highlighting for `.bibo` files (keywords, built-in functions,
   strings, numbers, comments `#` and `//`, operators). A play button in the
   editor title and a "Run Bibo File" entry in the Explorer context menu save
@@ -626,7 +634,7 @@ Notable changes to Bibo are recorded in this file. Versions follow
 - `type()` returns `"module"` for modules, and modules print as
   `<module name>`.
 - Calling the result of a call directly, for example `make_adder(5)(3)`.
-- Windows installer `BiboSetup.exe`, built from `installer/BiboSetup.cs` by
+- Windows installer `BiboSetup.exe`, built from `tools/installer/BiboSetup.cs` by
   `tools/build_installer.py`. It checks for Python 3.10+, extracts Bibo to
   `%LOCALAPPDATA%\Programs\Bibo`, adds that folder to the user PATH, creates
   a Start Menu shortcut and registers an uninstaller. Options: `/S`,
@@ -736,7 +744,7 @@ Notable changes to Bibo are recorded in this file. Versions follow
   while `(`, `[` or `{` is unclosed.
 - `+` and `len` error messages mention lists.
 - The interpreter is slightly slower than v0.2 on the benchmarks; the numbers
-  in README.md, README.tr.md and benchmarks/README.md were re-measured.
+  in README.md, README.tr.md and tools/benchmarks/README.md were re-measured.
 
 ## [0.2.0] - 2026-12-25
 
@@ -754,7 +762,7 @@ Notable changes to Bibo are recorded in this file. Versions follow
 - Readable `RuntimeError` when the maximum recursion depth is reached.
 - New examples: `functions.bibo`, `recursion.bibo`, `closures.bibo`,
   `break_continue.bibo`.
-- Benchmarks against CPython in `benchmarks/`.
+- Benchmarks against CPython in `tools/benchmarks/`.
 - Tests for functions, scopes, closures, `break`/`continue`, and the new
   syntax errors. The suite now has 212 tests.
 

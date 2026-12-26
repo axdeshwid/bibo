@@ -3,7 +3,7 @@
 
 Run it with:
 
-    python comparisons/python/hello_web.py 8000
+    python docs/comparisons/python/hello_web.py 8000
 """
 
 import html

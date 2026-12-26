@@ -37,7 +37,7 @@ EXPECTED_FILES = [
     "README.md",
     "README.tr.md",
     "CHANGELOG.md",
-    "COMPARISONS.md",
+    "docs/comparisons.md",
     "pyproject.toml",
     "bibo/__init__.py",
     "bibo/__main__.py",
@@ -54,7 +54,7 @@ EXPECTED_FILES = [
     "bibo/lib/time.bibo",
     "bibo/lib/web.bibo",
     "bibo.cmd",
-    "bibo_launcher.py",
+    "bibo/launcher.py",
     "docs/web.md",
     "docs/tr/web.md",
     "docs/website.md",
@@ -62,32 +62,32 @@ EXPECTED_FILES = [
     "docs/tr/examples.md",
     "docs/github/announcement.md",
     "docs/tr/announcement.md",
-    "website/site.bibo",
-    "website/templates/base.html",
-    "website/templates/index.html",
-    "website/templates/timeline.html",
-    "website/templates/showcase.html",
-    "website/templates/comparisons.html",
-    "website/templates/learn.html",
-    "website/templates/404.html",
-    "website/templates/previews/hello-site.html",
-    "website/templates/previews/notes.html",
-    "website/templates/previews/bibo-website.html",
-    "website/templates/previews/web-hardening.html",
-    "website/assets/site.css",
-    "website/assets/site.js",
-    "website/assets/logo.svg",
-    "website/assets/favicon.svg",
-    "website/previews/notes/preview.js",
-    "benchmarks/run_benchmarks.py",
-    "benchmarks/results/v0.10.0-python.json",
-    "benchmarks/results/v0.10.0-vm.json",
-    "benchmarks/results/v1.0.0-python.json",
-    "benchmarks/results/v1.0.0-vm.json",
+    "docs/website/site.bibo",
+    "docs/website/templates/base.html",
+    "docs/website/templates/index.html",
+    "docs/website/templates/timeline.html",
+    "docs/website/templates/showcase.html",
+    "docs/website/templates/comparisons.html",
+    "docs/website/templates/learn.html",
+    "docs/website/templates/404.html",
+    "docs/website/templates/previews/hello-site.html",
+    "docs/website/templates/previews/notes.html",
+    "docs/website/templates/previews/bibo-website.html",
+    "docs/website/templates/previews/web-hardening.html",
+    "docs/website/assets/site.css",
+    "docs/website/assets/site.js",
+    "docs/website/assets/logo.svg",
+    "docs/website/assets/favicon.svg",
+    "docs/website/previews/notes/preview.js",
+    "tools/benchmarks/run_benchmarks.py",
+    "tools/benchmarks/results/v0.10.0-python.json",
+    "tools/benchmarks/results/v0.10.0-vm.json",
+    "tools/benchmarks/results/v1.0.0-python.json",
+    "tools/benchmarks/results/v1.0.0-vm.json",
     "tools/build_installer.py",
-    "installer/BiboSetup.cs",
-    "vscode/package.json",
-    "vscode/extension.js",
+    "tools/installer/BiboSetup.cs",
+    "tools/vscode/package.json",
+    "tools/vscode/extension.js",
     ".github/workflows/ci.yml",
     ".github/workflows/pages.yml",
 ]
@@ -186,10 +186,10 @@ def main(argv: list[str] | None = None) -> int:
     check.ok(match is not None and int(match.group(1).replace(".", "")) == rounded, f"README.tr.md Python line count is about {rounded}")
 
     print("\nBenchmark tables")
-    fast = json.loads(read("benchmarks/results/v1.0.0-python.json"))["results"]
-    virtual = json.loads(read("benchmarks/results/v1.0.0-vm.json"))["results"]
-    benchmarks_readme = read("benchmarks/README.md")
-    comparisons = read("COMPARISONS.md")
+    fast = json.loads(read("tools/benchmarks/results/v1.0.0-python.json"))["results"]
+    virtual = json.loads(read("tools/benchmarks/results/v1.0.0-vm.json"))["results"]
+    benchmarks_readme = read("tools/benchmarks/README.md")
+    comparisons = read("docs/comparisons.md")
     turkish = read("docs/tr/karsilastirma.md")
     readme_tr = read("README.tr.md")
     for item in fast:
@@ -198,7 +198,7 @@ def main(argv: list[str] | None = None) -> int:
         bibo_text = f"{bibo:.3f}"
         cpython_text = f"{cpython:.3f}"
         row = next((value for value in virtual if value["label"] == item["label"]), None)
-        check.ok(bibo_text in benchmarks_readme and cpython_text in benchmarks_readme, f"benchmarks/README.md has current numbers for {item['label']}")
+        check.ok(bibo_text in benchmarks_readme and cpython_text in benchmarks_readme, f"tools/benchmarks/README.md has current numbers for {item['label']}")
         check.ok(bibo_text in readme and bibo_text.replace(".", ",") in readme_tr, f"READMEs have current fast time for {item['label']}")
         check.ok(bibo_text in comparisons and bibo_text.replace(".", ",") in turkish, f"comparison pages have current fast time for {item['label']}")
         if row is not None:
@@ -257,7 +257,7 @@ def main(argv: list[str] | None = None) -> int:
         result = subprocess.run([sys.executable, "tools/build_installer.py"], cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8")
         check.ok(result.returncode == 0, "tools/build_installer.py", result.stderr[-200:])
         if result.returncode == 0:
-            extension_version = json.loads(read("vscode/package.json"))["version"]
+            extension_version = json.loads(read("tools/vscode/package.json"))["version"]
             for name in ("BiboSetup.exe", f"bibo-{extension_version}.vsix"):
                 path = ROOT / "dist" / name
                 if check.ok(path.is_file(), f"dist/{name} exists"):

@@ -62,7 +62,7 @@ Son satırlarda `Ran 647 tests in ...` ve `OK` görmelisin. Bibo'nun kendi test 
 .\bibo.cmd run --vm examples/hello.bibo                # referans VM ile çalıştır
 .\bibo.cmd serve examples/web/hello_site.bibo 8080     # küçük web örneğini başlat
 .\bibo.cmd serve examples/web/notes_site.bibo 8080     # tam not defteri sitesini başlat
-.\bibo.cmd run website/site.bibo build _site           # GitHub Pages sitesini Bibo ile derle
+.\bibo.cmd run docs/website/site.bibo build _site           # GitHub Pages sitesini Bibo ile derle
 ```
 
 Testler `tests/test_bibo.py` dosyasında. Kendi testini eklemek için dosyanın sonundaki `if __name__ == "__main__":` satırının üstüne şunu ekle:

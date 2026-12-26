@@ -18,7 +18,7 @@ feature is tested on both engines.
 
 What is in 1.0:
 
-- **A faster launcher:** `bibo_launcher.py` runs the CLI with `python -S`,
+- **A faster launcher:** `bibo/launcher.py` runs the CLI with `python -S`,
   without Python's `runpy` and `site` startup work. `bibo.cmd` uses it, and
   the installer puts it on PATH.
 - **v1.0 speed results:** through the launcher, the fast backend runs the
@@ -66,10 +66,10 @@ print(json.stringify({"slices": "abcdef"[::2]}))
 
 - Windows installer: `BiboSetup.exe` (needs Python 3.10 or newer) and the
   `bibo-0.5.0.vsix` VS Code extension from the release page.
-- From source: `python -S bibo_launcher.py run examples/hello.bibo`, or the
+- From source: `python -S bibo/launcher.py run examples/hello.bibo`, or the
   fallback `python -m bibo`.
 - Run everything: `bibo test` runs all 646 tests; the website is rebuilt with
-  `bibo run website/site.bibo build _site`.
+  `bibo run docs/website/site.bibo build _site`.
 
 Thank you to everyone who followed along, tried the language, read the code
 or pointed out mistakes. Ideas that are not part of 1.0 stay in the post-v1

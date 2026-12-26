@@ -395,7 +395,7 @@ print(r3["status"])
 
     def test_comparison_bibo_app_runs(self):
         port = free_port()
-        script = PROJECT_ROOT / "comparisons" / "bibo" / "hello_web.bibo"
+        script = PROJECT_ROOT / "docs" / "comparisons" / "bibo" / "hello_web.bibo"
         with WebServer(script, port):
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/?name=%3CAda%3E") as response:
                 page = response.read().decode("utf-8")
@@ -416,7 +416,7 @@ print(r3["status"])
         port = free_port()
         env = os.environ.copy()
         process = subprocess.Popen(
-            [sys.executable, str(PROJECT_ROOT / "comparisons" / "python" / "hello_web.py"), str(port)],
+            [sys.executable, str(PROJECT_ROOT / "docs" / "comparisons" / "python" / "hello_web.py"), str(port)],
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,

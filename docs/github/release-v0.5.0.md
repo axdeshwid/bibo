@@ -110,13 +110,13 @@ Windows, Python 3.11.6, best of 3 runs, process startup included:
 
 v0.5.0 keeps the v0.4.0 bytecode compiler and stack VM, so the times are about
 the same. Each instruction is still executed by Python code, so CPython
-remains faster on pure computation. See `benchmarks/README.md` for details.
+remains faster on pure computation. See `tools/benchmarks/README.md` for details.
 
 ### Tests
 
 `python -m unittest` runs 390 tests and all pass. `python tools/self_check.py`
 runs the same checks with a short summary, and
-`python benchmarks/run_benchmarks.py` reproduces the table above.
+`python tools/benchmarks/run_benchmarks.py` reproduces the table above.
 
 ### Upgrading from v0.4.0
 

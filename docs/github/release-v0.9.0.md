@@ -92,8 +92,8 @@ and missing values are preserved.
 ### Performance
 
 The compiler and both engines are unchanged from v0.7.0, so the speed numbers
-are the same. They remain visible in `COMPARISONS.md` and
-`benchmarks/results/`. Bibo's fast backend is about 1.7 to 4.2 times slower
+are the same. They remain visible in `docs/comparisons.md` and
+`tools/benchmarks/results/`. Bibo's fast backend is about 1.7 to 4.2 times slower
 than CPython on the benchmark programs, while the web toolkit now does much
 more than v0.8.
 

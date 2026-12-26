@@ -28,7 +28,7 @@ from pathlib import Path
 from xml.sax.saxutils import escape as xml_escape
 
 ROOT = Path(__file__).resolve().parent.parent
-EXT_DIR = ROOT / "vscode"
+EXT_DIR = ROOT / "tools" / "vscode"
 DIST_DIR = ROOT / "dist"
 
 SKIP_NAMES = {"__pycache__", ".DS_Store", "Thumbs.db", "desktop.ini"}

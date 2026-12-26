@@ -91,13 +91,13 @@ fuses common instruction patterns (`total = total + i`, `i = i + 1`, calls to
 global functions with zero or one argument) into single superinstructions, and
 local variables live in numbered slots. Each instruction is still executed by
 Python code, so CPython remains faster on pure computation. See
-`benchmarks/README.md` for details.
+`tools/benchmarks/README.md` for details.
 
 ### Tests
 
 `python -m unittest` runs 344 tests and all pass (`Ran 344 tests in 3.087s` on
 the machine used for the release). `python tools/self_check.py` runs the same
-checks with a short summary. `python benchmarks/run_benchmarks.py` reproduces
+checks with a short summary. `python tools/benchmarks/run_benchmarks.py` reproduces
 the table above.
 
 ### Upgrading from v0.3.0

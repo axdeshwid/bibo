@@ -2874,11 +2874,11 @@ class TestExamples(unittest.TestCase):
 
 class TestBenchmarks(unittest.TestCase):
     def test_fib_benchmark_result(self):
-        source = (PROJECT_ROOT / "benchmarks" / "fib.bibo").read_text(encoding="utf-8")
+        source = (PROJECT_ROOT / "tools" / "benchmarks" / "fib.bibo").read_text(encoding="utf-8")
         self.assertEqual(run_source(source), "75025\n")
 
     def test_loop_benchmark_result(self):
-        source = (PROJECT_ROOT / "benchmarks" / "loop.bibo").read_text(encoding="utf-8")
+        source = (PROJECT_ROOT / "tools" / "benchmarks" / "loop.bibo").read_text(encoding="utf-8")
         self.assertEqual(run_source(source), "20000100000\n")
 
 

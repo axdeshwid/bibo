@@ -499,7 +499,7 @@ class CliTargetTests(unittest.TestCase):
 
 class TestBiboCommandsV10(unittest.TestCase):
     def test_fast_launcher_runs_programs_and_version(self):
-        launcher = str(PROJECT_ROOT / "bibo_launcher.py")
+        launcher = str(PROJECT_ROOT / "bibo" / "launcher.py")
         version = subprocess.run(
             [sys.executable, "-S", launcher, "--version"],
             cwd=str(PROJECT_ROOT), capture_output=True, text=True, encoding="utf-8",

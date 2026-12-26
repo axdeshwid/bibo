@@ -59,14 +59,14 @@ Windows, Python 3.11.6, best of 3 runs, process startup included:
 
 Both programs are slower than in v0.2 (3.125 s and 1.660 s), because the
 interpreter now handles more node types. Compared with CPython, Bibo is about
-22 to 48 times slower on these benchmarks. See `benchmarks/README.md` for
+22 to 48 times slower on these benchmarks. See `tools/benchmarks/README.md` for
 details.
 
 ### Tests
 
 `python -m unittest` runs 291 tests and all pass.
 `python tools/self_check.py` runs the same checks with a short summary.
-`python benchmarks/run_benchmarks.py` reproduces the table above.
+`python tools/benchmarks/run_benchmarks.py` reproduces the table above.
 
 ### Upgrading from v0.2.0
 

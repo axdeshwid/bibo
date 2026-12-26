@@ -2,8 +2,8 @@
 
 Bibo has a static website at **https://axdeshwid.github.io/bibo/**.
 
-The website is built by Bibo itself. `website/site.bibo` is a Bibo program
-that reads this repository, fills the templates in `website/templates/` with
+The website is built by Bibo itself. `docs/website/site.bibo` is a Bibo program
+that reads this repository, fills the templates in `docs/website/templates/` with
 Bibo's own template engine and writes the static files to `_site/`. GitHub
 Pages then serves those files. There is no separate Python site generator.
 
@@ -11,7 +11,7 @@ The site is bilingual. English pages live at the root (`index.html`,
 `timeline.html`, `showcase.html`, `comparisons.html`, `learn.html`,
 `404.html`) and the Turkish edition lives under `tr/` with the same page
 names. Every page has a language switch in the navigation bar; the
-Turkish pages use their own templates in `website/templates/tr/` and
+Turkish pages use their own templates in `docs/website/templates/tr/` and
 share the same data, assets, previews and copied showcase sources.
 
 ## What the site shows
@@ -26,7 +26,7 @@ share the same data, assets, previews and copied showcase sources.
   `bibo-website` entry and the v0.12.0 `web-hardening` entry are included.
   The v0.10.0 preview explains the build pipeline itself (repository ->
   `site.bibo` -> templates -> `_site/`) with real template and output
-  samples, and its code browser lists `website/site.bibo` and the seven
+  samples, and its code browser lists `docs/website/site.bibo` and the seven
   main HTML templates. The v0.12.0 preview shows body limits, CSRF tokens,
   `for-else` and password helpers, with the notes app, `web.bibo` and
   `files.bibo` as sources. The Turkish pages translate the showcase
@@ -34,7 +34,7 @@ share the same data, assets, previews and copied showcase sources.
   in `site.bibo`; the browser previews themselves stay the same static
   demos.
 - **Comparisons (`comparisons.html`):** the speed table from
-  `benchmarks/results/` and the ease comparison from `comparisons/`.
+  `tools/benchmarks/results/` and the ease comparison from `docs/comparisons/`.
 - **Learn (`learn.html`, `tr/learn.html`):** a small language tour.
 
 Previews under `showcase/<slug>/` are static demos that run entirely in the
@@ -43,7 +43,7 @@ browser, so they work on GitHub Pages without a server. The real apps live in
 
 ## Files
 
-- `website/site.bibo`: the whole site builder, written in Bibo. It uses
+- `docs/website/site.bibo`: the whole site builder, written in Bibo. It uses
   `files` to read, copy and write files, `json.parse` to read benchmark
   results, `web.render_file` to fill the templates and `web.today` for the
   sitemap date. It also contains `showcase_entries()`, the list of web
@@ -51,26 +51,26 @@ browser, so they work on GitHub Pages without a server. The real apps live in
   Turkish showcase text, and the `link_values()` helpers for English,
   Turkish and 404 pages. `build_site()` writes both language trees and
   lists both in `sitemap.xml`.
-- `website/templates/`: every page template: `base.html`, `index.html`,
+- `docs/website/templates/`: every page template: `base.html`, `index.html`,
   `timeline.html`, `showcase.html`, `comparisons.html`, `learn.html`,
   `404.html`, the Turkish templates in `tr/` (`base.html`, `index.html`,
   `timeline.html`, `showcase.html`, `comparisons.html`, `learn.html`,
   `404.html`), and the preview pages `previews/hello-site.html`,
   `previews/notes.html`, `previews/bibo-website.html` and
   `previews/web-hardening.html`.
-- `website/assets/`: shared CSS, JavaScript, logo and favicon.
-- `website/previews/notes/preview.js`: the browser-side script for the static
+- `docs/website/assets/`: shared CSS, JavaScript, logo and favicon.
+- `docs/website/previews/notes/preview.js`: the browser-side script for the static
   Notes preview. The Notes preview HTML shell is
-  `website/templates/previews/notes.html`; it uses the real example's
+  `docs/website/templates/previews/notes.html`; it uses the real example's
   stylesheet, which the builder copies.
 - `.github/workflows/pages.yml`: runs
-  `python -m bibo run website/site.bibo build _site` and deploys `_site` with
+  `python -m bibo run docs/website/site.bibo build _site` and deploys `_site` with
   the official GitHub Pages actions.
 
 All HTML pages, including the Turkish pages and the preview shells, are
 rendered by Bibo templates. `site.js` switches the copy-button messages
 according to the page language.
-The comparison pages read the current `benchmarks/results/v1.0.0-python.json`
+The comparison pages read the current `tools/benchmarks/results/v1.0.0-python.json`
 and `v1.0.0-vm.json` files; the fast-backend rows use the `bibo` launcher.
 CSS and JavaScript stay static assets, as on any static website.
 
@@ -79,13 +79,13 @@ CSS and JavaScript stay static assets, as on any static website.
 From the project root:
 
 ```bash
-bibo run website/site.bibo                 # build _site
-bibo run website/site.bibo build _site     # the same, with explicit arguments
+bibo run docs/website/site.bibo                 # build _site
+bibo run docs/website/site.bibo build _site     # the same, with explicit arguments
 ```
 
 From a source checkout without installing the `bibo` command, use
-`python -m bibo run website/site.bibo build _site` or, on Windows,
-`bibo.cmd run website/site.bibo build _site`.
+`python -m bibo run docs/website/site.bibo build _site` or, on Windows,
+`bibo.cmd run docs/website/site.bibo build _site`.
 
 To look at the result locally, serve the `_site` folder with any static
 server, for example `python -m http.server 8000 --directory _site`, then open
@@ -95,33 +95,33 @@ server, for example `python -m http.server 8000 --directory _site`, then open
 
 1. Put the new runnable app in the repository, for example
    `examples/web/<name>_site.bibo` with its templates and static files.
-2. Add a preview template at `website/templates/previews/<name>.html`. Keep it
+2. Add a preview template at `docs/website/templates/previews/<name>.html`. Keep it
    self-contained: no CDNs and no external requests. It is rendered with
    `version`, `github`, `site_url`, `open_braces`, `close_braces`, `py_lines`
   and `tests` values.
-3. Add one entry to `showcase_entries()` in `website/site.bibo` with the
+3. Add one entry to `showcase_entries()` in `docs/website/site.bibo` with the
    version, date, slug, title, tagline, summary, tags, highlights,
    `code_version`, `preview_template` and `sources` (`name` and `path` in the
    repository). Add the Turkish title, tagline, summary, tags and highlights
    to `showcase_translations()` for the `tr/` pages. The builder copies every
    source under `code/<code_version>/`, adds a code browser tab and stops
    with a clear error when a source file or preview template is missing.
-4. Add any new static file copies to `build_site()` in `website/site.bibo`.
-   Keep new page templates in both `website/templates/` and
-   `website/templates/tr/` so the two editions stay in sync.
+4. Add any new static file copies to `build_site()` in `docs/website/site.bibo`.
+   Keep new page templates in both `docs/website/templates/` and
+   `docs/website/templates/tr/` so the two editions stay in sync.
 5. Update `CHANGELOG.md`. The release timeline, the test count and the latest
    release box are read from it automatically.
 6. Build and test:
 
    ```bash
-   bibo run website/site.bibo build _site
+   bibo run docs/website/site.bibo build _site
    bibo test website -v
    ```
 
 7. Commit and push to `main`. The Website workflow rebuilds the site with
    Bibo and deploys it automatically.
 
-`tests/test_website.py` builds the site with `website/site.bibo` in a
+`tests/test_website.py` builds the site with `docs/website/site.bibo` in a
 temporary folder and checks the English and Turkish pages, language
 switches, local links, showcase previews and copied sources, timeline and
 benchmark numbers, preview scripts, personal data and the Pages workflow. `tools/release_check.py` also validates the

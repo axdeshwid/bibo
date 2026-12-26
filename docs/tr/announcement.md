@@ -16,7 +16,7 @@ referans VM, hızlı Python arka ucu, standart kütüphane, web araç seti,
 
 1.0'da neler var:
 
-- **Daha hızlı launcher:** `bibo_launcher.py` CLI'yi `python -S` ile çalıştırır;
+- **Daha hızlı launcher:** `bibo/launcher.py` CLI'yi `python -S` ile çalıştırır;
   Python'un `runpy` ve `site` başlangıç yükü yoktur. `bibo.cmd` bunu kullanır
   ve kurulum dosyası PATH'e bu başlatıcıyı ekler.
 - **v1.0 hız sonuçları:** launcher ile hızlı arka uç benchmark programlarını
@@ -64,10 +64,10 @@ print(json.stringify({"dilimler": "abcdef"[::2]}))
 
 - Windows kurulum dosyası: `BiboSetup.exe` (Python 3.10 veya üzeri gerekir) ve
   `bibo-0.5.0.vsix` VS Code eklentisi sürüm sayfasında.
-- Kaynaktan: `python -S bibo_launcher.py run examples/hello.bibo` ya da yedek
+- Kaynaktan: `python -S bibo/launcher.py run examples/hello.bibo` ya da yedek
   olarak `python -m bibo`.
 - Her şeyi çalıştır: `bibo test` bütün 646 testi çalıştırır; site
-  `bibo run website/site.bibo build _site` ile yeniden üretilir.
+  `bibo run docs/website/site.bibo build _site` ile yeniden üretilir.
 
 Takip eden, dili deneyen, kodu okuyan ya da hatayı gösteren herkese teşekkürler.
 1.0'a girmeyen fikirler v1 sonrası park alanında duruyor; kararlı çekirdek

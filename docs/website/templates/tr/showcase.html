@@ -5,9 +5,9 @@
         <div class="section-head">
             <p class="eyebrow">Web vitrini</p>
             <h2>Her web yeniliğini ve kodunu gör.</h2>
-            <p>v0.8.0'daki sade site, v0.9.0'daki eksiksiz Bibo Notes sitesi, v0.10.0'daki kendini üreten site ve v0.12.0'ın web sıkılaştırması burada; canlı tarayıcı önizlemeleri ve gerçek kaynak dosyalarıyla. Gelecekteki web sürümleri <code>website/site.bibo</code> içindeki <code>showcase_entries()</code> listesine ve <code>website/templates/</code> klasörüne eklenir.</p>
+            <p>v0.8.0'daki sade site, v0.9.0'daki eksiksiz Bibo Notes sitesi, v0.10.0'daki kendini üreten site ve v0.12.0'ın web sıkılaştırması burada; canlı tarayıcı önizlemeleri ve gerçek kaynak dosyalarıyla. Gelecekteki web sürümleri <code>docs/website/site.bibo</code> içindeki <code>showcase_entries()</code> listesine ve <code>docs/website/templates/</code> klasörüne eklenir.</p>
         </div>
-        <div class="callout"><div><strong>Gerçek siteleri nasıl çalıştırırsın?</strong><p>Bibo klasöründen: v0.8 örneği için <code>bibo serve examples/web/hello_site.bibo 8080</code>, v0.9 not defteri sitesi için <code>bibo serve examples/web/notes_site.bibo 8080</code>, bu siteyi üretmek için <code>bibo run website/site.bibo build _site</code>. Sonra bir web örneği için <code>http://127.0.0.1:8080/</code> adresini aç.</p></div></div>
+        <div class="callout"><div><strong>Gerçek siteleri nasıl çalıştırırsın?</strong><p>Bibo klasöründen: v0.8 örneği için <code>bibo serve examples/web/hello_site.bibo 8080</code>, v0.9 not defteri sitesi için <code>bibo serve examples/web/notes_site.bibo 8080</code>, bu siteyi üretmek için <code>bibo run docs/website/site.bibo build _site</code>. Sonra bir web örneği için <code>http://127.0.0.1:8080/</code> adresini aç.</p></div></div>
     </div>
 </section>
 {% for entry in entries %}
@@ -60,7 +60,7 @@
             <div class="card"><span class="icon">T</span><h3>bibo/webtemplate.py</h3><p>Güvenli şablon ayrıştırıcı ve değerlendirici: kalıtım, döngüler, koşullar, filtreler ve varsayılan HTML kaçışı; rastgele Python çağrısı yok.</p></div>
             <div class="card"><span class="icon">S</span><h3>bibo/sqlitemodule.py</h3><p>sqlite modülünün arkasındaki yardımcılar: bağlantılar, parametreli sorgular, satır map'leri ve okunaklı SQL hataları.</p></div>
         </div>
-        <div class="callout mt-3"><div><strong>Bibo'nun kendisiyle üretildi</strong><p>Bu sayfayı <code>website/site.bibo</code> üretiyor: repoyu <code>files</code> modülüyle okuyan, benchmark JSON'unu <code>json.parse</code> ile ayrıştıran, <code>website/templates/</code> içindeki şablonları <code>web.render_file</code> ile dolduran ve statik siteyi yazan bir Bibo programı. <code>showcase_entries()</code> listesine bir kayıt ve bir önizleme şablonu eklemek yeni bir kart, önizleme ve kod tarayıcısını otomatik ekler.</p></div></div>
+        <div class="callout mt-3"><div><strong>Bibo'nun kendisiyle üretildi</strong><p>Bu sayfayı <code>docs/website/site.bibo</code> üretiyor: repoyu <code>files</code> modülüyle okuyan, benchmark JSON'unu <code>json.parse</code> ile ayrıştıran, <code>docs/website/templates/</code> içindeki şablonları <code>web.render_file</code> ile dolduran ve statik siteyi yazan bir Bibo programı. <code>showcase_entries()</code> listesine bir kayıt ve bir önizleme şablonu eklemek yeni bir kart, önizleme ve kod tarayıcısını otomatik ekler.</p></div></div>
     </div>
 </section>
 {% endblock %}

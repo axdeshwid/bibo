@@ -23,7 +23,7 @@ from bibo.pybackend import PyBackend, emit_python
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 EXAMPLES_DIR = PROJECT_ROOT / "examples"
-BENCHMARKS_DIR = PROJECT_ROOT / "benchmarks"
+BENCHMARKS_DIR = PROJECT_ROOT / "tools" / "benchmarks"
 
 EXAMPLE_STDIN = {
     "even_or_odd.bibo": "14\n",

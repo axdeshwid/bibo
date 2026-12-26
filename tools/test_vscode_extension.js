@@ -1,6 +1,6 @@
 "use strict";
 
-// Tests for the pure helper functions in vscode/extension.js.
+// Tests for the pure helper functions in tools/vscode/extension.js.
 // Run from the project root with:
 //
 //   node tools/test_vscode_extension.js
@@ -9,8 +9,8 @@
 
 const assert = require("assert");
 const path = require("path");
-const ext = require("../vscode/extension.js");
-const pkg = require("../vscode/package.json");
+const ext = require("./vscode/extension.js");
+const pkg = require("./vscode/package.json");
 
 function fakeExists(files) {
     const wanted = new Set(files.map(function (file) { return path.normalize(file).toLowerCase(); }));

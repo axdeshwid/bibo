@@ -6,19 +6,19 @@
 #
 #   - reads the version from bibo/__init__.py
 #   - reads every release from CHANGELOG.md and turns the Markdown into HTML
-#   - reads the benchmark JSON files in benchmarks/results/
-#   - counts lines in the Python sources and in comparisons/
+#   - reads the benchmark JSON files in tools/benchmarks/results/
+#   - counts lines in the Python sources and in docs/comparisons/
 #   - reads the showcase source files and copies them under code/<version>/
-#   - renders the templates in website/templates/ and writes them to _site/
+#   - renders the templates in docs/website/templates/ and writes them to _site/
 #
 # Usage (from the project root):
-#   bibo run website/site.bibo                 build _site
-#   bibo run website/site.bibo build _site     the same, with explicit arguments
-#   bibo run website/site.bibo build docs-site build into another folder
+#   bibo run docs/website/site.bibo                 build _site
+#   bibo run docs/website/site.bibo build _site     the same, with explicit arguments
+#   bibo run docs/website/site.bibo build docs-site build into another folder
 #
 # How to add a future website release:
 #   1. Put the runnable app in the repository (examples/web/...).
-#   2. Add a preview page template to website/templates/previews/<slug>.html.
+#   2. Add a preview page template to docs/website/templates/previews/<slug>.html.
 #   3. Add the release to showcase_entries() below with its version, title,
 #      highlights, tags, sources and preview template. The program copies the
 #      source files under code/<code_version>/ and embeds them in the code
@@ -39,7 +39,7 @@ GITHUB = "https://github.com/axdeshwid/bibo"
 RELEASES = GITHUB + "/releases"
 LATEST_DOWNLOAD = RELEASES + "/latest/download"
 SITE_URL = "https://axdeshwid.github.io/bibo/"
-TEMPLATES = "website/templates"
+TEMPLATES = "docs/website/templates"
 DEFAULT_OUTPUT = "_site"
 
 SPEED_LABELS = [
@@ -122,7 +122,7 @@ fn text_for(lang, en_text, tr_text) {
 
 
 fn extension_version() {
-    package = json.parse(files.read("vscode/package.json"))
+    package = json.parse(files.read("tools/vscode/package.json"))
     return package["version"]
 }
 
@@ -487,9 +487,9 @@ fn number_or_zero(m, key) {
 
 fn load_benchmarks() {
     # Read the raw benchmark results and build one row per benchmark.
-    base = json.parse(files.read("benchmarks/results/v0.6.0.json"))
-    fast = json.parse(files.read("benchmarks/results/v1.0.0-python.json"))
-    virtual = json.parse(files.read("benchmarks/results/v1.0.0-vm.json"))
+    base = json.parse(files.read("tools/benchmarks/results/v0.6.0.json"))
+    fast = json.parse(files.read("tools/benchmarks/results/v1.0.0-python.json"))
+    virtual = json.parse(files.read("tools/benchmarks/results/v1.0.0-vm.json"))
     base_map = index_by_label(base["results"])
     fast_map = index_by_label(fast["results"])
     vm_map = index_by_label(virtual["results"])
@@ -622,8 +622,8 @@ fn speed_summary(rows) {
 }
 
 fn ease_line_counts() {
-    bibo = count_lines("comparisons/bibo/hello_web.bibo")
-    python = count_lines("comparisons/python/hello_web.py")
+    bibo = count_lines("docs/comparisons/bibo/hello_web.bibo")
+    python = count_lines("docs/comparisons/python/hello_web.py")
     return {
         "bibo_total": bibo[0],
         "bibo_code": bibo[1],
@@ -639,7 +639,7 @@ fn showcase_entries() {
     # Every website innovation shown on the site. To add a future release:
     # copy the shape of an entry below, set its version, date, slug, preview
     # template and source files, and add the preview template under
-    # website/templates/previews/.
+    # docs/website/templates/previews/.
     return [
         {
             "version": "v0.8.0",
@@ -662,7 +662,7 @@ fn showcase_entries() {
             "sources": [
                 {"name": "hello_site.bibo", "path": "examples/web/hello_site.bibo"},
                 {"name": "guestbook.bibo", "path": "examples/web/guestbook.bibo"},
-                {"name": "comparison_hello_web.bibo", "path": "comparisons/bibo/hello_web.bibo"}
+                {"name": "comparison_hello_web.bibo", "path": "docs/comparisons/bibo/hello_web.bibo"}
             ]
         },
         {
@@ -705,23 +705,23 @@ fn showcase_entries() {
             "iframe_class": "",
             "tags": ["files", "json.parse", "web.render_file", "templates", "showcase", "GitHub Pages"],
             "highlights": [
-                "One command builds the site: bibo run website/site.bibo build _site",
-                "Reads CHANGELOG.md and benchmarks/results/*.json directly from the repository",
-                "Templates in website/templates/ use inheritance, loops and escaping",
+                "One command builds the site: bibo run docs/website/site.bibo build _site",
+                "Reads CHANGELOG.md and tools/benchmarks/results/*.json directly from the repository",
+                "Templates in docs/website/templates/ use inheritance, loops and escaping",
                 "The website showcase and timeline are generated from the same data",
                 "GitHub Actions deploys _site/ to GitHub Pages on every push to main"
             ],
             "code_version": "v10",
             "preview_template": "previews/bibo-website.html",
             "sources": [
-                {"name": "site.bibo", "path": "website/site.bibo"},
-                {"name": "base.html", "path": "website/templates/base.html"},
-                {"name": "index.html", "path": "website/templates/index.html"},
-                {"name": "timeline.html", "path": "website/templates/timeline.html"},
-                {"name": "showcase.html", "path": "website/templates/showcase.html"},
-                {"name": "comparisons.html", "path": "website/templates/comparisons.html"},
-                {"name": "learn.html", "path": "website/templates/learn.html"},
-                {"name": "404.html", "path": "website/templates/404.html"}
+                {"name": "site.bibo", "path": "docs/website/site.bibo"},
+                {"name": "base.html", "path": "docs/website/templates/base.html"},
+                {"name": "index.html", "path": "docs/website/templates/index.html"},
+                {"name": "timeline.html", "path": "docs/website/templates/timeline.html"},
+                {"name": "showcase.html", "path": "docs/website/templates/showcase.html"},
+                {"name": "comparisons.html", "path": "docs/website/templates/comparisons.html"},
+                {"name": "learn.html", "path": "docs/website/templates/learn.html"},
+                {"name": "404.html", "path": "docs/website/templates/404.html"}
             ]
         },
         {
@@ -789,9 +789,9 @@ fn showcase_translations() {
             "summary": "v0.10.0 proje sitesini repoya bir Bibo programı olarak taşıdı. site.bibo files, json ve web modülleriyle changelog'u, README'yi ve benchmark JSON'larını okur, kaynak satırlarını sayar, şablonları işler ve vitrin kaynaklarını kopyalar; GitHub Actions her push'ta sonucu derleyip yayınlar.",
             "tags": ["files", "json.parse", "web.render_file", "şablonlar", "vitrin", "GitHub Pages"],
             "highlights": [
-                "Siteyi tek komut üretir: bibo run website/site.bibo build _site",
-                "CHANGELOG.md ve benchmarks/results/*.json dosyalarını doğrudan repodan okur",
-                "website/templates/ içindeki şablonlar kalıtım, döngü ve kaçış kullanır",
+                "Siteyi tek komut üretir: bibo run docs/website/site.bibo build _site",
+                "CHANGELOG.md ve tools/benchmarks/results/*.json dosyalarını doğrudan repodan okur",
+                "docs/website/templates/ içindeki şablonlar kalıtım, döngü ve kaçış kullanır",
                 "Site vitrini ve zaman çizelgesi aynı veriden üretilir",
                 "GitHub Actions her main push'unda _site/ klasörünü GitHub Pages'e yayınlar"
             ]
@@ -1165,8 +1165,8 @@ sqlite.close(db)"""
 import json
 import web
 
-web.set_templates("website/templates")
-data = json.parse(files.read("benchmarks/results/v1.0.0-python.json"))
+web.set_templates("docs/website/templates")
+data = json.parse(files.read("tools/benchmarks/results/v1.0.0-python.json"))
 html = web.render_file("page.html", {"rows": data["results"]})
 files.make_dir("_site")
 files.write("_site/page.html", html)"""
@@ -1248,9 +1248,9 @@ fn build_site(output) {
 
     # CSS, JavaScript, images, preview scripts and the showcase source files.
     for name in ["site.css", "site.js", "logo.svg", "favicon.svg"] {
-        files.copy("website/assets/" + name, output + "/assets/" + name)
+        files.copy("docs/website/assets/" + name, output + "/assets/" + name)
     }
-    files.copy("website/previews/notes/preview.js", output + "/showcase/notes/preview.js")
+    files.copy("docs/website/previews/notes/preview.js", output + "/showcase/notes/preview.js")
     files.copy("examples/web/notes_static/style.css", output + "/showcase/notes/notes.css")
     for entry in showcases_en {
         for source in entry["sources"] {
@@ -1310,9 +1310,9 @@ fn print_usage() {
     print("Bibo website builder, written in Bibo")
     print("")
     print("Usage (from the project root):")
-    print("  bibo run website/site.bibo                 build _site")
-    print("  bibo run website/site.bibo build _site     build into _site")
-    print("  bibo run website/site.bibo build <folder>  build into another folder")
+    print("  bibo run docs/website/site.bibo                 build _site")
+    print("  bibo run docs/website/site.bibo build _site     build into _site")
+    print("  bibo run docs/website/site.bibo build <folder>  build into another folder")
 }
 
 fn main(arguments) {
