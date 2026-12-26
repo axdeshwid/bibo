@@ -118,4 +118,20 @@ test("activates on .bibo files and does not override Code Runner defaults", func
     assert.strictEqual(pkg.contributes.configurationDefaults, undefined);
 });
 
+test("contributes Bibo file icons for .bibo files in light and dark themes", function () {
+    const fs = require("fs");
+    const language = pkg.contributes.languages[0];
+    assert.strictEqual(language.id, "bibo");
+    assert.ok(language.extensions.indexOf(".bibo") >= 0);
+    assert.ok(language.icon && language.icon.light && language.icon.dark);
+    ["light", "dark"].forEach(function (theme) {
+        const relative = language.icon[theme].replace(/^\.\//, "");
+        const file = path.join(__dirname, "vscode", relative);
+        const svg = fs.readFileSync(file, "utf8");
+        assert.ok(svg.indexOf("<svg") >= 0);
+        assert.ok(svg.indexOf(">B</text>") >= 0);
+        assert.ok(svg.indexOf("#0f766e") >= 0 || svg.indexOf("#14a399") >= 0);
+    });
+});
+
 console.log("All " + passed + " extension checks passed.");

@@ -30,7 +30,7 @@ VS Code eklentisinin yardımcı fonksiyonlarının ayrı kontrolleri de var. Nod
 node tools/test_vscode_extension.js
 ```
 
-On bir `ok` satırı ve `All 11 extension checks passed.` görmelisin. Bu kontroller başlatıcıyı (`bibo.cmd`) bulmayı, PATH'te `bibo` aramayı, boşluk ya da kesme işareti olan yolları tırnaklamayı ve Code Runner ayarının varlığını dener; VS Code'un açık olmasına gerek yoktur.
+On iki `ok` satırı ve `All 12 extension checks passed.` görmelisin. Bu kontroller başlatıcıyı (`bibo.cmd`) bulmayı, PATH'te `bibo` aramayı, boşluk ya da kesme işareti olan yolları tırnaklamayı, Code Runner ayarının varlığını ve `.bibo` dosya ikonu tanımlarını dener; VS Code'un açık olmasına gerek yoktur.
 
 ## 2. Otomatik testleri kendin çalıştır
 
@@ -584,6 +584,7 @@ bibo
 
 Kurulumdan sonra VS Code açıksa kapatıp yeniden aç (ya da Ctrl+Shift+P → **Developer: Reload Window**). `first_program.bibo` ya da `examples\hello.bibo` dosyasını aç:
 
+- Gezgin'de `.bibo` dosyası, `.py` dosyalarındaki Python logosu gibi Bibo `[B]` ikonuyla görünür.
 - Anahtar kelimeler, metinler, sayılar ve yorumlar renklenir.
 - Düzenleyici başlığında bir oynat düğmesi (üçgen) çıkar. Tıkla: dosya kaydedilir ve `Bibo: hello.bibo` adlı yeni bir terminalde çalışır. `examples\guess_number.bibo` gibi `input()` kullanan bir programı da bu düğmeyle çalıştırabilirsin; terminal cevap yazman için açık kalır.
 - Ctrl+Shift+P ile komut paletini açıp **Bibo: Open Bibo REPL** komutunu çalıştırırsan `Bibo REPL` adlı terminalde etkileşimli kabuk açılır.

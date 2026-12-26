@@ -22,6 +22,12 @@
   `CHANGELOG.md`). `docs/website/site.bibo` renders both languages from the
   same repository data, `site.js` localizes copy-button messages, and the
   sitemap lists both editions.
+- **VS Code file icon:** the VS Code extension now sets `contributes.languages`
+  `icon` for the `bibo` language with `tools/vscode/media/bibo-file-light.svg`
+  and `bibo-file-dark.svg`, so `.bibo` files show the teal `[B]` Bibo logo in
+  the Explorer alongside the Python icon for `.py` files when the active
+  file icon theme has no specific `.bibo` icon. `tools/test_vscode_extension.js`
+  checks the icon contribution and now has 12 checks.
 - **Python-style installer wizard:** `BiboSetup.exe` now follows the Python
   installer layout: a white header with logo, **Install Now** and
   **Customize installation** on the first page, **Optional Features**
@@ -30,7 +36,7 @@
   location with Browse), a progress page with a step log, and a green-check
   **Setup was successful** page. Silent install (`/S`, `/D=`, `/NOPATH`,
   `/NOSTARTMENU`, `/NOREG`, `/NOVSCODE`) keeps the same behavior.
-    "- **Website tests and docs:** `tests/test_website.py` checks the Turkish
+- **Website tests and docs:** `tests/test_website.py` checks the Turkish
   pages, language switch, translated content, local links and sitemap.
   The suite now has 647 tests. `docs/website.md` documents the bilingual
   templates and files.
