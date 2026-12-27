@@ -15,8 +15,8 @@ in this repository. The repository language API currently returns only:
 Python, C#, JavaScript, Batchfile, HTML
 ```
 
-The repository has 53 `.bibo` files with about 4,853 lines (about 156 KB)
-alongside 68 `.py` files with about 27,603 lines (about 1.16 MB). Once Bibo is
+The repository has 55 `.bibo` files with about 4,940 lines (about 159 KB)
+alongside 69 `.py` files with about 27,729 lines (about 1.16 MB). Once Bibo is
 registered, the bar will show a Bibo slice next to Python; Python remains the
 largest language because the interpreter itself is written in Python.
 

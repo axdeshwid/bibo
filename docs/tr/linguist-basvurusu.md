@@ -14,8 +14,8 @@ dosyalarını yok sayıyor. GitHub dil API'si şu an yalnızca şunları döndü
 Python, C#, JavaScript, Batchfile, HTML
 ```
 
-Repoda 53 `.bibo` dosyası ve yaklaşık 4.853 satır (yaklaşık 156 KB) Bibo kodu
-var; karşılığında 68 `.py` dosyası ve yaklaşık 27.603 satır (yaklaşık 1,16 MB)
+Repoda 55 `.bibo` dosyası ve yaklaşık 4.940 satır (yaklaşık 159 KB) Bibo kodu
+var; karşılığında 69 `.py` dosyası ve yaklaşık 27.729 satır (yaklaşık 1,16 MB)
 Python kodu bulunuyor. Bibo kayıtlı hale geldiğinde çubukta Python'un yanında
 bir Bibo dilimi görünür; yorumlayıcı Python ile yazıldığı için Python yine en
 büyük dil olarak kalır.
