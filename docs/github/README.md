@@ -10,6 +10,7 @@ Turkish guides and the Turkish announcement are in [`docs/tr/`](../tr/).
 | File | What it is for |
 |---|---|
 | `repo-about.md` | Repository "About" description and topics |
+| `release-v2.2.0.md` | Release notes for v2.2.0 (also upload `dist/BiboSetup.exe`, `dist/bibo-0.8.0.vsix`, `dist/bibo_lang-2.2.0-py3-none-any.whl` and `dist/bibo_lang-2.2.0.tar.gz` as assets) |
 | `release-v2.1.0.md` | Release notes for v2.1.0 (also upload `dist/BiboSetup.exe` and `dist/bibo-0.8.0.vsix` as assets) |
 | `release-v2.0.0.md` | Release notes for v2.0.0 (also upload `dist/BiboSetup.exe` and `dist/bibo-0.7.0.vsix` as assets) |
 | `release-v1.1.0.md` | Release notes for v1.1.0 |
@@ -28,7 +29,7 @@ Turkish guides and the Turkish announcement are in [`docs/tr/`](../tr/).
 | `release-v0.3.0.md` | Release notes for v0.3.0 |
 | `release-v0.2.0.md` | Release notes for v0.2.0 |
 | `release-v0.1.0.md` | Release notes for v0.1.0 |
-| `announcement.md` | Release post for v1.1.0 (English; Turkish in `docs/tr/announcement.md`); the v2.1.0 and v2.0.0 announcements are the blog posts at `blog/2026/12/27/Bibo-2.1.0/` and `blog/2026/12/27/Bibo-2.0.0/` |
+| `announcement.md` | Release post for v1.1.0 (English; Turkish in `docs/tr/announcement.md`); the v2.2.0, v2.1.0 and v2.0.0 announcements are the blog posts at `blog/2026/12/27/Bibo-2.2.0/`, `blog/2026/12/27/Bibo-2.1.0/` and `blog/2026/12/27/Bibo-2.0.0/` |
 
 ## Order of operations
 

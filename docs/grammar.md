@@ -1,6 +1,6 @@
 # Bibo grammar overview
 
-This is a compact reference for the syntax accepted by Bibo 2.1.0. It describes the shape of the language, not every semantic rule; the full guide is in [`language.md`](language.md). Keywords are reserved and cannot be used as names; `raise` is a soft keyword so old programs can still use it as a name.
+This is a compact reference for the syntax accepted by Bibo 2.2.0. It describes the shape of the language, not every semantic rule; the full guide is in [`language.md`](language.md). Keywords are reserved and cannot be used as names; `raise` is a soft keyword so old programs can still use it as a name.
 
 ## Program structure
 
@@ -103,4 +103,4 @@ Syntax errors report the file, line, column and source line before the program r
 
 ## Compatibility notes
 
-Bibo 2.1.0 adds `raise value` and `raise(value)`, structured error values in `catch` variables (still string-compatible), and binary helpers in `files`. The 2.0.0 changes remain: `web.sessions` requires an explicit secret of at least 32 characters, sessions expire on the server, response headers reject line breaks, and `web.fetch` only allows HTTP(S) URLs with a body size limit. See [`language.md`](language.md) and [`web.md`](web.md).
+Bibo 2.2.0 adds package folders with dotted imports (`import pkg.mod`, `from pkg.mod import name`) and test helpers (`test`, `assert_equal`, and friends); `bibo lint`, `bibo fmt`, the language server and project test files live in the tooling. Bibo 2.1.0 added `raise value` and `raise(value)`, structured error values in `catch` variables (still string-compatible), and binary helpers in `files`. The 2.0.0 changes remain: `web.sessions` requires an explicit secret of at least 32 characters, sessions expire on the server, response headers reject line breaks, and `web.fetch` only allows HTTP(S) URLs with a body size limit. See [`language.md`](language.md) and [`web.md`](web.md).

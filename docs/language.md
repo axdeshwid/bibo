@@ -517,17 +517,17 @@ print(sort([3, 1, 2]))       # [1, 2, 3]
 print(math.pi)               # 3.141592653589793
 ```
 
-- `import name` loads a module and binds it to `name`.
+- `import name` loads a module and binds it to `name`. A dotted name such as `import pkg.mathx` loads `pkg/mathx.bibo` (or `pkg/mathx/__init__.bibo`) and binds its last segment, here `mathx`.
 - `import name as alias` uses another name. `import a, b` loads several modules in one line.
 - `from name import member` copies one public member into a variable. `from name import member as alias` renames it. `from name import *` is not supported.
 - `module.member` reads a member, which can be a function or a value such as `math.pi`. Only modules have members: `x.y` on a number is a runtime error. Assigning to a member (`math.pi = 3`) is a syntax error.
 - A module is a value with type `"module"`. `print(math)` shows `<module math>`. Importing the same module again returns the same module and does not run the file a second time, so names and lists inside the module keep their values.
 - Names that start with `_` are private. `text._lowercase` and `from text import _lowercase` give an error. This applies to the standard library too.
-- Bibo looks in the standard library (`bibo/lib/`) first, then for `name.bibo` in the same folder as the program you are running. Standard library names (`files`, `json`, `lists`, `maps`, `math`, `random`, `sqlite`, `text`, `time`, `web`) are reserved, so a local `math.bibo` cannot replace the real `math`. If a module is missing, the error lists the standard library names.
+- Bibo looks in the standard library (`bibo/lib/`) first, then for `name.bibo`, `name/__init__.bibo` or the package file `pkg/mod.bibo` in the program folder. Standard library names (`files`, `json`, `lists`, `maps`, `math`, `random`, `sqlite`, `text`, `time`, `web`) are reserved, so a local `math.bibo` cannot replace the real `math`. If a module is missing, the error lists the standard library names.
 - Modules can import other modules. Circular imports are not allowed: if `a` imports `b` and `b` imports `a`, the program stops with `Circular import: a -> b -> a.`
 - An `import` inside a function is local to that function call, like any other assignment. The name is not visible outside, and reading it before the `import` line gives `Variable '...' is not defined yet.`
 - When code inside a module fails, the error shows the module's own file, line and source line.
-- Module names are plain names: there are no packages or dotted names like `import a.b` yet.
+- Package folders work without configuration: `pkg/__init__.bibo` is the package module, and `import pkg.mod` or `from pkg.mod import name` loads `pkg/mod.bibo` (or `pkg/mod/__init__.bibo`). Use `import pkg.mod as alias` for another binding name.
 - A local module can define its own function with a built-in name; for example `files` defines `append(path, text)` and `read(path)`.
 
 The standard library has ten modules (`web` and `sqlite` are covered in [Web apps](#web-apps) below):
@@ -802,6 +802,11 @@ Bibo's web style is intentionally different from Python frameworks: no classes a
 | `error(message)` | Stops the program and shows `message` as a runtime error | `error("Not allowed")` |
 | `raise(value)` | Stops the program with `value` as the error message, or re-raises a caught error value; `raise value` is the statement form | `raise("Not allowed")` |
 | `exit(code?)` | Stops the program at once with the given exit code (0 by default). `try` / `catch` does not catch it | `exit(1)` |
+| `assert(condition, message?)` | Test helper: stops the current test when `condition` is false | `assert(total == 3)` |
+| `assert_true(value, message?)` / `assert_false(value, message?)` | Test helpers for boolean expectations | `assert_true(ready)` |
+| `assert_equal(actual, expected, message?)` / `assert_not_equal(actual, unexpected, message?)` | Test helpers that compare two Bibo values | `assert_equal(add(2, 3), 5)` |
+| `test(name, function)` | Registers a named test for `bibo test` in a project test file | `test("addition", test_add)` |
+| `fail(message?)` | Stops the current test as failed | `fail("not implemented")` |
 
 `error(message)` is how the standard library reports bad arguments. You can call it in your own functions too; for example `if age < 0 { error("Age cannot be negative.") }` stops the program with that sentence, the file, the line and a `^` pointer.
 
@@ -812,7 +817,7 @@ Bibo's web style is intentionally different from Python frameworks: no classes a
 Run `bibo` (or `python -m bibo` in the source folder) with no arguments to open the REPL. It runs each line as you type it and prints expression results:
 
 ```text
-Bibo 2.1.0 - interactive shell
+Bibo 2.2.0 - interactive shell
 Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit.
 Try: print("Hello!")   or   2 + 3 * 4   or   import math
 Tip: blocks use { }, indentation is free, and a line ending in an
@@ -927,7 +932,7 @@ try {
 }
 ```
 
-### Limitations (v2.1.0)
+### Limitations (v2.2.0)
 
 - The VS Code extension 0.8.0 includes a language server client (diagnostics, completion, hover, symbols, definition and formatting). `bibo lsp` speaks the Language Server Protocol over stdio, so other editors can connect to it, but ready-made plugins exist only for VS Code.
 - No tuples. Sets exist (`{1, 2}`, `set()`); maps always use string keys and `maps.items` returns `[key, value]` lists.
@@ -941,9 +946,9 @@ try {
 - Default parameter values are evaluated once at definition time. A list or map used as a default is shared by all calls, like in Python.
 - No `global` or `nonlocal`: a function cannot assign to an outer variable. Return the new value instead. A name assigned inside a function is local for the whole call, so read a local only after assigning it.
 - No classes or objects. Only modules and caught error values have members, and only lists, strings and maps can be indexed.
-- No packages, dotted module names (`import a.b`) or `from x import *`. Circular imports are not allowed.
+- Package folders and dotted imports (`import pkg.mod`, `from pkg.mod import name`) work, but `from x import *` is not supported and circular imports are not allowed. Package submodules are loaded directly from `pkg/mod.bibo` or `pkg/mod/__init__.bibo`; `pkg/__init__.bibo` runs when `pkg` itself is imported.
 - Standard library names (`files`, `json`, `lists`, `maps`, `math`, `random`, `sqlite`, `text`, `time`, `web`) are reserved and cannot be replaced by a local file with the same name.
-- Imported module files are searched only in the standard library and in the folder of the program being run.
+- Imported module files are searched only in the standard library and in the program folder (including package folders there).
 - `files` text helpers use UTF-8 only; binary data uses `read_bytes`, `write_bytes` and `append_bytes` with lists of byte values 0-255. Relative paths are relative to the folder where you started the program, not the folder of the script.
 - The REPL uses the reference VM (the CLI and `run()` use the fast backend) and keeps history only when Python's `readline` module is available. A finished `if` or `try` block waits one line so it can be extended with `elif`/`else` or `catch`/`finally`; an empty line or the next statement runs it.
 - Assignment is a statement, so `x = y = 1` does not work and `=` cannot appear inside an expression.

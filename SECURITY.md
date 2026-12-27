@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security fixes are applied to the latest release line (currently 2.1.x). Please upgrade to the latest release before reporting a problem.
+Security fixes are applied to the latest release line (currently 2.2.x). Please upgrade to the latest release before reporting a problem.
 
 ## Reporting a vulnerability
 

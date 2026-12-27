@@ -69,6 +69,29 @@ jobs:
       - name: Run corpus and generated fuzz cases
         run: python tools/fuzz.py --iterations 120 --seed ${{ github.run_number }}
 
+  package:
+    name: Python wheel and source package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Build wheel and sdist
+        run: python tools/build_package.py --output dist-package
+      - name: Install the wheel in a clean virtual environment
+        run: |
+          python -m venv /tmp/bibo-pkg-venv
+          /tmp/bibo-pkg-venv/bin/python -m pip install --no-deps dist-package/bibo_lang-*.whl
+          /tmp/bibo-pkg-venv/bin/bibo --version
+      - name: Upload Python packages
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: python-package-${{ github.run_number }}
+          path: dist-package/*
+          if-no-files-found: error
+          retention-days: 14
+
   vscode:
     name: VS Code Extension Host on Linux
     runs-on: ubuntu-latest

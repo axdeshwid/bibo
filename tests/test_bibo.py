@@ -2449,7 +2449,7 @@ class TestModules(unittest.TestCase):
             ("import\n", "Expected a module name, but found end of line."),
             ("import 5\n", "Expected a module name, but found number (5)."),
             ("import if\n", "'if' is a keyword and cannot be used as a module name."),
-            ("import math.sqrt\n", "Module names cannot contain dots."),
+            ("import pkg.\n", "Expected a module name after '.', but found end of line."),
             ("import math as\n", "Expected a name after 'as', but found end of line."),
             ("import math as 5\n", "Expected a name after 'as', but found number (5)."),
             ("import math as if\n", "'if' is a keyword and cannot be used as an alias name."),
@@ -2909,7 +2909,7 @@ class TestCommandLine(unittest.TestCase):
     def test_version(self):
         result = run_cli("--version")
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout, "Bibo 2.1.0\n")
+        self.assertEqual(result.stdout, "Bibo 2.2.0\n")
 
     def test_help(self):
         result = run_cli("--help")

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section playground-section">
+    <div class="wrap">
+        <p class="eyebrow">Oyun alanı</p>
+        <h1>Bibo'yu tarayıcında dene.</h1>
+        <p class="lead">Küçük bir Bibo programı yaz ve hiçbir şey kurmadan çalıştır. İlk çalıştırma sabitlenmiş bir Python çalışma zamanını ve Bibo kaynaklarını bu siteden yükler, bu yüzden birkaç saniye sürebilir.</p>
+        <div class="playground" data-playground data-bundle="{{ assets }}playground-sources.json" data-loading="Python yükleniyor..." data-ready="Hazır" data-running="Çalıştırılıyor...">
+            <label class="playground-label" for="playground-code">Bibo kaynak kodu</label>
+            <textarea id="playground-code" class="playground-code" spellcheck="false" rows="14" autocomplete="off" autocapitalize="off">fn greet(name) {
+    return "Merhaba, " + name + "!"
+}
+
+names = ["Ada", "Bibo"]
+for name in names {
+    print(greet(name))
+}</textarea>
+            <div class="button-row playground-actions">
+                <button type="button" class="button" data-playground-run disabled>Kodu çalıştır</button>
+                <button type="button" class="button secondary" data-playground-reset>Örneği sıfırla</button>
+                <span class="playground-status" data-playground-status role="status">Python yükleniyor...</span>
+            </div>
+            <label class="playground-label" for="playground-output">Çıktı</label>
+            <pre id="playground-output" class="playground-output" data-playground-output aria-live="polite"></pre>
+            <noscript><p>Oyun alanı JavaScript gerektirir. Yine de Bibo'yu sürümler sayfasından yerel olarak kurabilirsin.</p></noscript>
+        </div>
+        <p class="muted playground-note">Oyun alanı tamamen tarayıcında, jsDelivr üzerinden sabitlenmiş bir Pyodide sürümüyle çalışır. Dosya sistemine erişimi yoktur; dosyalar, SQLite ve web uygulamaları için Bibo'yu yerel olarak kullan. Çalıştırmak için Ctrl+Enter'a bas.</p>
+    </div>
+</section>
+<script src="{{ assets }}playground.js" defer></script>
+{% endblock %}

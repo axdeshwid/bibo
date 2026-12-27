@@ -15,6 +15,13 @@ fast and creating nodes is cheap.
 
 
 
+def import_binding(module_name: str, alias: str | None) -> str:
+    """The variable an import binds: the alias, or the last dotted name part."""
+    if alias:
+        return alias
+    return module_name.rsplit(".", 1)[-1]
+
+
 class Node:
     """Common base of all nodes.
 

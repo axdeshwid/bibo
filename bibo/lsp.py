@@ -344,8 +344,8 @@ def _import_aliases(program, text: str = "") -> dict[str, str]:
             if import_match:
                 for part in import_match.group(1).split(","):
                     pieces = part.strip().split()
-                    if pieces and re.match(r"^[^\W\d]\w*$", pieces[0]):
-                        alias = pieces[2] if len(pieces) >= 3 and pieces[1] == "as" else pieces[0]
+                    if pieces and re.match(r"^[^\W\d]\w*(?:\.[^\W\d]\w*)*$", pieces[0]):
+                        alias = pieces[2] if len(pieces) >= 3 and pieces[1] == "as" else pieces[0].rsplit(".", 1)[-1]
                         aliases[alias] = pieces[0]
             from_match = re.match(r"^\s*from\s+([^\W\d]\w*(?:\.[^\W\d]\w*)*)\s+import\s+(.+?)\s*$", line)
             if from_match:
@@ -360,7 +360,7 @@ def _import_aliases(program, text: str = "") -> dict[str, str]:
         for stmt in statements:
             if isinstance(stmt, ast.Import):
                 for module_name, alias in stmt.names:
-                    aliases[alias or module_name] = module_name
+                    aliases[ast.import_binding(module_name, alias)] = module_name
             elif isinstance(stmt, ast.ImportFrom):
                 for member_name, alias in stmt.names:
                     aliases[alias or member_name] = stmt.module
@@ -429,9 +429,11 @@ class BiboLanguageServer:
         return self.documents.get(uri, "")
 
     def _diagnostics(self, text: str) -> list[dict]:
+        from .linter import lint_source
+
         try:
-            Lexer(text).tokenize()
-            Parser(Lexer(text).tokenize()).parse()
+            tokens = Lexer(text).tokenize()
+            Parser(tokens).parse()
         except BiboSyntaxError as error:
             line = max(0, (error.line or 1) - 1)
             col = max(0, (error.col or 1) - 1)
@@ -449,7 +451,25 @@ class BiboLanguageServer:
                     "message": error.message,
                 }
             ]
-        return []
+        items = []
+        lines = text.splitlines()
+        for diagnostic in lint_source(text):
+            line = max(0, diagnostic.line - 1)
+            col = max(0, diagnostic.col - 1)
+            line_length = len(lines[line]) if line < len(lines) else 0
+            items.append(
+                {
+                    "range": {
+                        "start": {"line": line, "character": min(col, line_length)},
+                        "end": {"line": line, "character": min(col + 1, line_length)},
+                    },
+                    "severity": 2,
+                    "source": "bibo",
+                    "code": diagnostic.code,
+                    "message": diagnostic.message,
+                }
+            )
+        return items
 
     def _publish(self, uri: str) -> dict:
         return {

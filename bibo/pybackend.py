@@ -194,7 +194,7 @@ def _assigns_name(statements: list[ast.Node], name: str) -> bool:
             return True
         if isinstance(stmt, ast.Import):
             for module_name, alias in stmt.names:
-                if (alias or module_name) == name:
+                if (ast.import_binding(module_name, alias)) == name:
                     return True
         if isinstance(stmt, ast.ImportFrom):
             for member_name, alias in stmt.names:
@@ -267,7 +267,7 @@ def collect_scope_names(statements: list[ast.Node]) -> list[str]:
                     visit(stmt.finally_branch)
             elif isinstance(stmt, ast.Import):
                 for module_name, alias in stmt.names:
-                    add(alias or module_name)
+                    add(ast.import_binding(module_name, alias))
             elif isinstance(stmt, ast.ImportFrom):
                 for member_name, alias in stmt.names:
                     add(alias or member_name)
@@ -864,7 +864,7 @@ class _ListUseScanner:
                 self.scan_expr(stmt.value, shadowed)
             elif isinstance(stmt, ast.Import):
                 for module_name, alias in stmt.names:
-                    if (alias or module_name) == self.name and self.name not in shadowed:
+                    if (ast.import_binding(module_name, alias)) == self.name and self.name not in shadowed:
                         self.ok = False
             elif isinstance(stmt, ast.ImportFrom):
                 for member_name, alias in stmt.names:
@@ -927,7 +927,7 @@ def _scope_type_events(
                 add(stmt.name, "type", _TYPE_TOP)
             elif isinstance(stmt, ast.Import):
                 for module_name, alias in stmt.names:
-                    add(alias or module_name, "type", _TYPE_TOP)
+                    add(ast.import_binding(module_name, alias), "type", _TYPE_TOP)
             elif isinstance(stmt, ast.ImportFrom):
                 for member_name, alias in stmt.names:
                     add(alias or member_name, "type", _TYPE_TOP)
@@ -1070,7 +1070,7 @@ def _binding_counts(statements: list[ast.Node]) -> dict[str, int]:
                     visit(stmt.finally_branch)
             elif isinstance(stmt, ast.Import):
                 for module_name, alias in stmt.names:
-                    bump(alias or module_name)
+                    bump(ast.import_binding(module_name, alias))
             elif isinstance(stmt, ast.ImportFrom):
                 for member_name, alias in stmt.names:
                     bump(alias or member_name)
@@ -1113,7 +1113,7 @@ def _assigned_names(statements: list[ast.Node]) -> set[str]:
                 names.add(stmt.name)
             elif isinstance(stmt, ast.Import):
                 for module_name, alias in stmt.names:
-                    names.add(alias or module_name)
+                    names.add(ast.import_binding(module_name, alias))
             elif isinstance(stmt, ast.ImportFrom):
                 for member_name, alias in stmt.names:
                     names.add(alias or member_name)
@@ -1198,7 +1198,7 @@ def _top_level_binding_counts(statements: list[ast.Node]) -> dict[str, int]:
                     visit(stmt.finally_branch)
             elif isinstance(stmt, ast.Import):
                 for module_name, alias in stmt.names:
-                    bump(alias or module_name)
+                    bump(ast.import_binding(module_name, alias))
             elif isinstance(stmt, ast.ImportFrom):
                 for member_name, alias in stmt.names:
                     bump(alias or member_name)
@@ -1644,7 +1644,7 @@ class PythonCodeGen:
                     f"{tmp} = {helper('import_module')}({module_name!r}, {node.line}, {node.col})",
                     node.line, node.col,
                 )
-                self.emit(f"{py_identifier(alias or module_name)} = {tmp}", node.line, node.col)
+                self.emit(f"{py_identifier(ast.import_binding(module_name, alias))} = {tmp}", node.line, node.col)
         elif isinstance(node, ast.ImportFrom):
             for member_name, alias in node.names:
                 tmp = self.new_temp()
@@ -2760,7 +2760,16 @@ class PyBackend:
         from pathlib import Path
 
         stdlib_dir = Path(self.stdlib_dir)
-        candidates = [stdlib_dir / f"{name}.bibo", Path(self.base_dir) / f"{name}.bibo"]
+        base = Path(self.base_dir)
+        parts = name.split(".")
+        if len(parts) == 1:
+            candidates = [stdlib_dir / f"{parts[0]}.bibo", base / f"{parts[0]}.bibo", base / parts[0] / "__init__.bibo"]
+        else:
+            candidates = [
+                base.joinpath(*parts[:-1]) / f"{parts[-1]}.bibo",
+                base.joinpath(*parts) / "__init__.bibo",
+                stdlib_dir.joinpath(*parts[:-1]) / f"{parts[-1]}.bibo",
+            ]
         seen: set = set()
         for candidate in candidates:
             resolved = candidate.resolve()
@@ -2773,7 +2782,7 @@ class PyBackend:
         listing = ", ".join(available) if available else "none"
         raise BiboRuntimeError(
             f"Module '{name}' was not found. Use a standard library module ({listing}) "
-            f"or put {name}.bibo in the program folder.",
+            f"or put {name}.bibo or a package module (pkg/mod.bibo or pkg/__init__.bibo) in the program folder.",
             line,
             col,
         )

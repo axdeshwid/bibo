@@ -2,6 +2,56 @@
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-27
+
+### Added
+
+- **Linter (`bibo lint`):** `bibo/linter.py` checks parsed programs for unused
+  imports (W001), unused local variables (W002), unreachable code after
+  return/break/continue/raise (W003), local variables and parameters that
+  shadow built-ins (W004) and duplicate literal map keys (W005). The CLI
+  supports files, folders, `--stdin` and `--json`; comma-separated diagnostics
+  are printed as `file:line:col: warning CODE: message` and exit status is 1
+  when anything is reported. The language server publishes the same warnings as
+  diagnostics alongside syntax errors.
+- **Project test runner:** in a folder with `tests/test_*.bibo` files and no
+  Python tests, `bibo test` runs the Bibo test files with a project-root module
+  search path. Test files use the new built-ins `test(name, fn)`, `assert`,
+  `assert_true`, `assert_false`, `assert_equal`, `assert_not_equal` and
+  `fail(message)`. Each registered test runs in its own try/except block; one
+  failure is reported with source position and the remaining tests still run.
+  A file without `test()` calls runs as one implicit script test. `bibo test
+  path/to/test_x.bibo` and `bibo test <name>` also work, and the repository's
+  Python unittest suite is unchanged.
+- **Package folders and dotted imports:** `pkg/__init__.bibo` is a package
+  module and `pkg/mod.bibo` or `pkg/mod/__init__.bibo` are submodules.
+  `import pkg.mod`, `import pkg.mod as alias`, `from pkg.mod import name` and
+  `from pkg.sub.deep import name` work on both engines. A plain dotted import
+  binds the last segment; package modules keep private `_` names private, and
+  circular imports and missing module errors remain friendly.
+- **Browser playground:** `playground.html` and `tr/playground.html` provide a
+  code editor, Run/Reset buttons and an output box on the website. The site
+  builder writes `assets/playground-sources.json` from `bibo/*.py` and
+  `bibo/lib/*.bibo`; `assets/playground.js` loads a pinned Pyodide 0.27.7 build
+  from jsDelivr, writes the files into Pyodide's virtual file system and runs
+  programs in the page. The page has no file system access and works without a
+  server-side runtime.
+- **Wheel and source packaging:** `tools/build_package.py` builds
+  `bibo_lang-<version>-py3-none-any.whl` and
+  `bibo_lang-<version>.tar.gz` using only the standard library, including the
+  console script entry point, metadata, RECORD hashes and licenses. A `package`
+  CI job builds both files, installs the wheel into a clean virtual environment
+  and checks `bibo --version`, then uploads them as artifacts. The v2.2.0
+  GitHub release also attaches the wheel and sdist next to the Windows
+  installer and the VS Code extension (`bibo-0.8.0.vsix`).
+- **VS Code extension 0.8.0 (unchanged):** the language client, `bibo.lsp`
+  setting, 16 helper checks, 4 fake-host activation checks and the real
+  Extension Host test continue to work with the new linter diagnostics.
+- **Tests and docs:** `tests/test_v22.py` adds 14 tests for packages, the
+  linter, project test files, packaging and the playground bundle; the suite
+  now has 713 tests. Language guides, testing guides, README/README.tr, website
+  docs, blog posts and release notes cover the new commands and pages.
+
 ## [2.1.0] - 2026-12-27
 
 ### Added

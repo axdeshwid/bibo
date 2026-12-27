@@ -1,0 +1,19 @@
+PackageIdentifier: Axdesh.Bibo
+PackageVersion: 2.2.0
+InstallerType: exe
+Scope: user
+InstallModes:
+  - interactive
+  - silent
+  - silentWithProgress
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/axdeshwid/bibo/releases/download/v2.2.0/BiboSetup.exe
+    InstallerSha256: 2E762956F82DFED68F4D7C9AF6733DBA2C7FCD5BBDB444FF95862A91A7FCE95E
+    InstallerSwitches:
+      Silent: /S
+      SilentWithProgress: /S
+      Interactive: /NOPATH /NOSTARTMENU /NOREG /NOVSCODE
+      Custom: /D={installpath}
+ManifestType: installer
+ManifestVersion: 1.10.0

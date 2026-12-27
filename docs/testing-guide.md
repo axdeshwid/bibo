@@ -40,6 +40,7 @@ The test modules are:
 | `tests/test_v10.py` | Files helpers, CLI commands, fast-backend optimizations, launcher |
 | `tests/test_v11.py` | Bitwise operations, sets, slicing steps, finally and json/time modules |
 | `tests/test_v12.py` | Body limits, CSRF, password helpers, `for-else` and fuzz flows |
+| `tests/test_v22.py` | Package folders and dotted imports, the linter, the Bibo project test runner, wheel/sdist packaging and the playground bundle |
 | `tests/test_v21.py` | Structured errors and `raise`, binary files, formatter, REPL continuations, language server and fuzzer |
 | `tests/test_hardening.py` | Session expiry and rotation, cookie flags, header injection, fetch limits, generic 500, SQLite transactions and BLOBs, template include loops and concurrency |
 | `tests/test_website.py` | Builds the site with Bibo and checks pages, links, showcase, blog, feeds, social cards, previews, the site checker and the Pages/CI workflows |
@@ -53,6 +54,8 @@ bibo fmt examples/hello.bibo            # format in place
 bibo fmt --check examples/hello.bibo    # exit 1 when formatting is needed
 bibo fmt --stdin < examples/hello.bibo  # print formatted source
 bibo lsp                                # language server over stdio
+bibo lint examples/hello.bibo           # W001-W005 warnings; --json and --stdin supported
+python tools/build_package.py           # pure-Python wheel and sdist in dist/
 python tools/fuzz.py --iterations 100 --seed 1
 ```
 

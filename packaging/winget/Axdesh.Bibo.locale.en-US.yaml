@@ -1,0 +1,24 @@
+PackageIdentifier: Axdesh.Bibo
+PackageVersion: 2.2.0
+PackageLocale: en-US
+Publisher: Axdesh
+PublisherUrl: https://github.com/axdeshwid
+PublisherSupportUrl: https://github.com/axdeshwid/bibo/issues
+Author: Axdesh
+PackageName: Bibo
+PackageUrl: https://axdeshwid.github.io/bibo/
+License: MIT
+LicenseUrl: https://github.com/axdeshwid/bibo/blob/main/LICENSE
+Copyright: Copyright (c) Axdesh
+ShortDescription: A small, beginner-friendly programming language written from scratch in Python
+Description: Bibo is a small programming language with a lexer, parser, bytecode VM, fast Python backend, web toolkit, SQLite, REPL and a Windows installer. It has no runtime dependencies.
+Moniker: bibo
+Tags:
+  - programming-language
+  - education
+  - learning
+  - compiler
+  - python
+ReleaseNotesUrl: https://github.com/axdeshwid/bibo/releases/tag/v2.2.0
+ManifestType: defaultLocale
+ManifestVersion: 1.10.0

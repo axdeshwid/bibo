@@ -1073,6 +1073,96 @@ def builtin_error(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -
     raise BiboRuntimeError(format_value(args[0]), line, col)
 
 
+def _optional_message(args: 'list[Any]', start: int) -> str | None:
+    if len(args) > start:
+        return format_value(args[start])
+    return None
+
+
+def _check_optional_argc(name: str, args: 'list[Any]', line: int, col: int, minimum: int, maximum: int) -> None:
+    if not (minimum <= len(args) <= maximum):
+        if minimum == maximum:
+            plural = "" if minimum == 1 else "s"
+            raise BiboRuntimeError(
+                f"'{name}' expects exactly {minimum} argument{plural}, but got {len(args)}.", line, col
+            )
+        raise BiboRuntimeError(
+            f"'{name}' expects {minimum} to {maximum} arguments, but got {len(args)}.", line, col
+        )
+
+
+def builtin_assert(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
+    """assert(condition, message?) -> raise a test failure when condition is false."""
+    _check_optional_argc(name, args, line, col, 1, 2)
+    if not args[0]:
+        raise BiboRuntimeError(_optional_message(args, 1) or "Assertion failed.", line, col)
+    return None
+
+
+def builtin_assert_true(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
+    """assert_true(condition, message?) -> require a truthy value."""
+    _check_optional_argc(name, args, line, col, 1, 2)
+    if not args[0]:
+        raise BiboRuntimeError(
+            _optional_message(args, 1) or "Assertion failed: expected a true value, but got a false value.", line, col
+        )
+    return None
+
+
+def builtin_assert_false(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
+    """assert_false(condition, message?) -> require a falsey value."""
+    _check_optional_argc(name, args, line, col, 1, 2)
+    if args[0]:
+        raise BiboRuntimeError(
+            _optional_message(args, 1) or "Assertion failed: expected a false value, but got a true value.", line, col
+        )
+    return None
+
+
+def builtin_assert_equal(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
+    """assert_equal(actual, expected, message?) -> compare two Bibo values."""
+    _check_optional_argc(name, args, line, col, 2, 3)
+    if not values_equal(args[0], args[1]):
+        message = _optional_message(args, 2) or (
+            f"Assertion failed: expected {format_repr(args[1])}, got {format_repr(args[0])}."
+        )
+        raise BiboRuntimeError(message, line, col)
+    return None
+
+
+def builtin_assert_not_equal(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
+    """assert_not_equal(actual, unexpected, message?) -> require two different values."""
+    _check_optional_argc(name, args, line, col, 2, 3)
+    if values_equal(args[0], args[1]):
+        message = _optional_message(args, 2) or (
+            f"Assertion failed: expected values to differ, but both are {format_repr(args[0])}."
+        )
+        raise BiboRuntimeError(message, line, col)
+    return None
+
+
+def builtin_fail(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
+    """fail(message?) -> stop the current test as failed."""
+    _check_optional_argc(name, args, line, col, 0, 1)
+    raise BiboRuntimeError(_optional_message(args, 0) or "Test failed.", line, col)
+
+
+def builtin_test(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
+    """test(name, function) -> register a named test for 'bibo test'."""
+    _check_argc(name, args, line, col, 2)
+    if not isinstance(args[0], str):
+        raise BiboRuntimeError(f"'test' expects a test name as a string, but got {type_label(args[0])}.", line, col)
+    if not isinstance(args[1], _FUNCTION_CLASSES):
+        raise BiboRuntimeError(f"'test' expects a function as its second argument, but got {type_label(args[1])}.", line, col)
+    registry = getattr(vm, "test_registry", None)
+    if registry is None:
+        raise BiboRuntimeError(
+            "'test' can only be used in test files run with 'bibo test'.", line, col
+        )
+    registry.append((args[0], args[1], line, col))
+    return None
+
+
 def raised_error(value: 'Any', line: int, col: int) -> BiboRuntimeError:
     """Build the error raised by a raise statement or the raise() built-in."""
     return error_from_value(value, line, col)
@@ -1416,6 +1506,13 @@ BUILTINS: 'dict[str, Callable[["VM", list[Any], int, int, str], Any]]' = {
     "range": builtin_range,
     "error": builtin_error,
     "raise": builtin_raise,
+    "assert": builtin_assert,
+    "assert_true": builtin_assert_true,
+    "assert_false": builtin_assert_false,
+    "assert_equal": builtin_assert_equal,
+    "assert_not_equal": builtin_assert_not_equal,
+    "fail": builtin_fail,
+    "test": builtin_test,
     "exit": builtin_exit,
     # Private helpers for the standard library modules.
     "_read_file": builtin_read_file,

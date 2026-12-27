@@ -65,7 +65,7 @@ def _assigns_name(statements: list[ast.Node], name: str) -> bool:
             return True
         if isinstance(stmt, ast.Import):
             for module_name, alias in stmt.names:
-                if (alias or module_name) == name:
+                if (ast.import_binding(module_name, alias)) == name:
                     return True
         if isinstance(stmt, ast.ImportFrom):
             for member_name, alias in stmt.names:
@@ -346,7 +346,7 @@ class Compiler:
                     self.collect_locals(stmt.finally_branch)
             elif isinstance(stmt, ast.Import):
                 for module_name, alias in stmt.names:
-                    self.declare(alias or module_name)
+                    self.declare(ast.import_binding(module_name, alias))
             elif isinstance(stmt, ast.ImportFrom):
                 for member_name, alias in stmt.names:
                     self.declare(alias or member_name)
@@ -655,7 +655,7 @@ class Compiler:
             pos = (node.line, node.col)
             for module_name, alias in node.names:
                 self.emit(bc.IMPORT, module_name, pos)
-                self.compile_store(alias or module_name, pos)
+                self.compile_store(ast.import_binding(module_name, alias), pos)
         elif isinstance(node, ast.ImportFrom):
             pos = (node.line, node.col)
             for member_name, alias in node.names:

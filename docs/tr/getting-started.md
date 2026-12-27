@@ -462,7 +462,7 @@ Bibo/
 │   ├── github/          # repo ayarları, sürüm notları ve gönderi taslakları (İngilizce)
 │   └── tr/              # Türkçe anlatımlar (başlangıç, test, örnekler, web, karşılaştırma)
 ├── examples/            # hazır örnek programlar (examples/web/ web uygulamaları)
-├── tests/               # otomatik testler (699 test): test_bibo.py, test_v06.py - test_v12.py, test_website.py
+├── tests/               # otomatik testler (713 test): test_bibo.py, test_v06.py - test_v12.py, test_website.py
 ├── tools/
 │   ├── benchmarks/      # hız karşılaştırmaları, programlar ve JSON sonuçları
 │   ├── installer/       # BiboSetup.cs (Windows kurulum kaynağı)

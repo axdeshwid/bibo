@@ -10,10 +10,10 @@ Bu rehber Bibo'yu kendi bilgisayarında adım adım denemen için yazıldı. Ter
 python tools/self_check.py
 ```
 
-Bu script sırayla Python sürümünü, 699 otomatik testi, dilin özelliklerini (v0.5'ten modüller ve standart kütüphane, v0.6'dan map'ler, dilimleme, `try` / `catch`, f-string'ler ve dosyalar, v0.8'den `web` modülü, v0.9'dan şablonlar, statik dosyalar, oturumlar ve `sqlite`, v0.11'den kümeler, bit düzeyi işlemler, `finally` ile `json` ve `time`, v0.12'den gövde sınırı, CSRF, `for-else` ve şifre yardımcıları dahil), örnek dosyaları, Bibo'nun kendi ürettiği proje sitesinin derlemesini ve REPL'i kontrol eder. Her satırın başında `[OK]` görürsen iş tamamdır:
+Bu script sırayla Python sürümünü, 713 otomatik testi, dilin özelliklerini (v0.5'ten modüller ve standart kütüphane, v0.6'dan map'ler, dilimleme, `try` / `catch`, f-string'ler ve dosyalar, v0.8'den `web` modülü, v0.9'dan şablonlar, statik dosyalar, oturumlar ve `sqlite`, v0.11'den kümeler, bit düzeyi işlemler, `finally` ile `json` ve `time`, v0.12'den gövde sınırı, CSRF, `for-else` ve şifre yardımcıları dahil), örnek dosyaları, Bibo'nun kendi ürettiği proje sitesinin derlemesini ve REPL'i kontrol eder. Her satırın başında `[OK]` görürsen iş tamamdır:
 
 ```text
-Bibo 2.1.0 - self check
+Bibo 2.2.0 - self check
 ========================================
 
 1) Python version
@@ -38,7 +38,7 @@ On dört `ok` satırı ve `All 14 extension checks passed.` görmelisin. Bu kont
 .\bibo.cmd test
 ```
 
-Son satırlarda `Ran 699 tests in ...` ve `OK` görmelisin. Bibo'nun kendi test komutu budur; `pip install .` ile kurduysan `bibo test`, kurmadan Windows'ta `bibo.cmd test`, Linux/macOS'ta ya da kaynak klasörde `python -m bibo test` aynı işi yapar. Tek bir grubu ya da tek bir testi görmek istersen:
+Son satırlarda `Ran 713 tests in ...` ve `OK` görmelisin. Bibo'nun kendi test komutu budur; `pip install .` ile kurduysan `bibo test`, kurmadan Windows'ta `bibo.cmd test`, Linux/macOS'ta ya da kaynak klasörde `python -m bibo test` aynı işi yapar. Tek bir grubu ya da tek bir testi görmek istersen:
 
 ```powershell
 .\bibo.cmd test tests.test_bibo.TestLists -v           # liste testleri
@@ -654,7 +654,7 @@ python tools/fuzz.py --iterations 100 --seed 1
 ruff check . && mypy                     # lint ve tip denetimi (pip install ruff mypy)
 ```
 
-`bibo fmt --stdin` standart girdiyi biçimlendirip yazar. `tools/fuzz.py` kayıtlı corpus (`tests/fuzz_corpus.json`), üretilen programlar ve mutasyonları iki motorda karşılaştırır; hata bulursa `--update-corpus` ile corpus'a eklenebilir. CI'da `lint` ve `fuzz` işleri ayrıca çalışır.
+`bibo fmt --stdin` standart girdiyi biçimlendirip yazar. `bibo lint` kullanılmayan import/değişken, ulaşılamayan kod, hazır fonksiyon gölgeleme ve yinelenen map anahtarlarını bildirir (`--json` ve `--stdin` destekler). Bir Bibo projesinde `tests/test_*.bibo` dosyaları `bibo test` ile `test(name, fn)`, `assert_equal` ve arkadaşları kullanılarak çalıştırılır. `tools/build_package.py` tekerlek ve kaynak paketi üretir; site tarayıcı oyun alanına sahiptir. `tools/fuzz.py` kayıtlı corpus (`tests/fuzz_corpus.json`), üretilen programlar ve mutasyonları iki motorda karşılaştırır; hata bulursa `--update-corpus` ile corpus'a eklenebilir. CI'da `lint` ve `fuzz` işleri ayrıca çalışır.
 
 ## 10. Bir şey ters giderse
 

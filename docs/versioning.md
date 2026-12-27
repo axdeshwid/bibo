@@ -2,7 +2,7 @@
 
 Bibo follows [Semantic Versioning 2.0.0](https://semver.org/) for releases from
 `1.0.0` onward. A version has the form `MAJOR.MINOR.PATCH` (for example
-`2.1.0`). The current release line is `2.1.x`.
+`2.2.0`). The current release line is `2.2.x`.
 
 The rule is simple: **the version number describes compatibility, not how many
 commits or how exciting a change is.**
@@ -74,6 +74,7 @@ automatically require an extension major release.
 |---|---|---|
 | `1.0.0` -> `1.1.0` | MINOR | Blog, website redesign, installer wizard, file icon and repository layout; existing language code stayed compatible. |
 | `1.1.0` -> `2.0.0` | MAJOR | Session secret and session file format changed; `web.fetch` restrictions; generic default 500 page; SQLite BLOB return type changed; installer refuses non-empty foreign folders. |
+| `2.1.0` -> `2.2.0` | MINOR | `bibo lint`, project test files with built-in assertions, package folders and dotted imports, the browser playground and wheel/sdist packaging; existing imports and programs stay compatible. |
 | `2.0.0` -> `2.1.0` | MINOR | Structured error values and `raise`, binary `files` helpers, `bibo fmt`, `bibo lsp`, REPL continuations, fuzzing and lint CI; existing programs and catch-string behavior stay compatible. |
 | New `web` helper with an optional default parameter | MINOR | Additive, old calls still work. |
 | Fix a typo in an error message | PATCH | No behavior or API change. |

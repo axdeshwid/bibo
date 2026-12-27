@@ -928,6 +928,31 @@ fn blog_posts() {
     # template pair and a social card image.
     return [
         {
+            "version": "2.2.0",
+            "slug": "Bibo-2.2.0",
+            "date": "2026-12-27",
+            "year": "2026",
+            "month": "12",
+            "day": "27",
+            "date_en": "Dec. 27, 2026",
+            "date_tr": "27 Aralık 2026",
+            "month_label_en": "Dec 2026",
+            "month_label_tr": "Ara 2026",
+            "tag_en": "Release",
+            "tag_tr": "Sürüm",
+            "title_en": "Bibo 2.2.0: linter, project tests, packages and a playground",
+            "title_tr": "Bibo 2.2.0: lint, proje testleri, paketler ve oyun alanı",
+            "summary_en": "A project-tools release: bibo lint, Bibo test files, dotted package imports, a browser playground, wheel/sdist packaging and a package CI job.",
+            "summary_tr": "Proje araçları sürümü: bibo lint, Bibo test dosyaları, noktalı paket import'ları, tarayıcı oyun alanı, wheel/sdist paketleme ve paket CI işi.",
+            "description_en": "Bibo 2.2.0 is out: bibo lint, project test files with assertions, package folders and dotted imports, a browser playground, pure-Python wheel and sdist packaging, and 713 tests.",
+            "description_tr": "Bibo 2.2.0 çıktı: bibo lint, assertion'lı proje test dosyaları, paket klasörleri ve noktalı import'lar, tarayıcı oyun alanı, saf Python wheel ve sdist paketleme ve 713 test.",
+            "card": "release-v2.2.0-card.png",
+            "rss_date": "Sun, 27 Dec 2026 12:00:00 GMT",
+            "template_en": "release-v2.2.0.html",
+            "template_tr": "tr/release-v2.2.0.html",
+            "redirect": false
+        },
+        {
             "version": "2.1.0",
             "slug": "Bibo-2.1.0",
             "date": "2026-12-27",
@@ -1527,6 +1552,42 @@ fn build_learn(version, lang = "en") {
     return web.render_file(template, values)
 }
 
+fn build_playground(version, lang = "en") {
+    links = normal_links("playground.html")
+    title = "Playground - Bibo"
+    description = "Try Bibo in your browser: edit and run small programs with no installation."
+    template = "playground.html"
+    if lang == "tr" {
+        links = turkish_links("playground.html")
+        title = "Oyun alanı - Bibo"
+        description = "Bibo'yu tarayıcında dene: küçük programları kurulum yapmadan düzenle ve çalıştır."
+        template = "tr/playground.html"
+    }
+    page_path = "playground.html"
+    if lang == "tr" {
+        page_path = "tr/playground.html"
+    }
+    values = page_values(links, title, description, "playground", version, "", page_path)
+    return web.render_file(template, values)
+}
+
+fn build_playground_bundle(output) {
+    # Source files for the browser playground. The page writes them into
+    # Pyodide's virtual file system and imports bibo from there.
+    bundle = {}
+    for name in files.list_dir("bibo") {
+        if len(name) > 3 and name[len(name) - 3:] == ".py" {
+            bundle["bibo/" + name] = files.read("bibo/" + name)
+        }
+    }
+    for name in files.list_dir("bibo/lib") {
+        if len(name) > 5 and name[len(name) - 5:] == ".bibo" {
+            bundle["bibo/lib/" + name] = files.read("bibo/lib/" + name)
+        }
+    }
+    files.write(output + "/assets/playground-sources.json", json.stringify(bundle))
+}
+
 fn build_404(version, lang = "en") {
     links = absolute_links()
     title = "Page not found - Bibo"
@@ -1582,7 +1643,7 @@ fn build_site(output) {
     clean_output(output)
 
     # CSS, JavaScript, images, preview scripts and the showcase source files.
-    for name in ["site.css", "site.js", "dev-counter.js", "logo.svg", "favicon.svg", "release-v1.0.0-card.png", "release-v2.0.0-card.png", "release-v2.1.0-card.png", "social-card.png", "release.css", "release-theme.js"] {
+    for name in ["site.css", "site.js", "dev-counter.js", "playground.js", "logo.svg", "favicon.svg", "release-v1.0.0-card.png", "release-v2.0.0-card.png", "release-v2.1.0-card.png", "release-v2.2.0-card.png", "social-card.png", "release.css", "release-theme.js"] {
         files.copy("docs/website/assets/" + name, output + "/assets/" + name)
     }
     for name in files.list_dir("docs/website/assets/fonts") {
@@ -1605,7 +1666,9 @@ fn build_site(output) {
     write_page(output, "showcase.html", build_showcase(version, showcases_en, "en"))
     write_page(output, "comparisons.html", build_comparisons(version, rows, summary, ease, "en"))
     write_page(output, "learn.html", build_learn(version, "en"))
+    write_page(output, "playground.html", build_playground(version, "en"))
     write_page(output, "404.html", build_404(version, "en"))
+    build_playground_bundle(output)
 
     # The blog index, every post and the feeds are generated from blog_posts().
     write_page(output, "blog/index.html", build_blog_index(version, posts, "en"))
@@ -1628,6 +1691,7 @@ fn build_site(output) {
     write_page(output, "tr/showcase.html", build_showcase(version, showcases_tr, "tr"))
     write_page(output, "tr/comparisons.html", build_comparisons(version, rows, summary, ease, "tr"))
     write_page(output, "tr/learn.html", build_learn(version, "tr"))
+    write_page(output, "tr/playground.html", build_playground(version, "tr"))
     write_page(output, "tr/404.html", build_404(version, "tr"))
 
     # The browser previews shown in the showcase.
@@ -1648,7 +1712,7 @@ fn build_site(output) {
     write_page(output, ".nojekyll", "")
     write_page(output, "robots.txt", "User-agent: *\nAllow: /\nSitemap: " + SITE_URL + "sitemap.xml\n")
     sitemap_urls = ""
-    sitemap_pages = ["", "timeline.html", "showcase.html", "comparisons.html", "learn.html", "blog/", "tr/", "tr/timeline.html", "tr/showcase.html", "tr/comparisons.html", "tr/learn.html", "tr/blog/", "feed.xml", "tr/feed.xml"]
+    sitemap_pages = ["", "timeline.html", "showcase.html", "comparisons.html", "learn.html", "playground.html", "blog/", "tr/", "tr/timeline.html", "tr/showcase.html", "tr/comparisons.html", "tr/learn.html", "tr/playground.html", "tr/blog/", "feed.xml", "tr/feed.xml"]
     for post in posts {
         append(sitemap_pages, blog_post_path(post, "en"))
         append(sitemap_pages, blog_post_path(post, "tr"))

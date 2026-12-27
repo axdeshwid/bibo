@@ -223,12 +223,25 @@ class VM:
 
     # --- modules --------------------------------------------------------------
     def find_module(self, name: str, line: int, col: int) -> Path:
-        """Find name.bibo in the standard library first, then in the program folder.
+        """Find name.bibo or a package module in the stdlib or program folder.
 
         Standard library names are reserved: a local file called math.bibo does
-        not replace the built-in math module.
+        not replace the built-in math module. A dotted name such as pkg.mod
+        loads pkg/mod.bibo (or pkg/mod/__init__.bibo) relative to the program
+        folder; ``import pkg.mod`` binds the last segment (or the alias).
         """
-        candidates = [self.stdlib_dir / f"{name}.bibo", self.base_dir / f"{name}.bibo"]
+        stdlib = Path(self.stdlib_dir)
+        base = Path(self.base_dir)
+        parts = name.split(".")
+        candidates: list[Path] = []
+        if len(parts) == 1:
+            candidates = [stdlib / f"{parts[0]}.bibo", base / f"{parts[0]}.bibo", base / parts[0] / "__init__.bibo"]
+        else:
+            candidates = [
+                base.joinpath(*parts[:-1]) / f"{parts[-1]}.bibo",
+                base.joinpath(*parts) / "__init__.bibo",
+                stdlib.joinpath(*parts[:-1]) / f"{parts[-1]}.bibo",
+            ]
         seen: set[Path] = set()
         for candidate in candidates:
             resolved = candidate.resolve()
@@ -237,11 +250,11 @@ class VM:
             seen.add(resolved)
             if resolved.is_file():
                 return resolved
-        available = sorted(path.stem for path in self.stdlib_dir.glob("*.bibo"))
+        available = sorted(path.stem for path in stdlib.glob("*.bibo"))
         listing = ", ".join(available) if available else "none"
         raise BiboRuntimeError(
             f"Module '{name}' was not found. Use a standard library module ({listing}) "
-            f"or put {name}.bibo in the program folder.",
+            f"or put {name}.bibo or a package module (pkg/mod.bibo or pkg/__init__.bibo) in the program folder.",
             line,
             col,
         )

@@ -22,8 +22,9 @@ Usage:
   bibo run <file.bibo> [arguments...]    The same, with an explicit run command
   bibo serve <file.bibo> [arguments...]  Run a web program (for example a small web server)
   bibo fmt [--check] <file.bibo...>      Format .bibo files (or a folder) in place
+  bibo lint [--json] <file.bibo...>      Check source for unused names and other issues
   bibo lsp                               Start the Bibo language server (stdio)
-  bibo test [target] [-v]                Run the test suite from the project folder
+  bibo test [target] [-v]                Run Python project tests or Bibo test files
   bibo --vm <file.bibo> [arguments...]   Run with the reference stack VM
   bibo --emit-python <file.bibo>         Print the generated Python code and exit
   bibo                                   Start the interactive shell (REPL)
@@ -35,7 +36,7 @@ Options (place them before the file name):
   --vm              Use the reference bytecode VM instead
   --emit-python     Show what the fast backend compiles the program to
 
-Test targets for 'bibo test': bibo, v06, v07, v08, v09, v10, v11, v12, website, all
+Test targets for 'bibo test': bibo, v06, v07, v08, v09, v10, v11, v12, v21, v22, website, all
 Run 'bibo test --help' for details.
 
 From the source folder without installing, use 'python -m bibo' instead of 'bibo'.
@@ -46,16 +47,23 @@ Examples:
   bibo test v08 -v
 """
 
-TEST_USAGE = """Run the Bibo test suite.
+TEST_USAGE = """Run the Bibo test suite or Bibo project test files.
 
 Usage:
   bibo test                 Run every test in tests/
-  bibo test <target>        Run one group: bibo, v06, v07, v08, v09, v10, v11, v12 or website
+  bibo test <target>        Run a group (bibo, v06, v07, v08, v09, v10, v11, v12, v21, v22, website)
   bibo test <target> -v     Show each test name (for example: bibo test v08 -v)
+  bibo test test_math.bibo  Run one Bibo test file (or a folder of test_*.bibo files)
+  bibo test math            Run tests/test_math.bibo in a Bibo project
   bibo test all -v          Run every test and show each name
 
 <target> may also be a dotted test name such as tests.test_v08.TestWebServer.
-Run the command from the Bibo project folder (the folder that contains tests/).
+In this repository, tests/ holds Python tests and the full suite runs with unittest.
+In a Bibo project, put tests/test_*.bibo files under tests/ and use the built-in
+test(name, fn), assert, assert_true, assert_false, assert_equal, assert_not_equal
+and fail() helpers. The reference VM is the semantic contract; the runner uses
+the fast backend for speed.
+Run the command from the project folder (the folder that contains tests/).
 """
 
 FMT_USAGE = """Format Bibo source files.
@@ -157,6 +165,98 @@ def _run_fmt_command(arguments: list[str]) -> int:
     return 0
 
 
+LINT_USAGE = """Check Bibo source files for common issues.
+
+Usage:
+  bibo lint <file.bibo...>        Check files (or folders) recursively
+  bibo lint --stdin               Read source from stdin
+  bibo lint --json <file...>      Print diagnostics as JSON
+  bibo lint -h                    Show this help
+
+Warnings: W001 unused import, W002 unused local variable, W003 unreachable
+code, W004 local or parameter shadows a built-in, W005 duplicate map key.
+The command exits with status 1 when it reports a problem.
+"""
+
+
+def _run_lint_command(arguments: list[str]) -> int:
+    from pathlib import Path
+
+    from .errors import BiboSyntaxError
+    from .linter import Diagnostic, lint_source, lint_to_json
+
+    as_json = False
+    use_stdin = False
+    targets: list[str] = []
+    for token in arguments:
+        if token in ("-h", "--help"):
+            print(LINT_USAGE)
+            return 0
+        if token == "--json":
+            as_json = True
+            continue
+        if token == "--stdin":
+            use_stdin = True
+            continue
+        if token.startswith("-"):
+            print(f"Error: unknown option for bibo lint: {token}\n", file=sys.stderr)
+            print(LINT_USAGE, file=sys.stderr)
+            return 2
+        targets.append(token)
+
+    if use_stdin:
+        if targets:
+            print("Error: --stdin cannot be combined with file names.\n", file=sys.stderr)
+            return 2
+        source = sys.stdin.read()
+        try:
+            diagnostics = lint_source(source, "<stdin>")
+        except BiboSyntaxError as error:
+            print(format_error(error, source, "<stdin>"), file=sys.stderr)
+            return 1
+        if as_json:
+            sys.stdout.write(lint_to_json(diagnostics))
+        else:
+            for diagnostic in diagnostics:
+                print(diagnostic.format())
+        return 1 if diagnostics else 0
+
+    if not targets:
+        print("Error: missing file name.\n", file=sys.stderr)
+        print(LINT_USAGE, file=sys.stderr)
+        return 2
+
+    files: list[Path] = []
+    for target in targets:
+        path = Path(target)
+        if path.is_dir():
+            files.extend(sorted(candidate for candidate in path.rglob("*.bibo") if candidate.is_file()))
+        elif path.is_file():
+            files.append(path)
+        else:
+            print(f"Error: file not found: {target}", file=sys.stderr)
+            return 2
+
+    all_diagnostics: list[Diagnostic] = []
+    syntax_failed = False
+    for path in files:
+        try:
+            source = path.read_text(encoding="utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
+            diagnostics = lint_source(source, str(path))
+        except BiboSyntaxError as error:
+            source = path.read_text(encoding="utf-8-sig", errors="replace")
+            print(format_error(error, source, str(path)), file=sys.stderr)
+            syntax_failed = True
+            continue
+        all_diagnostics.extend(diagnostics)
+    if as_json:
+        sys.stdout.write(lint_to_json(all_diagnostics))
+    else:
+        for diagnostic in all_diagnostics:
+            print(diagnostic.format())
+    return 1 if syntax_failed or all_diagnostics else 0
+
+
 TEST_GROUPS = {
     "bibo": "tests.test_bibo",
     "v06": "tests.test_v06",
@@ -166,6 +266,8 @@ TEST_GROUPS = {
     "v10": "tests.test_v10",
     "v11": "tests.test_v11",
     "v12": "tests.test_v12",
+    "v21": "tests.test_v21",
+    "v22": "tests.test_v22",
     "website": "tests.test_website",
 }
 
@@ -198,12 +300,56 @@ def _run_test_command(arguments: list[str]) -> int:
 
     project = Path.cwd()
     tests_dir = project / "tests"
-    if not tests_dir.is_dir():
-        print(
-            "Error: the tests folder was not found here. Run bibo test from the Bibo project folder.",
-            file=sys.stderr,
-        )
-        return 2
+
+    # A direct .bibo test file (or a folder of them) always uses the Bibo test runner.
+    if target is not None:
+        direct = Path(target)
+        if direct.is_file() and direct.suffix.lower() == ".bibo":
+            from .testrunner import run_bibo_tests
+
+            print(f"Bibo {__version__} test file: {direct}")
+            return run_bibo_tests([direct], project, verbosity > 1)
+        if direct.is_dir() and not tests_dir.is_dir():
+            from .testrunner import discover_test_files, run_bibo_tests
+
+            files = discover_test_files(direct, None)
+            if not files:
+                print(f"Error: no .bibo test files found in {direct}", file=sys.stderr)
+                return 2
+            print(f"Bibo {__version__} test files: {direct}")
+            return run_bibo_tests(files, project, verbosity > 1)
+
+    python_tests = (
+        tests_dir.is_dir()
+        and any(tests_dir.rglob("test_*.py"))
+    )
+    if not python_tests:
+        from .testrunner import discover_test_files, run_bibo_tests
+
+        if not tests_dir.is_dir():
+            # A target folder may still be given from another location.
+            if target is not None:
+                direct = Path(target)
+                if direct.is_dir():
+                    files = discover_test_files(direct, None)
+                    if files:
+                        print(f"Bibo {__version__} test files: {direct}")
+                        return run_bibo_tests(files, project, verbosity > 1)
+            print(
+                "Error: the tests folder was not found here. Run bibo test from the Bibo project folder.",
+                file=sys.stderr,
+            )
+            return 2
+        files = discover_test_files(tests_dir, target)
+        if not files:
+            if target is not None:
+                print(f"Error: no Bibo test file found for '{target}' in tests/.", file=sys.stderr)
+            else:
+                print("Error: no .bibo test files found in tests/.", file=sys.stderr)
+            return 2
+        print(f"Bibo {__version__} test files" + (f" - {target}" if target else ""))
+        return run_bibo_tests(files, project, verbosity > 1)
+
     project_text = str(project)
     if project_text not in sys.path:
         sys.path.insert(0, project_text)
@@ -252,6 +398,8 @@ def main(argv: list[str] | None = None) -> int:
         return _run_test_command(args[1:])
     if args[0] == "fmt":
         return _run_fmt_command(args[1:])
+    if args[0] == "lint":
+        return _run_lint_command(args[1:])
     if args[0] == "lsp":
         from .lsp import run_lsp_stdio
 

@@ -157,6 +157,8 @@ class WebsiteTests(unittest.TestCase):
                 cls.pages["tr/" + page] = (cls.output / "tr" / page).read_text(encoding="utf-8")
             cls.pages["releases/v1.0.0.html"] = (cls.output / "releases" / "v1.0.0.html").read_text(encoding="utf-8")
             cls.pages["tr/releases/v1.0.0.html"] = (cls.output / "tr" / "releases" / "v1.0.0.html").read_text(encoding="utf-8")
+            cls.pages["playground.html"] = (cls.output / "playground.html").read_text(encoding="utf-8")
+            cls.pages["tr/playground.html"] = (cls.output / "tr" / "playground.html").read_text(encoding="utf-8")
             cls.pages["blog/index.html"] = (cls.output / "blog" / "index.html").read_text(encoding="utf-8")
             cls.pages["tr/blog/index.html"] = (cls.output / "tr" / "blog" / "index.html").read_text(encoding="utf-8")
             cls.pages["blog/2026/12/26/Bibo-1.0.0/index.html"] = (cls.output / "blog" / "2026" / "12" / "26" / "Bibo-1.0.0" / "index.html").read_text(encoding="utf-8")
@@ -165,6 +167,8 @@ class WebsiteTests(unittest.TestCase):
             cls.pages["tr/blog/2026/12/27/Bibo-2.0.0/index.html"] = (cls.output / "tr" / "blog" / "2026" / "12" / "27" / "Bibo-2.0.0" / "index.html").read_text(encoding="utf-8")
             cls.pages["blog/2026/12/27/Bibo-2.1.0/index.html"] = (cls.output / "blog" / "2026" / "12" / "27" / "Bibo-2.1.0" / "index.html").read_text(encoding="utf-8")
             cls.pages["tr/blog/2026/12/27/Bibo-2.1.0/index.html"] = (cls.output / "tr" / "blog" / "2026" / "12" / "27" / "Bibo-2.1.0" / "index.html").read_text(encoding="utf-8")
+            cls.pages["blog/2026/12/27/Bibo-2.2.0/index.html"] = (cls.output / "blog" / "2026" / "12" / "27" / "Bibo-2.2.0" / "index.html").read_text(encoding="utf-8")
+            cls.pages["tr/blog/2026/12/27/Bibo-2.2.0/index.html"] = (cls.output / "tr" / "blog" / "2026" / "12" / "27" / "Bibo-2.2.0" / "index.html").read_text(encoding="utf-8")
 
     @classmethod
     def tearDownClass(cls):
@@ -179,8 +183,9 @@ class WebsiteTests(unittest.TestCase):
         self.assertTrue((self.output / "sitemap.xml").is_file())
         self.assertTrue((self.output / "robots.txt").is_file())
         for asset in (
-            "site.css", "site.js", "dev-counter.js", "logo.svg", "favicon.svg", "release-v1.0.0-card.png",
-            "release-v2.0.0-card.png", "release-v2.1.0-card.png", "social-card.png", "release.css", "release-theme.js",
+            "site.css", "site.js", "dev-counter.js", "playground.js", "playground-sources.json", "logo.svg",
+            "favicon.svg", "release-v1.0.0-card.png", "release-v2.0.0-card.png", "release-v2.1.0-card.png",
+            "release-v2.2.0-card.png", "social-card.png", "release.css", "release-theme.js",
         ):
             self.assertTrue((self.output / "assets" / asset).is_file(), asset)
         self.assertEqual(local_link_problems(self.output), [])
@@ -197,6 +202,22 @@ class WebsiteTests(unittest.TestCase):
         self.assertIn('href="/bibo/"', self.pages["404.html"])
         self.assertIn('href="/bibo/showcase.html"', self.pages["404.html"])
         self.assertIn('href="/bibo/assets/site.css"', self.pages["404.html"])
+        playground = self.pages["playground.html"]
+        self.assertIn("data-playground", playground)
+        self.assertIn('id="playground-code"', playground)
+        self.assertIn('data-playground-run', playground)
+        self.assertIn('src="assets/playground.js"', playground)
+        self.assertIn('data-bundle="assets/playground-sources.json"', playground)
+        tr_playground = self.pages["tr/playground.html"]
+        self.assertIn("Bibo'yu tarayıcında dene", tr_playground)
+        self.assertIn('src="../assets/playground.js"', tr_playground)
+        self.assertIn('data-bundle="../assets/playground-sources.json"', tr_playground)
+        bundle = json.loads((self.output / "assets" / "playground-sources.json").read_text(encoding="utf-8"))
+        for needed in ("bibo/__init__.py", "bibo/formatter.py", "bibo/linter.py", "bibo/lsp.py", "bibo/lib/files.bibo"):
+            self.assertIn(needed, bundle)
+        self.assertIn("def main", bundle["bibo/__main__.py"])
+        self.assertIn('href="playground.html"', self.pages["index.html"])
+        self.assertIn('href="../playground.html"', self.pages["tr/index.html"])
 
     def test_development_counter_is_at_the_top_of_every_page(self):
         for name, page in self.pages.items():
@@ -302,10 +323,12 @@ class WebsiteTests(unittest.TestCase):
         self.assertIn("<title>Bibo Blog</title>", blog_index)
         self.assertIn('<p class="blog-kicker">[ Bibo Blog ]</p>', blog_index)
         self.assertIn("<h2>Latest posts</h2>", blog_index)
-        self.assertEqual(blog_index.count('<article class="blog-card">'), 3)
+        self.assertEqual(blog_index.count('<article class="blog-card">'), 4)
+        self.assertIn('<a href="2026/12/27/Bibo-2.2.0/">Bibo 2.2.0: linter, project tests, packages and a playground</a>', blog_index)
         self.assertIn('<a href="2026/12/27/Bibo-2.1.0/">Bibo 2.1.0: formatter, language server and structured errors</a>', blog_index)
         self.assertIn('<a href="2026/12/27/Bibo-2.0.0/">Bibo 2.0.0: a security and reliability release</a>', blog_index)
         self.assertIn('<a href="2026/12/26/Bibo-1.0.0/">Announcing Bibo 1.0.0</a>', blog_index)
+        self.assertLess(blog_index.index("Bibo-2.2.0"), blog_index.index("Bibo-2.1.0"))
         self.assertLess(blog_index.index("Bibo-2.1.0"), blog_index.index("Bibo-2.0.0"))
         self.assertLess(blog_index.index("Bibo-2.0.0"), blog_index.index("Bibo-1.0.0"))
         self.assertIn('href="../assets/release.css"', blog_index)
@@ -316,10 +339,12 @@ class WebsiteTests(unittest.TestCase):
         self.assertNotIn("Posts in 2026", blog_index)
         tr_blog_index = self.pages["tr/blog/index.html"]
         self.assertIn("<h2>Son gönderiler</h2>", tr_blog_index)
-        self.assertEqual(tr_blog_index.count('<article class="blog-card">'), 3)
+        self.assertEqual(tr_blog_index.count('<article class="blog-card">'), 4)
+        self.assertIn('<a href="2026/12/27/Bibo-2.2.0/">Bibo 2.2.0: lint, proje testleri, paketler ve oyun alanı</a>', tr_blog_index)
         self.assertIn('<a href="2026/12/27/Bibo-2.1.0/">Bibo 2.1.0: biçimlendirici, dil sunucusu ve yapılandırılmış hatalar</a>', tr_blog_index)
         self.assertIn('<a href="2026/12/27/Bibo-2.0.0/">Bibo 2.0.0: güvenlik ve güvenilirlik sürümü</a>', tr_blog_index)
         self.assertIn('<a href="2026/12/26/Bibo-1.0.0/">Bibo 1.0.0 duyuruldu</a>', tr_blog_index)
+        self.assertLess(tr_blog_index.index("Bibo-2.2.0"), tr_blog_index.index("Bibo-2.1.0"))
         self.assertLess(tr_blog_index.index("Bibo-2.1.0"), tr_blog_index.index("Bibo-2.0.0"))
         self.assertIn('href="../../assets/release.css"', tr_blog_index)
         self.assertIn('<link rel="canonical" href="https://axdeshwid.github.io/bibo/tr/blog/">', tr_blog_index)
@@ -350,17 +375,35 @@ class WebsiteTests(unittest.TestCase):
         self.assertIn("2.0.0'dan yükseltme", latest_tr)
         latest_card = self.output / "assets" / "release-v2.1.0-card.png"
         self.assertEqual(struct.unpack(">II", latest_card.read_bytes()[16:24]), (1200, 630))
+        newest_post = self.pages["blog/2026/12/27/Bibo-2.2.0/index.html"]
+        self.assertIn("<title>Bibo 2.2.0: linter, project tests, packages and a playground | Bibo Blog</title>", newest_post)
+        self.assertIn('<h1 class="post-title">Bibo 2.2.0: linter, project tests, packages and a playground</h1>', newest_post)
+        self.assertIn('href="../../../../../tr/blog/2026/12/27/Bibo-2.2.0/"', newest_post)
+        self.assertIn('<link rel="canonical" href="https://axdeshwid.github.io/bibo/blog/2026/12/27/Bibo-2.2.0/">', newest_post)
+        self.assertIn('<meta property="og:image" content="https://axdeshwid.github.io/bibo/assets/release-v2.2.0-card.png">', newest_post)
+        self.assertIn("Linter and project tests", newest_post)
+        self.assertIn("Packages and dotted imports", newest_post)
+        self.assertIn("Browser playground", newest_post)
+        newest_tr = self.pages["tr/blog/2026/12/27/Bibo-2.2.0/index.html"]
+        self.assertIn('<h1 class="post-title">Bibo 2.2.0: lint, proje testleri, paketler ve oyun alanı</h1>', newest_tr)
+        self.assertIn("Lint ve proje testleri", newest_tr)
+        self.assertIn("Tarayıcı oyun alanı", newest_tr)
+        newest_card = self.output / "assets" / "release-v2.2.0-card.png"
+        self.assertEqual(struct.unpack(">II", newest_card.read_bytes()[16:24]), (1200, 630))
         feed = (self.output / "feed.xml").read_text(encoding="utf-8")
         self.assertIn("<rss version=\"2.0\">", feed)
-        self.assertEqual(feed.count("<item>"), 3)
+        self.assertEqual(feed.count("<item>"), 4)
+        self.assertIn("https://axdeshwid.github.io/bibo/blog/2026/12/27/Bibo-2.2.0/", feed)
         self.assertIn("https://axdeshwid.github.io/bibo/blog/2026/12/27/Bibo-2.1.0/", feed)
         self.assertIn("https://axdeshwid.github.io/bibo/blog/2026/12/27/Bibo-2.0.0/", feed)
         self.assertIn("https://axdeshwid.github.io/bibo/blog/2026/12/26/Bibo-1.0.0/", feed)
+        self.assertLess(feed.index("Bibo-2.2.0"), feed.index("Bibo-2.1.0"))
         self.assertLess(feed.index("Bibo-2.1.0"), feed.index("Bibo-2.0.0"))
         self.assertLess(feed.index("Bibo-2.0.0"), feed.index("Bibo-1.0.0"))
         tr_feed = (self.output / "tr" / "feed.xml").read_text(encoding="utf-8")
-        self.assertEqual(tr_feed.count("<item>"), 3)
+        self.assertEqual(tr_feed.count("<item>"), 4)
         self.assertIn("Bibo Blog (Türkçe)", tr_feed)
+        self.assertIn("https://axdeshwid.github.io/bibo/tr/blog/2026/12/27/Bibo-2.2.0/", tr_feed)
         self.assertIn("https://axdeshwid.github.io/bibo/tr/blog/2026/12/27/Bibo-2.1.0/", tr_feed)
         self.assertIn("https://axdeshwid.github.io/bibo/tr/blog/2026/12/27/Bibo-2.0.0/", tr_feed)
         css = (self.output / "assets" / "release.css").read_text(encoding="utf-8")
@@ -396,8 +439,10 @@ class WebsiteTests(unittest.TestCase):
         sitemap = (self.output / "sitemap.xml").read_text(encoding="utf-8")
         for expected in (
             "/bibo/blog/", "/bibo/blog/2026/12/26/Bibo-1.0.0/", "/bibo/blog/2026/12/27/Bibo-2.0.0/",
-            "/bibo/blog/2026/12/27/Bibo-2.1.0/", "/bibo/tr/blog/", "/bibo/tr/blog/2026/12/26/Bibo-1.0.0/",
-            "/bibo/tr/blog/2026/12/27/Bibo-2.0.0/", "/bibo/tr/blog/2026/12/27/Bibo-2.1.0/",
+            "/bibo/blog/2026/12/27/Bibo-2.1.0/", "/bibo/blog/2026/12/27/Bibo-2.2.0/", "/bibo/tr/blog/",
+            "/bibo/tr/blog/2026/12/26/Bibo-1.0.0/", "/bibo/tr/blog/2026/12/27/Bibo-2.0.0/",
+            "/bibo/tr/blog/2026/12/27/Bibo-2.1.0/", "/bibo/tr/blog/2026/12/27/Bibo-2.2.0/",
+            "/bibo/playground.html", "/bibo/tr/playground.html",
             "/bibo/feed.xml", "/bibo/tr/feed.xml",
         ):
             self.assertIn(expected, sitemap)
@@ -637,7 +682,7 @@ class WebsiteTests(unittest.TestCase):
         ):
             self.assertIn(needed, source)
         templates = PROJECT_ROOT / "docs" / "website" / "templates"
-        for name in ("base.html", "index.html", "timeline.html", "showcase.html", "comparisons.html", "learn.html", "404.html", "release-v1.0.0.html", "release-v2.0.0.html", "release-v2.1.0.html", "release-redirect.html", "blog-index.html", "dev-counter.html", "previews/hello-site.html", "previews/notes.html", "previews/bibo-website.html", "previews/web-hardening.html", "tr/base.html", "tr/index.html", "tr/timeline.html", "tr/showcase.html", "tr/comparisons.html", "tr/learn.html", "tr/404.html", "tr/release-v1.0.0.html", "tr/release-v2.0.0.html", "tr/release-v2.1.0.html", "tr/blog-index.html", "tr/dev-counter.html"):
+        for name in ("base.html", "index.html", "timeline.html", "showcase.html", "comparisons.html", "learn.html", "playground.html", "404.html", "release-v1.0.0.html", "release-v2.0.0.html", "release-v2.1.0.html", "release-v2.2.0.html", "release-redirect.html", "blog-index.html", "dev-counter.html", "previews/hello-site.html", "previews/notes.html", "previews/bibo-website.html", "previews/web-hardening.html", "tr/base.html", "tr/index.html", "tr/timeline.html", "tr/showcase.html", "tr/comparisons.html", "tr/learn.html", "tr/playground.html", "tr/404.html", "tr/release-v1.0.0.html", "tr/release-v2.0.0.html", "tr/release-v2.1.0.html", "tr/release-v2.2.0.html", "tr/blog-index.html", "tr/dev-counter.html"):
             self.assertTrue((templates / name).is_file(), name)
         self.assertIn('{% extends "base.html" %}', (templates / "index.html").read_text(encoding="utf-8"))
         self.assertIn("{% for showcase in showcases %}", (templates / "index.html").read_text(encoding="utf-8"))
@@ -648,6 +693,7 @@ class WebsiteTests(unittest.TestCase):
             PROJECT_ROOT / "docs" / "website" / "assets" / "site.js",
             PROJECT_ROOT / "docs" / "website" / "assets" / "release-theme.js",
             PROJECT_ROOT / "docs" / "website" / "assets" / "dev-counter.js",
+            PROJECT_ROOT / "docs" / "website" / "assets" / "playground.js",
             PROJECT_ROOT / "docs" / "website" / "previews" / "notes" / "preview.js",
         ]
         for script in scripts:

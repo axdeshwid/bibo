@@ -517,17 +517,17 @@ print(sort([3, 1, 2]))       # [1, 2, 3]
 print(math.pi)               # 3.141592653589793
 ```
 
-- `import ad` bir modülü yükler ve `ad` değişkenine bağlar.
+- `import ad` bir modülü yükler ve `ad` değişkenine bağlar. `import pkg.mathx` gibi noktalı bir ad `pkg/mathx.bibo` (ya da `pkg/mathx/__init__.bibo`) dosyasını yükler ve son parçayı, yani `mathx` adını bağlar.
 - `import ad as takma` başka bir isim kullanır. `import a, b` tek satırda birkaç modül yükler.
 - `from ad import üye` tek bir açık üyeyi değişkene kopyalar. `from ad import üye as takma` ismini değiştirir. `from ad import *` desteklenmiyor.
 - `modül.üye` bir üyeyi okur; bu bir fonksiyon ya da `math.pi` gibi bir değer olabilir. Yalnızca modüllerin üyeleri vardır: sayı üzerinde `x.y` çalışma zamanı hatası verir. Üyeye atama yapmak (`math.pi = 3`) sözdizimi hatasıdır.
 - Modül bir değerdir ve türü `"module"`dür. `print(math)` ekrana `<module math>` yazar. Aynı modülü tekrar içe aktarmak aynı modülü döndürür ve dosya ikinci kez çalışmaz; böylece modülün içindeki isimler ve listeler değerlerini korur.
 - `_` ile başlayan isimler özeldir. `text._lowercase` ve `from text import _lowercase` hata verir. Bu kural standart kütüphane için de geçerlidir.
-- Bibo önce standart kütüphaneye (`bibo/lib/`), sonra çalıştırdığın programın klasöründe `ad.bibo` dosyasına bakar. Standart kütüphane isimleri (`files`, `json`, `lists`, `maps`, `math`, `random`, `sqlite`, `text`, `time`, `web`) ayrılmıştır; bu yüzden klasördeki bir `math.bibo` gerçek `math` modülünün yerini alamaz. Bir modül bulunamazsa hata mesajı standart kütüphane isimlerini sıralar.
+- Bibo önce standart kütüphaneye (`bibo/lib/`), sonra program klasöründe `ad.bibo`, `ad/__init__.bibo` ya da `pkg/mod.bibo` paket dosyasına bakar. Standart kütüphane isimleri (`files`, `json`, `lists`, `maps`, `math`, `random`, `sqlite`, `text`, `time`, `web`) ayrılmıştır; bu yüzden klasördeki bir `math.bibo` gerçek `math` modülünün yerini alamaz. Bir modül bulunamazsa hata mesajı standart kütüphane isimlerini sıralar.
 - Modüller başka modülleri içe aktarabilir. Döngüsel içe aktarma yasaktır: `a`, `b`'yi içe aktarırken `b` de `a`'yı içe aktarırsa program `Circular import: a -> b -> a.` mesajıyla durur.
 - Bir fonksiyonun içindeki `import`, diğer atamalar gibi o fonksiyon çağrısına özeldir. İsim dışarıda görünmez; `import` satırından önce okumak `Variable '...' is not defined yet.` hatası verir.
 - Bir modülün içindeki kod hata verirse hata mesajı o modülün kendi dosyasını, satırını ve kaynak satırını gösterir.
-- Modül isimleri düz isimlerdir: henüz paket ya da `import a.b` gibi noktalı isimler yoktur.
+- Paket klasörleri ek ayar gerektirmez: `pkg/__init__.bibo` paket modülüdür; `import pkg.mod` ya da `from pkg.mod import ad` çağrıları `pkg/mod.bibo` (ya da `pkg/mod/__init__.bibo`) dosyasını yükler. Başka bir bağlama adı için `import pkg.mod as takma` kullan.
 - Yerel bir modül hazır bir fonksiyonun adıyla kendi fonksiyonunu tanımlayabilir; örneğin `files` modülü `append(path, text)` ve `read(path)` tanımlar.
 
 Standart kütüphanede on modül var (`web` ve `sqlite` aşağıdaki [Web uygulamaları](#web-uygulamaları) bölümünde):
@@ -802,6 +802,11 @@ Bibo'nun web tarzı Python çerçevelerinden bilerek farklı: sınıf ve dekorat
 | `error(mesaj)` | Programı durdurur ve `mesaj`ı çalışma zamanı hatası olarak gösterir | `error("Not allowed")` |
 | `raise(deger)` | Programı `deger` mesajıyla durdurur ya da yakalanmış hata değerini yeniden fırlatır; `raise deger` deyim biçimidir | `raise("Not allowed")` |
 | `exit(kod?)` | Programı verilen çıkış koduyla hemen durdurur (varsayılan 0). `try` / `catch` bunu yakalamaz | `exit(1)` |
+| `assert(kosul, mesaj?)` | Test yardımcısı: `kosul` yanlışsa geçerli testi durdurur | `assert(total == 3)` |
+| `assert_true(deger, mesaj?)` / `assert_false(deger, mesaj?)` | Boolean beklentileri için test yardımcıları | `assert_true(hazir)` |
+| `assert_equal(gercek, beklenen, mesaj?)` / `assert_not_equal(gercek, beklenmeyen, mesaj?)` | İki Bibo değerini karşılaştıran test yardımcıları | `assert_equal(add(2, 3), 5)` |
+| `test(ad, fonksiyon)` | Proje test dosyasında `bibo test` için adlandırılmış test kaydeder | `test("toplama", test_add)` |
+| `fail(mesaj?)` | Geçerli testi başarısız olarak durdurur | `fail("uygulanmadı")` |
 
 `error(mesaj)` standart kütüphanenin hatalı argümanları bildirme şeklidir. Kendi fonksiyonlarında da çağırabilirsin; örneğin `if age < 0 { error("Age cannot be negative.") }` programı bu cümleyle, dosya, satır ve `^` işaretçisiyle durdurur.
 
@@ -812,7 +817,7 @@ Bibo'nun web tarzı Python çerçevelerinden bilerek farklı: sınıf ve dekorat
 `bibo` komutunu (ya da kaynak klasörde `python -m bibo` komutunu) argümansız çalıştırınca REPL açılır. Yazdığın her satırı hemen çalıştırır ve ifadelerin sonucunu ekrana yazar:
 
 ```text
-Bibo 2.1.0 - interactive shell
+Bibo 2.2.0 - interactive shell
 Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit.
 Try: print("Hello!")   or   2 + 3 * 4   or   import math
 Tip: blocks use { }, indentation is free, and a line ending in an
@@ -929,7 +934,7 @@ try {
 
 Hata mesajları dilin hedef kitlesi uluslararası olduğu için İngilizcedir.
 
-### Bilinen sınırlar (v2.1.0)
+### Bilinen sınırlar (v2.2.0)
 
 - VS Code eklentisi 0.8.0 bir dil sunucusu istemcisi içerir (tanılama, tamamlama, hover, semboller, tanıma gitme ve biçimlendirme). `bibo lsp` Language Server Protocol'ü stdio üzerinden konuşur, yani diğer editörler bağlanabilir; ancak hazır eklenti yalnızca VS Code içindir.
 - Tuple yok. Kümeler var (`{1, 2}`, `set()`); map'ler her zaman metin anahtarı kullanır ve `maps.items` `[anahtar, deger]` listeleri döndürür.
@@ -943,9 +948,9 @@ Hata mesajları dilin hedef kitlesi uluslararası olduğu için İngilizcedir.
 - Varsayılan parametre değerleri tanım anında bir kez hesaplanır. Varsayılan olarak kullanılan liste ya da map tüm çağrılar tarafından paylaşılır (Python'daki gibi).
 - `global` veya `nonlocal` yok: bir fonksiyon dıştaki değişkene atama yapamaz. Yeni değeri `return` ile döndür. Fonksiyon içinde atanan bir isim tüm çağrı boyunca yereldir; bu yüzden yerel değişkeni atadıktan sonra oku.
 - Sınıf ya da nesne yoktur. Yalnızca modüllerin ve yakalanmış hata değerlerinin üyeleri vardır; yalnızca liste, metin ve map'ler indekslenebilir.
-- Paket, noktalı modül adı (`import a.b`) ya da `from x import *` yok. Döngüsel içe aktarma yasak.
+- Paket klasörleri ve noktalı import'lar (`import pkg.mod`, `from pkg.mod import ad`) çalışır; ancak `from x import *` desteklenmiyor ve döngüsel içe aktarma yasak. Paket alt modülleri doğrudan `pkg/mod.bibo` ya da `pkg/mod/__init__.bibo` dosyasından yüklenir; `pkg/__init__.bibo` yalnızca `pkg` kendisi içe aktarıldığında çalışır.
 - Standart kütüphane isimleri (`files`, `json`, `lists`, `maps`, `math`, `random`, `sqlite`, `text`, `time`, `web`) ayrılmıştır; aynı adlı bir yerel dosya bunların yerini alamaz.
-- İçe aktarılan modül dosyaları yalnızca standart kütüphanede ve çalışan programın klasöründe aranır.
+- İçe aktarılan modül dosyaları yalnızca standart kütüphanede ve program klasöründe (oradaki paket klasörleri dahil) aranır.
 - `files` metin yardımcıları yalnızca UTF-8 kullanır; ikili veri için 0-255 bayt listeleriyle `read_bytes`, `write_bytes` ve `append_bytes` kullanılır. Göreli yollar betiğin klasörüne değil, programı başlattığın klasöre göredir.
 - REPL referans VM'i kullanır (CLI ve `run()` hızlı arka ucu kullanır) ve geçmişi yalnızca Python'un `readline` modülü varsa tutar. Tamamlanmış bir `if` ya da `try` bloğu, sonraki satırda `elif`/`else` ya da `catch`/`finally` ile genişletilebilsin diye bir satır bekler; boş satır ya da sonraki deyim onu çalıştırır.
 - Atama bir deyimdir: `x = y = 1` çalışmaz ve `=` ifade içinde kullanılamaz.

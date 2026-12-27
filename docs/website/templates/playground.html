@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="section playground-section">
+    <div class="wrap">
+        <p class="eyebrow">Playground</p>
+        <h1>Try Bibo in your browser.</h1>
+        <p class="lead">Write a small Bibo program and run it without installing anything. The first run loads a pinned Python runtime and the Bibo sources from this site, so it may take a few seconds.</p>
+        <div class="playground" data-playground data-bundle="{{ assets }}playground-sources.json" data-loading="Loading Python..." data-ready="Ready" data-running="Running...">
+            <label class="playground-label" for="playground-code">Bibo source</label>
+            <textarea id="playground-code" class="playground-code" spellcheck="false" rows="14" autocomplete="off" autocapitalize="off">fn greet(name) {
+    return "Hello, " + name + "!"
+}
+
+names = ["Ada", "Bibo"]
+for name in names {
+    print(greet(name))
+}</textarea>
+            <div class="button-row playground-actions">
+                <button type="button" class="button" data-playground-run disabled>Run code</button>
+                <button type="button" class="button secondary" data-playground-reset>Reset example</button>
+                <span class="playground-status" data-playground-status role="status">Loading Python...</span>
+            </div>
+            <label class="playground-label" for="playground-output">Output</label>
+            <pre id="playground-output" class="playground-output" data-playground-output aria-live="polite"></pre>
+            <noscript><p>The playground needs JavaScript. You can still install Bibo locally from the releases page.</p></noscript>
+        </div>
+        <p class="muted playground-note">The playground runs entirely in your browser with a pinned Pyodide build from jsDelivr. It has no file system access; use <code>bibo</code> locally for files, SQLite and web apps. Press Ctrl+Enter to run.</p>
+    </div>
+</section>
+<script src="{{ assets }}playground.js" defer></script>
+{% endblock %}

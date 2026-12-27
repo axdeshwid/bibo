@@ -474,6 +474,25 @@ class Parser:
                 name_tok.col,
             )
         self.advance()
+        module_name = str(name_tok.value)
+        if kind == "module":
+            while self.at_op("."):
+                self.advance()  # '.'
+                part = self.current()
+                if part.type == TokenType.KEYWORD:
+                    raise BiboSyntaxError(
+                        f"'{part.value}' is a keyword and cannot be used as a module name.",
+                        part.line,
+                        part.col,
+                    )
+                if part.type != TokenType.IDENT:
+                    raise BiboSyntaxError(
+                        f"Expected a module name after '.', but found {describe_token(part)}.",
+                        part.line,
+                        part.col,
+                    )
+                self.advance()
+                module_name += "." + str(part.value)
         alias: str | None = None
         if self.at_keyword("as"):
             self.advance()
@@ -492,7 +511,7 @@ class Parser:
                 )
             self.advance()
             alias = str(alias_tok.value)
-        return str(name_tok.value), alias
+        return module_name, alias
 
     def import_statement(self) -> ast.Import:
         tok = self.advance()  # 'import'
@@ -500,13 +519,6 @@ class Parser:
         while self.at_op(","):
             self.advance()
             names.append(self.import_name("module"))
-        if self.at_op("."):
-            dot = self.current()
-            raise BiboSyntaxError(
-                "Module names cannot contain dots. Import the module by its file name, for example: import math",
-                dot.line,
-                dot.col,
-            )
         self.end_of_statement()
         return ast.Import(names, line=tok.line, col=tok.col)
 
@@ -526,10 +538,28 @@ class Parser:
                 module_tok.col,
             )
         self.advance()
+        module_name = str(module_tok.value)
+        while self.at_op("."):
+            self.advance()  # '.'
+            part = self.current()
+            if part.type == TokenType.KEYWORD:
+                raise BiboSyntaxError(
+                    f"'{part.value}' is a keyword and cannot be used as a module name.",
+                    part.line,
+                    part.col,
+                )
+            if part.type != TokenType.IDENT:
+                raise BiboSyntaxError(
+                    f"Expected a module name after '.', but found {describe_token(part)}.",
+                    part.line,
+                    part.col,
+                )
+            self.advance()
+            module_name += "." + str(part.value)
         if not self.at_keyword("import"):
             current = self.current()
             raise BiboSyntaxError(
-                f"Expected 'import' after 'from {module_tok.value}', but found {describe_token(current)}.",
+                f"Expected 'import' after 'from {module_name}', but found {describe_token(current)}.",
                 current.line,
                 current.col,
             )
@@ -547,7 +577,7 @@ class Parser:
             self.advance()
             names.append(self.import_name("member"))
         self.end_of_statement()
-        return ast.ImportFrom(str(module_tok.value), names, line=tok.line, col=tok.col)
+        return ast.ImportFrom(module_name, names, line=tok.line, col=tok.col)
 
     def block(self, brace_tok: Token) -> list[ast.Node]:
         """Parse statements after the opening '{' up to and including its '}'."""

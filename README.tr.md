@@ -10,11 +10,11 @@
 
 Bibo, Python ile sıfırdan yazdığım küçük bir programlama dili. Bir dilin nasıl çalıştığını öğrenmek için başladım ve her sürümde biraz daha büyütüyorum.
 
-Uygulama, harici bağımlılık olmadan Python 3.10+ ile yazılmış yaklaşık 12.900 satır: lexer, parser, bytecode derleyici, referans yığın sanal makinesi, hızlı Python arka ucu, `web` ve `sqlite` standart kütüphane motorları, şablon motoru, dil sunucusu, biçimlendirici, REPL ve modül yükleyici. Standart kütüphane `bibo/lib/` içinde Bibo ile yazılmış on modülden (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`) ve yaklaşık 1.900 satırdan oluşuyor; test sayısı 699. Bellek, web, şablon ve SQLite çalışma zamanı benchmark'ları ile CI'da gürültüye dayanıklı bir performans kapısı var. `tools/vscode/` klasöründeki VS Code eklentisinin de Node.js ile çalışan 16 kontrolü, 4 sahte-host aktivasyon kontrolü ve gerçek bir VS Code Extension Host testi var.
+Uygulama, harici bağımlılık olmadan Python 3.10+ ile yazılmış yaklaşık 13.600 satır: lexer, parser, bytecode derleyici, referans yığın sanal makinesi, hızlı Python arka ucu, `web` ve `sqlite` standart kütüphane motorları, şablon motoru, dil sunucusu, biçimlendirici, REPL ve modül yükleyici. Standart kütüphane `bibo/lib/` içinde Bibo ile yazılmış on modülden (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`) ve yaklaşık 1.900 satırdan oluşuyor; test sayısı 713. Bellek, web, şablon ve SQLite çalışma zamanı benchmark'ları ile CI'da gürültüye dayanıklı bir performans kapısı var. `tools/vscode/` klasöründeki VS Code eklentisinin de Node.js ile çalışan 16 kontrolü, 4 sahte-host aktivasyon kontrolü ve gerçek bir VS Code Extension Host testi var.
 
-**Güncel sürüm: v2.1.0** en son sürüm. Geliştirici araçlarına odaklanan geriye dönük uyumlu bir minor sürüm: yapılandırılmış hata değerleri ve `raise`, ikili `files` yardımcıları, `bibo fmt` biçimlendiricisi, `bibo lsp` dil sunucusu, VS Code eklentisi 0.8.0, REPL'de `elif`/`else` ve `catch`/`finally` devamı, sürekli diferansiyel fuzzing, ruff ve mypy CI kontrolleri, 699 test ve sitede canlı geliştirme sayacı. Ayrıntılar [CHANGELOG.md](CHANGELOG.md), [v2.1.0 sürüm notları](docs/github/release-v2.1.0.md) ve [sürüm politikası](docs/tr/surumlendirme.md) dosyalarında.
+**Güncel sürüm: v2.2.0** en son sürüm. Bibo projeleri için geriye dönük uyumlu bir minor sürüm: `bibo lint` denetleyicisi, `test()` ve assertion yardımcılarıyla proje test çalıştırıcısı, noktalı import'lu paket klasörleri, sitede tarayıcı oyun alanı, saf Python wheel ve kaynak paketleri, VS Code eklentisi 0.8.0, 713 test ve canlı geliştirme sayacı. Ayrıntılar [CHANGELOG.md](CHANGELOG.md), [v2.2.0 sürüm notları](docs/github/release-v2.2.0.md) ve [sürüm politikası](docs/tr/surumlendirme.md) dosyalarında.
 
-Repodaki v0.10.0 ve v0.12.0 gibi sürüm etiketleri tarihseldir: bir web özelliğinin hangi sürümde geldiğini, `docs/github/` içindeki eski sürüm notlarını ve karşılaştırma için saklanan benchmark dosyalarını gösterir. Güncel sürüm değildir; v2.1.0 bu özelliklerin hepsini içerir ve güncel benchmark sonuçları `tools/benchmarks/results/v1.0.0-python.json` ile `v1.0.0-vm.json` dosyalarındadır. VS Code eklentisinin sürümü ayrıdır (0.8.0); dil ve kurulum dosyası `2.1.0` bildirir.
+Repodaki v0.10.0 ve v0.12.0 gibi sürüm etiketleri tarihseldir: bir web özelliğinin hangi sürümde geldiğini, `docs/github/` içindeki eski sürüm notlarını ve karşılaştırma için saklanan benchmark dosyalarını gösterir. Güncel sürüm değildir; v2.2.0 bu özelliklerin hepsini içerir ve güncel benchmark sonuçları `tools/benchmarks/results/v1.0.0-python.json` ile `v1.0.0-vm.json` dosyalarındadır. VS Code eklentisinin sürümü ayrıdır (0.8.0); dil ve kurulum dosyası `2.2.0` bildirir.
 
 ## Bibo ve Python: hızlı karşılaştırma
 
@@ -39,7 +39,7 @@ Bibo Python'un ekosistemine sahip değil, ancak launcher ile hızlı arka ucu be
 
 Bibo'yu dillerin nasıl yapıldığını öğrenmek için geliştiriyorum; bu yüzden kodu baştan sona okunabilecek kadar küçük tutuyorum. Bazı tercihler bu hedeften geliyor:
 
-- Uygulama yirmi bir küçük Python dosyasından oluşuyor; sade kod var, parser üreteci yok.
+- Uygulama yirmi üç küçük Python dosyasından oluşuyor; sade kod var, parser üreteci yok.
 - Standart kütüphane Bibo'nun kendisiyle (`bibo/lib/`) yazıldı; programlarınla aynı motorlarda çalışır, aynı zamanda okuma malzemesi olur. Yalnızca `web` ve `sqlite` modüllerinin düşük seviyeli yardımcıları Python standart kütüphanesini kullanır.
 - Bloklar yalnızca `{ }` ile yazılır, girinti önemli değildir. Bir satır işlemden sonra, `( )` / `[ ]` içinde ya da bir map yazımının `{ }` parantezleri içinde alt satıra devam edebilir.
 - Bibo küçük konularda Python'dan daha rahattır: her değer koşul olabilir (`0`, `""`, `[]`, `{}` ve `null` yanlış sayılır), `+` metinle sayıyı birleştirir, `*` metni ve listeyi tekrarlar.
@@ -48,7 +48,16 @@ Bibo'yu dillerin nasıl yapıldığını öğrenmek için geliştiriyorum; bu y�
 
 Varsayılan hızlı arka uç ve v1.0 launcher'ı ile Bibo, aşağıdaki benchmark'ları CPython süresinin 0,8-1,1 katında çalıştırıyor (süreç başlangıcı dahil); v0.6.0'da bu fark yaklaşık 3-40 kattı. `python -m bibo` yedeği Python'un `runpy` başlangıç yükünü ekler ve ayrıca raporlanır. Yine de yeni bir programlama yaklaşımı getirmiyor. Bugün en yüksek hız ya da geniş bir ekosistem gerekiyorsa Python, JavaScript veya Rust daha iyi birer araç. Bibo öğrenmek, küçük script'ler yazmak ve bir derleyicinin, sanal makinenin, ikinci bir çalıştırma arka ucunun ve küçük bir web çerçevesinin nasıl çalıştığını merak edenler için.
 
-## v2.1.0'da neler yeni?
+## v2.2.0'da neler yeni?
+
+- **Lint (`bibo lint`):** kullanılmayan import'ları (W001), kullanılmayan yerel değişkenleri (W002), return/break/continue/raise sonrası ulaşılamayan kodu (W003), hazır fonksiyonları gölgeleyen yerel/parametre adlarını (W004) ve map literalindeki yinelenen anahtar kelimeleri (W005) bildirir; dosya, klasör, `--stdin` ve `--json` destekler ve dil sunucusu aynı uyarıları tanılama olarak yayınlar
+- **Proje test çalıştırıcısı:** bir Bibo projesinde `bibo test`, `tests/test_*.bibo` dosyalarını bulur ve `test(ad, fn)`, `assert`, `assert_true`, `assert_false`, `assert_equal`, `assert_not_equal`, `fail(mesaj)` ile çalıştırır. Her testin kendi try/except bloğu vardır; bir hata diğerlerini gizlemez
+- **Paketler ve noktalı import'lar:** `pkg/__init__.bibo` paket modülüdür; `import pkg.mod`, `pkg/mod.bibo` (ya da `pkg/mod/__init__.bibo`) dosyasını yükler ve `as` kullanılmadıysa son parçayı bağlar; `from pkg.mod import ad` ve döngüsel import denetimi eskisi gibi çalışır
+- **Tarayıcı oyun alanı:** sitede, sabitlenmiş Pyodide ve site derleyicisinin ürettiği statik Bibo kaynak paketiyle küçük programları tarayıcıda çalıştıran bir Oyun alanı sayfası var
+- **Paketleme ve dağıtım:** `tools/build_package.py` yalnızca standart kütüphaneyle saf Python tekerleği ve kaynak paketi üretir; `package` CI işi bunları üretip tekerleği temiz bir sanal ortama kurar ve `bibo --version` kontrolü yapar. Sürüm notları kurulum dosyası ve VSIX yanında wheel/sdist varlıklarını da listeler; [v2.2.0 sürüm notlarına](docs/github/release-v2.2.0.md) bak
+- **Testler ve dokümanlar:** `tests/test_v22.py` paketleri, lint aracını, proje test çalıştırıcısını, paketlemeyi ve oyun alanı paketini kapsar; toplam 713 test
+
+## v2.1.0'da neler yeniydi?
 
 - **Yapılandırılmış hatalar ve `raise`:** catch değişkeni artık `kind`, `message`, `line`, `col`, `filename` ve `trace` alanlarına sahip metin uyumlu bir hata değeri; `raise "mesaj"`, `raise err` ve `raise("mesaj")` çalışma zamanı hatası fırlatır ya da yeniden fırlatır. Catch değişkenini yazdıran ya da metne ekleyen eski kod çalışmaya devam eder; `raise` yumuşak anahtar kelime olduğu için eski değişken ve fonksiyon adları da çalışır
 - **İkili dosyalar:** `files.read_bytes`, `files.write_bytes` ve `files.append_bytes` 0-255 bayt değerleri listeleriyle çalışır; UTF-8 metin yardımcıları aynen kalır
@@ -434,7 +443,7 @@ Bir şey ters giderse lexer, parser ya da motor bir `BiboSyntaxError` veya `Bibo
 Proje klasöründe:
 
 ```bash
-bibo test                                                  # 699 testin hepsi, ~1 dakika (pip ile kuruluysa)
+bibo test                                                  # 713 testin hepsi, ~1 dakika (pip ile kuruluysa)
 .\bibo.cmd test                                            # Windows'ta kurulum yapmadan aynı komut
 bibo test v06 -v                                           # map, try/catch, f-string, dosya testleri ...
 bibo test v07 -v                                           # hızlı arka uç, VM eşdeğerliği, sıra, rastgele ifadeler, CLI
@@ -445,6 +454,8 @@ bibo test v11 -v                                           # bit düzeyi, kümel
 bibo test v12 -v                                           # gövde sınırı, CSRF, for-else, şifre ve dosya yardımcıları, rastgele akışlar
 bibo test website -v                                       # Bibo site derlemesi, önizlemeler, kaynaklar, Pages workflow
 bibo fmt --check examples/hello.bibo                       # biçimi denetle (bibo fmt değişiklikleri yazar)
+bibo lint examples/hello.bibo                               # kullanılmayan ad, ulaşılamayan kod ve gölgeleme uyarıları
+python tools/build_package.py                               # dist/ içinde wheel ve sdist üret
 bibo lsp                                                   # stdio üzerinde dil sunucusu
 python -m unittest tests.test_v21                          # yapılandırılmış hatalar, fmt, LSP, REPL ve fuzz testleri
 bibo test tests.test_bibo.TestModules -v                   # modül ve import testleri (noktalı adlar da çalışır)
@@ -494,6 +505,7 @@ Türkçe anlatımlar: [`docs/tr/getting-started.md`](docs/tr/getting-started.md)
 | **v1.1.0** | Bibo Blog, ortak tema düğmeli yeni teal ve mint site tasarımı, Bibo logolu kurulum sihirbazı ve Windows Yüklü uygulamalar kaydı, `[B]` dosya ikonlu VS Code eklentisi 0.6.0, daha temiz repo düzeni, issue şablonları ve güvenlik politikası, 648 test | Bitti |
 | **v2.0.0** | Kırıcı varsayılanlarla major güvenlik ve güvenilirlik sertleştirmesi: zorunlu oturum sırrı, son kullanma ve yenileme, güvenli çerezler, başlık ve fetch sınırları, SQLite işlemleri ve BLOB, geri alınabilir manifest tabanlı kurulum, 670 test, gerçek VS Code Extension Host testi, site denetleyicisi, çalışma zamanı benchmark'ları ve performans kapısı, RSS ve JSON-LD'li veri odaklı blog, VS Code eklentisi 0.7.0 | Bitti |
 | **v2.1.0** | Geliştirici araçları: yapılandırılmış hata değerleri ve `raise`, ikili `files` yardımcıları, `bibo fmt`, `bibo lsp`, VS Code eklentisi 0.8.0, REPL devamları ve geçmiş, diferansiyel fuzzing, ruff ve mypy CI, sitede geliştirme sayacı, 699 test | Bitti |
+| **v2.2.0** | Proje araçları: `bibo lint`, hazır assertion'lı Bibo test dosyaları, paket klasörleri ve noktalı import'lar, tarayıcı oyun alanı, wheel/sdist paketleme ve paket CI, 713 test | Bitti |
 
 ## Katkı
 
