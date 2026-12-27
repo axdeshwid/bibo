@@ -1,0 +1,10 @@
+# Draft entry for lib/linguist/languages.yml in github-linguist/linguist.
+# Keep entries in alphabetical order. Omit language_id when opening the pull
+# request; script/update-ids assigns it during preparation.
+Bibo:
+  type: programming
+  color: "#0f766e"
+  extensions:
+    - ".bibo"
+  tm_scope: source.bibo
+  ace_mode: text

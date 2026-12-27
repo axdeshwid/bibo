@@ -3,16 +3,36 @@
     "name": "Bibo",
     "scopeName": "source.bibo",
     "patterns": [
-        { "include": "#comments" },
-        { "include": "#strings" },
-        { "include": "#function-definition" },
-        { "include": "#numbers" },
-        { "include": "#constants" },
-        { "include": "#keywords" },
-        { "include": "#builtins" },
-        { "include": "#module-member" },
-        { "include": "#function-call" },
-        { "include": "#operators" }
+        {
+            "include": "#comments"
+        },
+        {
+            "include": "#strings"
+        },
+        {
+            "include": "#function-definition"
+        },
+        {
+            "include": "#numbers"
+        },
+        {
+            "include": "#constants"
+        },
+        {
+            "include": "#keywords"
+        },
+        {
+            "include": "#builtins"
+        },
+        {
+            "include": "#module-member"
+        },
+        {
+            "include": "#function-call"
+        },
+        {
+            "include": "#operators"
+        }
     ],
     "repository": {
         "comments": {
@@ -21,7 +41,9 @@
                     "name": "comment.line.number-sign.bibo",
                     "begin": "#",
                     "beginCaptures": {
-                        "0": { "name": "punctuation.definition.comment.bibo" }
+                        "0": {
+                            "name": "punctuation.definition.comment.bibo"
+                        }
                     },
                     "end": "$"
                 },
@@ -29,7 +51,9 @@
                     "name": "comment.line.double-slash.bibo",
                     "begin": "//",
                     "beginCaptures": {
-                        "0": { "name": "punctuation.definition.comment.bibo" }
+                        "0": {
+                            "name": "punctuation.definition.comment.bibo"
+                        }
                     },
                     "end": "$"
                 }
@@ -38,14 +62,102 @@
         "strings": {
             "patterns": [
                 {
-                    "name": "string.quoted.double.bibo",
-                    "begin": "\"",
+                    "name": "string.quoted.double.block.bibo",
+                    "begin": "\"\"\"",
                     "beginCaptures": {
-                        "0": { "name": "punctuation.definition.string.begin.bibo" }
+                        "0": {
+                            "name": "punctuation.definition.string.begin.bibo"
+                        }
+                    },
+                    "end": "\"\"\"",
+                    "endCaptures": {
+                        "0": {
+                            "name": "punctuation.definition.string.end.bibo"
+                        }
+                    },
+                    "patterns": [
+                        {
+                            "name": "constant.character.escape.bibo",
+                            "match": "\\\\."
+                        }
+                    ]
+                },
+                {
+                    "name": "string.quoted.single.block.bibo",
+                    "begin": "'''",
+                    "beginCaptures": {
+                        "0": {
+                            "name": "punctuation.definition.string.begin.bibo"
+                        }
+                    },
+                    "end": "'''",
+                    "endCaptures": {
+                        "0": {
+                            "name": "punctuation.definition.string.end.bibo"
+                        }
+                    },
+                    "patterns": [
+                        {
+                            "name": "constant.character.escape.bibo",
+                            "match": "\\\\."
+                        }
+                    ]
+                },
+                {
+                    "name": "string.quoted.double.fstring.bibo",
+                    "begin": "\\b[fF]\"",
+                    "beginCaptures": {
+                        "0": {
+                            "name": "punctuation.definition.string.begin.bibo"
+                        }
                     },
                     "end": "\"",
                     "endCaptures": {
-                        "0": { "name": "punctuation.definition.string.end.bibo" }
+                        "0": {
+                            "name": "punctuation.definition.string.end.bibo"
+                        }
+                    },
+                    "patterns": [
+                        {
+                            "name": "constant.character.escape.bibo",
+                            "match": "\\\\."
+                        }
+                    ]
+                },
+                {
+                    "name": "string.quoted.single.fstring.bibo",
+                    "begin": "\\b[fF]'",
+                    "beginCaptures": {
+                        "0": {
+                            "name": "punctuation.definition.string.begin.bibo"
+                        }
+                    },
+                    "end": "'",
+                    "endCaptures": {
+                        "0": {
+                            "name": "punctuation.definition.string.end.bibo"
+                        }
+                    },
+                    "patterns": [
+                        {
+                            "name": "constant.character.escape.bibo",
+                            "match": "\\\\."
+                        }
+                    ]
+                },
+                {
+                    "name": "string.quoted.double.bibo",
+                    "begin": "\"",
+                    "beginCaptures": {
+                        "0": {
+                            "name": "punctuation.definition.string.begin.bibo"
+                        }
+                    },
+                    "end": "\"",
+                    "endCaptures": {
+                        "0": {
+                            "name": "punctuation.definition.string.end.bibo"
+                        }
                     },
                     "patterns": [
                         {
@@ -58,11 +170,15 @@
                     "name": "string.quoted.single.bibo",
                     "begin": "'",
                     "beginCaptures": {
-                        "0": { "name": "punctuation.definition.string.begin.bibo" }
+                        "0": {
+                            "name": "punctuation.definition.string.begin.bibo"
+                        }
                     },
                     "end": "'",
                     "endCaptures": {
-                        "0": { "name": "punctuation.definition.string.end.bibo" }
+                        "0": {
+                            "name": "punctuation.definition.string.end.bibo"
+                        }
                     },
                     "patterns": [
                         {
@@ -76,8 +192,12 @@
         "function-definition": {
             "match": "\\b(fn)\\s+([A-Za-z_][A-Za-z0-9_]*)",
             "captures": {
-                "1": { "name": "keyword.control.flow.bibo" },
-                "2": { "name": "entity.name.function.bibo" }
+                "1": {
+                    "name": "keyword.control.flow.bibo"
+                },
+                "2": {
+                    "name": "entity.name.function.bibo"
+                }
             }
         },
         "numbers": {
@@ -120,7 +240,7 @@
                 },
                 {
                     "name": "keyword.control.exception.bibo",
-                    "match": "\\b(try|catch|finally)\\b"
+                    "match": "\\b(try|catch|finally|raise)\\b"
                 },
                 {
                     "name": "keyword.control.import.bibo",
@@ -136,7 +256,7 @@
             "patterns": [
                 {
                     "name": "support.function.builtin.bibo",
-                    "match": "\\b(print|input|len|type|str|num|is_number|append|pop|set|add|remove|discard|range|error|exit|csrf_token|csrf_field|check_csrf|max_body_size|password_hash|verify_password|is_file|is_dir)\\b(?=\\s*\\()"
+                    "match": "\\b(print|input|len|type|str|num|is_number|append|pop|set|add|remove|discard|range|error|raise|exit|assert|assert_true|assert_false|assert_equal|assert_not_equal|fail|test|csrf_token|csrf_field|check_csrf|max_body_size|password_hash|verify_password|is_file|is_dir)\\b(?=\\s*\\()"
                 }
             ]
         },

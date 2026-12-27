@@ -7,7 +7,7 @@ and topics. Update this file at the same time so it stays in sync.
 ## Description (About)
 
 ```text
-A small programming language written from scratch in Python: lexer, parser, bytecode compiler, reference VM, fast backend, maps, modules, a Bibo stdlib with a web toolkit and SQLite, REPL and tests. No dependencies. v2.2.0 is the latest release. Site and blog: https://axdeshwid.github.io/bibo/ (built by Bibo itself)
+Bibo: small language written from scratch in Python. Lexer, parser, compiler, VM, fast backend, web toolkit, SQLite, REPL, formatter, LSP. No dependencies. v2.2.0. Site (built by Bibo itself): https://axdeshwid.github.io/bibo/ Grammar: https://github.com/axdeshwid/bibo-grammar
 ```
 
 ## Website
@@ -24,6 +24,7 @@ in `docs/website/templates/`; `.github/workflows/pages.yml` runs it and deploys
 ## Topics
 
 ```text
+bibo
 programming-language
 bytecode
 virtual-machine
@@ -41,12 +42,13 @@ windows-installer
 packaging
 vscode-extension
 performance
-code-generation
 web-framework
 web-development
 ```
 
 GitHub allows up to 20 topics and recommends lowercase names with hyphens.
+`bibo` is the primary identity topic; `code-generation` was dropped to stay
+within the 20-topic limit.
 
 ## Social preview
 

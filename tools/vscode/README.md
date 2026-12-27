@@ -29,7 +29,9 @@ If Bibo is not installed at all, the play button and **Bibo: Open Bibo REPL** sh
 
 `BiboSetup.exe` adds this extension automatically when VS Code is found. Without the installer, download `bibo-0.8.0.vsix` from the [latest release](https://github.com/axdeshwid/bibo/releases/latest) and run `code --install-extension bibo-0.8.0.vsix`, or use **Extensions: Install from VSIX...** in VS Code.
 
-Version 0.8.0 starts the Bibo language server (`bibo lsp`) for diagnostics, completion, hover, document symbols, go to definition and formatting. Turn it off with the `bibo.lsp` setting if needed. If the play button does not appear after installing, close and reopen VS Code or run **Developer: Reload Window**.
+Version 0.8.0 starts the Bibo language server (`bibo lsp`) for diagnostics, completion, hover, document symbols, go to definition and formatting. Turn it off with the `bibo.lsp` setting if needed.
+
+The TextMate grammar in `syntaxes/bibo.tmLanguage.json` is also maintained in the standalone [axdeshwid/bibo-grammar](https://github.com/axdeshwid/bibo-grammar) repository for use with github/linguist. If the play button does not appear after installing, close and reopen VS Code or run **Developer: Reload Window**.
 
 ## Running a file
 

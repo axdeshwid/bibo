@@ -1,6 +1,7 @@
 # Bibo
 
 [![CI](https://github.com/axdeshwid/bibo/actions/workflows/ci.yml/badge.svg)](https://github.com/axdeshwid/bibo/actions/workflows/ci.yml)
+[![Bibo 2.2.0](https://img.shields.io/badge/Bibo-2.2.0-0f766e)](https://axdeshwid.github.io/bibo/)
 
 [English](README.md) | **Türkçe**
 
@@ -15,6 +16,8 @@ Uygulama, harici bağımlılık olmadan Python 3.10+ ile yazılmış yaklaşık 
 **Güncel sürüm: v2.2.0** en son sürüm. Bibo projeleri için geriye dönük uyumlu bir minor sürüm: `bibo lint` denetleyicisi, `test()` ve assertion yardımcılarıyla proje test çalıştırıcısı, noktalı import'lu paket klasörleri, sitede tarayıcı oyun alanı, saf Python wheel ve kaynak paketleri, VS Code eklentisi 0.8.0, 713 test ve canlı geliştirme sayacı. Ayrıntılar [CHANGELOG.md](CHANGELOG.md), [v2.2.0 sürüm notları](docs/github/release-v2.2.0.md) ve [sürüm politikası](docs/tr/surumlendirme.md) dosyalarında.
 
 Repodaki v0.10.0 ve v0.12.0 gibi sürüm etiketleri tarihseldir: bir web özelliğinin hangi sürümde geldiğini, `docs/github/` içindeki eski sürüm notlarını ve karşılaştırma için saklanan benchmark dosyalarını gösterir. Güncel sürüm değildir; v2.2.0 bu özelliklerin hepsini içerir ve güncel benchmark sonuçları `tools/benchmarks/results/v1.0.0-python.json` ile `v1.0.0-vm.json` dosyalarındadır. VS Code eklentisinin sürümü ayrıdır (0.8.0); dil ve kurulum dosyası `2.2.0` bildirir.
+
+GitHub'ın dil çubuğu `.bibo` henüz `github/linguist` içinde kayıtlı olmadığı için bu repoyu şu an Python olarak gösteriyor. TextMate grameri [axdeshwid/bibo-grammar](https://github.com/axdeshwid/bibo-grammar) deposunda; kullanım sayacı, hazırlık kontrol listesi ve gönderilmeye hazır Linguist pull request taslağı [`docs/tr/linguist-basvurusu.md`](docs/tr/linguist-basvurusu.md) dosyasında.
 
 ## Bibo ve Python: hızlı karşılaştırma
 

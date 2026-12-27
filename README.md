@@ -1,6 +1,7 @@
 # Bibo
 
 [![CI](https://github.com/axdeshwid/bibo/actions/workflows/ci.yml/badge.svg)](https://github.com/axdeshwid/bibo/actions/workflows/ci.yml)
+[![Bibo 2.2.0](https://img.shields.io/badge/Bibo-2.2.0-0f766e)](https://axdeshwid.github.io/bibo/)
 
 **English** | [Türkçe](README.tr.md)
 
@@ -15,6 +16,8 @@ The implementation is about 13,600 lines of Python 3.10+ with no dependencies: a
 **Current version: v2.2.0** is the latest release. It is a backward-compatible minor release for Bibo projects: the `bibo lint` linter, a project test runner with `test()` and assertion helpers, package folders with dotted imports, a browser playground on the website, pure-Python wheel and source packages, VS Code extension 0.8.0, 713 tests and the live development counter. See [CHANGELOG.md](CHANGELOG.md), the [v2.2.0 release notes](docs/github/release-v2.2.0.md) and the [versioning policy](docs/versioning.md).
 
 Version labels such as v0.10.0 and v0.12.0 elsewhere in the repository are historical: they mark the release that introduced a web feature, the old release notes in `docs/github/` and the benchmark files kept for comparison. They are not the current version. v2.2.0 includes all of those features, and the latest benchmark results are in `tools/benchmarks/results/v1.0.0-python.json` and `v1.0.0-vm.json`. The VS Code extension is versioned separately (0.8.0); the language and installer report `2.2.0`.
+
+GitHub's language bar currently reports this repository as Python because `.bibo` is not yet registered in `github/linguist`. The TextMate grammar lives in [axdeshwid/bibo-grammar](https://github.com/axdeshwid/bibo-grammar), and the usage counter, readiness checklist and ready-to-submit Linguist pull request are in [`docs/linguist-submission.md`](docs/linguist-submission.md).
 
 ## Bibo vs Python at a glance
 

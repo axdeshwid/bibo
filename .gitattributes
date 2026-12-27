@@ -2,4 +2,7 @@
 * text=auto
 *.py text eol=lf
 *.bibo text eol=lf
+# Future-proof for github/linguist: once Bibo is registered there, include
+# .bibo files in repository language statistics.
+*.bibo linguist-detectable=true
 *.cmd text eol=crlf
