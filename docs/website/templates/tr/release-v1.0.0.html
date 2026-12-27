@@ -36,7 +36,7 @@
             <li><a href="{{ github }}" rel="noopener">GitHub</a></li>
             <li><a href="{{ lang_href }}" hreflang="{{ alternate_lang }}" lang="{{ alternate_lang }}">{{ lang_label }}</a></li>
             <li class="theme-menu">
-                <button type="button" class="theme-button" data-theme-button aria-haspopup="true" aria-expanded="false" aria-label="Tema">🖌</button>
+                <button type="button" class="theme-button" data-theme-button aria-haspopup="true" aria-expanded="false" aria-label="Tema">◐</button>
                 <ul class="theme-choice" data-theme-menu>
                     <li><button type="button" data-theme-choice="light">Açık</button></li>
                     <li><button type="button" data-theme-choice="dark">Koyu</button></li>
@@ -47,15 +47,18 @@
     </nav>
 
     <main id="main-content">
-        <section class="post-section" id="bibo-{{ release_version }}-duyuruldu">
+        <header class="post-hero" id="bibo-{{ release_version }}-duyuruldu">
             <div class="post-wrap">
-                <header>
-                    <h2>Bibo {{ release_version }} duyuruldu</h2>
-                    <div class="highlight"></div>
-                </header>
-
+                <a class="post-back" href="{{ blog_href }}">&larr; Bibo Blog</a>
+                <p class="post-kicker">Sürüm &middot; {{ release_date }}</p>
+                <h1 class="post-title">Bibo {{ release_version }} duyuruldu</h1>
+                <p class="post-dek">Hızlı launcher, son hız çalışması, eksiksiz web araç seti ve Bibo'nun kendisiyle üretilen site.</p>
                 <div class="publish-date-author">{{ release_date }} &middot; Bibo Ekibi</div>
+            </div>
+        </header>
 
+        <article class="post-section">
+            <div class="post-wrap">
                 <div class="post">
                     <p>Bibo ekibi, Bibo'nun yeni sürümü {{ release_version }}'ı duyurmaktan mutluluk duyuyor. Bibo, sıfırdan yazılmış küçük bir programlama dili; hızlı bir arka uca, eksiksiz bir web araç setine ve Bibo'nun kendisiyle üretilen bir siteye sahip.</p>
 
@@ -120,7 +123,7 @@ web.<span class="tok-fn">serve</span>(app, <span class="tok-num">8080</span>)</c
                     <p>Bibo, küçük bir yorumlayıcıdan herkese açık şekilde eksiksiz küçük bir dile dönüştü. Deneyen, kodu okuyan ve geri bildirim gönderen herkese çok teşekkürler. Bibo {{ release_version }} sürümünü denersen kafanı karıştıran ya da eğlenceli gelen şeyi <a href="https://bsky.app/profile/bibo-lang.bsky.social" rel="me noopener">Bluesky</a> üzerinden ya da <a href="{{ github }}/issues">issue takipçisinde</a> anlat.</p>
                 </div>
             </div>
-        </section>
+        </article>
     </main>
 
     <footer class="blog-footer">

@@ -36,7 +36,7 @@
             <li><a href="{{ github }}" rel="noopener">GitHub</a></li>
             <li><a href="{{ lang_href }}" hreflang="{{ alternate_lang }}" lang="{{ alternate_lang }}">{{ lang_label }}</a></li>
             <li class="theme-menu">
-                <button type="button" class="theme-button" data-theme-button aria-haspopup="true" aria-expanded="false" aria-label="Theme">🖌</button>
+                <button type="button" class="theme-button" data-theme-button aria-haspopup="true" aria-expanded="false" aria-label="Theme">◐</button>
                 <ul class="theme-choice" data-theme-menu>
                     <li><button type="button" data-theme-choice="light">Light</button></li>
                     <li><button type="button" data-theme-choice="dark">Dark</button></li>
@@ -47,15 +47,18 @@
     </nav>
 
     <main id="main-content">
-        <section class="post-section" id="announcing-bibo-{{ release_version }}">
+        <header class="post-hero" id="announcing-bibo-{{ release_version }}">
             <div class="post-wrap">
-                <header>
-                    <h2>Announcing Bibo {{ release_version }}</h2>
-                    <div class="highlight"></div>
-                </header>
-
+                <a class="post-back" href="{{ blog_href }}">&larr; Bibo Blog</a>
+                <p class="post-kicker">Release &middot; {{ release_date }}</p>
+                <h1 class="post-title">Announcing Bibo {{ release_version }}</h1>
+                <p class="post-dek">A fast launcher, final speed work, a complete web toolkit and a website built with Bibo itself.</p>
                 <div class="publish-date-author">{{ release_date }} &middot; The Bibo Team</div>
+            </div>
+        </header>
 
+        <article class="post-section">
+            <div class="post-wrap">
                 <div class="post">
                     <p>The Bibo team is happy to announce a new version of Bibo, {{ release_version }}. Bibo is a small programming language written from scratch, with a fast backend, a complete web toolkit and a website built with Bibo itself.</p>
 
@@ -120,7 +123,7 @@ web.<span class="tok-fn">serve</span>(app, <span class="tok-num">8080</span>)</c
                     <p>Bibo grew from a small interpreter to a complete little language in public. Many thanks to everyone who tried it, read the code or sent feedback. If you try Bibo {{ release_version }}, tell us what felt confusing or fun on <a href="https://bsky.app/profile/bibo-lang.bsky.social" rel="me noopener">Bluesky</a> or in the <a href="{{ github }}/issues">issue tracker</a>.</p>
                 </div>
             </div>
-        </section>
+        </article>
     </main>
 
     <footer class="blog-footer">

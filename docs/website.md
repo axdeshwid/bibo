@@ -14,11 +14,12 @@ names. Every page has a language switch in the navigation bar; the
 Turkish pages use their own templates in `docs/website/templates/tr/` and
 share the same data, assets, previews and copied showcase sources.
 
-The whole site uses the Rust Blog inspired design system from
+The whole site uses Bibo's own developer-blog design system from
 `docs/website/assets/release.css`. Main pages extend `base.html` and load
-`release.css` plus `site.css`: the same Bibo Blog header, navigation, theme
-switch, Fira Sans body text, display headings, yellow accents, card/table/code
-styles and dark footer as the blog. `release-theme.js` stores the
+`release.css` plus `site.css`: a compact sticky header with the Bibo logo and
+pill navigation, a circular theme switch, Manrope body text, Space Grotesk
+display headings, teal and mint accents, rounded cards, dark syntax-colored
+code blocks and a dark teal footer. `release-theme.js` stores the
 Light/Dark/System choice once for the main site and the blog.
 
 ## What the site shows
@@ -27,19 +28,20 @@ Light/Dark/System choice once for the main site and the blog.
   ease highlights, website previews and the latest release (English at
   `index.html`, Turkish at `tr/index.html`).
 - **Releases (`timeline.html`):** every entry read from `CHANGELOG.md`.
-- **Blog (`blog/index.html`, `tr/blog/index.html`):** a separate blog section
-  styled like a release blog home, with the Bibo Blog header and theme switch,
-  an introduction and a posts table grouped by year. It currently lists
-  **Announcing Bibo 1.0.0** (`Dec. 26`) and **Bibo 1.0.0 duyuruldu** (`26 Ara`)
-  in English and Turkish.
+- **Blog (`blog/index.html`, `tr/blog/index.html`):** a separate blog landing
+  page with the Bibo Blog header and theme switch, a short hero
+  (`[ Bibo Blog ]` kicker, Space Grotesk headline and Manrope summary), three
+  pill links and a card-based **Latest posts** list. It currently lists
+  **Announcing Bibo 1.0.0** (`26 Dec 2026`) and **Bibo 1.0.0 duyuruldu**
+  (`26 Ara 2026`) in English and Turkish.
 - **Release post (`blog/2026/12/26/Bibo-1.0.0/`,
   `tr/blog/2026/12/26/Bibo-1.0.0/`):** the release announcement as a
-  date-based blog post, with a top bar where the **Bibo Blog** brand links to
-  the blog index, navigation links and a Light/Dark/System theme switch, a
-  centered article with the display heading and yellow highlight bar, date and
-  author line, Fira Sans body text, monospace code blocks with syntax colors,
-  bullet lists and a dark footer. The fonts are self-hosted in `assets/fonts/`
-  (Alfa Slab One and Fira Sans woff2 files with their OFL license texts),
+  date-based blog post with a soft teal hero band: a back link to the blog, a
+  release kicker, a Space Grotesk title, a short summary and the author line.
+  Below it sits a readable Manrope article with Space Grotesk section
+  headings, teal links, syntax-colored code blocks in rounded panels, bullet
+  lists and a dark teal footer. The fonts are self-hosted in `assets/fonts/`
+  (Manrope and Space Grotesk woff2 files with their OFL license texts),
   `assets/release-theme.js` switches the theme and saves it in local storage,
   and the footer icons are in `assets/icons/`. The post includes Open Graph and
   Twitter `summary_large_image` tags that point to the 1200x630 social card
@@ -96,12 +98,12 @@ browser, so they work on GitHub Pages without a server. The real apps live in
   switch and footer; `release-redirect.html` is the small redirect page used
   by both `/releases/v1.0.0.html` URLs.
 - `docs/website/assets/`: shared CSS, JavaScript, logo, favicon, the
-  `release-v1.0.0-card.png` social card, `release.css` (the shared Rust Blog
-  style header, theme variables, fonts, blog index, release post and footer),
-  `site.css` (cards, hero, stats, showcase, tables, timeline, code browser and
-  snippets for the main pages in the same palette), `release-theme.js`,
-  `icons/` (`github.svg`, `bluesky.svg`) and `fonts/` (Alfa Slab One and Fira
-  Sans woff2 subsets plus `OFL-AlfaSlabOne.txt` and `OFL-FiraSans.txt`). The
+  `release-v1.0.0-card.png` social card, `release.css` (the shared Bibo header,
+  theme variables, fonts, blog landing cards, release post hero and dark teal
+  footer), `site.css` (cards, hero, stats, showcase, tables, timeline, code
+  browser and snippets for the main pages in the same palette), `release-theme.js`,
+  `icons/` (`github.svg`, `bluesky.svg`) and `fonts/` (Manrope and Space
+  Grotesk woff2 subsets plus `OFL-Manrope.txt` and `OFL-SpaceGrotesk.txt`). The
   card is 1200x630 with a dark teal gradient, the `[B]` logo on the left and
   the **Bibo 1.0.0** title and tagline on the right.
 - `docs/website/previews/notes/preview.js`: the browser-side script for the static

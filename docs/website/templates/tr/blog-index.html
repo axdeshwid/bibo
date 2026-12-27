@@ -35,7 +35,7 @@
             <li><a href="{{ github }}" rel="noopener">GitHub</a></li>
             <li><a href="{{ lang_href }}" hreflang="{{ alternate_lang }}" lang="{{ alternate_lang }}">{{ lang_label }}</a></li>
             <li class="theme-menu">
-                <button type="button" class="theme-button" data-theme-button aria-haspopup="true" aria-expanded="false" aria-label="Tema">🖌</button>
+                <button type="button" class="theme-button" data-theme-button aria-haspopup="true" aria-expanded="false" aria-label="Tema">◐</button>
                 <ul class="theme-choice" data-theme-menu>
                     <li><button type="button" data-theme-choice="light">Açık</button></li>
                     <li><button type="button" data-theme-choice="dark">Koyu</button></li>
@@ -45,24 +45,34 @@
         </ul>
     </nav>
 
-    <header class="blog-intro">
-        <p>Bu, <strong>Bibo Blog</strong>. Bibo programlama dilinin sürüm duyuruları ve önemli proje haberleri burada yayımlanır.</p>
-        <p><strong>Şunlara da göz at:</strong> <a href="{{ home_href }}">Bibo sitesi</a>, <a href="{{ timeline_href }}">sürüm zaman çizelgesi</a> veya <a href="{{ releases }}" rel="noopener">GitHub sürümleri</a>.</p>
-    </header>
+    <main id="main-content">
+        <section class="blog-landing">
+            <div class="blog-wrap">
+                <p class="blog-kicker">[ Bibo Blog ]</p>
+                <h1>Bibo'dan sürüm notları ve proje haberleri.</h1>
+                <p class="blog-sub">Bibo, herkese açık şekilde büyüyen küçük bir programlama dili. Sürüm duyuruları ve önemli proje güncellemeleri burada yayımlanır.</p>
+                <div class="blog-links">
+                    <a class="blog-pill" href="{{ home_href }}">Bibo sitesi</a>
+                    <a class="blog-pill" href="{{ timeline_href }}">Sürüm zaman çizelgesi</a>
+                    <a class="blog-pill" href="{{ releases }}" rel="noopener">GitHub sürümleri</a>
+                </div>
+            </div>
+        </section>
 
-    <main class="blog-posts" id="posts">
-        <div class="blog-posts-wrap">
-            <table class="post-list">
-                <tr>
-                    <td class="post-date"></td>
-                    <td class="post-title"><h3>2026 gönderileri</h3></td>
-                </tr>
-                <tr>
-                    <td class="post-date">26&nbsp;Ara</td>
-                    <td class="post-title"><a href="2026/12/26/Bibo-1.0.0/">Bibo 1.0.0 duyuruldu</a></td>
-                </tr>
-            </table>
-        </div>
+        <section class="blog-list-section" id="posts">
+            <div class="blog-wrap">
+                <div class="blog-list-head"><h2>Son gönderiler</h2><span>2026</span></div>
+                <article class="blog-card">
+                    <div class="blog-card-date"><span>26</span><small>Ara 2026</small></div>
+                    <div>
+                        <span class="blog-card-tag">Sürüm</span>
+                        <h3><a href="2026/12/26/Bibo-1.0.0/">Bibo 1.0.0 duyuruldu</a></h3>
+                        <p>İlk kararlı sürüm: hızlı launcher, son hız çalışması, eksiksiz web araç seti, Bibo ile üretilen site ve 647 test.</p>
+                        <a class="blog-read-more" href="2026/12/26/Bibo-1.0.0/">Sürüm yazısını oku &rarr;</a>
+                    </div>
+                </article>
+            </div>
+        </section>
     </main>
 
     <footer class="blog-footer">

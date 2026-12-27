@@ -188,8 +188,11 @@ class WebsiteTests(unittest.TestCase):
         page = self.pages[post_path]
         self.assertIn('<html lang="en">', page)
         self.assertIn("<title>Announcing Bibo 1.0.0 | Bibo Blog</title>", page)
-        self.assertIn("<h2>Announcing Bibo 1.0.0</h2>", page)
-        self.assertIn('class="highlight"', page)
+        self.assertIn('<header class="post-hero"', page)
+        self.assertIn('<a class="post-back" href="../../../../">&larr; Bibo Blog</a>', page)
+        self.assertIn('<h1 class="post-title">Announcing Bibo 1.0.0</h1>', page)
+        self.assertIn('<p class="post-kicker">Release &middot; Dec. 26, 2026</p>', page)
+        self.assertIn('class="post-dek"', page)
         self.assertIn('class="publish-date-author">Dec. 26, 2026 &middot; The Bibo Team</div>', page)
         self.assertIn("What's in 1.0.0 stable", page)
         self.assertIn('href="../../../../../assets/release.css"', page)
@@ -214,17 +217,17 @@ class WebsiteTests(unittest.TestCase):
         self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
         self.assertEqual(struct.unpack(">II", data[16:24]), (1200, 630))
         css = (self.output / "assets" / "release.css").read_text(encoding="utf-8")
-        for expected in ("@font-face", 'font-family: "Alfa Slab One"', 'font-family: "Fira Sans"', "--yellow: #ffc832", ".highlight", ".blog-posts", ".post-list", ".blog-footer"):
+        for expected in ("@font-face", 'font-family: "Space Grotesk"', 'font-family: "Manrope"', "--accent: #0f766e", ".post-hero", ".post-title", ".blog-card", ".blog-landing", ".blog-footer"):
             self.assertIn(expected, css)
+        for old in ("Alfa Slab One", "Fira Sans", "#ffc832", "Posts in 2026"):
+            self.assertNotIn(old, css)
         for font in (
-            "AlfaSlabOne-Regular.latin.woff2",
-            "AlfaSlabOne-Regular.latin-ext.woff2",
-            "FiraSans-Regular.latin.woff2",
-            "FiraSans-Regular.latin-ext.woff2",
-            "FiraSans-SemiBold.latin.woff2",
-            "FiraSans-ExtraBold.latin.woff2",
-            "OFL-AlfaSlabOne.txt",
-            "OFL-FiraSans.txt",
+            "Manrope-latin.woff2",
+            "Manrope-latin-ext.woff2",
+            "SpaceGrotesk-700-latin.woff2",
+            "SpaceGrotesk-700-latin-ext.woff2",
+            "OFL-Manrope.txt",
+            "OFL-SpaceGrotesk.txt",
         ):
             path = self.output / "assets" / "fonts" / font
             self.assertTrue(path.is_file(), font)
@@ -233,19 +236,23 @@ class WebsiteTests(unittest.TestCase):
             self.assertTrue((self.output / "assets" / "icons" / icon).is_file(), icon)
         blog_index = self.pages["blog/index.html"]
         self.assertIn("<title>Bibo Blog</title>", blog_index)
-        self.assertIn("<h3>Posts in 2026</h3>", blog_index)
+        self.assertIn('<p class="blog-kicker">[ Bibo Blog ]</p>', blog_index)
+        self.assertIn("<h2>Latest posts</h2>", blog_index)
+        self.assertIn('<article class="blog-card">', blog_index)
         self.assertIn('<a href="2026/12/26/Bibo-1.0.0/">Announcing Bibo 1.0.0</a>', blog_index)
         self.assertIn('href="../assets/release.css"', blog_index)
         self.assertIn('src="../assets/release-theme.js"', blog_index)
         self.assertIn('<a href="../blog/">', blog_index)
+        self.assertNotIn("Posts in 2026", blog_index)
         tr_blog_index = self.pages["tr/blog/index.html"]
-        self.assertIn("<h3>2026 gönderileri</h3>", tr_blog_index)
+        self.assertIn("<h2>Son gönderiler</h2>", tr_blog_index)
         self.assertIn('<a href="2026/12/26/Bibo-1.0.0/">Bibo 1.0.0 duyuruldu</a>', tr_blog_index)
         self.assertIn('href="../../assets/release.css"', tr_blog_index)
         tr_post_path = "tr/blog/2026/12/26/Bibo-1.0.0/index.html"
         tr_page = self.pages[tr_post_path]
         self.assertIn('<html lang="tr">', tr_page)
-        self.assertIn("<h2>Bibo 1.0.0 duyuruldu</h2>", tr_page)
+        self.assertIn('<h1 class="post-title">Bibo 1.0.0 duyuruldu</h1>', tr_page)
+        self.assertIn('<p class="post-kicker">Sürüm &middot; 26 Aralık 2026</p>', tr_page)
         self.assertIn('href="../../../../../../assets/release.css"', tr_page)
         self.assertIn('src="../../../../../../assets/release-theme.js"', tr_page)
         self.assertIn('<div class="blog-brand">\n            <a href="../../../../">', tr_page)

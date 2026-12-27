@@ -35,7 +35,7 @@
             <li><a href="{{ github }}" rel="noopener">GitHub</a></li>
             <li><a href="{{ lang_href }}" hreflang="{{ alternate_lang }}" lang="{{ alternate_lang }}">{{ lang_label }}</a></li>
             <li class="theme-menu">
-                <button type="button" class="theme-button" data-theme-button aria-haspopup="true" aria-expanded="false" aria-label="Theme">🖌</button>
+                <button type="button" class="theme-button" data-theme-button aria-haspopup="true" aria-expanded="false" aria-label="Theme">◐</button>
                 <ul class="theme-choice" data-theme-menu>
                     <li><button type="button" data-theme-choice="light">Light</button></li>
                     <li><button type="button" data-theme-choice="dark">Dark</button></li>
@@ -45,24 +45,34 @@
         </ul>
     </nav>
 
-    <header class="blog-intro">
-        <p>This is the <strong>Bibo Blog</strong>. Release announcements and major project updates for the Bibo programming language are published here.</p>
-        <p><strong>See also:</strong> <a href="{{ home_href }}">the Bibo website</a>, <a href="{{ timeline_href }}">the release timeline</a> or <a href="{{ releases }}" rel="noopener">GitHub releases</a>.</p>
-    </header>
+    <main id="main-content">
+        <section class="blog-landing">
+            <div class="blog-wrap">
+                <p class="blog-kicker">[ Bibo Blog ]</p>
+                <h1>Release notes, updates and ideas from Bibo.</h1>
+                <p class="blog-sub">Bibo is a small programming language built in public. Release announcements and major project updates are published here.</p>
+                <div class="blog-links">
+                    <a class="blog-pill" href="{{ home_href }}">Bibo website</a>
+                    <a class="blog-pill" href="{{ timeline_href }}">Release timeline</a>
+                    <a class="blog-pill" href="{{ releases }}" rel="noopener">GitHub releases</a>
+                </div>
+            </div>
+        </section>
 
-    <main class="blog-posts" id="posts">
-        <div class="blog-posts-wrap">
-            <table class="post-list">
-                <tr>
-                    <td class="post-date"></td>
-                    <td class="post-title"><h3>Posts in 2026</h3></td>
-                </tr>
-                <tr>
-                    <td class="post-date">Dec.&nbsp;26</td>
-                    <td class="post-title"><a href="2026/12/26/Bibo-1.0.0/">Announcing Bibo 1.0.0</a></td>
-                </tr>
-            </table>
-        </div>
+        <section class="blog-list-section" id="posts">
+            <div class="blog-wrap">
+                <div class="blog-list-head"><h2>Latest posts</h2><span>2026</span></div>
+                <article class="blog-card">
+                    <div class="blog-card-date"><span>26</span><small>Dec 2026</small></div>
+                    <div>
+                        <span class="blog-card-tag">Release</span>
+                        <h3><a href="2026/12/26/Bibo-1.0.0/">Announcing Bibo 1.0.0</a></h3>
+                        <p>The first stable release: a fast launcher, final speed work, a complete web toolkit, a website built with Bibo itself and 647 tests.</p>
+                        <a class="blog-read-more" href="2026/12/26/Bibo-1.0.0/">Read the release post &rarr;</a>
+                    </div>
+                </article>
+            </div>
+        </section>
     </main>
 
     <footer class="blog-footer">

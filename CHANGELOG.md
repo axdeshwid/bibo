@@ -45,23 +45,24 @@
   version fields and the Bibo icon, so searching for `bibo` in Windows
   Settings -> Installed apps finds it. The uninstaller still removes the
   entry cleanly.
-- **Rust Blog style across the whole website:** every main page (home,
-  releases, showcase, comparisons, learn, 404) now extends the new
-  `base.html` with the `release.css` design system and `site.css`: the Bibo
-  Blog header and navigation with a Blog link, Light/Dark/System theme switch,
-  Fira Sans text, yellow highlight bar under the home title, restyled cards,
-  stats, tables, timeline, code browser, snippets, callouts and dark footer.
-  The theme choice is shared between the main site and the blog, and the
-  Turkish pages use the same design.
-- **Release blog and social card:** the website now has a separate blog
-  section styled after a release blog. `blog/index.html` and
-  `tr/blog/index.html` list the release posts by year, and the v1.0.0
-  announcement now lives at the date-based URL
-  `blog/2026/12/26/Bibo-1.0.0/` (Turkish: `tr/blog/2026/12/26/Bibo-1.0.0/`).
-  The post has Alfa Slab One display headings, a yellow highlight bar, Fira
-  Sans article text, code blocks with syntax colors, a Light/Dark/System theme
-  switch (`release.css`, `release-theme.js`), self-hosted woff2 fonts with OFL
-  license texts and a dark three-column footer. The old
+- **Bibo's own site design across the whole website:** every main page
+  (home, releases, showcase, comparisons, learn, 404) now extends the new
+  `base.html` with `release.css` and `site.css`: a compact sticky header with
+  the Bibo logo and rounded nav pills, circular Light/Dark/System theme switch,
+  Manrope body text, Space Grotesk headlines, teal and mint accents, a teal
+  gradient line under the home title, rounded cards, stats, tables, timeline,
+  code browser, snippets, callouts and a dark teal footer. The theme choice is
+  shared between the main site and the blog, and the Turkish pages use the same
+  design.
+- **Bibo Blog and release post:** the website has a separate blog section at
+  `blog/index.html` and `tr/blog/index.html` with a `[ Bibo Blog ]` hero,
+  pill links and a card-based **Latest posts** list. The v1.0.0 announcement
+  lives at the date-based URL `blog/2026/12/26/Bibo-1.0.0/` (Turkish:
+  `tr/blog/2026/12/26/Bibo-1.0.0/`) with a soft teal hero band, back link,
+  Space Grotesk title, reading summary, Manrope article text, syntax-colored
+  rounded code blocks and a dark teal footer. The fonts are self-hosted:
+  Manrope and Space Grotesk woff2 subsets with their OFL license texts replace
+  the earlier Alfa Slab One and Fira Sans files. The old
   `releases/v1.0.0.html` and `tr/releases/v1.0.0.html` pages redirect to the
   blog post while keeping the Open Graph `article` tags and Twitter
   `summary_large_image` card pointing at the 1200x630
