@@ -113,6 +113,7 @@ def free_port() -> int:
 
 def wait_for_server(port: int, timeout: float = 10.0, process=None) -> None:
     end = time.time() + timeout
+    last_error = ""
     while time.time() < end:
         if process is not None and process.poll() is not None:
             out, err = process.communicate()
@@ -124,9 +125,16 @@ def wait_for_server(port: int, timeout: float = 10.0, process=None) -> None:
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=1) as response:
                 response.read()
                 return
-        except Exception:
+        except Exception as error:
+            last_error = repr(error)
             time.sleep(0.1)
-    detail = ""
+    detail = f" last_error={last_error!r} proxies={urllib.request.getproxies()!r}"
+    try:
+        probe = socket.create_connection(("127.0.0.1", port), timeout=1)
+        probe.close()
+        detail += " socket=ok"
+    except Exception as error:
+        detail += f" socket={error!r}"
     if process is not None:
         if process.poll() is None:
             process.terminate()
@@ -135,7 +143,7 @@ def wait_for_server(port: int, timeout: float = 10.0, process=None) -> None:
         except subprocess.TimeoutExpired:
             process.kill()
             out, err = process.communicate()
-        detail = f": code={process.returncode} stdout={out!r} stderr={err!r}"
+        detail += f" code={process.returncode} stdout={out!r} stderr={err!r}"
     raise AssertionError(f"server did not start on port {port}{detail}")
 
 
