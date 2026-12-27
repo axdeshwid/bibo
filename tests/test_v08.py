@@ -443,6 +443,10 @@ print(r3["status"])
                 self.assertEqual(response.status, 201)
                 self.assertEqual(json.loads(response.read().decode("utf-8")), {"you_sent": "hi"})
 
+    @unittest.skipIf(
+        sys.platform == "darwin",
+        "stdlib HTTPServer reverses DNS for 127.0.0.1 and can hang on macOS runners",
+    )
     def test_comparison_python_app_runs(self):
         port = free_port()
         env = os.environ.copy()

@@ -680,6 +680,26 @@ def builtin_serve(engine, args, line: int, col: int, name: str):
     if not isinstance(threaded, bool):
         raise BiboRuntimeError("The threaded server option must be true or false.", line, col)
     from http.server import BaseHTTPRequestHandler, HTTPServer, ThreadingHTTPServer
+    from socketserver import TCPServer
+
+    class LocalHTTPServer(HTTPServer):
+        # HTTPServer.server_bind calls socket.getfqdn(host), which can hang
+        # for many seconds on macOS when reverse DNS for 127.0.0.1 is slow.
+        # Store the bind address directly instead.
+        def server_bind(self) -> None:
+            TCPServer.server_bind(self)
+            host, port = self.server_address[:2]
+            self.server_name = host
+            self.server_port = port
+
+    class LocalThreadingHTTPServer(ThreadingHTTPServer):
+        daemon_threads = True
+
+        def server_bind(self) -> None:
+            TCPServer.server_bind(self)
+            host, port = self.server_address[:2]
+            self.server_name = host
+            self.server_port = port
 
     dispatch_lock = threading.Lock()
 
@@ -790,9 +810,7 @@ def builtin_serve(engine, args, line: int, col: int, name: str):
         do_HEAD = _handle
         do_OPTIONS = _handle
 
-    server_class = ThreadingHTTPServer if threaded else HTTPServer
-    if threaded:
-        server_class.daemon_threads = True
+    server_class = LocalThreadingHTTPServer if threaded else LocalHTTPServer
     try:
         server = server_class((host, port), Handler)
     except OSError as error:
