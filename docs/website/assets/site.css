@@ -92,6 +92,11 @@ a:hover { text-decoration: underline; }
     gap: 2.4rem;
     align-items: center;
 }
+.hero-grid > *,
+.feature-grid > *,
+.showcase-grid > *,
+.compare-grid > *,
+.stats > * { min-width: 0; }
 .hero h1 {
     margin: 0 0 1.1rem;
     color: var(--title-color);
@@ -173,6 +178,7 @@ a:hover { text-decoration: underline; }
 
 /* Code window */
 .window {
+    max-width: 100%;
     overflow: hidden;
     border: 1px solid var(--site-line);
     border-radius: 0.9rem;
@@ -194,6 +200,7 @@ a:hover { text-decoration: underline; }
 .window-dot.green { background: #34d399; }
 .window-title { margin-left: 0.35rem; color: var(--site-muted); font-family: Consolas, monaco, monospace; font-size: 0.78rem; }
 .code-window pre {
+    max-width: 100%;
     margin: 0;
     padding: 1rem 1.15rem;
     overflow-x: auto;

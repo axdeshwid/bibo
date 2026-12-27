@@ -107,6 +107,10 @@
   blog, website design, installer, extension and repository changes for the
   GitHub release. `README.md`, `README.tr.md` and the Turkish guides point to
   the new release and `bibo-0.6.0.vsix`.
+- **Mobile hero overflow fixed:** grid children on the main pages get
+  `min-width: 0`, and the code window is limited to the viewport width, so the
+  home page no longer scrolls sideways on phone-sized screens. The blog landing
+  page and the Bibo 1.0.0 release post were checked at 390 px width.
 
 Notable changes to Bibo are recorded in this file. Versions follow
 [Semantic Versioning](https://semver.org/).
