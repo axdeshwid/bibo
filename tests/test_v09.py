@@ -22,6 +22,10 @@ from bibo import BiboError, run
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
+# Local test servers must work even when the machine has an HTTP proxy that
+# does not bypass loopback addresses.
+urllib.request.install_opener(urllib.request.build_opener(urllib.request.ProxyHandler({})))
+
 
 def run_source(source: str, backend: str = "python"):
     out = io.StringIO()
@@ -494,7 +498,9 @@ class TestNotesSiteEndToEnd(unittest.TestCase):
                 try:
                     wait_for_server(port)
                     jar = http.cookiejar.CookieJar()
-                    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+                    opener = urllib.request.build_opener(
+                        urllib.request.ProxyHandler({}), urllib.request.HTTPCookieProcessor(jar)
+                    )
                     with opener.open(f"http://127.0.0.1:{port}/") as response:
                         home = response.read().decode("utf-8")
                     self.assertIn("Welcome to Bibo Notes", home)

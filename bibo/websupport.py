@@ -830,7 +830,12 @@ def builtin_fetch(engine, args, line: int, col: int, name: str):
     request = urllib.request.Request(
         url, data=body.encode("utf-8") if body else None, headers=headers, method=method
     )
-    opener = urllib.request.build_opener(_SafeRedirectHandler)
+    handlers = [_SafeRedirectHandler()]
+    if (parts.hostname or "").lower() in ("localhost", "127.0.0.1", "::1"):
+        # Never send a loopback request through a system HTTP proxy; macOS
+        # runners and some desktops configure one that cannot reach localhost.
+        handlers.append(urllib.request.ProxyHandler({}))
+    opener = urllib.request.build_opener(*handlers)
     try:
         response = opener.open(request, timeout=15)
     except urllib.error.HTTPError as error:

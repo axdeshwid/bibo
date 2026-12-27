@@ -29,6 +29,10 @@ from bibo import BiboError, run
 from bibo import webtemplate
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+# Local test servers must work even when the machine has an HTTP proxy that
+# does not bypass loopback addresses.
+urllib.request.install_opener(urllib.request.build_opener(urllib.request.ProxyHandler({})))
 LONG_SECRET = "hardening-test-secret-0123456789abcdef"
 
 
@@ -486,7 +490,8 @@ for name in ["a.html", "self.html"] {{
                     (root / f"t{index}.html").write_text(f"t{index}", encoding="utf-8")
                     self.assertEqual(webtemplate.render_file(f"t{index}.html", {}, str(root)), f"t{index}")
                 self.assertLessEqual(len(webtemplate._TEMPLATE_CACHE), 3)
-                self.assertEqual(list(webtemplate._TEMPLATE_CACHE), [str(root / f"t{i}.html") for i in (3, 4, 5)])
+                expected = [os.path.realpath(str(root / f"t{i}.html")) for i in (3, 4, 5)]
+                self.assertEqual(list(webtemplate._TEMPLATE_CACHE), expected)
         finally:
             webtemplate._TEMPLATE_CACHE_LIMIT = old_limit
             webtemplate._TEMPLATE_CACHE.clear()

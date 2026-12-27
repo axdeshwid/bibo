@@ -29,6 +29,10 @@ from bibo.errors import BiboExit
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
+# Local test servers must work even when the machine has an HTTP proxy that
+# does not bypass loopback addresses.
+urllib.request.install_opener(urllib.request.build_opener(urllib.request.ProxyHandler({})))
+
 
 def run_source(source: str, backend: str = "python") -> str:
     out = io.StringIO()
