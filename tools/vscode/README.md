@@ -27,7 +27,7 @@ If Bibo is not installed at all, the play button and **Bibo: Open Bibo REPL** sh
 
 ## Installing
 
-`BiboSetup.exe` adds this extension automatically when VS Code is found. Without the installer, download `bibo-0.5.0.vsix` from the [latest release](https://github.com/axdeshwid/bibo/releases/latest) and run `code --install-extension bibo-0.5.0.vsix`, or use **Extensions: Install from VSIX...** in VS Code. If the play button does not appear after installing, close and reopen VS Code or run **Developer: Reload Window**.
+`BiboSetup.exe` adds this extension automatically when VS Code is found. Without the installer, download `bibo-0.6.0.vsix` from the [latest release](https://github.com/axdeshwid/bibo/releases/latest) and run `code --install-extension bibo-0.6.0.vsix`, or use **Extensions: Install from VSIX...** in VS Code. If the play button does not appear after installing, close and reopen VS Code or run **Developer: Reload Window**.
 
 ## Running a file
 

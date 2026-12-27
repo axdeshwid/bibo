@@ -2,8 +2,16 @@
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-27
+
 ### Added
 
+- **Issue templates and security policy:** `.github/ISSUE_TEMPLATE/` adds a
+  **Bug report** form, a **Feature request** form and a config that points
+  readers to the documentation and to private vulnerability reporting.
+  `SECURITY.md` explains the supported release line, how to report a
+  vulnerability privately through GitHub Security Advisories and what is in
+  scope. `tools/release_check.py` requires all four files.
 - **Cleaner repository layout:** the root now keeps only `bibo/`, `docs/`,
   `examples/`, `tests/`, `tools/` and the essential project files. The
   website moved to `docs/website/`, comparison apps and the comparison hub
@@ -27,7 +35,8 @@
   and `bibo-file-dark.svg`, so `.bibo` files show the teal `[B]` Bibo logo in
   the Explorer alongside the Python icon for `.py` files when the active
   file icon theme has no specific `.bibo` icon. `tools/test_vscode_extension.js`
-  checks the icon contribution and now has 12 checks.
+  checks the icon contribution and now has 12 checks. The extension version
+  for this release is 0.6.0 (`bibo-0.6.0.vsix`).
 - **Python-style installer wizard:** `BiboSetup.exe` now follows the Python
   installer layout: a white header with logo, **Install Now** and
   **Customize installation** on the first page, **Optional Features**
@@ -40,7 +49,7 @@
   draws the real teal `[B]` Bibo logo instead of the old single letter with a
   yellow dot, with a green success badge on the finish page. `BiboSetup.exe`
   and `uninstall.exe` use the new multi-size `tools/installer/bibo.ico`, and
-  the per-user uninstall entry is now **Bibo Language 1.0.0** under publisher
+  the per-user uninstall entry is now **Bibo Language 1.1.0** under publisher
   **Bibo Language**, with install date, URL, help link, comments, contact,
   version fields and the Bibo icon, so searching for `bibo` in Windows
   Settings -> Installed apps finds it. The uninstaller still removes the
@@ -87,6 +96,17 @@
   use the current version from `bibo/__init__.py`; the showcase intro lists
   all four web entries and says they are included in v1.0.0, and
   `tests/test_v10.py` now describes both the v0.10.0 and v1.0.0 tests it holds.
+- **Version bumped to 1.1.0:** `bibo/__init__.py` and `pyproject.toml` report
+  `1.1.0`. The VS Code extension moves to 0.6.0 (`bibo-0.6.0.vsix`) with the
+  Bibo `[B]` file icon. The language, compiler, virtual machine and the v1.0.0
+  benchmark numbers are unchanged from 1.0.0.
+- **Footer link simplified:** the Rust Blog style "See a typo? Send a fix
+  here!" line in the footer was replaced with a plain "Built with Bibo itself.
+  Source code on GitHub." link in English and Turkish.
+- **Release notes for 1.1.0:** `docs/github/release-v1.1.0.md` collects the new
+  blog, website design, installer, extension and repository changes for the
+  GitHub release. `README.md`, `README.tr.md` and the Turkish guides point to
+  the new release and `bibo-0.6.0.vsix`.
 
 Notable changes to Bibo are recorded in this file. Versions follow
 [Semantic Versioning](https://semver.org/).

@@ -1,74 +1,56 @@
-# Sürüm duyurusu: v1.0.0 (Türkçe)
+# Sürüm duyurusu: v1.1.0 (Türkçe)
 
 GitHub Discussions -> Announcements kategorisine yapıştırabilirsin. İngilizcesi: [docs/github/announcement.md](../github/announcement.md)
 
-**Başlık:** Bibo v1.0.0 çıktı: ilk kararlı sürüm, daha hızlı launcher ve eksiksiz dokümanlar
+**Başlık:** Bibo v1.1.0 çıktı: Bibo Blog, yeni site tasarımı ve kurulum güncellemeleri
 
 ---
 
 Merhaba, ben Axdesh. Programlama dillerinin nasıl çalıştığını öğrenmek için
-Python ile sıfırdan bir dil yazıyorum. Bugün Bibo **v1.0.0** ile ilk kararlı
-sürümüne ulaştı.
+Python ile sıfırdan bir dil yazıyorum. Bugün Bibo **v1.1.0** sürümüne ulaştı.
 
-Bibo küçük, okunabilir ve bağımlılıksız bir dil. Parser, bytecode derleyici,
-referans VM, hızlı Python arka ucu, standart kütüphane, web araç seti,
-şablonlar ve proje sitesi bile repoda; her özellik iki motorda test ediliyor.
+Dil çalışma zamanı v1.0'daki kararlı sürümle aynı; bu sürüm site, Windows
+kurulum dosyası, VS Code eklentisi ve proje dosyalarına odaklanıyor.
 
-1.0'da neler var:
+1.1'de neler yeni:
 
-- **Daha hızlı launcher:** `bibo/launcher.py` CLI'yi `python -S` ile çalıştırır;
-  Python'un `runpy` ve `site` başlangıç yükü yoktur. `bibo.cmd` bunu kullanır
-  ve kurulum dosyası PATH'e bu başlatıcıyı ekler.
-- **v1.0 hız sonuçları:** launcher ile hızlı arka uç benchmark programlarını
-  CPython 3.11'in 0,8-1,1 katında çalıştırıyor (başlangıç dahil) ve 0,055 sn'de
-  açılıyor (CPython 0,057 sn). `python -m bibo` yedeği duruyor; `runpy`
-  yüzünden başlangıcı 0,094 sn (1,6 kat) ve dokümanlar iki satırı da açıkça
-  gösteriyor.
-- **Eksiksiz dil:** map'ler, adımlı dilimleme, kümeler, bit düzeyi işlemler,
-  `try` / `catch` / `finally`, closure'lar, varsayılan parametreler, liste
-  ayırma, f-string'ler, tembel `range` döngüleri ve modüller.
-- **Bibo ile yazılmış on standart kütüphane modülü:** `math`, `text`, `lists`,
-  `random`, `maps`, `files`, `json`, `time`, `web` ve `sqlite`.
-- **Küçük web araç seti:** rota map'leri, kalıtımlı ve kaçışlı güvenli
-  şablonlar, filtreler ve `{% for %}...{% else %}`, statik dosyalar, imzalı
-  oturumlar, flash mesajları, ara katmanlar, özel hata sayfaları, yüklemeler,
-  413 yanıtlı gövde sınırları, CSRF yardımcıları, şifre hash'leme/denetleme,
-  SQLite ve Bibo Notes örnek uygulaması.
-- **Araçlar:** VS Code eklentisi 0.5.0, Windows kurulum dosyası
-  `BiboSetup.exe`, Bibo'nun kendisiyle üretilen
-  https://axdeshwid.github.io/bibo/ sitesi, 646 test ve sürümleri, dokümanları,
-  benchmark'ları ve dosyaları doğrulayan sürüm kontrolü.
+- **Bibo Blog:** sürüm yazıları artık ayrı bir blog bölümünde:
+  https://axdeshwid.github.io/bibo/blog/. İlk yazı olan Bibo 1.0.0 duyurusu
+  https://axdeshwid.github.io/bibo/blog/2026/12/26/Bibo-1.0.0/ adresinde;
+  İngilizce ve Türkçe sürümleri ve büyük sosyal kartı var.
+- **Yeni site tasarımı:** site Bibo'nun teal ve mint paletini, kendi
+  sunucumuzdaki Space Grotesk ve Manrope fontlarını, yuvarlak kartları, hap
+  navigasyonu, kompakt yapışkan başlığı ve koyu teal footer'ı kullanıyor.
+  Açık/Koyu/Sistem tema düğmesi ana site ve blog arasında ortak.
+- **Kurulum güncellemeleri:** `BiboSetup.exe` Install Now ve Customize
+  installation akışına, başlıkta gerçek Bibo `[B]` logosuna ve çalıştırılabilir
+  dosyalar için Bibo ikonuna sahip. Windows Yüklü uygulamalar listesine
+  **Bibo Language 1.1.0** olarak kaydoluyor; `bibo` diye aratınca çıkıyor.
+- **VS Code eklentisi 0.6.0:** `.bibo` dosyaları Gezgin'de Bibo `[B]` dosya
+  ikonuyla görünüyor. Sözdizimi renklendirme, oynat düğmesi, REPL komutu ve
+  Code Runner desteği de duruyor.
+- **Proje dosyaları:** repo kökü daha temiz (`bibo/`, `docs/`, `examples/`,
+  `tests/`, `tools/`), site iki dilli ve `.github/ISSUE_TEMPLATE/` ile
+  `SECURITY.md` hata bildirimini, özellik önerisini ve özel güvenlik
+  bildirimini kolaylaştırıyor.
+- **Testler:** site, blog, sosyal kart, yönlendirmeler, tema düğmesi ve yeni
+  tasarım kontrolleri dahil 648 test.
 
-Dilden küçük bir tat:
-
-```bibo
-import json
-
-fn guvenli_bol(a, b) {
-    try {
-        return a / b
-    } catch err {
-        return "hata: " + err
-    } finally {
-        print("denetlendi")
-    }
-}
-
-etiketler = {"bibo", "web", "bibo", 1 << 3}
-print(etiketler | {"ogrenme"})
-print(guvenli_bol(10, 2))
-print(json.stringify({"dilimler": "abcdef"[::2]}))
-```
+Benchmark sayıları hâlâ v1.0.0 sonuçları: launcher ile hızlı arka uç hesaplama
+benchmark'larını CPython 3.11'in 0,8-1,1 katında çalıştırıyor ve launcher
+başlangıcı 0,057 sn'ye karşı 0,055 sn.
 
 ### Nasıl alınır?
 
 - Windows kurulum dosyası: `BiboSetup.exe` (Python 3.10 veya üzeri gerekir) ve
-  `bibo-0.5.0.vsix` VS Code eklentisi sürüm sayfasında.
+  `bibo-0.6.0.vsix` VS Code eklentisi sürüm sayfasında.
+- 1.0.0'dan yükseltme: yeni kurulum dosyasını Install Now ile çalıştır ve yeni
+  bir terminalde `bibo --version` yaz; `Bibo 1.1.0` görürsün.
 - Kaynaktan: `python -S bibo/launcher.py run examples/hello.bibo` ya da yedek
   olarak `python -m bibo`.
-- Her şeyi çalıştır: `bibo test` bütün 646 testi çalıştırır; site
+- Her şeyi çalıştır: `bibo test` bütün 648 testi çalıştırır; site ve blog
   `bibo run docs/website/site.bibo build _site` ile yeniden üretilir.
 
+Sürüm notlarının tamamı: https://github.com/axdeshwid/bibo/releases/tag/v1.1.0
+
 Takip eden, dili deneyen, kodu okuyan ya da hatayı gösteren herkese teşekkürler.
-1.0'a girmeyen fikirler v1 sonrası park alanında duruyor; kararlı çekirdek
-kullanıma ve öğrenmeye hazır.

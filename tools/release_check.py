@@ -107,6 +107,10 @@ EXPECTED_FILES = [
     "tools/vscode/extension.js",
     ".github/workflows/ci.yml",
     ".github/workflows/pages.yml",
+    ".github/ISSUE_TEMPLATE/bug_report.yml",
+    ".github/ISSUE_TEMPLATE/feature_request.yml",
+    ".github/ISSUE_TEMPLATE/config.yml",
+    "SECURITY.md",
 ]
 
 

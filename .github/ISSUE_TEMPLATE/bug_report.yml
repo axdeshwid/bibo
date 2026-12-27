@@ -1,0 +1,76 @@
+name: Bug report
+description: Report a problem with Bibo, its standard library, web toolkit, installer or VS Code extension.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping make Bibo better. Please search the existing issues first so the same problem is not reported twice.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the bug clearly and simply.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Show the exact commands or code that trigger the problem.
+      placeholder: |
+        1. Save the program as example.bibo
+        2. Run `bibo run example.bibo`
+        3. See the error
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen instead?
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Minimal code or command
+      description: Paste the smallest program or command that shows the bug.
+      render: text
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      description: Which part of Bibo is affected?
+      options:
+        - Language, compiler or VM
+        - Standard library
+        - Web toolkit
+        - Windows installer
+        - VS Code extension
+        - Website or documentation
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Bibo version
+      description: Paste the output of `bibo --version`.
+      placeholder: Bibo 1.1.0
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Operating system and Python version (for example Windows 11, Python 3.11).
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Error output or additional context
+      description: Paste the full error message, call trace or anything else that helps.

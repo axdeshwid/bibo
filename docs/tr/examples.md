@@ -1,7 +1,7 @@
 # Bibo örnekleri
 
 `examples/` klasöründeki bütün örnekler, tam kodları ve çıktılarıyla.
-Aşağıdaki çıktılar Bibo 1.0.0 ile her dosya Bibo komut satırıyla
+Aşağıdaki çıktılar Bibo 1.1.0 ile her dosya Bibo komut satırıyla
 (`bibo run ...` veya `python -m bibo ...`) çalıştırılarak alındı. Girdi isteyen örnekler, kendi bölümlerinde yazan örnek
 girdiyle çalıştırıldı.
 
@@ -58,7 +58,7 @@ adresini açabilirsin:
 | `guestbook.bibo` | Formlar, yönlendirmeler, HTML kaçışı ve dosyaya yazan misafir defteri | `bibo serve examples/web/guestbook.bibo 8080` |
 | `notes_site.bibo` | Kalıtımlı şablonlar, statik CSS/JS, SQLite, imzalı oturumlar, CSRF korumalı formlar, gövde sınırı, flash mesajları, arama, JSON API ve özel 404 ile 403 sayfaları | `bibo serve examples/web/notes_site.bibo 8080` |
 
-`hello_site.bibo` şöyle yanıt verir (Bibo 1.0.0 ile kontrol edildi):
+`hello_site.bibo` şöyle yanıt verir (Bibo 1.1.0 ile kontrol edildi):
 
 ```text
 GET /api/greet?name=Ada -> 200 {"message": "Hello, Ada!"}

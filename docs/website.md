@@ -49,8 +49,8 @@ Light/Dark/System choice once for the main site and the blog.
   shows the card with the teal `[B]` logo, the **Bibo 1.0.0** title and the
   tagline. The old `releases/v1.0.0.html` and `tr/releases/v1.0.0.html` pages
   redirect to the blog post and keep the card tags for old links. The main
-  site navigation has a **Blog** link, the home page latest-release box links
-  to the post and the sitemap lists the blog index and both post URLs.
+  site navigation has a **Blog** link, the home page latest-release box has a
+  **Bibo Blog** button and the sitemap lists the blog index and both post URLs.
 - **Web showcase (`showcase.html`):** every website milestone with a live
   browser preview, a feature list and a tabbed source browser. Each card keeps
   the version that introduced the web feature, not the current release: the

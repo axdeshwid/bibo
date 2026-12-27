@@ -7,7 +7,7 @@ and topics. Update this file at the same time so it stays in sync.
 ## Description (About)
 
 ```text
-A small programming language written from scratch in Python: lexer, parser, bytecode compiler, reference VM, fast backend, maps, modules, a Bibo stdlib with a web toolkit and SQLite, REPL and tests. No dependencies. v1.0.0 is the first stable release. Site: https://axdeshwid.github.io/bibo/ (built by Bibo itself)
+A small programming language written from scratch in Python: lexer, parser, bytecode compiler, reference VM, fast backend, maps, modules, a Bibo stdlib with a web toolkit and SQLite, REPL and tests. No dependencies. v1.1.0 is the latest release. Site and blog: https://axdeshwid.github.io/bibo/ (built by Bibo itself)
 ```
 
 ## Website

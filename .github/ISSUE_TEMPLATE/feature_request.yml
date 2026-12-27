@@ -1,0 +1,35 @@
+name: Feature request
+description: Suggest a new feature or improvement for Bibo or its tools.
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for sharing an idea. Please check that it is not already in an existing issue or pull request.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the situation where the current behavior is not enough.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: What would you like to happen?
+      description: Describe the feature or change you have in mind.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Any other ways to solve the same problem?
+  - type: textarea
+    id: example
+    attributes:
+      label: Example or additional context
+      description: Small code samples, links or mockups are welcome.
+      render: text

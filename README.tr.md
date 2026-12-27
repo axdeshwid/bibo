@@ -6,15 +6,15 @@
 
 > **Bibo'yu ilk kez kullanacaksan:** sıfırdan adım adım anlatan [docs/tr/getting-started.md](docs/tr/getting-started.md) rehberinden başla (Türkçe). İçinde hazır bir `first_program.bibo` dosyası ve çift tıklamalık `bibo.cmd` başlatıcısı da var.
 
-**Website: [axdeshwid.github.io/bibo](https://axdeshwid.github.io/bibo/)** her web sürümünü canlı tarayıcı önizlemesi ve kaynak koduyla, tüm sürüm zaman çizelgesini, hız ve kolaylık karşılaştırmalarını ve kısa bir dil turunu gösterir. Siteyi Bibo'nun kendisi üretiyor: [`docs/website/site.bibo`](docs/website/site.bibo) ve [`docs/website/templates/`](docs/website/templates/) içindeki şablonlar `main` dalına her gönderimde siteyi yeniden oluşturuyor. Site iki dilli: kökte İngilizce, `tr/` altında Türkçe ve her sayfada dil değiştirme bağlantısı var.
+**Website: [axdeshwid.github.io/bibo](https://axdeshwid.github.io/bibo/)** her web sürümünü canlı tarayıcı önizlemesi ve kaynak koduyla, tüm sürüm zaman çizelgesini, hız ve kolaylık karşılaştırmalarını ve kısa bir dil turunu gösterir. Sitede sürüm yazıları için bir **[Bibo Blog](https://axdeshwid.github.io/bibo/blog/)** var ve site Bibo'nun kendi teal ve mint tasarımını, Açık/Koyu/Sistem tema düğmesini kullanıyor. Siteyi Bibo'nun kendisi üretiyor: [`docs/website/site.bibo`](docs/website/site.bibo) ve [`docs/website/templates/`](docs/website/templates/) içindeki şablonlar `main` dalına her gönderimde siteyi yeniden oluşturuyor. Site iki dilli: kökte İngilizce, `tr/` altında Türkçe ve her sayfada dil değiştirme bağlantısı var.
 
 Bibo, Python ile sıfırdan yazdığım küçük bir programlama dili. Bir dilin nasıl çalıştığını öğrenmek için başladım ve her sürümde biraz daha büyütüyorum.
 
 Uygulama, harici bağımlılık olmadan Python 3.10+ ile yazılmış yaklaşık 10.800 satır: lexer, parser, bytecode derleyici, referans yığın sanal makinesi, hızlı Python arka ucu, `web` ve `sqlite` standart kütüphane motorları, şablon motoru, REPL ve modül yükleyici. Standart kütüphane `bibo/lib/` içinde Bibo ile yazılmış on modülden (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`) ve yaklaşık 1.900 satırdan oluşuyor; test sayısı 648. `tools/vscode/` klasöründeki VS Code eklentisinin de Node.js ile çalışan 12 kontrolü var.
 
-**Güncel sürüm: v1.0.0** ilk kararlı sürüm. Hızlı `bibo/launcher.py` (`bibo.cmd` kullanır), v1.0 hız hedeflerini tutan son hız çalışması ve benchmark protokolü (launcher ile hesaplama benchmark'ları CPython'un 0,8-1,1 katı, launcher başlangıcı 0,055 sn; `python -m bibo` başlangıç satırı 1,6 kat referans olarak kalır) ve tüm dil, on standart kütüphane modülü, sıkılaştırılmış web araç seti (gövde sınırı, CSRF, şifreler, `for-else`), kümeler/bit düzeyi/dilim adımı/`finally` dil paketi, Bibo ile üretilen site ve VS Code eklentisi 0.5.0 için eksiksiz dokümantasyon içeriyor. Sürümlerde ne değiştiğini [CHANGELOG.md](CHANGELOG.md) dosyasında bulabilirsin.
+**Güncel sürüm: v1.1.0** en son sürüm. Dil, derleyici, sanal makine, standart kütüphane ve benchmark sayıları v1.0.0'daki kararlı çalışma zamanıyla aynı (hızlı `bibo/launcher.py`, hesaplama benchmark'larında CPython'un 0,8-1,1 katı ve launcher başlangıcı 0,055 sn; `python -m bibo` başlangıç satırı 1,6 kat referans olarak kalır). Bu sürüm Bibo Blog'u, Açık/Koyu/Sistem tema düğmeli yeni teal ve mint site tasarımını, gerçek Bibo logolu Python tarzı kurulum sihirbazını ve Windows Yüklü uygulamalar listesinde **Bibo Language 1.1.0** kaydını, Bibo `[B]` dosya ikonlu VS Code eklentisi 0.6.0'yı, daha temiz repo düzenini, issue şablonlarını ve güvenlik politikasını ekliyor. Sürümlerde ne değiştiğini [CHANGELOG.md](CHANGELOG.md) dosyasında bulabilirsin.
 
-Repodaki v0.10.0 ve v0.12.0 gibi sürüm etiketleri tarihseldir: bir web özelliğinin hangi sürümde geldiğini, `docs/github/` içindeki eski sürüm notlarını ve karşılaştırma için saklanan benchmark dosyalarını gösterir. Güncel sürüm değildir; v1.0.0 bu özelliklerin hepsini içerir ve güncel sonuçlar `tools/benchmarks/results/v1.0.0-python.json` ile `v1.0.0-vm.json` dosyalarındadır. VS Code eklentisinin sürümü ayrıdır (0.5.0); dil ve kurulum dosyası `1.0.0` bildirir.
+Repodaki v0.10.0 ve v0.12.0 gibi sürüm etiketleri tarihseldir: bir web özelliğinin hangi sürümde geldiğini, `docs/github/` içindeki eski sürüm notlarını ve karşılaştırma için saklanan benchmark dosyalarını gösterir. Güncel sürüm değildir; v1.1.0 bu özelliklerin hepsini içerir ve güncel benchmark sonuçları `tools/benchmarks/results/v1.0.0-python.json` ile `v1.0.0-vm.json` dosyalarındadır. VS Code eklentisinin sürümü ayrıdır (0.6.0); dil ve kurulum dosyası `1.1.0` bildirir.
 
 ## Bibo ve Python: hızlı karşılaştırma
 
@@ -48,6 +48,17 @@ Bibo'yu dillerin nasıl yapıldığını öğrenmek için geliştiriyorum; bu y�
 
 Varsayılan hızlı arka uç ve v1.0 launcher'ı ile Bibo, aşağıdaki benchmark'ları CPython süresinin 0,8-1,1 katında çalıştırıyor (süreç başlangıcı dahil); v0.6.0'da bu fark yaklaşık 3-40 kattı. `python -m bibo` yedeği Python'un `runpy` başlangıç yükünü ekler ve ayrıca raporlanır. Yine de yeni bir programlama yaklaşımı getirmiyor. Bugün en yüksek hız ya da geniş bir ekosistem gerekiyorsa Python, JavaScript veya Rust daha iyi birer araç. Bibo öğrenmek, küçük script'ler yazmak ve bir derleyicinin, sanal makinenin, ikinci bir çalıştırma arka ucunun ve küçük bir web çerçevesinin nasıl çalıştığını merak edenler için.
 
+## v1.1.0'da neler yeni?
+
+- **Bibo Blog:** sitede ayrı bir blog bölümü var: [axdeshwid.github.io/bibo/blog](https://axdeshwid.github.io/bibo/blog/) kart tabanlı son gönderiler listesiyle. Bibo 1.0.0 sürüm yazısı [blog/2026/12/26/Bibo-1.0.0](https://axdeshwid.github.io/bibo/blog/2026/12/26/Bibo-1.0.0/) adresinde ve Open Graph ile Twitter kartlarında Bibo 1.0.0 sosyal görselini kullanıyor
+- **Yeni site tasarımı:** ana sayfalar ve blog, Bibo'nun teal ve mint paletini, kendi sunucumuzdaki Space Grotesk ve Manrope fontlarını, yuvarlak kartları, kompakt yapışkan başlığı, hap navigasyonu ve site genelinde ortak Açık/Koyu/Sistem tema düğmesini kullanıyor
+- **Python tarzı kurulum sihirbazı:** `BiboSetup.exe` Install Now ve Customize installation sayfaları, Optional Features, Advanced Options, ilerleme günlüğü ve Setup was successful bitiş sayfası sunuyor; başlıkta gerçek Bibo `[B]` logosu var, kurulum ve kaldırıcı `tools/installer/bibo.ico` ikonunu kullanıyor
+- **Windows Yüklü uygulamalar:** kurulum, **Bibo Language 1.1.0** kaydını Bibo Language yayıncısıyla; kurulum tarihi, bağlantılar, sürüm alanları ve Bibo ikonuyla yazıyor; Windows Ayarlar -> Yüklü uygulamalar aramasında `bibo` diye aratınca çıkıyor
+- **VS Code eklentisi 0.6.0:** `.bibo` dosyaları için Gezgin'de Bibo `[B]` dosya ikonunu ekliyor; sözdizimi renklendirme, oynat düğmesi, REPL komutu ve Code Runner desteği de var (12 Node.js kontrolü); `bibo-0.6.0.vsix` dosyasını indir
+- **Repo ve proje dosyaları:** kökte artık yalnızca `bibo/`, `docs/`, `examples/`, `tests/`, `tools/` ve temel dosyalar var; site `docs/website/`, launcher `bibo/launcher.py`, eklenti `tools/vscode/` ve kurulum kaynağı `tools/installer/` altında
+- **Issue ve güvenlik:** `.github/ISSUE_TEMPLATE/` altında Bug report ve Feature request formları var; [`SECURITY.md`](SECURITY.md) güvenlik sorunlarının GitHub Security Advisories üzerinden özel olarak nasıl bildirileceğini anlatıyor
+- **Testler:** 648 test var; iki dilli site, blog, sosyal kart, yönlendirmeler, tema düğmesi ve yeni tasarım kontrolleri dahil
+
 ## v1.0.0'da neler var?
 
 - **Hızlı launcher (`bibo/launcher.py`):** `bibo.cmd` ve benchmark aracı CLI'yi `python -S bibo/launcher.py` ile çalıştırır; Python'un `runpy` ve `site` başlangıç yükü atlanır. `python -m bibo` yedek olarak duruyor
@@ -59,7 +70,7 @@ Varsayılan hızlı arka uç ve v1.0 launcher'ı ile Bibo, aşağıdaki benchmar
 - **Şifre yardımcıları:** `web.password_hash(password, iterations = 200000)` ve `web.verify_password(password, stored)` şifreleri rastgele tuzla PBKDF2-HMAC-SHA256 ile hash'ler ve denetler; kendi tablon için küçük yardımcılardır, kullanıcı hesabı sistemi değildir
 - **Şablon `for-else`:** `{% for item in items %}...{% else %}...{% endfor %}` `else` dalını yalnızca döngü boşsa işler; listeler, metinler, map anahtarları, kümeler ve çift döngüleri için geçerlidir
 - **Dosya yardımcıları:** `files.is_file(path)` ve `files.is_dir(path)` dosya ile klasörü ayırır
-- **VS Code eklentisi 0.5.0:** yeni web ve dosya yardımcı adlarını v0.11.0 sözdizimiyle birlikte renklendirir ve `.bibo` dosyalarına Gezgin'de Bibo `[B]` dosya ikonunu verir
+- **VS Code eklentisi 0.5.0:** yeni web ve dosya yardımcı adlarını v0.11.0 sözdizimiyle birlikte renklendirir
 - **Testler:** `tests/test_v12.py` iki motorda 14 test ekler (gövde sınırları, canlı sunucuda 413, form/JSON/başlıkta CSRF, for-else, şifreler, dosya yardımcıları, 100 rastgele dil paketi ifadesi ve 40 rastgele finally akışı); o sürümde toplam 643 test vardı ve yeni grup `bibo test v12 -v` ile çalışır
 - **Vitrin:** siteye kendi önizlemesi ve notes, `web.bibo`, `files.bibo` kaynaklarıyla v0.12.0 `web-hardening` girişi eklendi
 - **Kümeler:** `{1, 2, 3}` ile yazılan sıralı kümeler (boş `{}` map olarak kalır; boş küme için `set()`), `|` birleşim, `&` kesişim, `-` fark, `^` simetrik fark, `add` / `remove` / `discard`, `len`, `in`, `for`, eşitlik, `{1, 2}` ya da `set()` olarak yazdırma, şablon desteği ve liste/map gibi değerler için anlaşılır hatalar
@@ -111,7 +122,7 @@ Bibo v1.0.0, v0.6.0'daki tüm dil özelliklerini içerir:
 - `for` döngüsünde `range(...)` tembel bir yineleyici kullanır, önce listenin tamamını oluşturmaz; değer olarak kullanılan `range(...)` yine normal liste döndürür
 - Standart kütüphane: yeni `json` (`parse`, `stringify`, `pretty`) ve `time` (`timestamp`, `today`, `now`, `clock`, `sleep`) dahil on modül; ayrıca `files`, `lists`, `maps`, `math`, `random`, `sqlite`, `text` ve `web`
 - Hazır fonksiyonlar: `is_number(value)` ve `exit(code?)`; `args` betik adından sonraki komut satırı argümanlarını tutar
-- VS Code eklentisi 0.5.0 `try`, `catch`, `finally`, `is_number`, `exit`, `**`, bit düzeyi işlemleri, küme fonksiyonlarını, birleşik atama işlemlerini ve yeni web ile dosya yardımcı adlarını renklendirir; ayrıca `.bibo` dosyaları için Gezgin'de Bibo `[B]` dosya ikonunu gösterir
+- VS Code eklentisi 0.5.0 `try`, `catch`, `finally`, `is_number`, `exit`, `**`, bit düzeyi işlemleri, küme fonksiyonlarını, birleşik atama işlemlerini ve yeni web ile dosya yardımcı adlarını renklendirir
 - VS Code eklentisinde Code Runner desteği: Code Runner kuruluysa ve bir `.bibo` dosyası açıldığında eklenti, kullanıcı ayarlarındaki `code-runner.executorMapByFileExtension` ayarına `".bibo": "bibo"` girdisini ekler (kullanıcı daha önce kendi `.bibo` girdisini yazmadıysa); böylece Code Runner'ın **Run Code** düğmesi de Bibo dosyalarını çalıştırır. Code Runner'ın diğer varsayılanları değişmez
 - Bibo hiç kurulu değilse indirme bağlantısı gösteren uyarı: Bibo'nun oynat düğmesi ve **Bibo: Open Bibo REPL** komutu, `BiboSetup.exe` indirme adresini yazar ve **Open download page** düğmesi sunar
 - `tools/vscode/` klasöründeki `axdeshwid.bibo` 0.5.0 VS Code eklentisi: `.bibo` dosyaları için sözdizimi renklendirme ve düzenleyici başlığındaki oynat düğmesiyle dosyayı kaydedip terminalde çalıştırma
@@ -171,10 +182,10 @@ Code Runner da kuruluysa **Run Code** düğmesi artık `.bibo` dosyalarıyla da 
 
 Bibo'nun kendisi hiç kurulu değilse (örneğin yalnızca eklentiyi kurduysan) Bibo'nun oynat düğmesi ve **Bibo: Open Bibo REPL** komutu, indirme bağlantısını gösteren bir uyarı ve **Open download page** düğmesi çıkarır.
 
-Kurulum VS Code'u bulamadıysa ya da eklentiyi atladıysan [en son sürümden](https://github.com/axdeshwid/bibo/releases/latest) `bibo-0.5.0.vsix` dosyasını indir ve şu komutla kur:
+Kurulum VS Code'u bulamadıysa ya da eklentiyi atladıysan [en son sürümden](https://github.com/axdeshwid/bibo/releases/latest) `bibo-0.6.0.vsix` dosyasını indir ve şu komutla kur:
 
 ```bash
-code --install-extension bibo-0.5.0.vsix
+code --install-extension bibo-0.6.0.vsix
 ```
 
 VS Code içinde **Extensions: Install from VSIX...** komutuyla indirdiğin dosyayı seçmek de olur. Eklentiyi kaldırmak için `code --uninstall-extension axdeshwid.bibo` yazabilirsin.
@@ -183,7 +194,7 @@ Kaynak klasöründen kendin derlemek istersen:
 
 ```bash
 python tools/build_vscode_extension.py
-code --install-extension dist/bibo-0.5.0.vsix
+code --install-extension dist/bibo-0.6.0.vsix
 ```
 
 ### Kaynak klasöründen
@@ -229,7 +240,7 @@ Bu komut, bu depoyu klonladığın klasörden `bibo-lang` paketini, standart kü
 python tools/build_installer.py
 ```
 
-Bu komut .NET Framework 4.x ile gelen C# derleyicisini (`csc.exe`, Windows'ta) kullanır. `tools/build_vscode_extension.py` ile `dist/bibo-0.5.0.vsix` dosyasını yeniden üretir, `dist/BiboSetup.exe` dosyasını oluşturur ve ikisini de kurulumun içine gömer. Dışarıdan hiçbir şey indirmez.
+Bu komut .NET Framework 4.x ile gelen C# derleyicisini (`csc.exe`, Windows'ta) kullanır. `tools/build_vscode_extension.py` ile `dist/bibo-0.6.0.vsix` dosyasını yeniden üretir, `dist/BiboSetup.exe` dosyasını oluşturur ve ikisini de kurulumun içine gömer. Dışarıdan hiçbir şey indirmez.
 
 ### Merhaba, Bibo!
 
@@ -1072,7 +1083,7 @@ Bibo'nun web tarzı Python çerçevelerinden bilerek farklı: sınıf ve dekorat
 `bibo` komutunu (ya da kaynak klasörde `python -m bibo` komutunu) argümansız çalıştırınca REPL açılır. Yazdığın her satırı hemen çalıştırır ve ifadelerin sonucunu ekrana yazar:
 
 ```text
-Bibo 1.0.0 - interactive shell
+Bibo 1.1.0 - interactive shell
 Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit.
 Try: print("Hello!")   or   2 + 3 * 4   or   import math
 Tip: blocks use { }, indentation is free, and a line ending in an
@@ -1301,7 +1312,7 @@ Bibo/
 │   ├── vscode/          # VS Code eklentisinin kaynağı
 │   ├── self_check.py    # tek komutla kontrol aracı
 │   ├── profile_bibo.py  # iki arka uç için aşama süreleri ve cProfile
-│   ├── build_vscode_extension.py # dist/bibo-0.5.0.vsix dosyasını üretir
+│   ├── build_vscode_extension.py # dist/bibo-0.6.0.vsix dosyasını üretir
 │   ├── build_installer.py # dist/BiboSetup.exe dosyasını (ve vsix'i) üretir
 │   └── test_vscode_extension.js # eklenti kontrolleri (Node.js)
 ├── first_program.bibo   # yeni başlayanlar için ilk program
@@ -1363,7 +1374,7 @@ python tools/benchmarks/run_benchmarks.py                        # CPython ile h
 python tools/benchmarks/run_benchmarks.py --backend vm           # aynısı referans VM ile
 python tools/profile_bibo.py tools/benchmarks/fib.bibo           # aşama süreleri ve cProfile
 node tools/test_vscode_extension.js                        # VS Code eklentisi için 12 kontrol
-python tools/build_vscode_extension.py                     # dist/bibo-0.5.0.vsix oluştur
+python tools/build_vscode_extension.py                     # dist/bibo-0.6.0.vsix oluştur
 python tools/build_installer.py                            # dist/BiboSetup.exe oluştur (ve vsix)
 ```
 
@@ -1394,10 +1405,11 @@ Türkçe anlatımlar: [`docs/tr/getting-started.md`](docs/tr/getting-started.md)
 | **v0.11.0** | Dil paketi: bit düzeyi işlemler, kümeler, dilim adımı, `finally`, `json` ve `time` modülleri, VS Code eklentisi 0.4.0 ve tazelenmiş dokümanlar | Bitti |
 | **v0.12.0** | Web sıkılaştırma: gövde ve yükleme sınırları, CSRF yardımcıları, şifre yardımcıları, şablon `for-else`, `files.is_file` / `is_dir`, VS Code eklentisi 0.5.0, `web-hardening` vitrin girişi ve tazelenmiş dokümanlar | Bitti |
 | **v1.0.0** | İlk kararlı sürüm: hızlı launcher, v1.0 hız hedefleri (hesaplamada 0,8-1,1 kat, launcher başlangıcı 0,055 sn), eksiksiz dil/standart kütüphane/web araç seti, 646 test, VS Code eklentisi 0.5.0, installer, Bibo ile üretilen site ve eksiksiz İngilizce/Türkçe dokümanlar | Bitti |
+| **v1.1.0** | Bibo Blog, ortak tema düğmeli yeni teal ve mint site tasarımı, Bibo logolu kurulum sihirbazı ve Windows Yüklü uygulamalar kaydı, `[B]` dosya ikonlu VS Code eklentisi 0.6.0, daha temiz repo düzeni, issue şablonları ve güvenlik politikası, 648 test | Bitti |
 
 ## Katkı
 
-Hata bildirimleri, sorular ve pull request'ler memnuniyetle karşılanır. Bir değişiklik göndermek istersen:
+Hata bildirimleri, sorular ve pull request'ler memnuniyetle karşılanır. [Issue takipçisindeki](https://github.com/axdeshwid/bibo/issues) **Bug report** veya **Feature request** formunu kullan; güvenlik sorunlarını [`SECURITY.md`](SECURITY.md) dosyasında anlatıldığı gibi özel olarak bildir. Bir değişiklik göndermek istersen:
 
 - Önce `bibo test` çalıştır; yeni davranış için test ekle.
 - Kodu sade tut. `bibo/` içindeki dosyalar baştan sona okunacak şekilde yazıldı.

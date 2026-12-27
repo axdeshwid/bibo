@@ -1,76 +1,58 @@
-# Release post for v1.0.0 (GitHub Discussions -> Announcements)
+# Release post for v1.1.0 (GitHub Discussions -> Announcements)
 
 Create it at: repository -> Discussions -> New discussion -> Announcements.
 If the Discussions tab is missing, enable it in Settings -> Features.
 
-**Title:** Bibo v1.0.0 is here: first stable release, faster launcher and complete docs
+**Title:** Bibo v1.1.0 is here: Bibo Blog, a new website design and installer updates
 
 ---
 
 Hi, I'm Axdesh. I'm learning how programming languages work by building one
-from scratch in Python. Today Bibo reaches **v1.0.0**, its first stable
-release.
+from scratch in Python. Today Bibo reaches **v1.1.0**.
 
-Bibo is a small, readable language with no dependencies. The parser, bytecode
-compiler, reference VM, fast Python backend, standard library, web toolkit,
-templates and even the project website are in the repository, and every
-feature is tested on both engines.
+The language runtime is the same stable 1.0 runtime; this release is about the
+website, the Windows installer, the VS Code extension and the project files.
 
-What is in 1.0:
+What is new in 1.1:
 
-- **A faster launcher:** `bibo/launcher.py` runs the CLI with `python -S`,
-  without Python's `runpy` and `site` startup work. `bibo.cmd` uses it, and
-  the installer puts it on PATH.
-- **v1.0 speed results:** through the launcher, the fast backend runs the
-  benchmark programs in 0.8x to 1.1x of CPython 3.11 (including startup) and
-  starts in 0.055 s vs 0.057 s. The `python -m bibo` fallback is still there;
-  its startup is 0.094 s (1.6x) because of `runpy`, and the docs report both
-  rows.
-- **The complete language:** maps, slicing with steps, sets, bitwise
-  operators, `try` / `catch` / `finally`, closures, default parameters,
-  unpacking, f-strings, lazy `range` loops and modules.
-- **Ten standard library modules written in Bibo:** `math`, `text`, `lists`,
-  `random`, `maps`, `files`, `json`, `time`, `web` and `sqlite`.
-- **A small web toolkit:** route maps, safe escaping templates with
-  inheritance, filters and `{% for %}...{% else %}`, static files, signed
-  sessions, flash messages, middleware, custom error pages, uploads, body
-  limits with 413 responses, CSRF helpers, password hashing/verification,
-  SQLite and the Bibo Notes example app.
-- **Tools:** VS Code extension 0.5.0, Windows installer `BiboSetup.exe`, the
-  website built by Bibo itself at https://axdeshwid.github.io/bibo/, 646
-  tests, and a release check that validates versions, docs, benchmarks and
-  assets.
+- **Bibo Blog:** release posts now live in their own blog section at
+  https://axdeshwid.github.io/bibo/blog/. The first post, Announcing Bibo
+  1.0.0, is at https://axdeshwid.github.io/bibo/blog/2026/12/26/Bibo-1.0.0/
+  with English and Turkish versions and a large social card.
+- **New website design:** the site uses Bibo's teal and mint palette,
+  self-hosted Space Grotesk and Manrope fonts, rounded cards, pill navigation,
+  a compact sticky header and a dark teal footer. A Light/Dark/System theme
+  switch is shared across the main site and the blog.
+- **Installer updates:** `BiboSetup.exe` has the Python-style wizard with
+  Install Now and Customize installation, the real Bibo `[B]` logo in the
+  header and a Bibo icon for the executable. It registers **Bibo Language
+  1.1.0** in Windows Installed apps, so searching for `bibo` finds it.
+- **VS Code extension 0.6.0:** `.bibo` files now get the Bibo `[B]` file icon
+  in the Explorer. Syntax highlighting, the Run button, the REPL command and
+  Code Runner support are still included.
+- **Project files:** the repository root is cleaner (`bibo/`, `docs/`,
+  `examples/`, `tests/`, `tools/`), the website is bilingual, and
+  `.github/ISSUE_TEMPLATE/` plus `SECURITY.md` make bug reports, feature
+  requests and private security reports easier.
+- **Tests:** 648 tests, including the website, blog, social card, redirects,
+  theme switch and new design checks.
 
-A small taste of the language:
-
-```bibo
-import json
-
-fn safe_divide(a, b) {
-    try {
-        return a / b
-    } catch err {
-        return "error: " + err
-    } finally {
-        print("checked")
-    }
-}
-
-tags = {"bibo", "web", "bibo", 1 << 3}
-print(tags | {"learning"})
-print(safe_divide(10, 2))
-print(json.stringify({"slices": "abcdef"[::2]}))
-```
+The benchmark numbers are still the v1.0.0 results: through the launcher the
+fast backend runs the compute benchmarks in 0.8x to 1.1x of CPython 3.11 and
+launcher startup is 0.055 s vs 0.057 s.
 
 ### Get it
 
 - Windows installer: `BiboSetup.exe` (needs Python 3.10 or newer) and the
-  `bibo-0.5.0.vsix` VS Code extension from the release page.
+  `bibo-0.6.0.vsix` VS Code extension from the release page.
+- Upgrading from 1.0.0: run the new installer with Install Now and check
+  `bibo --version` in a new terminal; it prints `Bibo 1.1.0`.
 - From source: `python -S bibo/launcher.py run examples/hello.bibo`, or the
   fallback `python -m bibo`.
-- Run everything: `bibo test` runs all 646 tests; the website is rebuilt with
-  `bibo run docs/website/site.bibo build _site`.
+- Run everything: `bibo test` runs all 648 tests; the website and blog are
+  rebuilt with `bibo run docs/website/site.bibo build _site`.
+
+Full notes: https://github.com/axdeshwid/bibo/releases/tag/v1.1.0
 
 Thank you to everyone who followed along, tried the language, read the code
-or pointed out mistakes. Ideas that are not part of 1.0 stay in the post-v1
-parking area; the stable core is ready to use and learn from.
+or pointed out mistakes.

@@ -210,7 +210,7 @@ class WebsiteTests(unittest.TestCase):
         self.assertIn('<meta name="twitter:card" content="summary_large_image">', page)
         self.assertIn('<meta name="twitter:title" content="Announcing Bibo 1.0.0 | Bibo Blog">', page)
         self.assertIn('<meta name="twitter:image" content="https://axdeshwid.github.io/bibo/assets/release-v1.0.0-card.png">', page)
-        self.assertIn('href="blog/2026/12/26/Bibo-1.0.0/"', self.pages["index.html"])
+        self.assertIn('href="blog/"', self.pages["index.html"])
         self.assertNotIn('property="og:image"', self.pages["index.html"])
         card = self.output / "assets" / "release-v1.0.0-card.png"
         data = card.read_bytes()
@@ -262,7 +262,7 @@ class WebsiteTests(unittest.TestCase):
         self.assertIn('<meta property="og:url" content="https://axdeshwid.github.io/bibo/tr/blog/2026/12/26/Bibo-1.0.0/">', tr_page)
         self.assertIn('<link rel="canonical" href="https://axdeshwid.github.io/bibo/tr/blog/2026/12/26/Bibo-1.0.0/">', tr_page)
         self.assertIn('<meta property="og:image" content="https://axdeshwid.github.io/bibo/assets/release-v1.0.0-card.png">', tr_page)
-        self.assertIn('href="blog/2026/12/26/Bibo-1.0.0/"', self.pages["tr/index.html"])
+        self.assertIn('href="blog/"', self.pages["tr/index.html"])
         for name, canonical in (
             ("releases/v1.0.0.html", "https://axdeshwid.github.io/bibo/blog/2026/12/26/Bibo-1.0.0/"),
             ("tr/releases/v1.0.0.html", "https://axdeshwid.github.io/bibo/tr/blog/2026/12/26/Bibo-1.0.0/"),

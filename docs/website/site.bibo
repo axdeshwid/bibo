@@ -1097,73 +1097,70 @@ fn build_blog_index(version, lang = "en") {
     values = page_values(links, title, description, "blog", version)
     values["page_url"] = SITE_URL + page_path
     values["og_image"] = SITE_URL + "assets/release-v1.0.0-card.png"
-    values["og_image_alt"] = "Bibo " + version + " release card: the teal [B] logo and the title Bibo " + version + "."
+    values["og_image_alt"] = "Bibo 1.0.0 release card: the teal [B] logo and the title Bibo 1.0.0."
     return web.render_file(template, values)
 }
 
 fn build_release(version, lang = "en") {
-    if version != "1.0.0" {
-        return ""
-    }
+    # The Bibo 1.0.0 release post stays at its date-based blog URL.
+    post_version = "1.0.0"
     links = blog_post_links("en")
-    title = "Announcing Bibo " + version + " | Bibo Blog"
-    description = "Bibo " + version + " is out: a fast launcher, final speed work, a complete web toolkit with templates and SQLite, a website built with Bibo itself and 647 tests."
+    title = "Announcing Bibo " + post_version + " | Bibo Blog"
+    description = "Bibo " + post_version + " is out: a fast launcher, final speed work, a complete web toolkit with templates and SQLite, a website built with Bibo itself and 647 tests."
     template = "release-v1.0.0.html"
-    footer_note = "Bibo " + version + " release"
+    footer_note = "Bibo " + post_version + " release"
     page_path = "blog/2026/12/26/Bibo-1.0.0/index.html"
     page_url = SITE_URL + "blog/2026/12/26/Bibo-1.0.0/"
     release_date = "Dec. 26, 2026"
     if lang == "tr" {
         links = blog_post_links("tr")
-        title = "Bibo " + version + " duyuruldu | Bibo Blog"
-        description = "Bibo " + version + " çıktı: hızlı launcher, son hız çalışması, şablonlar ve SQLite içeren eksiksiz web araç seti, Bibo ile üretilen site ve 647 test."
+        title = "Bibo " + post_version + " duyuruldu | Bibo Blog"
+        description = "Bibo " + post_version + " çıktı: hızlı launcher, son hız çalışması, şablonlar ve SQLite içeren eksiksiz web araç seti, Bibo ile üretilen site ve 647 test."
         template = "tr/release-v1.0.0.html"
-        footer_note = "Bibo " + version + " sürümü"
+        footer_note = "Bibo " + post_version + " sürümü"
         page_path = "tr/blog/2026/12/26/Bibo-1.0.0/index.html"
         page_url = SITE_URL + "tr/blog/2026/12/26/Bibo-1.0.0/"
         release_date = "26 Aralık 2026"
     }
-    values = page_values(links, title, description, "release", version, footer_note)
-    values["release_version"] = version
+    values = page_values(links, title, description, "release", post_version, footer_note)
+    values["release_version"] = post_version
     values["release_date"] = release_date
     values["page_url"] = page_url
     values["blog_href"] = "../../../../"
     values["og_type"] = "article"
     values["og_image"] = SITE_URL + "assets/release-v1.0.0-card.png"
-    values["og_image_alt"] = "Bibo " + version + " release card: the teal [B] logo and the title Bibo " + version + "."
+    values["og_image_alt"] = "Bibo " + post_version + " release card: the teal [B] logo and the title Bibo " + post_version + "."
     values["vsix_name"] = "bibo-" + extension_version() + ".vsix"
     return web.render_file(template, values)
 }
 
 fn build_release_redirect(version, lang = "en") {
-    if version != "1.0.0" {
-        return ""
-    }
+    post_version = "1.0.0"
     og_image = SITE_URL + "assets/release-v1.0.0-card.png"
     if lang == "tr" {
         values = {
             "html_lang": "tr",
-            "title": "Bibo " + version + " duyuruldu | Bibo Blog",
-            "description": "Bibo " + version + " çıktı: hızlı launcher, son hız çalışması, şablonlar ve SQLite içeren eksiksiz web araç seti, Bibo ile üretilen site ve 647 test.",
+            "title": "Bibo " + post_version + " duyuruldu | Bibo Blog",
+            "description": "Bibo " + post_version + " çıktı: hızlı launcher, son hız çalışması, şablonlar ve SQLite içeren eksiksiz web araç seti, Bibo ile üretilen site ve 647 test.",
             "canonical_url": SITE_URL + "tr/blog/2026/12/26/Bibo-1.0.0/",
             "redirect_href": "../blog/2026/12/26/Bibo-1.0.0/",
             "fallback_href": "../blog/2026/12/26/Bibo-1.0.0/index.html",
             "fallback_text": "Bu sürüm duyurusu yeni adresine taşındı:",
             "og_image": og_image,
-            "og_image_alt": "Bibo " + version + " sürüm kartı: teal [B] logosu ve Bibo " + version + " başlığı."
+            "og_image_alt": "Bibo " + post_version + " sürüm kartı: teal [B] logosu ve Bibo " + post_version + " başlığı."
         }
         return web.render_file("release-redirect.html", values)
     }
     values = {
         "html_lang": "en",
-        "title": "Announcing Bibo " + version + " | Bibo Blog",
-        "description": "Bibo " + version + " is out: a fast launcher, final speed work, a complete web toolkit with templates and SQLite, a website built with Bibo itself and 647 tests.",
+        "title": "Announcing Bibo " + post_version + " | Bibo Blog",
+        "description": "Bibo " + post_version + " is out: a fast launcher, final speed work, a complete web toolkit with templates and SQLite, a website built with Bibo itself and 647 tests.",
         "canonical_url": SITE_URL + "blog/2026/12/26/Bibo-1.0.0/",
         "redirect_href": "../blog/2026/12/26/Bibo-1.0.0/",
         "fallback_href": "../blog/2026/12/26/Bibo-1.0.0/index.html",
         "fallback_text": "This release announcement has moved to its new home:",
         "og_image": og_image,
-        "og_image_alt": "Bibo " + version + " release card: the teal [B] logo and the title Bibo " + version + "."
+        "og_image_alt": "Bibo " + post_version + " release card: the teal [B] logo and the title Bibo " + post_version + "."
     }
     return web.render_file("release-redirect.html", values)
 }

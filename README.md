@@ -6,15 +6,15 @@
 
 > New to Bibo and speak Turkish? [`docs/tr/getting-started.md`](docs/tr/getting-started.md) is a step-by-step beginner guide (in Turkish), with a ready-to-edit `first_program.bibo` and a double-clickable `bibo.cmd` launcher.
 
-**Website: [axdeshwid.github.io/bibo](https://axdeshwid.github.io/bibo/)** shows every web release with a live browser preview and its source code, the full release timeline, speed and ease comparisons and a short language tour. The website is built by Bibo itself: [`docs/website/site.bibo`](docs/website/site.bibo) and the templates in [`docs/website/templates/`](docs/website/templates/) produce it on every push to `main`. It is bilingual: English at the root and Turkish under `tr/`, with a language switch on every page.
+**Website: [axdeshwid.github.io/bibo](https://axdeshwid.github.io/bibo/)** shows every web release with a live browser preview and its source code, the full release timeline, speed and ease comparisons and a short language tour. The site has a **[Bibo Blog](https://axdeshwid.github.io/bibo/blog/)** for release posts and uses Bibo's own teal and mint design with a Light/Dark/System theme switch. The website is built by Bibo itself: [`docs/website/site.bibo`](docs/website/site.bibo) and the templates in [`docs/website/templates/`](docs/website/templates/) produce it on every push to `main`. It is bilingual: English at the root and Turkish under `tr/`, with a language switch on every page.
 
 Bibo is a small programming language written from scratch in Python. I started it to learn how programming languages work, and I am growing it in public one version at a time.
 
 The implementation is about 10,800 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a reference stack VM, a fast Python backend, `web` and `sqlite` standard library engines, a template engine, a REPL and a module loader. The standard library is about 1,900 lines of Bibo in ten modules (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`), and the test suite has 648 tests. The VS Code extension in `tools/vscode/` has its own 12 Node.js checks.
 
-**Current version: v1.0.0** is the first stable release. It adds the fast `bibo/launcher.py` (used by `bibo.cmd`), the final speed work and benchmark protocol that meet the v1.0 targets (0.8x-1.1x of CPython on the compute benchmarks and 0.055 s launcher startup through the launcher; the `python -m bibo` startup row stays as a 1.6x reference), and complete documentation for the whole language, the ten standard library modules, the hardened web toolkit (body limits, CSRF, passwords, `for-else`), the sets/bitwise/slice-step/`finally` language pack, the Bibo-built website and the VS Code extension 0.5.0. Changes for each release are listed in [CHANGELOG.md](CHANGELOG.md).
+**Current version: v1.1.0** is the latest release. The language, compiler, virtual machine, standard library and benchmark numbers are the same stable v1.0.0 runtime (fast `bibo/launcher.py`, 0.8x-1.1x of CPython on the compute benchmarks and 0.055 s launcher startup through the launcher; the `python -m bibo` startup row stays as a 1.6x reference). This release adds the Bibo Blog, the new teal and mint website design with a Light/Dark/System theme switch, the Python-style installer wizard with the real Bibo logo and Bibo Language 1.1.0 entry in Windows Installed apps, the VS Code extension 0.6.0 with the Bibo `[B]` file icon, a cleaner repository layout, issue templates and a security policy. Changes for each release are listed in [CHANGELOG.md](CHANGELOG.md).
 
-Version labels such as v0.10.0 and v0.12.0 elsewhere in the repository are historical: they mark the release that introduced a web feature, the old release notes in `docs/github/` and the benchmark files kept for comparison. They are not the current version. v1.0.0 includes all of those features, and the current results are in `tools/benchmarks/results/v1.0.0-python.json` and `v1.0.0-vm.json`. The VS Code extension is versioned separately (0.5.0); the language and installer report `1.0.0`.
+Version labels such as v0.10.0 and v0.12.0 elsewhere in the repository are historical: they mark the release that introduced a web feature, the old release notes in `docs/github/` and the benchmark files kept for comparison. They are not the current version. v1.1.0 includes all of those features, and the latest benchmark results are in `tools/benchmarks/results/v1.0.0-python.json` and `v1.0.0-vm.json`. The VS Code extension is versioned separately (0.6.0); the language and installer report `1.1.0`.
 
 ## Bibo vs Python at a glance
 
@@ -47,6 +47,17 @@ I am building Bibo to learn how languages are made, so the code is kept small en
 
 With the default fast backend and the v1.0 launcher, Bibo runs the benchmarks below in 0.8x to 1.1x of CPython's time (process startup included), down from about 3 to 40 times slower in v0.6.0. The `python -m bibo` fallback adds Python's `runpy` startup cost and is reported separately. It still does not introduce a new programming paradigm. If you need maximum speed or a large ecosystem today, Python, JavaScript or Rust are better tools. Bibo is meant for learning, small scripts and anyone curious about how a compiler, a virtual machine, a second execution backend and a tiny web framework work.
 
+## What is new in v1.1.0
+
+- **Bibo Blog:** the website has a separate blog section at [axdeshwid.github.io/bibo/blog](https://axdeshwid.github.io/bibo/blog/) with a card-based latest posts list. The Bibo 1.0.0 release post lives at [blog/2026/12/26/Bibo-1.0.0](https://axdeshwid.github.io/bibo/blog/2026/12/26/Bibo-1.0.0/) and has Open Graph and Twitter cards with the Bibo 1.0.0 social image
+- **New website design:** every main page and blog page uses Bibo's teal and mint palette, self-hosted Space Grotesk and Manrope fonts, rounded cards, a compact sticky header with pill navigation and a Light/Dark/System theme switch that is shared across the site
+- **Python-style installer wizard:** `BiboSetup.exe` has Install Now and Customize installation pages, Optional Features, Advanced Options, a progress log and a Setup was successful finish page; the header uses the real Bibo `[B]` logo, and the installer and uninstaller use `tools/installer/bibo.ico`
+- **Windows Installed apps:** the installer registers **Bibo Language 1.1.0** under publisher Bibo Language with install date, URLs, version fields and the Bibo icon, so searching for `bibo` in Windows Settings -> Installed apps finds it
+- **VS Code extension 0.6.0:** adds the Bibo `[B]` file icon for `.bibo` files in the Explorer, along with syntax highlighting, the Run button, the REPL command and Code Runner support (12 Node.js checks); download `bibo-0.6.0.vsix`
+- **Repository and project files:** the root now keeps only `bibo/`, `docs/`, `examples/`, `tests/`, `tools/` and the essential files; the website is in `docs/website/`, the launcher in `bibo/launcher.py`, the extension in `tools/vscode/` and the installer source in `tools/installer/`
+- **Issues and security:** `.github/ISSUE_TEMPLATE/` has Bug report and Feature request forms, and [`SECURITY.md`](SECURITY.md) explains how to report security problems privately through GitHub Security Advisories
+- **Tests:** the suite has 648 tests, including the bilingual website, blog, social card, redirects, theme switch and new site design checks
+
 ## What is in v1.0.0
 
 - **Fast launcher (`bibo/launcher.py`):** `bibo.cmd` and the benchmark harness run the CLI with `python -S bibo/launcher.py`, skipping Python's `runpy` and `site` startup work. `python -m bibo` stays as a fallback
@@ -58,7 +69,7 @@ With the default fast backend and the v1.0 launcher, Bibo runs the benchmarks be
 - **Password helpers:** `web.password_hash(password, iterations = 200000)` and `web.verify_password(password, stored)` hash and check passwords with PBKDF2-HMAC-SHA256 and a random salt; they are small helpers for your own table, not a user account system
 - **Template `for-else`:** `{% for item in items %}...{% else %}...{% endfor %}` renders the `else` branch only when the loop is empty, for lists, strings, map keys, sets and pair loops
 - **Files helpers:** `files.is_file(path)` and `files.is_dir(path)` tell files and folders apart
-- **VS Code extension 0.5.0:** highlights the new web and files helper names along with the v0.11.0 syntax, and gives `.bibo` files the Bibo `[B]` file icon in the Explorer
+- **VS Code extension 0.5.0:** highlights the new web and files helper names along with the v0.11.0 syntax
 - **Tests:** `tests/test_v12.py` adds 14 tests on both engines (body limits, live server 413, CSRF in forms/JSON/headers, for-else, passwords, files helpers, 100 random language-pack expressions and 40 random finally flows); the suite then had 643 tests and `bibo test v12 -v` runs the group
 - **Showcase:** the website gains a v0.12.0 `web-hardening` entry with a self-contained preview and the notes, `web.bibo` and `files.bibo` sources
 - **Sets:** ordered sets written as `{1, 2, 3}` (an empty `{}` stays a map; `set()` makes an empty set), with `|` union, `&` intersection, `-` difference and `^` symmetric difference, `add` / `remove` / `discard`, `len`, `in`, `for`, equality, printing as `{1, 2}` or `set()`, template support and clear errors for lists or maps inside a set
@@ -110,7 +121,7 @@ Bibo v1.0.0 includes every language feature from v0.6.0:
 - `for` loops over `range(...)` use a lazy iterator and no longer build the whole list first; `range(...)` used as a value still returns a normal list
 - Standard library: ten modules including the new `json` (`parse`, `stringify`, `pretty`) and `time` (`timestamp`, `today`, `now`, `clock`, `sleep`), plus `files`, `lists`, `maps`, `math`, `random`, `sqlite`, `text` and `web`
 - Built-ins: `is_number(value)` and `exit(code?)`; `args` holds the command-line arguments after the script name
-- VS Code extension 0.5.0 highlights `try`, `catch`, `finally`, `is_number`, `exit`, `**`, bitwise operators, set built-ins, the augmented assignment operators and the new web and files helper names, and shows the Bibo `[B]` file icon for `.bibo` files in the Explorer
+- VS Code extension 0.5.0 highlights `try`, `catch`, `finally`, `is_number`, `exit`, `**`, bitwise operators, set built-ins, the augmented assignment operators and the new web and files helper names
 - Code Runner support in the VS Code extension: when Code Runner is installed and a `.bibo` file is opened, the extension adds `".bibo": "bibo"` to `code-runner.executorMapByFileExtension` in your user settings (only if you have not set a `.bibo` entry yourself), so Code Runner's **Run Code** button runs Bibo files too. Code Runner's other defaults stay as they are
 - A warning with the download link when Bibo is not installed: the Bibo play button and **Bibo: Open Bibo REPL** show where to download `BiboSetup.exe` and offer an **Open download page** button
 - VS Code extension `axdeshwid.bibo` 0.5.0 in `tools/vscode/`: syntax highlighting for `.bibo` files and a play button in the editor title that saves and runs the current file in a terminal
@@ -170,10 +181,10 @@ If Code Runner is also installed, its **Run Code** button works with `.bibo` fil
 
 If Bibo itself is not installed (for example when you installed only the extension), the Bibo play button and **Bibo: Open Bibo REPL** show a warning with the download link and an **Open download page** button.
 
-If the installer did not find VS Code or you skipped the extension, download `bibo-0.5.0.vsix` from the [latest release](https://github.com/axdeshwid/bibo/releases/latest) and install it with:
+If the installer did not find VS Code or you skipped the extension, download `bibo-0.6.0.vsix` from the [latest release](https://github.com/axdeshwid/bibo/releases/latest) and install it with:
 
 ```bash
-code --install-extension bibo-0.5.0.vsix
+code --install-extension bibo-0.6.0.vsix
 ```
 
 In VS Code you can also use **Extensions: Install from VSIX...** and pick the downloaded file. To remove the extension later, run `code --uninstall-extension axdeshwid.bibo`.
@@ -182,7 +193,7 @@ To build the extension from the source folder instead:
 
 ```bash
 python tools/build_vscode_extension.py
-code --install-extension dist/bibo-0.5.0.vsix
+code --install-extension dist/bibo-0.6.0.vsix
 ```
 
 ### From the source folder
@@ -228,7 +239,7 @@ This installs the `bibo-lang` package, the standard library files and a `bibo` c
 python tools/build_installer.py
 ```
 
-This needs the C# compiler that comes with .NET Framework 4.x (`csc.exe` on Windows). It writes `dist/BiboSetup.exe` and rebuilds `dist/bibo-0.5.0.vsix` with `tools/build_vscode_extension.py`, then embeds both in the installer. Nothing extra is downloaded.
+This needs the C# compiler that comes with .NET Framework 4.x (`csc.exe` on Windows). It writes `dist/BiboSetup.exe` and rebuilds `dist/bibo-0.6.0.vsix` with `tools/build_vscode_extension.py`, then embeds both in the installer. Nothing extra is downloaded.
 
 ### Hello, Bibo!
 
@@ -1071,7 +1082,7 @@ Bibo's web style is intentionally different from Python frameworks: no classes a
 Run `bibo` (or `python -m bibo` in the source folder) with no arguments to open the REPL. It runs each line as you type it and prints expression results:
 
 ```text
-Bibo 1.0.0 - interactive shell
+Bibo 1.1.0 - interactive shell
 Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit.
 Try: print("Hello!")   or   2 + 3 * 4   or   import math
 Tip: blocks use { }, indentation is free, and a line ending in an
@@ -1298,7 +1309,7 @@ Bibo/
 │   ├── vscode/          # VS Code extension source
 │   ├── self_check.py    # one-command check
 │   ├── profile_bibo.py  # phase timings and cProfile for either backend
-│   ├── build_vscode_extension.py # builds dist/bibo-0.5.0.vsix
+│   ├── build_vscode_extension.py # builds dist/bibo-0.6.0.vsix
 │   ├── build_installer.py # builds dist/BiboSetup.exe (and the vsix)
 │   └── test_vscode_extension.js # checks for the extension helpers (Node.js)
 ├── first_program.bibo   # starter file for new learners
@@ -1359,7 +1370,7 @@ python tools/benchmarks/run_benchmarks.py                        # compare speed
 python tools/benchmarks/run_benchmarks.py --backend vm           # the same with the reference VM
 python tools/profile_bibo.py tools/benchmarks/fib.bibo           # phase timings and cProfile
 node tools/test_vscode_extension.js                        # 12 checks for the VS Code extension
-python tools/build_vscode_extension.py                     # build dist/bibo-0.5.0.vsix
+python tools/build_vscode_extension.py                     # build dist/bibo-0.6.0.vsix
 python tools/build_installer.py                            # build dist/BiboSetup.exe (and the vsix)
 ```
 
@@ -1390,10 +1401,11 @@ Turkish guides: [`docs/tr/getting-started.md`](docs/tr/getting-started.md) (step
 | **v0.11.0** | Language pack: bitwise operators, sets, slice step, `finally`, `json` and `time` modules, VS Code extension 0.4.0 and refreshed docs | Done |
 | **v0.12.0** | Web hardening: body and upload limits, CSRF helpers, password helpers, template `for-else`, `files.is_file` / `is_dir`, VS Code extension 0.5.0, `web-hardening` showcase entry and refreshed docs | Done |
 | **v1.0.0** | First stable release: fast launcher, v1.0 speed targets met (0.8x-1.1x compute, 0.055 s launcher startup), full language/stdlib/web toolkit, 646 tests, VS Code extension 0.5.0, installer, Bibo-built website and complete English/Turkish docs | Done |
+| **v1.1.0** | Bibo Blog, new teal and mint site design with shared theme switch, installer wizard with Bibo logo and Windows Installed apps entry, VS Code extension 0.6.0 with the `[B]` file icon, cleaner repository layout, issue templates and security policy, 648 tests | Done |
 
 ## Contributing
 
-Bug reports, questions and pull requests are welcome. If you want to send a change:
+Bug reports, questions and pull requests are welcome. Use the **Bug report** or **Feature request** form on the [issue tracker](https://github.com/axdeshwid/bibo/issues), and report security problems privately as described in [`SECURITY.md`](SECURITY.md). If you want to send a change:
 
 - Run `bibo test` first, and add a test for new behavior.
 - Keep the code simple. The files in `bibo/` are meant to be readable from top to bottom.
