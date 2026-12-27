@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title }}</title>
+    <meta name="description" content="{{ description }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ title }}">
+    <meta name="twitter:description" content="{{ description }}">
+    <meta name="twitter:image" content="{{ og_image }}">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:image" content="{{ og_image }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="{{ og_image_alt }}">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="{{ page_url }}">
+    <meta property="og:locale" content="en_US">
+    <meta name="theme-color" content="#0f766e">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <link rel="alternate" type="application/rss+xml" title="Bibo Blog (RSS)" href="{{ feed_href }}">
+    <script type="application/ld+json">{{ jsonld | raw }}</script>
+    <link rel="icon" href="{{ assets }}favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ assets }}release.css">
+    <script src="{{ assets }}release-theme.js" defer></script>
+</head>
+<body>
+    <nav class="blog-nav">
+        <div class="blog-brand">
+            <a href="{{ blog_href }}"><img src="{{ assets }}logo.svg" alt=""><span>Bibo Blog</span></a>
+        </div>
+        <ul class="blog-nav-links">
+            <li><a href="{{ home_href }}">Home</a></li>
+            <li><a href="{{ timeline_href }}">Releases</a></li>
+            <li><a href="{{ showcase_href }}">Showcase</a></li>
+            <li><a href="{{ learn_href }}">Learn</a></li>
+            <li><a href="{{ github }}" rel="noopener">GitHub</a></li>
+            <li><a href="{{ lang_href }}" hreflang="{{ alternate_lang }}" lang="{{ alternate_lang }}">{{ lang_label }}</a></li>
+            <li class="theme-menu">
+                <button type="button" class="theme-button" data-theme-button aria-haspopup="true" aria-expanded="false" aria-controls="theme-menu" aria-label="Theme">◐</button>
+                <ul class="theme-choice" id="theme-menu" data-theme-menu role="menu">
+                    <li><button type="button" role="menuitemradio" data-theme-choice="light">Light</button></li>
+                    <li><button type="button" role="menuitemradio" data-theme-choice="dark">Dark</button></li>
+                    <li><button type="button" role="menuitemradio" data-theme-choice="system">System</button></li>
+                </ul>
+            </li>
+        </ul>
+    </nav>
+
+    <main id="main-content">
+        <header class="post-hero" id="bibo-{{ release_version }}-release">
+            <div class="post-wrap">
+                <a class="post-back" href="{{ blog_href }}">&larr; Bibo Blog</a>
+                <p class="post-kicker">Release &middot; {{ release_date }}</p>
+                <h1 class="post-title">{{ post_title }}</h1>
+                <p class="post-dek">{{ summary }}</p>
+                <div class="publish-date-author">{{ release_date }} &middot; The Bibo Team</div>
+            </div>
+        </header>
+
+        <article class="post-section">
+            <div class="post-wrap">
+                <div class="post">
+                    <p>Bibo {{ release_version }} is a hardening release. It adds no new syntax to learn: instead it makes the web toolkit, the Windows installer, the test pipeline and the website safer and easier to trust.</p>
+
+                    <p>You can get {{ release_version }} from the release page or check your version in a new terminal:</p>
+
+<pre><code>$ bibo --version
+Bibo {{ release_version }}</code></pre>
+
+                    <p>Download <a href="{{ latest_download }}/BiboSetup.exe"><code>BiboSetup.exe</code></a> if you are new, or read the <a href="{{ releases }}/tag/v{{ release_version }}">release notes for {{ release_version }}</a> for the complete list.</p>
+
+                    <h2 id="safer-web-defaults">Safer web defaults</h2>
+                    <p><code>web.sessions</code> no longer ships a public default secret. It requires a secret of at least 32 characters, accepts <code>secure = true</code> for HTTPS cookies and a server-side <code>max_age</code>, and cleans up expired session files. <code>web.random_secret()</code> makes a random secret and <code>web.regenerate_session(req)</code> rotates the session id after login. Expired sessions are rejected, and logout deletes the session file.</p>
+                    <p><code>web.cookie</code> and <code>web.delete_cookie</code> accept a <code>secure</code> flag, and <code>SameSite=None</code> without <code>secure = true</code> is rejected. Response header names and values are validated, so a line break in a header or cookie cannot split a response. The local server returns a generic <code>500 - Internal server error</code> page and logs the detail instead of leaking it to the client.</p>
+                    <p><code>web.fetch</code> accepts only <code>http://</code> and <code>https://</code> URLs, refuses redirects to other schemes and limits response bodies (1 MB by default). Template include loops are detected, and the template cache has a fixed limit.</p>
+
+                    <h2 id="an-installer-you-can-undo">An installer you can undo</h2>
+                    <p>The Windows installer now records a manifest of every file it installs. It refuses to overwrite a non-empty folder that was not created by Bibo, keeps untracked user files during uninstall and blocks an upgrade when an unknown file is present instead of guessing. Upgrades remove files that belonged to the previous Bibo manifest, restore the old installation if a step fails, and remove the old PATH entry when the install folder changes.</p>
+                    <p>Installed executables now carry <code>Bibo Setup</code>, product name, file version and product version metadata plus a DPI-aware application manifest. The Start Menu shortcut uses the Bibo icon. <code>tools/sign_installer.py</code> adds Authenticode signing when a certificate is supplied through <code>BIBO_SIGN_CERT</code>; releases without a certificate are still unsigned, so Windows may show the usual publisher warning.</p>
+
+                    <h2 id="tests-and-ci">Tests and continuous integration</h2>
+                    <ul>
+                        <li>New hardening tests cover sessions, cookies, header injection, <code>web.fetch</code>, generic 500 pages, SQLite transactions and BLOBs, template loops, cache limits and concurrent <code>run()</code> calls.</li>
+                        <li><code>tools/quality_check.py</code> checks Python and JSON syntax, pinned GitHub Actions, leftover conflict markers and JavaScript syntax.</li>
+                        <li><code>tools/test_installer.py</code> builds, installs, upgrades, uninstalls and attacks the installer in temporary folders without touching the registry or PATH.</li>
+                        <li>CI runs on Ubuntu (Python 3.10 to 3.14, with coverage on 3.13), Windows (3.10, 3.13 and 3.14) and macOS. Every workflow action is pinned to a full commit SHA. The website workflow runs the tests before it publishes, and CodeQL plus Dependabot keep an eye on the repository.</li>
+                    </ul>
+
+                    <h2 id="a-stronger-website-and-editor-experience">A stronger website and editor experience</h2>
+                    <p>The blog index, post pages, RSS feeds and sitemap are generated from one list in <code>docs/website/site.bibo</code>. This post is the first release written after that change. Pages now have correct canonical URLs, default social cards and JSON-LD for posts. The theme menu supports arrow keys, Home, End and Escape with proper ARIA state, and the site respects <code>prefers-reduced-motion</code>.</p>
+                    <p>The VS Code extension is now 0.7.0. It has Marketplace metadata and an icon, and its Code Runner entry uses the resolved launcher path (the setting, the project <code>bibo.cmd</code> or the installer folder) instead of requiring <code>bibo</code> on PATH.</p>
+
+                    <h2 id="upgrading-from-1-1-0">Upgrading from 1.1.0</h2>
+                    <p>Web apps that call <code>web.sessions(app, folder, secret)</code> should make sure the secret is at least 32 characters. Existing session files are invalidated because the stored format now includes an expiry; users simply sign in again. See the <a href="{{ github }}/blob/main/docs/web.md">web guide</a> and <a href="{{ github }}/blob/main/CHANGELOG.md">changelog</a> for details.</p>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    <footer class="blog-footer">
+        <div class="footer-wrap">
+            <div class="footer-row">
+                <div>
+                    <h4>Get help!</h4>
+                    <ul>
+                        <li><a href="{{ github }}/blob/main/README.md" rel="noopener">Documentation</a></li>
+                        <li><a href="{{ learn_href }}">Learn Bibo</a></li>
+                        <li><a href="{{ github }}/issues" rel="noopener">Report an issue</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Project</h4>
+                    <ul>
+                        <li><a href="{{ releases }}/tag/v{{ release_version }}" rel="noopener">Release notes</a></li>
+                        <li><a href="{{ timeline_href }}">All releases</a></li>
+                        <li><a href="{{ github }}/blob/main/CHANGELOG.md" rel="noopener">Changelog</a></li>
+                        <li><a href="{{ github }}/blob/main/LICENSE" rel="noopener">License (MIT)</a></li>
+                        <li><a href="{{ github }}" rel="noopener">Source code</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Social</h4>
+                    <div class="social-row">
+                        <a href="{{ home_href }}" aria-label="Website"><img src="{{ assets }}logo.svg" alt="Website"></a>
+                        <a href="{{ github }}" rel="noopener" aria-label="GitHub"><img src="{{ assets }}icons/github.svg" alt="GitHub"></a>
+                        <a href="https://bsky.app/profile/bibo-lang.bsky.social" rel="me noopener" aria-label="Bluesky"><img src="{{ assets }}icons/bluesky.svg" alt="Bluesky"></a>
+                    </div>
+                    <h4 class="footer-subhead">Releases</h4>
+                    <ul>
+                        <li><a href="{{ timeline_href }}">Release timeline</a></li>
+                        <li><a href="{{ releases }}/tag/v{{ release_version }}" rel="noopener">Bibo {{ release_version }}</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-attribution">
+                Built with Bibo itself. <a href="{{ github }}" rel="noopener">Source code on GitHub</a>.
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

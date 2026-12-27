@@ -27,7 +27,7 @@ If Bibo is not installed at all, the play button and **Bibo: Open Bibo REPL** sh
 
 ## Installing
 
-`BiboSetup.exe` adds this extension automatically when VS Code is found. Without the installer, download `bibo-0.6.0.vsix` from the [latest release](https://github.com/axdeshwid/bibo/releases/latest) and run `code --install-extension bibo-0.6.0.vsix`, or use **Extensions: Install from VSIX...** in VS Code. If the play button does not appear after installing, close and reopen VS Code or run **Developer: Reload Window**.
+`BiboSetup.exe` adds this extension automatically when VS Code is found. Without the installer, download `bibo-0.7.0.vsix` from the [latest release](https://github.com/axdeshwid/bibo/releases/latest) and run `code --install-extension bibo-0.7.0.vsix`, or use **Extensions: Install from VSIX...** in VS Code. If the play button does not appear after installing, close and reopen VS Code or run **Developer: Reload Window**.
 
 ## Running a file
 
@@ -39,9 +39,9 @@ To run from the keyboard without clicking, you can add your own shortcut in **Fi
 
 ## Code Runner users
 
-When Code Runner is installed, opening a `.bibo` file makes this extension add `".bibo": "bibo"` to `code-runner.executorMapByFileExtension` in your user settings, unless you already have a `.bibo` entry in user, workspace or folder settings. Code Runner's other defaults stay as they are, so its **Run Code** button runs `bibo` on the file instead of showing "Code language not supported or defined."
+When Code Runner is installed, opening a `.bibo` file makes this extension add a `.bibo` entry to `code-runner.executorMapByFileExtension` in your user settings, unless you already have a `.bibo` entry in user, workspace or folder settings. Code Runner's other defaults stay as they are, so its **Run Code** button runs Bibo on the file instead of showing "Code language not supported or defined."
 
-Code Runner needs `bibo` on PATH for this. `BiboSetup.exe` adds it to PATH; if you use the project source folder without installing, the Bibo play button also finds `bibo.cmd` in the project, while Code Runner needs its executor entry changed to your `bibo.cmd` path.
+The entry uses the same launcher the play button uses: `bibo.executable`, `bibo.cmd` in the open Bibo project, `bibo.cmd` in the `BiboSetup.exe` install folder, or `bibo` from PATH. Paths with spaces are quoted. If you later move the project or install folder, remove the `.bibo` entry from your user settings once and reopen a `.bibo` file so the extension can add the new path.
 
 Code Runner runs commands in its Output panel by default, where `input()` does not work. For programs that read input, set `code-runner.runInTerminal` to `true` or use the Bibo play button, which always opens a terminal.
 

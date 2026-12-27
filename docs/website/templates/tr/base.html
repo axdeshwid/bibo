@@ -10,6 +10,10 @@
     <meta property="og:type" content="{{ og_type }}">
     <meta property="og:url" content="{{ page_url }}">
     <meta property="og:locale" content="tr_TR">
+    <meta name="theme-color" content="#0f766e">
+{% if not active %}    <meta name="robots" content="noindex">
+{% endif %}{% if canonical_url %}    <link rel="canonical" href="{{ canonical_url }}">
+{% endif %}    <link rel="alternate" type="application/rss+xml" title="Bibo Blog Türkçe (RSS)" href="{{ feed_href }}">
 {% if og_image %}    <meta property="og:image" content="{{ og_image }}">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -18,6 +22,7 @@
     <meta name="twitter:title" content="{{ title }}">
     <meta name="twitter:description" content="{{ description }}">
     <meta name="twitter:image" content="{{ og_image }}">
+{% endif %}{% if jsonld %}    <script type="application/ld+json">{{ jsonld | raw }}</script>
 {% endif %}    <link rel="icon" href="{{ assets }}favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="{{ assets }}release.css">
     <link rel="stylesheet" href="{{ assets }}site.css">
@@ -39,8 +44,8 @@
             <li><a href="{{ github }}" rel="noopener">GitHub</a></li>
             <li><a href="{{ lang_href }}" hreflang="{{ alternate_lang }}" lang="{{ alternate_lang }}">{{ lang_label }}</a></li>
             <li class="theme-menu">
-                <button type="button" class="theme-button" data-theme-button aria-haspopup="true" aria-expanded="false" aria-label="Tema">◐</button>
-                <ul class="theme-choice" data-theme-menu>
+                <button type="button" class="theme-button" data-theme-button aria-haspopup="true" aria-expanded="false" aria-controls="theme-menu" aria-label="Tema">◐</button>
+                <ul class="theme-choice" id="theme-menu" data-theme-menu role="menu">
                     <li><button type="button" data-theme-choice="light">Açık</button></li>
                     <li><button type="button" data-theme-choice="dark">Koyu</button></li>
                     <li><button type="button" data-theme-choice="system">Sistem</button></li>

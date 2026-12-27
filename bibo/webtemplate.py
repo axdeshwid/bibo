@@ -22,6 +22,8 @@ from __future__ import annotations
 import ast
 import html as _html
 import os
+import threading
+from collections import OrderedDict
 
 
 class TemplateError(Exception):
@@ -559,7 +561,9 @@ def _render_output(node: _Output, context: dict) -> str:
     return _html.escape(text, quote=True)
 
 
-_TEMPLATE_CACHE: dict[str, tuple[int, int, dict]] = {}
+_TEMPLATE_CACHE: "OrderedDict[str, tuple[int, int, dict]]" = OrderedDict()
+_TEMPLATE_CACHE_LOCK = threading.RLock()
+_TEMPLATE_CACHE_LIMIT = 256
 
 
 class _TemplateLoader:
@@ -569,27 +573,37 @@ class _TemplateLoader:
     def resolve(self, name: str) -> str:
         root = os.path.realpath(self.templates_dir)
         candidate = os.path.realpath(os.path.join(root, name))
-        if os.path.commonpath([root, candidate]) != root:
+        try:
+            inside = os.path.commonpath([root, candidate]) == root
+        except ValueError:
+            inside = False
+        if not inside:
             raise TemplateError(f"web.render cannot include a template outside the templates folder: '{name}'.")
         return candidate
 
     def load(self, name: str) -> dict:
         path = self.resolve(name)
-        try:
-            stat = os.stat(path)
-        except OSError:
-            raise TemplateError(f"web.render could not find template '{name}'.") from None
-        cached = _TEMPLATE_CACHE.get(path)
-        if cached is not None and cached[0] == stat.st_mtime_ns and cached[1] == stat.st_size:
-            return cached[2]
-        try:
-            with open(path, "r", encoding="utf-8") as handle:
-                text = handle.read()
-        except OSError as error:
-            raise TemplateError(f"web.render could not read template '{name}': {error}.") from None
-        template = self.parse(text, name)
-        _TEMPLATE_CACHE[path] = (stat.st_mtime_ns, stat.st_size, template)
-        return template
+        with _TEMPLATE_CACHE_LOCK:
+            try:
+                stat = os.stat(path)
+            except OSError:
+                raise TemplateError(f"web.render could not find template '{name}'.") from None
+            cached = _TEMPLATE_CACHE.get(path)
+            if cached is not None and cached[0] == stat.st_mtime_ns and cached[1] == stat.st_size:
+                _TEMPLATE_CACHE.move_to_end(path)
+                return cached[2]
+            try:
+                with open(path, "r", encoding="utf-8") as handle:
+                    text = handle.read()
+            except OSError as error:
+                raise TemplateError(f"web.render could not read template '{name}': {error}.") from None
+            template = self.parse(text, name)
+            _TEMPLATE_CACHE[path] = (stat.st_mtime_ns, stat.st_size, template)
+            _TEMPLATE_CACHE.move_to_end(path)
+            while len(_TEMPLATE_CACHE) > _TEMPLATE_CACHE_LIMIT:
+                oldest = next(iter(_TEMPLATE_CACHE))
+                del _TEMPLATE_CACHE[oldest]
+            return template
 
     def parse(self, text: str, name: str) -> dict:
         try:
@@ -638,8 +652,9 @@ def _merge_templates(loader: _TemplateLoader, template: dict):
     return current["nodes"], blocks, current["name"]
 
 
-def _render_nodes(nodes, context, loader, blocks, active_blocks=None) -> str:
+def _render_nodes(nodes, context, loader, blocks, active_blocks=None, include_stack=None) -> str:
     active_blocks = set() if active_blocks is None else active_blocks
+    include_stack = () if include_stack is None else include_stack
     parts: list[str] = []
     for node in nodes:
         if isinstance(node, _Text):
@@ -650,13 +665,20 @@ def _render_nodes(nodes, context, loader, blocks, active_blocks=None) -> str:
             continue
         elif isinstance(node, _Include):
             include_name = node.path
+            include_path = loader.resolve(include_name)
+            if include_path in include_stack:
+                raise TemplateError(f"web.render: circular template include through '{include_name}'.")
             template = loader.load(include_name)
             root_nodes, include_blocks, _root_name = _merge_templates(loader, template)
-            parts.append(_render_nodes(root_nodes, context, loader, include_blocks, active_blocks))
+            parts.append(
+                _render_nodes(
+                    root_nodes, context, loader, include_blocks, active_blocks, include_stack + (include_path,)
+                )
+            )
         elif isinstance(node, _If):
             for condition, body in node.branches:
                 if condition is None or bool(_evaluate(condition, context, False, node.line)):
-                    parts.append(_render_nodes(body, context, loader, blocks, active_blocks))
+                    parts.append(_render_nodes(body, context, loader, blocks, active_blocks, include_stack))
                     break
         elif isinstance(node, _For):
             iterable = _evaluate(node.iterable, context, False, node.line)
@@ -672,7 +694,7 @@ def _render_nodes(nodes, context, loader, blocks, active_blocks=None) -> str:
                 items = list(iterable) if isinstance(iterable, BiboSet) else []
             total = len(items)
             if total == 0 and node.else_body is not None:
-                parts.append(_render_nodes(node.else_body, context, loader, blocks, active_blocks))
+                parts.append(_render_nodes(node.else_body, context, loader, blocks, active_blocks, include_stack))
             for index, item in enumerate(items):
                 child = dict(context)
                 if len(node.variables) == 1:
@@ -693,18 +715,18 @@ def _render_nodes(nodes, context, loader, blocks, active_blocks=None) -> str:
                     "last": index == total - 1,
                     "length": total,
                 }
-                parts.append(_render_nodes(node.body, child, loader, blocks, active_blocks))
+                parts.append(_render_nodes(node.body, child, loader, blocks, active_blocks, include_stack))
         elif isinstance(node, _Block):
             # Inside an overridden block, use the override once to avoid recursion.
             if node.name in blocks and node.name not in active_blocks:
                 override = blocks[node.name]
                 active_blocks.add(node.name)
                 try:
-                    parts.append(_render_nodes(override.body, context, loader, blocks, active_blocks))
+                    parts.append(_render_nodes(override.body, context, loader, blocks, active_blocks, include_stack))
                 finally:
                     active_blocks.discard(node.name)
             else:
-                parts.append(_render_nodes(node.body, context, loader, blocks, active_blocks))
+                parts.append(_render_nodes(node.body, context, loader, blocks, active_blocks, include_stack))
     return "".join(parts)
 
 
@@ -736,7 +758,7 @@ def render_file(name: str, values: dict, templates_dir: str = ".") -> str:
     template = loader.load(name)
     root_nodes, blocks, _root_name = _merge_templates(loader, template)
     try:
-        return _render_nodes(root_nodes, dict(values), loader, blocks)
+        return _render_nodes(root_nodes, dict(values), loader, blocks, None, (loader.resolve(name),))
     except TemplateError as error:
         message = str(error)
         if message.startswith("line "):

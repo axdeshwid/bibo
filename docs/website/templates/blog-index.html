@@ -18,6 +18,9 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{ page_url }}">
     <meta property="og:locale" content="en_US">
+    <meta name="theme-color" content="#0f766e">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <link rel="alternate" type="application/rss+xml" title="Bibo Blog (RSS)" href="{{ feed_href }}">
     <link rel="icon" href="{{ assets }}favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="{{ assets }}release.css">
     <script src="{{ assets }}release-theme.js" defer></script>
@@ -35,8 +38,8 @@
             <li><a href="{{ github }}" rel="noopener">GitHub</a></li>
             <li><a href="{{ lang_href }}" hreflang="{{ alternate_lang }}" lang="{{ alternate_lang }}">{{ lang_label }}</a></li>
             <li class="theme-menu">
-                <button type="button" class="theme-button" data-theme-button aria-haspopup="true" aria-expanded="false" aria-label="Theme">◐</button>
-                <ul class="theme-choice" data-theme-menu>
+                <button type="button" class="theme-button" data-theme-button aria-haspopup="true" aria-expanded="false" aria-controls="theme-menu" aria-label="Theme">◐</button>
+                <ul class="theme-choice" id="theme-menu" data-theme-menu role="menu">
                     <li><button type="button" data-theme-choice="light">Light</button></li>
                     <li><button type="button" data-theme-choice="dark">Dark</button></li>
                     <li><button type="button" data-theme-choice="system">System</button></li>
@@ -61,16 +64,17 @@
 
         <section class="blog-list-section" id="posts">
             <div class="blog-wrap">
-                <div class="blog-list-head"><h2>Latest posts</h2><span>2026</span></div>
-                <article class="blog-card">
-                    <div class="blog-card-date"><span>26</span><small>Dec 2026</small></div>
+                <div class="blog-list-head"><h2>Latest posts</h2><span>{{ post_years }}</span></div>
+{% for post in posts %}                <article class="blog-card">
+                    <div class="blog-card-date"><span>{{ post.day }}</span><small>{{ post.month_label }}</small></div>
                     <div>
-                        <span class="blog-card-tag">Release</span>
-                        <h3><a href="2026/12/26/Bibo-1.0.0/">Announcing Bibo 1.0.0</a></h3>
-                        <p>The first stable release: a fast launcher, final speed work, a complete web toolkit, a website built with Bibo itself and 647 tests.</p>
-                        <a class="blog-read-more" href="2026/12/26/Bibo-1.0.0/">Read the release post &rarr;</a>
+                        <span class="blog-card-tag">{{ post.tag }}</span>
+                        <h3><a href="{{ post.href }}">{{ post.title }}</a></h3>
+                        <p>{{ post.summary }}</p>
+                        <a class="blog-read-more" href="{{ post.href }}">{{ post.read_more }} &rarr;</a>
                     </div>
                 </article>
+{% endfor %}
             </div>
         </section>
     </main>

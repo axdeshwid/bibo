@@ -296,3 +296,34 @@ Bu rapor hazırlanırken kullanılan ve tekrar üretilebilir kontroller:
 ## 7. Sonuç
 
 Bibo, "öğrenme dili" hedefi için sağlam bir mühendislik tabanına sahip: küçük çekirdek, sıfır bağımlılık, iki motorlu testler, iyi dokümantasyon ve kendi sitesini üreten bir araç zinciri. Bir sonraki olgunluk adımı yeni dil özellikleri eklemekten çok **güvenlik varsayılanlarını sıkılaştırmak, kurulumu güvenli ve imzalı hale getirmek, CI'ı kurulum/eklenti/kapsam kontrolleriyle genişletmek ve website/blog içeriğini otomatikleştirmek** olmalı. P0 maddeleri tamamlanmadan `web` modülünün gerçek bir sitede veya `BiboSetup.exe` dosyasının paylaşılan bir makinede güvenle kullanılması önerilmez.
+
+## 8. Uygulama durumu (v1.2.0, 27 Aralık 2026)
+
+Bu raporun ardından maddelerin büyük kısmı v1.2.0 sürümünde uygulandı. Ayrıntılı değişiklik listesi `CHANGELOG.md` ve `docs/github/release-v1.2.0.md` dosyalarında.
+
+### Tamamlananlar
+
+- **P0-1 Oturum güvenliği:** `web.sessions` sır zorunlu (en az 32 karakter), `secure` ve `max_age` seçenekleri, sunucu taraflı son kullanma, süresi dolmuş dosyaların reddi ve temizliği, `web.random_secret()`, `web.regenerate_session(req)`, çıkışta dosya silme ve Notes örneğinde sabit sır kaldırıldı. Yeni testler iki motorda oturum sırrı, süre, yenileme ve temizliği kapsıyor.
+- **P0-2 Kaldırıcı veri kaybı:** Kurulum `.bibo-install` ve `bibo-manifest.txt` yazıyor; kaldırıcı yalnızca manifestteki dosyaları siliyor, yabancı klasörde dosyalara dokunmuyor. Kurulum yabancı boş olmayan klasörü reddediyor, yükseltme eski manifest dosyalarını temizliyor ve hata durumunda geri alıyor. Manifest öncesi 1.1.x kurulumları güvenli biçimde yerinde güncelleniyor. `tools/test_installer.py` bu senaryoları geçici klasörlerde sınıyor.
+- **P0-3 `web.fetch`:** Yalnızca `http://` ve `https://`, başka şemalara yönlendirme reddi, `max_bytes` (varsayılan 1 MB) sınırı; SSRF uyarısı belgelendi.
+- **P0-4 Başlık doğrulaması:** Başlık adları HTTP token kuralına göre, değerler ve çerezler CR/LF/NUL'e karşı doğrulanıyor; `web.cookie` / `delete_cookie` `secure` seçeneği ve `SameSite=None` için `secure` zorunluluğu eklendi.
+- **P1-1 Kurulum:** İşlemsel kurulum ve geri alma, eski PATH girdisi temizliği, asenkron CLI okuma, kısayol ikonu, AssemblyInfo/FileVersion/ProductVersion, DPI farkındalıklı `asInvoker` manifesti ve `tools/sign_installer.py` + CI imzalama kancası eklendi.
+- **P1-2 Web sunucusu:** Genel `500 - Internal server error` yanıtı ve ayrıntının günlüğe yazılması, 15 saniye soket zaman aşımı, geçersiz `Content-Length` ve `Transfer-Encoding` reddi, isteğe bağlı `host` / `threaded` (handler çağrıları sıralı), güvenlik başlıkları eklendi.
+- **P1-3 SQLite:** `begin` / `commit` / `rollback` / `transaction`, `busy_timeout`, `open(..., timeout)`, `query(..., limit)`, BLOB değerlerinin ham bayt olarak dönmesi ve tutamac başına kilit eklendi.
+- **P1-4 Testler:** `tests/test_hardening.py` (14 test) eklendi; toplam 662 test. CI'da kapsam raporu (`coverage`), `quality_check.py`, kurulum testi ve VS Code aktivasyon testi (`tools/test_vscode_activation.js`) var. HTML/erişilebilirlik ve gerçek Extension Host testi otomatik değil (aşağıya bak). Port seçimi mevcut testlerde hâlâ `free_port()` ile yapılıyor; bu küçük TOCTOU riski gelecekteki bir test altyapısı iyileştirmesinde ele alınmalı.
+- **P1-5 CI/CD:** Tüm action'lar tam commit SHA'sına sabitlendi (doğrulama `tools/quality_check.py` içinde). CI Ubuntu 3.10-3.14, Windows 3.10/3.13/3.14, macOS çalıştırıyor; Windows'ta kurulum derleniyor, imzalanıyor (sır varsa) ve test ediliyor. Website işi yayından önce testleri çalıştırıyor. CodeQL ve Dependabot eklendi.
+- **P1-6 Gömme ve şablon:** Fast backend süreç genelindeki özyineleme sınırını artık her çalıştırmada değiştirmiyor; sınır içe aktarmada bir kez yükseltiliyor ve eşzamanlı `run()` testi eklendi. Şablon include döngüsü algılanıyor, önbellek 256 girişle sınırlı ve kilitli. REPL'in VM kullanması ve güvenilmeyen kod için sandbox olmaması belgelendi.
+- **P2-1 Blog ve site:** `blog_posts()` veri listesi, otomatik blog dizini / yazı sayfaları / RSS (`feed.xml`, `tr/feed.xml`) / sitemap / JSON-LD, doğru canonical ve `og:url`, varsayılan sosyal kart, 404 `noindex`, klavye erişilebilir tema menüsü, `prefers-reduced-motion`, v1.2.0 İngilizce/Türkçe blog yazısı ve `tools/make_social_card.py` ile yeniden üretilebilir kartlar eklendi.
+- **P2-2 Dokümantasyon:** README ve README.tr yaklaşık 1.400 satırdan 500 satırın altına indirildi; dil rehberi `docs/language.md` ve `docs/tr/dil-rehberi.md` dosyalarına taşındı. `ARCHITECTURE.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `docs/grammar.md`, `docs/getting-started.md`, `docs/testing-guide.md` ve `docs/github/release-v1.2.0.md` eklendi. README'deki 18 -> 19 Python dosyası hatası düzeltildi; `release_check.py` dosya sayısını, test sayısını ve Node kontrol sayısını artık denetliyor.
+- **P2-4 VS Code eklentisi:** `package.json` meta verileri ve 128x128 ikon eklendi; Code Runner girdisi çözümlenen başlatıcı yolunu kullanıyor; 14 yardımcı testi ve 4 aktivasyon testi var.
+- **P2-5 Sürüm yönetimi:** Sürüm meta verisi, isteğe bağlı imzalama, `release_check.py` genişletmesi, CI tabanlı doğrulama ve yayın öncesi test kapısı eklendi.
+
+### Kullanıcı girdisi veya gelecekteki çalışma gerektirenler
+
+- **Gerçek kod imzası:** `tools/sign_installer.py` ve CI kancası hazır, ancak güvenilir bir Authenticode sertifikası olmadan `BiboSetup.exe` imzasız kalır. `BIBO_SIGN_CERT_B64` ve `BIBO_SIGN_PASSWORD` GitHub sırları olarak eklenirse Windows işi otomatik imzalar.
+- **Gerçek VS Code Extension Host testi:** Aktivasyon testi sahte bir `vscode` modülüyle komut kaydını, Code Runner ayarını, terminal açmayı ve REPL'i sınıyor; VS Code'un kendi Extension Host koşucusuyla uçtan uca test hâlâ yoktur.
+- **Tarayıcı erişilebilirlik ve dış bağlantı denetimi:** Yerel bağlantılar, canonical, meta veriler ve klavye mantığı testte; axe/Lighthouse, gerçek tarayıcı ekran okuyucu testi ve dış bağlantıların otomatik denetimi yoktur (dış bağlantı denetimi ağa bağlı olduğu için CI'da kırılgan olur).
+- **Kurulum ek özellikleri:** MSI/MSIX, ARM64, Türkçe kurulum arayüzü, otomatik güncelleme kanalı ve 1.1.x'ten yükseltmede kullanıcı dosyalarının korunmasına dair resmi politika henüz yok; 1.1.x klasörleri artık yerinde güncellenir ve kullanıcı dosyalarını korur.
+- **Performans ve sürekli fuzz:** Bellek (RSS), web throughput, şablon ve SQLite benchmark'ları ile CI performans eşiği ve sürekli fuzz corpus'u eklenmedi; mevcut benchmark'lar en iyi/medyan süreleri raporlamaya devam ediyor.
+- **Strict tip denetimi:** `quality_check.py` sözdizimi, JSON, action sabitleme, çakışma işaretleri ve JS sözdizimini denetliyor; mypy/pyright gibi tam bir statik tip denetçisi ve ruff/eslint gibi tam lint kurulumu yoktur.
+- **Bluesky arayüz kontrolü:** Kart çıkarımı API ile doğrulandı; gerçek gönderi paylaşıldıktan sonra arayüzdeki kart görünümü kullanıcı tarafından kontrol edilmelidir.

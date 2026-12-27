@@ -13,9 +13,11 @@
 //   3. bibo.cmd in the BiboSetup.exe install folder (%LOCALAPPDATA%\Programs\Bibo)
 //   4. "bibo" from PATH
 //
-// If Code Runner is installed, the extension also adds ".bibo": "bibo" to
+// If Code Runner is installed, the extension also adds a .bibo executor to
 // Code Runner's executorMapByFileExtension setting (only when the user has not
-// set a .bibo entry yet), so Code Runner's own Run Code button works too.
+// set a .bibo entry yet). It uses the same resolved launcher as the Run button
+// (or "bibo" when using PATH), so Code Runner's own Run Code button works even
+// when Bibo is only in the project folder or the installer folder.
 //
 // The helper functions are exported so tools/test_vscode_extension.js can test
 // them with plain Node.js.
@@ -129,6 +131,20 @@ function hasBiboExecutor(value) {
     return !!value && typeof value === "object" && Object.prototype.hasOwnProperty.call(value, ".bibo");
 }
 
+// Turn a resolved launcher into a Code Runner executor command. Code Runner
+// runs its executor through the user's shell, so wrap paths with spaces in
+// double quotes. Paths on Windows cannot contain a double quote.
+function codeRunnerEntry(resolved) {
+    if (!resolved || resolved.source === "path") {
+        return "bibo";
+    }
+    const command = String(resolved.command || "bibo");
+    if (!/\s/.test(command)) {
+        return command;
+    }
+    return '"' + command.replace(/"/g, '\\"') + '"';
+}
+
 // Give Code Runner an executor for .bibo files. Code Runner's own defaults are
 // kept: the entry is added to the user's setting, which VS Code merges with
 // Code Runner's defaults. If the user already configured .bibo (in user,
@@ -147,10 +163,18 @@ async function configureCodeRunner() {
         hasBiboExecutor(inspected.workspaceFolderValue)) {
         return false;
     }
+    const folders = (vscode.workspace.workspaceFolders || []).filter(function (folder) {
+        return folder.uri && folder.uri.scheme === "file";
+    });
+    const anchorDir = folders.length > 0
+        ? folders[0].uri.fsPath
+        : (process.env.USERPROFILE || process.env.HOME || process.cwd());
+    const configured = vscode.workspace.getConfiguration("bibo").get("executable", "");
+    const resolved = resolveLauncher(path.join(anchorDir, "bibo-code-runner.bibo"), configured, { env: process.env });
     const globalValue = inspected.globalValue && typeof inspected.globalValue === "object"
         ? inspected.globalValue
         : {};
-    const updated = Object.assign({}, globalValue, { ".bibo": "bibo" });
+    const updated = Object.assign({}, globalValue, { ".bibo": codeRunnerEntry(resolved) });
     try {
         await config.update("executorMapByFileExtension", updated, vscode.ConfigurationTarget.Global);
     } catch (error) {
@@ -320,6 +344,7 @@ module.exports = {
     resolveLauncher: resolveLauncher,
     findOnPath: findOnPath,
     hasBiboExecutor: hasBiboExecutor,
+    codeRunnerEntry: codeRunnerEntry,
     quotePowerShell: quotePowerShell,
     quotePosix: quotePosix,
     buildPowerShellLine: buildPowerShellLine,

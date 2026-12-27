@@ -113,9 +113,34 @@ test("detects an existing .bibo Code Runner entry", function () {
     assert.strictEqual(ext.hasBiboExecutor(null), false);
 });
 
+test("Code Runner executor uses the resolved launcher and quotes spaces", function () {
+    assert.strictEqual(ext.codeRunnerEntry({ command: "bibo", source: "path" }), "bibo");
+    assert.strictEqual(ext.codeRunnerEntry({ command: "C:\\proj\\bibo.cmd", source: "project" }), "C:\\proj\\bibo.cmd");
+    assert.strictEqual(
+        ext.codeRunnerEntry({ command: "C:\\Program Files\\Bibo\\bibo.cmd", source: "installed" }),
+        '"C:\\Program Files\\Bibo\\bibo.cmd"'
+    );
+    assert.strictEqual(
+        ext.codeRunnerEntry({ command: "/home/me/My Tools/bibo", source: "setting" }),
+        '"/home/me/My Tools/bibo"'
+    );
+});
+
 test("activates on .bibo files and does not override Code Runner defaults", function () {
     assert.ok(pkg.activationEvents.indexOf("onLanguage:bibo") >= 0);
     assert.strictEqual(pkg.contributes.configurationDefaults, undefined);
+});
+
+test("package metadata and marketplace icon are present", function () {
+    const fs = require("fs");
+    assert.strictEqual(pkg.repository.url, "https://github.com/axdeshwid/bibo.git");
+    assert.strictEqual(pkg.bugs.url, "https://github.com/axdeshwid/bibo/issues");
+    assert.strictEqual(pkg.homepage, "https://axdeshwid.github.io/bibo/");
+    assert.strictEqual(pkg.icon, "icon.png");
+    const icon = fs.readFileSync(path.join(__dirname, "vscode", pkg.icon));
+    assert.deepStrictEqual(Array.from(icon.subarray(0, 8)), [137, 80, 78, 71, 13, 10, 26, 10]);
+    assert.strictEqual(icon.readUInt32BE(16), 128);
+    assert.strictEqual(icon.readUInt32BE(20), 128);
 });
 
 test("contributes Bibo file icons for .bibo files in light and dark themes", function () {

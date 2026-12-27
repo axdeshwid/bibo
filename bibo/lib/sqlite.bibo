@@ -10,6 +10,9 @@
 # Queries return a list of maps: [{"id": 1, "text": "hello"}].
 # Always pass values through the parameters list (the ? marks) instead of
 # joining them into the SQL string. That keeps quotes and user text safe.
+# BLOB values come back as raw byte values (Bibo type "unknown") so binary
+# data is never decoded or changed. Use begin/commit/rollback or transaction
+# for multi-step changes; execute commits on its own between transactions.
 
 fn _check_db(db) {
     if type(db) != "unknown" {
@@ -27,18 +30,24 @@ fn _check_params(params) {
 }
 
 
-fn open(path) {
+fn open(path, timeout = 5.0) {
     # Open (or create) a SQLite database file. Use ":memory:" for a temporary
-    # database that disappears when the program ends.
+    # database that disappears when the program ends. timeout is how many
+    # seconds to wait when another connection holds a write lock.
     if type(path) != "string" {
         error("sqlite.open needs a file path as a string.")
     }
-    return _sqlite_open(path)
+    if type(timeout) != "number" or timeout < 0 or timeout > 120 {
+        error("sqlite.open needs a timeout in seconds between 0 and 120.")
+    }
+    return _sqlite_open(path, timeout)
 }
 
 
 fn execute(db, sql, params = []) {
     # Run INSERT, UPDATE, DELETE, CREATE TABLE and similar statements.
+    # Between transactions each call commits immediately; inside begin/commit
+    # it waits for commit or rollback.
     _check_db(db)
     if type(sql) != "string" {
         error("sqlite.execute needs SQL as a string.")
@@ -47,13 +56,70 @@ fn execute(db, sql, params = []) {
 }
 
 
-fn query(db, sql, params = []) {
-    # Run a SELECT statement and return a list of row maps.
+fn query(db, sql, params = [], limit = 0) {
+    # Run a SELECT statement and return a list of row maps. limit > 0 returns
+    # at most that many rows; 0 returns every row.
     _check_db(db)
     if type(sql) != "string" {
         error("sqlite.query needs SQL as a string.")
     }
-    return _sqlite_query(db, sql, _check_params(params))
+    if type(limit) != "number" or limit < 0 {
+        error("sqlite.query needs limit as a whole number (0 for all rows).")
+    }
+    return _sqlite_query(db, sql, _check_params(params), limit)
+}
+
+
+fn begin(db) {
+    # Start an explicit transaction. execute calls wait for commit/rollback.
+    _check_db(db)
+    _sqlite_begin(db)
+}
+
+
+fn commit(db) {
+    # Save the changes made since begin.
+    _check_db(db)
+    _sqlite_commit(db)
+}
+
+
+fn rollback(db) {
+    # Undo the changes made since begin.
+    _check_db(db)
+    _sqlite_rollback(db)
+}
+
+
+fn transaction(db, callback) {
+    # Run callback() inside a transaction: commit when it returns, roll back
+    # and re-raise the same error when it fails. Returns its return value.
+    _check_db(db)
+    if type(callback) != "function" {
+        error("sqlite.transaction needs a function.")
+    }
+    begin(db)
+    try {
+        result = callback()
+        commit(db)
+        return result
+    } catch err {
+        try {
+            rollback(db)
+        } catch ignored {
+        }
+        error(err)
+    }
+}
+
+
+fn busy_timeout(db, milliseconds) {
+    # Wait up to milliseconds for another connection to release a lock.
+    _check_db(db)
+    if type(milliseconds) != "number" or milliseconds < 0 or milliseconds > 600000 {
+        error("sqlite.busy_timeout needs a whole number of milliseconds between 0 and 600000.")
+    }
+    _sqlite_busy_timeout(db, milliseconds)
 }
 
 

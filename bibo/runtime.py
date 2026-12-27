@@ -1331,6 +1331,7 @@ BUILTINS: 'dict[str, Callable[["VM", list[Any], int, int, str], Any]]' = {
     "_web_render": _lazy_web_builtin("builtin_render"),
     "_web_render_file": _lazy_web_builtin("builtin_render_file"),
     "_web_cookie": _lazy_web_builtin("builtin_cookie"),
+    "_web_validate_response": _lazy_web_builtin("builtin_validate_response"),
     "_web_session_load": _lazy_web_builtin("builtin_session_load"),
     "_web_session_save": _lazy_web_builtin("builtin_session_save"),
     "_web_static": _lazy_web_builtin("builtin_static"),
@@ -1353,6 +1354,10 @@ BUILTINS: 'dict[str, Callable[["VM", list[Any], int, int, str], Any]]' = {
     "_sqlite_open": _lazy_module_builtin("sqlitemodule", "builtin_open"),
     "_sqlite_execute": _lazy_module_builtin("sqlitemodule", "builtin_execute"),
     "_sqlite_query": _lazy_module_builtin("sqlitemodule", "builtin_query"),
+    "_sqlite_begin": _lazy_module_builtin("sqlitemodule", "builtin_begin"),
+    "_sqlite_commit": _lazy_module_builtin("sqlitemodule", "builtin_commit"),
+    "_sqlite_rollback": _lazy_module_builtin("sqlitemodule", "builtin_rollback"),
+    "_sqlite_busy_timeout": _lazy_module_builtin("sqlitemodule", "builtin_busy_timeout"),
     "_sqlite_last_id": _lazy_module_builtin("sqlitemodule", "builtin_last_id"),
     "_sqlite_close": _lazy_module_builtin("sqlitemodule", "builtin_close"),
 }

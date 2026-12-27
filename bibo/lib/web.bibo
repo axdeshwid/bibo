@@ -42,7 +42,8 @@
 # Templates:
 #   set_templates, render, render_file, page
 # Cookies, sessions and uploads:
-#   cookie, delete_cookie, flash, flashes, upload, save_upload, upload_text
+#   cookie, delete_cookie, flash, flashes, regenerate_session, random_secret,
+#   upload, save_upload, upload_text
 # Client requests:
 #   fetch, get, post
 # Input helper:
@@ -320,18 +321,43 @@ fn on_error(application, status, handler) {
 }
 
 
-fn sessions(application, folder = "sessions", secret = "bibo-dev-secret", cookie_name = "bibo_session") {
+fn sessions(application, folder = "sessions", secret = null, cookie_name = "bibo_session", secure = false, max_age = 604800) {
     # Enable signed cookie sessions. Session data is stored as JSON files in
-    # folder; the browser only gets a signed session id cookie.
+    # folder with a server-side expiry; the browser only gets a signed session
+    # id cookie. secret must be at least 32 characters (see web.random_secret).
+    # Set secure=true when the site is served over HTTPS.
     _yes(_is_app(application), "sessions needs an app created by web.app.")
     _yes(type(folder) == "string" and folder != "", "sessions needs a folder path as a string.")
-    _yes(type(secret) == "string" and secret != "", "sessions needs a secret string.")
+    _yes(type(secret) == "string" and len(secret) >= 32,
+         "sessions needs a secret string of at least 32 characters. Use web.random_secret() to make one.")
     _yes(type(cookie_name) == "string" and cookie_name != "",
          "sessions needs a cookie name string.")
+    _yes(type(secure) == "bool", "sessions needs secure to be true or false.")
+    _yes(type(max_age) == "number" and max_age >= 60 and max_age <= 31536000 and math.floor(max_age) == max_age,
+         "sessions needs max_age as a whole number of seconds between 60 and 31536000.")
     application["session_folder"] = folder
     application["session_secret"] = secret
     application["session_cookie"] = cookie_name
+    application["session_secure"] = secure
+    application["session_max_age"] = max_age
     return application
+}
+
+
+fn random_secret() {
+    # Return a random URL-safe string suitable as a session secret.
+    return _web_secret_token()
+}
+
+
+fn regenerate_session(req) {
+    # Give the current session a new id on its next save. Call this after a
+    # login or permission change to prevent session fixation.
+    _yes(_is_map(req), "regenerate_session needs a request map.")
+    _yes(_is_map(maps.get(req, "session", null)),
+         "regenerate_session needs sessions enabled with web.sessions(app).")
+    req["_regenerate_session"] = true
+    return null
 }
 
 
@@ -401,10 +427,11 @@ fn upload_text(file) {
 
 # --- cookies, sessions and flash messages -----------------------------------
 
-fn cookie(response, name, value, max_age = null, path = "/", http_only = true, same_site = "Lax") {
+fn cookie(response, name, value, max_age = null, path = "/", http_only = true, same_site = "Lax", secure = false) {
     # Add a Set-Cookie header to response. max_age is seconds or null.
+    # Set secure=true when the site is served over HTTPS.
     _yes(_is_map(response), "cookie needs a response map.")
-    cookie_text = _web_cookie(name, value, max_age, path, http_only, same_site)
+    cookie_text = _web_cookie(name, value, max_age, path, http_only, same_site, secure)
     cookies = maps.get(response, "set_cookies", null)
     if type(cookies) != "list" {
         cookies = []
@@ -415,9 +442,9 @@ fn cookie(response, name, value, max_age = null, path = "/", http_only = true, s
 }
 
 
-fn delete_cookie(response, name, path = "/") {
+fn delete_cookie(response, name, path = "/", secure = false) {
     # Tell the browser to remove a cookie.
-    return cookie(response, name, "", 0, path, true, "Lax")
+    return cookie(response, name, "", 0, path, true, "Lax", secure)
 }
 
 
@@ -605,6 +632,11 @@ fn _error_response(application, req, status, message) {
     if status == 405 {
         return text("405 - " + req["method"] + " is not allowed for " + req["path"], 405)
     }
+    if status == 500 {
+        response = text("500 - Internal server error", 500)
+        response["_error_detail"] = message
+        return response
+    }
     return text(str(status) + " - " + message, status)
 }
 
@@ -658,7 +690,12 @@ fn dispatch(application, req) {
     token = ""
     if session_cookie != null {
         token = maps.get(req["cookies"], session_cookie, "")
-        req["session"] = _web_session_load(application["session_folder"], application["session_secret"], token)
+        req["session"] = _web_session_load(
+            application["session_folder"],
+            application["session_secret"],
+            token,
+            application["session_max_age"]
+        )
     }
     response = null
     for hook in maps.get(application, "before", []) {
@@ -678,7 +715,20 @@ fn dispatch(application, req) {
         }
     }
     if session_cookie != null {
-        saved = _web_session_save(application["session_folder"], application["session_secret"], req["session"], token, session_cookie)
+        regenerate = maps.get(req, "_regenerate_session", false)
+        if regenerate {
+            maps.remove(req, "_regenerate_session")
+        }
+        saved = _web_session_save(
+            application["session_folder"],
+            application["session_secret"],
+            req["session"],
+            token,
+            session_cookie,
+            application["session_secure"],
+            application["session_max_age"],
+            regenerate
+        )
         if saved != null {
             cookies = maps.get(response, "set_cookies", null)
             if type(cookies) != "list" {
@@ -701,32 +751,48 @@ fn handle(application, method, path, body = "", headers = {}) {
         return _error_response(application, req, 413, "Payload too large")
     }
     req = _web_request(method, path, body, headers)
-    return dispatch(application, req)
+    result = dispatch(application, req)
+    if _is_map(result) and "_error_detail" in result {
+        maps.remove(result, "_error_detail")
+    }
+    _web_validate_response(result)
+    return result
 }
 
 
-fn serve(application, port = 8000) {
-    # Start a local web server on 127.0.0.1 and keep running until Ctrl+C.
+fn serve(application, port = 8000, host = "127.0.0.1", threaded = false) {
+    # Start a local development web server and keep running until Ctrl+C.
+    # The defaults bind only to 127.0.0.1. Pass host="0.0.0.0" to listen on
+    # other interfaces and threaded=true to accept concurrent connections.
+    # This server is plain HTTP and is not meant to be exposed to the internet.
     _yes(_is_app(application), "serve needs an app created by web.app.")
-    _web_serve(application, port, dispatch)
+    _yes(type(host) == "string" and host != "", "serve needs a host string such as '127.0.0.1'.")
+    _yes(type(threaded) == "bool", "serve needs threaded to be true or false.")
+    _web_serve(application, port, dispatch, host, threaded)
 }
 
 
 # --- client requests ---------------------------------------------------------
 
-fn fetch(url, method = "GET", body = "", headers = {}) {
-    # Make an HTTP request and return a map with status, headers, body and json.
-    return _web_fetch(url, method, body, headers)
+fn fetch(url, method = "GET", body = "", headers = {}, max_bytes = 1048576) {
+    # Make an HTTP or HTTPS request and return a map with status, headers,
+    # body and json. Only http:// and https:// URLs are allowed and the
+    # response body is limited to max_bytes (1 MB by default). This client
+    # can reach any address the host can reach, so do not pass untrusted URLs
+    # to it in a server open to other users (SSRF).
+    _yes(type(max_bytes) == "number" and max_bytes >= 1 and max_bytes <= 1000000000 and math.floor(max_bytes) == max_bytes,
+         "fetch needs max_bytes as a whole number between 1 and 1000000000.")
+    return _web_fetch(url, method, body, headers, max_bytes)
 }
 
 
-fn get(url, headers = {}) {
-    # HTTP GET request, like fetch(url, "GET", "", headers).
-    return fetch(url, "GET", "", headers)
+fn get(url, headers = {}, max_bytes = 1048576) {
+    # HTTP GET request, like fetch(url, "GET", "", headers, max_bytes).
+    return fetch(url, "GET", "", headers, max_bytes)
 }
 
 
-fn post(url, body = "", headers = {}) {
-    # HTTP POST request, like fetch(url, "POST", body, headers).
-    return fetch(url, "POST", body, headers)
+fn post(url, body = "", headers = {}, max_bytes = 1048576) {
+    # HTTP POST request, like fetch(url, "POST", body, headers, max_bytes).
+    return fetch(url, "POST", body, headers, max_bytes)
 }

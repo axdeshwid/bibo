@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title }}</title>
+    <meta name="description" content="{{ description }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ title }}">
+    <meta name="twitter:description" content="{{ description }}">
+    <meta name="twitter:image" content="{{ og_image }}">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:image" content="{{ og_image }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="{{ og_image_alt }}">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="{{ page_url }}">
+    <meta property="og:locale" content="tr_TR">
+    <meta name="theme-color" content="#0f766e">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <link rel="alternate" type="application/rss+xml" title="Bibo Blog Türkçe (RSS)" href="{{ feed_href }}">
+    <script type="application/ld+json">{{ jsonld | raw }}</script>
+    <link rel="icon" href="{{ assets }}favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ assets }}release.css">
+    <script src="{{ assets }}release-theme.js" defer></script>
+</head>
+<body>
+    <nav class="blog-nav">
+        <div class="blog-brand">
+            <a href="{{ blog_href }}"><img src="{{ assets }}logo.svg" alt=""><span>Bibo Blog</span></a>
+        </div>
+        <ul class="blog-nav-links">
+            <li><a href="{{ home_href }}">Ana Sayfa</a></li>
+            <li><a href="{{ timeline_href }}">Sürümler</a></li>
+            <li><a href="{{ showcase_href }}">Web vitrini</a></li>
+            <li><a href="{{ learn_href }}">Öğren</a></li>
+            <li><a href="{{ github }}" rel="noopener">GitHub</a></li>
+            <li><a href="{{ lang_href }}" hreflang="{{ alternate_lang }}" lang="{{ alternate_lang }}">{{ lang_label }}</a></li>
+            <li class="theme-menu">
+                <button type="button" class="theme-button" data-theme-button aria-haspopup="true" aria-expanded="false" aria-controls="theme-menu" aria-label="Tema">◐</button>
+                <ul class="theme-choice" id="theme-menu" data-theme-menu role="menu">
+                    <li><button type="button" role="menuitemradio" data-theme-choice="light">Açık</button></li>
+                    <li><button type="button" role="menuitemradio" data-theme-choice="dark">Koyu</button></li>
+                    <li><button type="button" role="menuitemradio" data-theme-choice="system">Sistem</button></li>
+                </ul>
+            </li>
+        </ul>
+    </nav>
+
+    <main id="main-content">
+        <header class="post-hero" id="bibo-{{ release_version }}-surumu">
+            <div class="post-wrap">
+                <a class="post-back" href="{{ blog_href }}">&larr; Bibo Blog</a>
+                <p class="post-kicker">Sürüm &middot; {{ release_date }}</p>
+                <h1 class="post-title">{{ post_title }}</h1>
+                <p class="post-dek">{{ summary }}</p>
+                <div class="publish-date-author">{{ release_date }} &middot; Bibo Ekibi</div>
+            </div>
+        </header>
+
+        <article class="post-section">
+            <div class="post-wrap">
+                <div class="post">
+                    <p>Bibo {{ release_version }} bir sertleştirme sürümü. Öğrenilecek yeni sözdizimi eklemiyor; bunun yerine web araç setini, Windows kurulumunu, test hattını ve siteyi daha güvenli ve güvenilir hale getiriyor.</p>
+
+                    <p>{{ release_version }} sürümünü release sayfasından alabilir ya da yeni bir terminalde sürümünü kontrol edebilirsin:</p>
+
+<pre><code>$ bibo --version
+Bibo {{ release_version }}</code></pre>
+
+                    <p>İlk kez kuruyorsan <a href="{{ latest_download }}/BiboSetup.exe"><code>BiboSetup.exe</code></a> dosyasını indir; tüm değişiklikler için <a href="{{ releases }}/tag/v{{ release_version }}">{{ release_version }} sürüm notlarına</a> bak.</p>
+
+                    <h2 id="daha-guvenli-web-varsayilanlari">Daha güvenli web varsayılanları</h2>
+                    <p><code>web.sessions</code> artık herkese açık bir varsayılan sırla gelmiyor. En az 32 karakterlik bir sır ister; HTTPS çerezleri için <code>secure = true</code> ve sunucu tarafında <code>max_age</code> kabul eder, süresi dolan oturum dosyalarını temizler. <code>web.random_secret()</code> rastgele sır üretir, <code>web.regenerate_session(req)</code> girişten sonra oturum kimliğini yeniler. Süresi dolmuş oturumlar reddedilir ve çıkış oturum dosyasını siler.</p>
+                    <p><code>web.cookie</code> ve <code>web.delete_cookie</code> bir <code>secure</code> seçeneği alır; <code>SameSite=None</code> ile <code>secure = true</code> birlikte verilmezse hata verir. Yanıt başlığı adları ve değerleri doğrulanır; başlık ya da çerezdeki satır sonu yanıtı bölemez. Yerel sunucu, ayrıntıyı istemciye sızdırmak yerine istemciye genel bir <code>500 - Internal server error</code> sayfası döndürür ve ayrıntıyı günlüğe yazar.</p>
+                    <p><code>web.fetch</code> yalnızca <code>http://</code> ve <code>https://</code> adreslerini kabul eder, başka şemalara yönlendirmeyi reddeder ve yanıt gövdesini sınırlar (varsayılan 1 MB). Şablon include döngüleri algılanır ve şablon önbelleği sabit bir sınıra sahiptir.</p>
+
+                    <h2 id="geri-alinabilir-bir-kurulum">Geri alınabilir bir kurulum</h2>
+                    <p>Windows kurulumu artık kurduğu her dosyanın manifestini kaydediyor. Bibo tarafından oluşturulmamış boş olmayan bir klasörün üzerine yazmayı reddediyor, kaldırmada kullanıcının eklediği dosyaları koruyor ve bilinmeyen bir dosya varsa tahmin yürütmek yerine yükseltmeyi engelliyor. Yükseltme, eski Bibo manifestine ait artık dosyaları temizliyor, bir adım hata verirse eski kurulumu geri getiriyor ve kurulum klasörü değiştiyse eski PATH girdisini kaldırıyor.</p>
+                    <p>Kurulum dosyaları artık <code>Bibo Setup</code>, ürün adı, dosya sürümü ve ürün sürümü meta verisini ve DPI farkındalıklı bir uygulama manifestini taşıyor. Başlat menüsü kısayolu Bibo ikonunu kullanıyor. <code>tools/sign_installer.py</code>, <code>BIBO_SIGN_CERT</code> ile sertifika verilirse Authenticode imzası ekliyor; sertifikasız sürümler imzasız kalır ve Windows olağan yayıncı uyarısını gösterebilir.</p>
+
+                    <h2 id="testler-ve-surekli-entegrasyon">Testler ve sürekli entegrasyon</h2>
+                    <ul>
+                        <li>Yeni sertleştirme testleri oturumları, çerezleri, başlık enjeksiyonunu, <code>web.fetch</code> sınırlarını, genel 500 sayfasını, SQLite işlemlerini ve BLOB değerlerini, şablon döngülerini, önbellek sınırını ve eşzamanlı <code>run()</code> çağrılarını kapsıyor.</li>
+                        <li><code>tools/quality_check.py</code> Python ve JSON sözdizimini, SHA'ya sabitlenmiş GitHub Actions adımlarını, kalan çakışma işaretlerini ve JavaScript sözdizimini denetliyor.</li>
+                        <li><code>tools/test_installer.py</code> kurulum dosyasını geçici klasörlerde kuruyor, yükseltiyor, kaldırıyor ve saldırı senaryolarını deniyor; kayıt defterine, PATH'e veya VS Code'a dokunmuyor.</li>
+                        <li>CI Ubuntu (Python 3.10-3.14, 3.13'te kapsam raporu), Windows (3.10, 3.13 ve 3.14) ve macOS üzerinde çalışıyor. Tüm iş akışı adımları tam commit SHA'sına sabit. Site iş akışı yayından önce testleri çalıştırıyor; CodeQL ve Dependabot repoyu izliyor.</li>
+                    </ul>
+
+                    <h2 id="daha-guclu-site-ve-editor-deneyimi">Daha güçlü site ve editör deneyimi</h2>
+                    <p>Blog dizini, yazı sayfaları, RSS beslemeleri ve sitemap <code>docs/website/site.bibo</code> içindeki tek listeden üretiliyor. Bu yazı bu değişiklikten sonra yazılan ilk sürüm duyurusu. Sayfaların doğru canonical adresleri, varsayılan sosyal kartları ve yazılar için JSON-LD verisi var. Tema menüsü ok tuşları, Home, End ve Escape ile ARIA durumunu güncelleyerek çalışıyor; site <code>prefers-reduced-motion</code> ayarına uyuyor.</p>
+                    <p>VS Code eklentisi artık 0.7.0. Marketplace meta verileri ve ikonu var; Code Runner girdisi <code>bibo</code> komutunun PATH'te olmasını beklemek yerine çözümlenen başlatıcı yolunu (ayar, projedeki <code>bibo.cmd</code> veya kurulum klasörü) kullanıyor.</p>
+
+                    <h2 id="1-1-0-den-yukseltme">1.1.0'dan yükseltme</h2>
+                    <p><code>web.sessions(app, folder, secret)</code> çağıran web uygulamaları sırrın en az 32 karakter olduğundan emin olmalı. Saklanan biçim artık son kullanma tarihi içerdiği için eski oturum dosyaları geçersiz olur; kullanıcılar yeniden giriş yapar. Ayrıntılar için <a href="{{ github }}/blob/main/docs/tr/web.md">web rehberine</a> ve <a href="{{ github }}/blob/main/CHANGELOG.md">değişiklik günlüğüne</a> bak.</p>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    <footer class="blog-footer">
+        <div class="footer-wrap">
+            <div class="footer-row">
+                <div>
+                    <h4>Yardım al!</h4>
+                    <ul>
+                        <li><a href="{{ github }}/blob/main/README.tr.md" rel="noopener">Dokümantasyon</a></li>
+                        <li><a href="{{ learn_href }}">Bibo'yu öğren</a></li>
+                        <li><a href="{{ github }}/issues" rel="noopener">Hata bildir</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Proje</h4>
+                    <ul>
+                        <li><a href="{{ releases }}/tag/v{{ release_version }}" rel="noopener">Sürüm notları</a></li>
+                        <li><a href="{{ timeline_href }}">Tüm sürümler</a></li>
+                        <li><a href="{{ github }}/blob/main/CHANGELOG.md" rel="noopener">Değişiklik günlüğü</a></li>
+                        <li><a href="{{ github }}/blob/main/LICENSE" rel="noopener">Lisans (MIT)</a></li>
+                        <li><a href="{{ github }}" rel="noopener">Kaynak kod</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Sosyal</h4>
+                    <div class="social-row">
+                        <a href="{{ home_href }}" aria-label="Site"><img src="{{ assets }}logo.svg" alt="Site"></a>
+                        <a href="{{ github }}" rel="noopener" aria-label="GitHub"><img src="{{ assets }}icons/github.svg" alt="GitHub"></a>
+                        <a href="https://bsky.app/profile/bibo-lang.bsky.social" rel="me noopener" aria-label="Bluesky"><img src="{{ assets }}icons/bluesky.svg" alt="Bluesky"></a>
+                    </div>
+                    <h4 class="footer-subhead">Sürümler</h4>
+                    <ul>
+                        <li><a href="{{ timeline_href }}">Sürüm zaman çizelgesi</a></li>
+                        <li><a href="{{ releases }}/tag/v{{ release_version }}" rel="noopener">Bibo {{ release_version }}</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-attribution">
+                Bibo'nun kendisiyle üretildi. <a href="{{ github }}" rel="noopener">Kaynak kodu GitHub'da</a>.
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

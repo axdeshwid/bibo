@@ -315,7 +315,7 @@ Bir de `error("mesaj")` hazır fonksiyonu var; programı o mesajla durdurur: `if
 
 Anahtar kelimeler İngilizcedir, hata mesajları da İngilizcedir; çünkü dil dünya çapında kullanılsın diye böyle tasarlandı. Değişken adlarında Türkçe karakter kullanabilirsin: `sayi` yerine `sayı` da olur.
 
-Daha fazlası için: `README.tr.md` → "Dil Kılavuzu" ve `examples/` klasörü.
+Daha fazlası için: [`dil-rehberi.md`](dil-rehberi.md) ve `examples/` klasörü.
 
 ### v0.6.0 ile gelenler (kısa bakış)
 
@@ -462,14 +462,14 @@ Bibo/
 │   ├── github/          # repo ayarları, sürüm notları ve gönderi taslakları (İngilizce)
 │   └── tr/              # Türkçe anlatımlar (başlangıç, test, örnekler, web, karşılaştırma)
 ├── examples/            # hazır örnek programlar (examples/web/ web uygulamaları)
-├── tests/               # otomatik testler (648 test): test_bibo.py, test_v06.py - test_v12.py, test_website.py
+├── tests/               # otomatik testler (662 test): test_bibo.py, test_v06.py - test_v12.py, test_website.py
 ├── tools/
 │   ├── benchmarks/      # hız karşılaştırmaları, programlar ve JSON sonuçları
 │   ├── installer/       # BiboSetup.cs (Windows kurulum kaynağı)
 │   ├── vscode/          # VS Code eklentisinin kaynağı
 │   ├── self_check.py    # tek komutla kontrol aracı
 │   ├── profile_bibo.py  # iki arka uç için aşama süreleri ve cProfile
-│   ├── build_vscode_extension.py # dist/bibo-0.6.0.vsix dosyasını üretir
+│   ├── build_vscode_extension.py # dist/bibo-0.7.0.vsix dosyasını üretir
 │   ├── build_installer.py # dist/BiboSetup.exe dosyasını (ve vsix'i) üretir
 │   └── test_vscode_extension.js # eklenti kontrolleri (Node.js)
 ├── first_program.bibo   # yeni başlayanlar için ilk program
@@ -500,7 +500,7 @@ Bibo/
    - `.\bibo.cmd run examples\closures.bibo`
    Bütün örneklerin kodu ve gerçek çıktısı: [`docs/tr/examples.md`](examples.md).
 3. `docs\tr\testing-guide.md` içindeki 13 alıştırmayı çöz.
-4. Dilin tamamı için `README.tr.md` → "Dil Kılavuzu" ve "Modüller ve standart kütüphane".
+4. Dilin tamamı için [`dil-rehberi.md`](dil-rehberi.md) ve "Modüller ve standart kütüphane" bölümü.
 5. Bir şeyin bozulmadığından emin olmak için: `python tools\self_check.py`.
 6. GitHub'daki deponu güncellemek için (istediğinde):
 
@@ -520,13 +520,13 @@ Kurulum dosyasını kendin oluşturmak için:
 python tools\build_installer.py
 ```
 
-`dist\BiboSetup.exe` ve `dist\bibo-0.6.0.vsix` oluşur. `BiboSetup.exe` dosyasına çift tıkla; Python kurulumuna benzeyen sihirbaz açılır: ilk sayfada **Install Now** ile varsayılan ayarlarla kur ya da **Customize installation** ile **Optional Features** (VS Code bulunduysa "Bibo extension for VS Code" işaretli gelir) ve **Advanced Options** (PATH, Başlat menüsü kısayolu, kurulum klasörü) sayfalarından seçim yap. Kurulum Python 3.10 veya üzerinin kurulu olup olmadığını kontrol eder ve Bibo'yu `%LOCALAPPDATA%\Programs\Bibo` klasörüne kurar; son sayfada **Setup was successful** görünür. Sonra **yeni** bir terminal açıp `bibo --version` ve `bibo examples\hello.bibo` yazabilirsin. VS Code'u açıksa yeniden başlat (ya da **Developer: Reload Window**); `.bibo` dosyaları Gezgin'de Bibo `[B]` ikonuyla görünür, renklenir ve oynat düğmesiyle çalışır. Code Runner da kuruluysa **Run Code** düğmesi de `.bibo` dosyalarını çalıştırır. Aynı dosyalar GitHub sürümlerinde de var. Kaldırmak için Windows Ayarlar → Yüklü uygulamalar → Bibo Language 1.1.0 → Kaldır yolunu kullanabilirsin; kaldırıcı eklentiyi de siler.
+`dist\BiboSetup.exe` ve `dist\bibo-0.7.0.vsix` oluşur. `BiboSetup.exe` dosyasına çift tıkla; Python kurulumuna benzeyen sihirbaz açılır: ilk sayfada **Install Now** ile varsayılan ayarlarla kur ya da **Customize installation** ile **Optional Features** (VS Code bulunduysa "Bibo extension for VS Code" işaretli gelir) ve **Advanced Options** (PATH, Başlat menüsü kısayolu, kurulum klasörü) sayfalarından seçim yap. Kurulum Python 3.10 veya üzerinin kurulu olup olmadığını kontrol eder ve Bibo'yu `%LOCALAPPDATA%\Programs\Bibo` klasörüne kurar; son sayfada **Setup was successful** görünür. Sonra **yeni** bir terminal açıp `bibo --version` ve `bibo examples\hello.bibo` yazabilirsin. VS Code'u açıksa yeniden başlat (ya da **Developer: Reload Window**); `.bibo` dosyaları Gezgin'de Bibo `[B]` ikonuyla görünür, renklenir ve oynat düğmesiyle çalışır. Code Runner da kuruluysa **Run Code** düğmesi de `.bibo` dosyalarını çalıştırır. Aynı dosyalar GitHub sürümlerinde de var. Kaldırmak için Windows Ayarlar → Yüklü uygulamalar → Bibo Language 1.2.0 → Kaldır yolunu kullanabilirsin; kaldırıcı eklentiyi de siler.
 
 Eklentiyi elle kurmak istersen (örneğin VS Code'u sonradan kurduysan):
 
 ```powershell
 python tools\build_vscode_extension.py
-code --install-extension dist\bibo-0.6.0.vsix
+code --install-extension dist\bibo-0.7.0.vsix
 ```
 
-VS Code içinde **Extensions: Install from VSIX...** komutuyla `dist\bibo-0.6.0.vsix` dosyasını seçmek de olur. Kaldırmak için `code --uninstall-extension axdeshwid.bibo` yeterlidir. GitHub'dan indirdiğin sürümü kurduysan derlemen gerekmez; `BiboSetup.exe` VS Code'u bulamadıysa sürümün ekindeki `bibo-0.6.0.vsix` dosyasını `code --install-extension bibo-0.6.0.vsix` ile kurabilirsin.
+VS Code içinde **Extensions: Install from VSIX...** komutuyla `dist\bibo-0.7.0.vsix` dosyasını seçmek de olur. Kaldırmak için `code --uninstall-extension axdeshwid.bibo` yeterlidir. GitHub'dan indirdiğin sürümü kurduysan derlemen gerekmez; `BiboSetup.exe` VS Code'u bulamadıysa sürümün ekindeki `bibo-0.7.0.vsix` dosyasını `code --install-extension bibo-0.7.0.vsix` ile kurabilirsin.

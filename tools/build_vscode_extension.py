@@ -14,6 +14,7 @@ without npm or vsce, so it works offline with only Python:
   extension/language-configuration.json
   extension/syntaxes/bibo.tmLanguage.json
   extension/media/play-light.svg, play-dark.svg
+  extension/icon.png
   extension/README.md, LICENSE.txt
 
 tools/build_installer.py also calls build_vsix() and embeds the result in
@@ -40,6 +41,7 @@ CONTENT_TYPES = {
     ".js": "application/javascript",
     ".md": "text/markdown",
     ".svg": "image/svg+xml",
+    ".png": "image/png",
     ".txt": "text/plain",
 }
 

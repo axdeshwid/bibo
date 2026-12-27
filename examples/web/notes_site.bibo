@@ -4,9 +4,14 @@
 #
 #   bibo serve examples/web/notes_site.bibo 8080
 #
-# Optional arguments: port, database file, session folder.
+# Optional arguments: port, database file, session folder, session secret.
 #
 #   bibo serve examples/web/notes_site.bibo 8080 notes.db notes_sessions
+#
+# If no secret is given, a random one is made at startup, so sessions reset
+# when the server restarts. Pass a secret of at least 32 characters to keep
+# sessions across restarts. For a real site use HTTPS and web.sessions(...,
+# secure = true).
 #
 # What it shows:
 #   - templates with extends/include/for/if/filters and automatic HTML escaping
@@ -26,7 +31,7 @@ web.set_templates("examples/web/notes_templates")
 port = 8080
 db_path = "notes.db"
 session_folder = "notes_sessions"
-secret = "bibo-notes-demo-secret"
+secret = ""
 
 if len(args) > 0 {
     port = num(args[0])
@@ -36,6 +41,12 @@ if len(args) > 1 {
 }
 if len(args) > 2 {
     session_folder = args[2]
+}
+if len(args) > 3 {
+    secret = args[3]
+}
+if secret == "" {
+    secret = web.random_secret()
 }
 
 database = sqlite.open(db_path)

@@ -41,35 +41,94 @@
         if (!button || !menu) {
             return;
         }
+        var choices = Array.prototype.slice.call(menu.querySelectorAll("[data-theme-choice]"));
+        if (!choices.length) {
+            return;
+        }
 
-        function setOpen(open) {
+        function markChoice(choice) {
+            for (var index = 0; index < choices.length; index++) {
+                choices[index].setAttribute(
+                    "aria-checked",
+                    choices[index].getAttribute("data-theme-choice") === choice ? "true" : "false"
+                );
+            }
+        }
+
+        function setOpen(open, moveFocus) {
             menu.classList.toggle("show", open);
             button.setAttribute("aria-expanded", open ? "true" : "false");
+            if (open) {
+                markChoice(storedChoice());
+                if (moveFocus) {
+                    var selected = choices.filter(function (choice) {
+                        return choice.getAttribute("aria-checked") === "true";
+                    })[0] || choices[0];
+                    selected.focus();
+                }
+            }
         }
 
         button.addEventListener("click", function (event) {
             event.stopPropagation();
-            setOpen(!menu.classList.contains("show"));
+            setOpen(!menu.classList.contains("show"), false);
         });
 
-        var choices = menu.querySelectorAll("[data-theme-choice]");
+        button.addEventListener("keydown", function (event) {
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                event.preventDefault();
+                setOpen(true, true);
+            } else if (event.key === "Escape" && menu.classList.contains("show")) {
+                event.stopPropagation();
+                setOpen(false, false);
+            }
+        });
+
+        menu.addEventListener("keydown", function (event) {
+            var current = choices.indexOf(document.activeElement);
+            var target = -1;
+            if (event.key === "ArrowDown") {
+                target = (current + 1 + choices.length) % choices.length;
+            } else if (event.key === "ArrowUp") {
+                target = (current - 1 + choices.length) % choices.length;
+            } else if (event.key === "Home") {
+                target = 0;
+            } else if (event.key === "End") {
+                target = choices.length - 1;
+            } else if (event.key === "Escape") {
+                event.stopPropagation();
+                setOpen(false, false);
+                button.focus();
+                return;
+            } else if (event.key === "Tab") {
+                setOpen(false, false);
+                return;
+            } else {
+                return;
+            }
+            event.preventDefault();
+            choices[target].focus();
+        });
+
         for (var index = 0; index < choices.length; index++) {
             choices[index].addEventListener("click", function (event) {
                 event.stopPropagation();
                 var choice = this.getAttribute("data-theme-choice");
                 saveChoice(choice);
                 applyTheme(choice);
-                setOpen(false);
+                markChoice(choice);
+                setOpen(false, false);
+                button.focus();
             });
         }
 
+        markChoice(storedChoice());
         document.addEventListener("click", function () {
-            setOpen(false);
+            setOpen(false, false);
         });
-
         document.addEventListener("keydown", function (event) {
             if (event.key === "Escape") {
-                setOpen(false);
+                setOpen(false, false);
             }
         });
     });

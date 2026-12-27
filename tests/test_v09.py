@@ -226,7 +226,7 @@ fn make_app() {{
     }})
     web.static(app, "/static", "{static.as_posix()}")
     web.mount(app, "/api", {{"GET /ping": ping}})
-    web.sessions(app, "{sessions.as_posix()}", "secret-123")
+    web.sessions(app, "{sessions.as_posix()}", "test-session-secret-0123456789abcdef")
     web.on_error(app, 404, page404)
     web.on_error(app, 500, page500)
     fn before_hook(req) {{
@@ -299,7 +299,7 @@ print("LOGOUT", r["status"], txt.trim(txt.split(r["set_cookies"][0], ";")[1]))
             self.assertIn('PROFILE {"user": "Ada", "flashes": ["Hi Ada"]} 2', output)
             self.assertIn('PROFILE2 {"user": "Ada", "flashes": []}', output)
             self.assertIn("LOGOUT 302 Max-Age=0", output)
-            self.assertTrue(any(sessions.glob("*.json")))
+            self.assertFalse(any(sessions.glob("*.json")))
 
     def test_session_cookie_tampering_is_ignored(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -316,7 +316,7 @@ fn set_it(req) {{
     return web.text("ok")
 }}
 app = web.app({{"GET /set": set_it, "GET /profile": profile}})
-web.sessions(app, "{sessions.as_posix()}", "secret-123")
+web.sessions(app, "{sessions.as_posix()}", "test-session-secret-0123456789abcdef")
 r = web.handle(app, "GET", "/set")
 cookie = txt.split(r["set_cookies"][0], ";")[0]
 print(web.handle(app, "GET", "/profile", "", {{"Cookie": cookie}})["body"])

@@ -37,7 +37,15 @@ EXPECTED_FILES = [
     "README.md",
     "README.tr.md",
     "CHANGELOG.md",
+    "ARCHITECTURE.md",
+    "CONTRIBUTING.md",
+    "CODE_OF_CONDUCT.md",
     "docs/comparisons.md",
+    "docs/language.md",
+    "docs/tr/dil-rehberi.md",
+    "docs/grammar.md",
+    "docs/getting-started.md",
+    "docs/testing-guide.md",
     "pyproject.toml",
     "bibo/__init__.py",
     "bibo/__main__.py",
@@ -74,6 +82,8 @@ EXPECTED_FILES = [
     "docs/website/templates/tr/blog-index.html",
     "docs/website/templates/release-v1.0.0.html",
     "docs/website/templates/tr/release-v1.0.0.html",
+    "docs/website/templates/release-v1.2.0.html",
+    "docs/website/templates/tr/release-v1.2.0.html",
     "docs/website/templates/release-redirect.html",
     "docs/website/templates/previews/hello-site.html",
     "docs/website/templates/previews/notes.html",
@@ -84,6 +94,8 @@ EXPECTED_FILES = [
     "docs/website/assets/logo.svg",
     "docs/website/assets/favicon.svg",
     "docs/website/assets/release-v1.0.0-card.png",
+    "docs/website/assets/release-v1.2.0-card.png",
+    "docs/website/assets/social-card.png",
     "docs/website/assets/release.css",
     "docs/website/assets/release-theme.js",
     "docs/website/assets/icons/github.svg",
@@ -101,12 +113,23 @@ EXPECTED_FILES = [
     "tools/benchmarks/results/v1.0.0-python.json",
     "tools/benchmarks/results/v1.0.0-vm.json",
     "tools/build_installer.py",
+    "tools/test_installer.py",
+    "tools/sign_installer.py",
+    "tools/quality_check.py",
+    "tools/make_social_card.py",
     "tools/installer/BiboSetup.cs",
+    "tools/installer/app.manifest",
     "tools/installer/bibo.ico",
     "tools/vscode/package.json",
     "tools/vscode/extension.js",
+    "tools/vscode/icon.png",
+    "tools/test_vscode_extension.js",
+    "tools/test_vscode_activation.js",
+    "tests/test_hardening.py",
     ".github/workflows/ci.yml",
     ".github/workflows/pages.yml",
+    ".github/workflows/codeql.yml",
+    ".github/dependabot.yml",
     ".github/ISSUE_TEMPLATE/bug_report.yml",
     ".github/ISSUE_TEMPLATE/feature_request.yml",
     ".github/ISSUE_TEMPLATE/config.yml",
@@ -199,12 +222,24 @@ def main(argv: list[str] | None = None) -> int:
     readme = read("README.md")
     command_match = re.search(r"bibo test\s+# all (\d+) tests", readme)
     check.ok(command_match is not None and command_match.group(1) == test_count, "README.md test command count matches")
-    py_lines = sum(len(path.read_text(encoding="utf-8").splitlines()) for path in sorted((ROOT / "bibo").glob("*.py")))
+    py_files = sorted((ROOT / "bibo").glob("*.py"))
+    py_lines = sum(len(path.read_text(encoding="utf-8").splitlines()) for path in py_files)
     rounded = int(round(py_lines, -2))
     match = re.search(r"about ([\d,]+) lines of Python", readme)
     check.ok(match is not None and match.group(1) == f"{rounded:,}", f"README.md Python line count is about {rounded:,}", f"{py_lines} actual, {match.group(1) if match else 'missing'}")
     match = re.search(r"yaklaşık ([\d.]+) satır", read("README.tr.md"))
     check.ok(match is not None and int(match.group(1).replace(".", "")) == rounded, f"README.tr.md Python line count is about {rounded}")
+    check.ok(
+        len(py_files) == 19 and "nineteen small Python files" in readme and "on dokuz küçük Python dosyası" in read("README.tr.md"),
+        f"READMEs name the {len(py_files)} core Python files correctly",
+        f"bibo/*.py={len(py_files)}",
+    )
+    node_checks = len(re.findall(r"^test\(", read("tools/test_vscode_extension.js"), re.MULTILINE))
+    check.ok(
+        node_checks == 14 and "14 Node.js checks" in readme and "14 kontrolü" in read("README.tr.md"),
+        f"READMEs name the {node_checks} VS Code extension checks",
+        f"test(...) calls={node_checks}",
+    )
 
     print("\nBenchmark tables")
     fast = json.loads(read("tools/benchmarks/results/v1.0.0-python.json"))["results"]

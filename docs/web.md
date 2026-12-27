@@ -171,8 +171,12 @@ fn api(req) {
 
 ### Cookies
 
-`web.cookie(response, name, value, max_age, path, http_only, same_site)`
-adds a `Set-Cookie` header. `web.delete_cookie(response, name)` expires it.
+`web.cookie(response, name, value, max_age, path, http_only, same_site, secure)`
+adds a `Set-Cookie` header. `web.delete_cookie(response, name, path, secure)`
+expires it. Set `secure = true` when the site is served over HTTPS;
+`SameSite="None"` is rejected unless `secure = true`. Response header names and
+values cannot contain line breaks, and the server adds `X-Content-Type-Options:
+nosniff` and `Referrer-Policy: same-origin` when the app does not set them.
 
 ```bibo
 fn login(req) {
@@ -274,18 +278,28 @@ without a template file.
 ## Sessions and flash messages
 
 ```bibo
-web.sessions(app, folder = "sessions", secret = "bibo-dev-secret", cookie_name = "bibo_session")
+web.sessions(app, folder = "sessions", secret = null, cookie_name = "bibo_session", secure = false, max_age = 604800)
 ```
 
-Sessions are stored as JSON files in `folder`. The browser receives a signed
-session id cookie (`HttpOnly`, `SameSite=Lax`) and cannot read or change the
-session data without the secret. `req["session"]` is a normal Bibo map loaded
-before `before` hooks and saved after `after` hooks. An empty session removes
-the cookie.
+There is no default secret. `secret` is required and must be at least 32
+characters; `web.random_secret()` makes a random URL-safe one. `max_age` is the
+session lifetime in seconds (60 to 31536000, seven days by default) and is
+stored both in the cookie and in the session file. Set `secure = true` when
+the site is served over HTTPS. Sessions are stored as JSON files in `folder`;
+the browser receives a signed session id cookie (`HttpOnly`, `SameSite=Lax`,
+plus `Secure` when enabled) and cannot read or change the session data without
+the secret. Expired session files are rejected and removed, and old files are
+cleaned up whenever a session is saved.
+
+`req["session"]` is a normal Bibo map loaded before `before` hooks and saved
+after `after` hooks. An empty session removes the cookie and deletes its file.
+Call `web.regenerate_session(req)` after login or a permission change to get a
+new session id and delete the old file.
 
 ```bibo
 fn login(req) {
     req["session"]["user"] = web.input(req, "name", "guest")
+    web.regenerate_session(req)
     web.flash(req, "Welcome!")
     return web.redirect("/profile")
 }
@@ -296,8 +310,10 @@ fn profile(req) {
 }
 ```
 
-Before deploying a real site, change the default secret and keep the session
-folder private. For production, use a production framework and server.
+Keep the session folder private and the secret out of source control. The
+notes example reads the secret from its fourth command-line argument and makes
+a random one when it is omitted. For production, use a production framework
+and server.
 
 ## Body limits
 
@@ -392,7 +408,11 @@ web.log_requests(app, true)          # print METHOD path -> status
 
 For a custom 500 handler, `req["error"]` contains the error message. Errors
 inside handlers are caught and turned into a 500 response instead of stopping
-the server.
+the server. Without a custom 500 handler the client only receives
+`500 - Internal server error`; the local server writes the real message to its
+output log. `web.serve(app, port, host, threaded)` binds to `127.0.0.1` by
+default; `host = "0.0.0.0"` and `threaded = true` are available for local
+testing, but handler calls are still serialized and the server is plain HTTP.
 
 ## Trying requests without a server
 
@@ -431,10 +451,15 @@ response = web.post(
 print(response["status"], response["json"])
 ```
 
-`web.fetch(url, method = "GET", body = "", headers = {})` returns a map with
-`"status"`, `"headers"`, `"body"` and `"json"`. Connection errors become
-friendly Bibo errors. It follows redirects and does not manage cookies or
-streaming responses.
+`web.fetch(url, method = "GET", body = "", headers = {}, max_bytes = 1048576)`
+returns a map with `"status"`, `"headers"`, `"body"` and `"json"`. Only
+`http://` and `https://` URLs are accepted; redirects to other schemes are
+rejected and responses larger than `max_bytes` (1 MB by default) give a Bibo
+error. `web.get` and `web.post` accept the same `max_bytes` option. Connection
+errors become friendly Bibo errors. It does not manage cookies or stream
+responses. The client can reach any address the host can reach, so never pass
+untrusted URLs to it from a server open to other users (SSRF): use an allowlist
+for user-supplied URLs.
 
 ## SQLite database module
 
@@ -455,14 +480,31 @@ sqlite.close(db)
 
 | Function | What it does |
 |---|---|
-| `sqlite.open(path)` | Open or create a database file; `":memory:"` is temporary |
-| `sqlite.execute(db, sql, params = [])` | Run INSERT, UPDATE, DELETE, CREATE TABLE, ... |
-| `sqlite.query(db, sql, params = [])` | Run SELECT and return a list of row maps |
+| `sqlite.open(path, timeout = 5.0)` | Open or create a database file; `":memory:"` is temporary; `timeout` is the lock wait in seconds (0 to 120) |
+| `sqlite.execute(db, sql, params = [])` | Run INSERT, UPDATE, DELETE, CREATE TABLE, ...; commits on its own outside an explicit transaction |
+| `sqlite.query(db, sql, params = [], limit = 0)` | Run SELECT and return a list of row maps; `limit > 0` returns at most that many rows |
+| `sqlite.begin(db)` | Start an explicit transaction with `BEGIN IMMEDIATE` |
+| `sqlite.commit(db)` | Save the changes since `begin` |
+| `sqlite.rollback(db)` | Undo the changes since `begin` |
+| `sqlite.transaction(db, callback)` | Call `callback()`, commit on return, roll back and re-raise when it fails |
+| `sqlite.busy_timeout(db, milliseconds)` | Wait up to 0 to 600000 ms for another connection to release a lock |
 | `sqlite.last_id(db)` | Row id from the latest INSERT |
 | `sqlite.close(db)` | Close the connection |
 
 SQL errors become Bibo errors with the SQLite message, so `try` / `catch`
-works.
+works. `BLOB` values are returned as raw byte values (Bibo type `"unknown"`)
+instead of being decoded as UTF-8, so binary data survives a round trip. Each
+database handle has a lock, so sharing one handle between threads inside a
+process is safe; use `timeout` or `busy_timeout` when several processes write
+to the same file.
+
+```bibo
+fn rename_note() {
+    sqlite.execute(db, "UPDATE notes SET title = ? WHERE id = ?", ["New", 1])
+    return "ok"
+}
+sqlite.transaction(db, rename_note)
+```
 
 ## The notes example
 
@@ -489,6 +531,10 @@ project root:
 bibo serve examples/web/notes_site.bibo 8080 notes.db notes_sessions
 ```
 
+Add a fourth argument with a secret of at least 32 characters to keep sessions
+across restarts. Without it, the example makes a random secret at startup, so
+sessions reset when the server restarts.
+
 ## The project website
 
 The project website at https://axdeshwid.github.io/bibo/ is built by Bibo
@@ -505,9 +551,10 @@ releases are added.
 
 ## Limitations
 
-- The server is single-threaded and meant for learning, local tools and
-  prototypes. It is not a production web server: no HTTPS, no WSGI/ASGI, no
-  reverse proxy support and no process manager.
+- The server is meant for learning, local tools and prototypes. It is
+  single-threaded by default and its optional `threaded = true` mode still
+  serializes handler calls. It is not a production web server: no HTTPS, no
+  WSGI/ASGI, no reverse proxy support and no process manager.
 - No user account system, login pages, rate limiting or admin panel.
   `web.password_hash` / `web.verify_password` and the CSRF helpers are
   building blocks for your own app, not a full auth framework.
@@ -517,6 +564,9 @@ releases are added.
   and uploads (2 MB by default; `0` or `null` turns the limit off), but
   there is no virus scanning.
 - SQLite is the only database module. There is no ORM or migration system.
+- Bibo code runs with the permissions of the user running it. `files.*` can
+  read, write and remove any file that user can access, so do not run
+  untrusted Bibo programs without an operating-system sandbox.
 - For a public production site, use a mature framework and server.
 
 ## How it is built
@@ -530,8 +580,8 @@ releases are added.
   server and HTTP client.
 - `bibo/sqlitemodule.py`: SQLite helpers.
 - All parts run on both engines (the fast Python backend and the reference
-  VM), and `tests/test_v08.py`, `tests/test_v09.py` and `tests/test_v12.py`
-  check them.
+  VM), and `tests/test_v08.py`, `tests/test_v09.py`, `tests/test_v12.py` and
+  `tests/test_hardening.py` check them.
 - `docs/website/site.bibo` and the templates in `docs/website/templates/` build the
   static GitHub Pages site; they are written in Bibo and use
   `web.render_file`, `web.json_parse` and the `files` module.

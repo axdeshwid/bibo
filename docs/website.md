@@ -31,26 +31,33 @@ Light/Dark/System choice once for the main site and the blog.
 - **Blog (`blog/index.html`, `tr/blog/index.html`):** a separate blog landing
   page with the Bibo Blog header and theme switch, a short hero
   (`[ Bibo Blog ]` kicker, Space Grotesk headline and Manrope summary), three
-  pill links and a card-based **Latest posts** list. It currently lists
-  **Announcing Bibo 1.0.0** (`26 Dec 2026`) and **Bibo 1.0.0 duyuruldu**
-  (`26 Ara 2026`) in English and Turkish.
-- **Release post (`blog/2026/12/26/Bibo-1.0.0/`,
-  `tr/blog/2026/12/26/Bibo-1.0.0/`):** the release announcement as a
-  date-based blog post with a soft teal hero band: a back link to the blog, a
-  release kicker, a Space Grotesk title, a short summary and the author line.
-  Below it sits a readable Manrope article with Space Grotesk section
-  headings, teal links, syntax-colored code blocks in rounded panels, bullet
-  lists and a dark teal footer. The fonts are self-hosted in `assets/fonts/`
+  pill links and a card-based **Latest posts** list. The list is generated from
+  `blog_posts()` in `site.bibo`; it currently shows **Bibo 1.2.0: a security
+  and reliability release** (`27 Dec 2026`) and **Announcing Bibo 1.0.0**
+  (`26 Dec 2026`), with Turkish versions on the `tr/` side. Every post page
+  includes Open Graph and Twitter `summary_large_image` tags, a canonical URL,
+  JSON-LD `BlogPosting` data and an RSS discovery link.
+- **Release posts (`blog/YYYY/MM/DD/Slug/`, `tr/blog/YYYY/MM/DD/Slug/`):**
+  date-based posts with a soft teal hero band, a Space Grotesk title, a short
+  summary, an author line, a readable Manrope article with syntax-colored code,
+  and a dark teal footer. The fonts are self-hosted in `assets/fonts/`
   (Manrope and Space Grotesk woff2 files with their OFL license texts),
   `assets/release-theme.js` switches the theme and saves it in local storage,
-  and the footer icons are in `assets/icons/`. The post includes Open Graph and
-  Twitter `summary_large_image` tags that point to the 1200x630 social card
-  `assets/release-v1.0.0-card.png`, so posting the English link to Bluesky
-  shows the card with the teal `[B]` logo, the **Bibo 1.0.0** title and the
-  tagline. The old `releases/v1.0.0.html` and `tr/releases/v1.0.0.html` pages
-  redirect to the blog post and keep the card tags for old links. The main
-  site navigation has a **Blog** link, the home page latest-release box has a
-  **Bibo Blog** button and the sitemap lists the blog index and both post URLs.
+  and the footer icons are in `assets/icons/`. The v1.0.0 post uses
+  `assets/release-v1.0.0-card.png`; the v1.2.0 post uses
+  `assets/release-v1.2.0-card.png`. Both are 1200x630 and can be regenerated
+  with `tools/make_social_card.py` (optional Pillow). The old
+  `releases/v1.0.0.html` and `tr/releases/v1.0.0.html` pages redirect to the
+  blog post and keep the card tags for old links. The main site navigation has
+  a **Blog** link, the home page latest-release box has a **Bibo Blog** button,
+  and the sitemap lists the blog index, both post URLs and both feeds.
+- **Feeds, metadata and accessibility:** `feed.xml` and `tr/feed.xml` are RSS
+  2.0 feeds generated from the same post list. Normal pages and posts set their
+  own canonical URL and `og:url`; every page has `assets/social-card.png` as a
+  default social card unless it has its own, plus `theme-color` and an RSS
+  link. The 404 pages are `noindex` and have no canonical URL. The theme menu
+  uses `aria-controls`, menu roles, `aria-checked`, arrow keys, Home, End and
+  Escape; both stylesheets honour `prefers-reduced-motion`.
 - **Web showcase (`showcase.html`):** every website milestone with a live
   browser preview, a feature list and a tabbed source browser. Each card keeps
   the version that introduced the web feature, not the current release: the
@@ -80,39 +87,44 @@ browser, so they work on GitHub Pages without a server. The real apps live in
 - `docs/website/site.bibo`: the whole site builder, written in Bibo. It uses
   `files` to read, copy and write files, `json.parse` to read benchmark
   results, `web.render_file` to fill the templates and `web.today` for the
-  sitemap date. It also contains `showcase_entries()`, the list of web
+  sitemap date, and `blog_posts()` with the metadata for every blog post. The
+  blog index, post pages, RSS feeds, sitemap and JSON-LD are all generated from
+  `blog_posts()`. It also contains `showcase_entries()`, the list of web
   releases shown on the showcase page, `showcase_translations()` with the
-  Turkish showcase text, and the `link_values()` helpers for English,
-  Turkish and 404 pages. `build_site()` writes both language trees and
+  Turkish showcase text, `page_values()` and the `link_values()` helpers for
+  English, Turkish and 404 pages. `build_site()` writes both language trees and
   lists both in `sitemap.xml`.
 - `docs/website/templates/`: every page template: `base.html`, `index.html`,
   `timeline.html`, `showcase.html`, `comparisons.html`, `learn.html`,
   `404.html`, `blog-index.html`, `release-v1.0.0.html`,
-  `release-redirect.html`, the Turkish templates in `tr/` (`base.html`,
-  `index.html`, `timeline.html`, `showcase.html`, `comparisons.html`,
-  `learn.html`, `404.html`, `blog-index.html`, `release-v1.0.0.html`), and
-  the preview pages `previews/hello-site.html`, `previews/notes.html`,
+  `release-v1.2.0.html`, `release-redirect.html`, the Turkish templates in
+  `tr/` (`base.html`, `index.html`, `timeline.html`, `showcase.html`,
+  `comparisons.html`, `learn.html`, `404.html`, `blog-index.html`,
+  `release-v1.0.0.html`, `release-v1.2.0.html`), and the preview pages
+  `previews/hello-site.html`, `previews/notes.html`,
   `previews/bibo-website.html` and `previews/web-hardening.html`. The blog
-  index and `release-v1.0.0.html` templates are full standalone documents
-  (they do not extend `base.html`) so the blog keeps its own header, theme
-  switch and footer; `release-redirect.html` is the small redirect page used
-  by both `/releases/v1.0.0.html` URLs.
+  index and release post templates are full standalone documents (they do not
+  extend `base.html`) so the blog keeps its own header, theme switch and
+  footer; `release-redirect.html` is the small redirect page used by the
+  `/releases/v1.0.0.html` URLs.
 - `docs/website/assets/`: shared CSS, JavaScript, logo, favicon, the
-  `release-v1.0.0-card.png` social card, `release.css` (the shared Bibo header,
-  theme variables, fonts, blog landing cards, release post hero and dark teal
-  footer), `site.css` (cards, hero, stats, showcase, tables, timeline, code
-  browser and snippets for the main pages in the same palette), `release-theme.js`,
-  `icons/` (`github.svg`, `bluesky.svg`) and `fonts/` (Manrope and Space
-  Grotesk woff2 subsets plus `OFL-Manrope.txt` and `OFL-SpaceGrotesk.txt`). The
-  card is 1200x630 with a dark teal gradient, the `[B]` logo on the left and
-  the **Bibo 1.0.0** title and tagline on the right.
+  `release-v1.0.0-card.png`, `release-v1.2.0-card.png` and `social-card.png`
+  social cards, `release.css` (the shared Bibo header, theme variables, fonts,
+  blog landing cards, release post hero and dark teal footer), `site.css`
+  (cards, hero, stats, showcase, tables, timeline, code browser and snippets
+  for the main pages in the same palette), `release-theme.js` (theme choice
+  and keyboard-accessible theme menu), `icons/` (`github.svg`,
+  `bluesky.svg`) and `fonts/` (Manrope and Space Grotesk woff2 subsets plus
+  `OFL-Manrope.txt` and `OFL-SpaceGrotesk.txt`). The cards are 1200x630 with a
+  dark teal gradient, the `[B]` logo and the release title or site tagline.
 - `docs/website/previews/notes/preview.js`: the browser-side script for the static
   Notes preview. The Notes preview HTML shell is
   `docs/website/templates/previews/notes.html`; it uses the real example's
   stylesheet, which the builder copies.
-- `.github/workflows/pages.yml`: runs
-  `python -m bibo run docs/website/site.bibo build _site` and deploys `_site` with
-  the official GitHub Pages actions.
+- `.github/workflows/pages.yml`: runs the test suite and quality checks first,
+  then `python -m bibo run docs/website/site.bibo build _site` and deploys
+  `_site` with the official GitHub Pages actions. A failing test blocks the
+  deployment.
 
 All HTML pages, including the Turkish pages and the preview shells, are
 rendered by Bibo templates. `site.js` switches the copy-button messages
@@ -156,23 +168,31 @@ server, for example `python -m http.server 8000 --directory _site`, then open
 4. Add any new static file copies to `build_site()` in `docs/website/site.bibo`.
    Keep new page templates in both `docs/website/templates/` and
    `docs/website/templates/tr/` so the two editions stay in sync.
-5. Update `CHANGELOG.md`. The release timeline, the test count and the latest
+5. For a blog post, add one map to `blog_posts()` (version, slug, date, titles,
+   summaries, descriptions, card file, RSS date and template names), add the
+   two templates, generate the social card with
+   `python tools/make_social_card.py release <version> "<tagline>"`, and add
+   the card file to the copy list in `build_site()`. The blog index, feeds,
+   sitemap and JSON-LD follow automatically.
+6. Update `CHANGELOG.md`. The release timeline, the test count and the latest
    release box are read from it automatically.
-6. Build and test:
+7. Build and test:
 
    ```bash
    bibo run docs/website/site.bibo build _site
    bibo test website -v
    ```
 
-7. Commit and push to `main`. The Website workflow rebuilds the site with
-   Bibo and deploys it automatically.
+8. Commit and push to `main`. The Website workflow runs the tests, rebuilds the
+   site with Bibo and deploys it automatically.
 
 `tests/test_website.py` builds the site with `docs/website/site.bibo` in a
-temporary folder and checks the English and Turkish pages, language
-switches, local links, showcase previews and copied sources, timeline and
-benchmark numbers, preview scripts, personal data and the Pages workflow. `tools/release_check.py` also validates the
-release files and numbers before a release.
+temporary folder and checks the English and Turkish pages, language switches,
+local links, showcase previews and copied sources, timeline and benchmark
+numbers, blog posts, RSS feeds, canonical URLs, JSON-LD, social cards, preview
+scripts, personal data and the test-gated Pages workflow.
+`tools/release_check.py` also validates the release files and numbers before a
+release. `tools/quality_check.py` checks the workflow action pins.
 
 ## Why Bibo?
 

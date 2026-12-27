@@ -164,10 +164,14 @@ Yanıt map'inde `"status"`, `"headers"`, `"body"` ve `"set_cookies"` olur.
 
 ### Çerezler
 
-`web.cookie(response, name, value, max_age, path, http_only, same_site)`
-bir `Set-Cookie` başlığı ekler. `web.delete_cookie(response, name)` çerezi
-sona erdirir. Çerez değerleri otomatik URL kodlanır, `req["cookies"]`
-içinde geri çözülür.
+`web.cookie(response, name, value, max_age, path, http_only, same_site, secure)`
+bir `Set-Cookie` başlığı ekler. `web.delete_cookie(response, name, path, secure)`
+çerezi sona erdirir. Site HTTPS ile sunuluyorsa `secure = true` kullan;
+`SameSite="None"` yalnızca `secure = true` ile kabul edilir. Yanıt başlığı ad
+ve değerlerinde satır sonu olamaz; uygulama kendisi eklemediyse sunucu
+`X-Content-Type-Options: nosniff` ve `Referrer-Policy: same-origin` başlıklarını
+ekler. Çerez değerleri otomatik URL kodlanır, `req["cookies"]` içinde geri
+çözülür.
 
 ### JSON, kaçış ve tarih
 
@@ -237,18 +241,28 @@ tam sayfa sarıcıdır.
 ## Oturumlar ve flash mesajları
 
 ```bibo
-web.sessions(app, folder = "sessions", secret = "bibo-dev-secret", cookie_name = "bibo_session")
+web.sessions(app, folder = "sessions", secret = null, cookie_name = "bibo_session", secure = false, max_age = 604800)
 ```
 
-Oturumlar `folder` içinde JSON dosyaları olarak saklanır. Tarayıcıya imzalı
-bir oturum kimliği çerezi (`HttpOnly`, `SameSite=Lax`) verilir; veriyi
-okuyamaz veya değiştiremez. `req["session"]` normal bir Bibo map'idir; `before`
-kancalarından önce yüklenir, `after` kancalarından sonra kaydedilir. Boş
-oturum çerezi siler.
+Varsayılan sır yoktur. `secret` zorunludur ve en az 32 karakter olmalıdır;
+`web.random_secret()` rastgele ve URL için güvenli bir sır üretir. `max_age`
+oturum ömrüdür (60 ile 31536000 saniye arası, varsayılan yedi gün) ve hem
+çerezde hem oturum dosyasında saklanır. Site HTTPS ile sunuluyorsa
+`secure = true` kullan. Oturumlar `folder` içinde JSON dosyaları olarak
+saklanır. Tarayıcıya imzalı bir oturum kimliği çerezi (`HttpOnly`,
+`SameSite=Lax`, açıksa ayrıca `Secure`) verilir; veriyi okuyamaz veya
+değiştiremez. Süresi dolmuş oturum dosyaları reddedilir ve silinir; eski
+dosyalar her oturum kaydında temizlenir.
+
+`req["session"]` normal bir Bibo map'idir; `before` kancalarından önce
+yüklenir, `after` kancalarından sonra kaydedilir. Boş oturum çerezi siler ve
+dosyasını kaldırır. Girişten ya da yetki değişikliğinden sonra yeni oturum
+kimliği almak ve eski dosyayı silmek için `web.regenerate_session(req)` çağır.
 
 ```bibo
 fn login(req) {
     req["session"]["user"] = web.input(req, "name", "guest")
+    web.regenerate_session(req)
     web.flash(req, "Hoş geldin!")
     return web.redirect("/profile")
 }
@@ -259,7 +273,8 @@ fn profile(req) {
 }
 ```
 
-Gerçek bir sitede varsayılan sırrı değiştir ve oturum klasörünü gizli tut.
+Oturum klasörünü gizli tut ve sırrı kaynak kontrolüne koyma. Notes örneği
+sırrı dördüncü komut satırı argümanından okur, verilmezse rastgele üretir.
 Üretim için üretim çerçevesi ve sunucusu kullan.
 
 ## Gövde sınırları
@@ -354,7 +369,12 @@ web.log_requests(app, true)          # METHOD path -> status yazdırır
 ```
 
 Özel 500 handler'ında `req["error"]` hata mesajını taşır. Handler içindeki
-hatalar yakalanır ve sunucuyu durdurmadan 500 yanıtına dönüşür.
+hatalar yakalanır ve sunucuyu durdurmadan 500 yanıtına dönüşür. Özel 500
+handler'ı yoksa istemci yalnızca `500 - Internal server error` görür; yerel
+sunucu gerçek mesajı kendi çıktı günlüğüne yazar. `web.serve(app, port, host,
+threaded)` varsayılan olarak `127.0.0.1` adresine bağlanır; yerel test için
+`host = "0.0.0.0"` ve `threaded = true` kullanılabilir, ancak handler çağrıları
+yine sırayla çalışır ve sunucu düz HTTP'dir.
 
 ## Sunucu açmadan istek deneme
 
@@ -379,10 +399,15 @@ response = web.post(
 print(response["status"], response["json"])
 ```
 
-`web.fetch(url, method = "GET", body = "", headers = {})`; `"status"`,
-`"headers"`, `"body"` ve `"json"` anahtarlı map döndürür. Bağlantı hataları
-okunaklı Bibo hatasına döner. Yönlendirmeleri izler; çerez yönetimi ve akış
-desteği yoktur.
+`web.fetch(url, method = "GET", body = "", headers = {}, max_bytes = 1048576)`;
+`"status"`, `"headers"`, `"body"` ve `"json"` anahtarlı map döndürür. Yalnızca
+`http://` ve `https://` adresleri kabul edilir; başka şemalara yönlendirmeler
+reddedilir ve `max_bytes` (varsayılan 1 MB) sınırından büyük yanıtlar Bibo
+hatası verir. `web.get` ve `web.post` da aynı `max_bytes` seçeneğini alır.
+Bağlantı hataları okunaklı Bibo hatasına döner. Çerez yönetimi ve akış desteği
+yoktur. İstemci, makinenin ulaşabildiği her adrese erişebilir; bu yüzden
+başkalarına açık bir sunucuda kullanıcıdan gelen adresleri doğrudan ona
+vermeyin (SSRF); kullanıcı URL'leri için izin listesi kullanın.
 
 ## SQLite veritabanı modülü
 
@@ -403,13 +428,31 @@ sqlite.close(db)
 
 | Fonksiyon | Görevi |
 |---|---|
-| `sqlite.open(path)` | Veritabanı dosyasını açar/oluşturur; `":memory:"` geçicidir |
-| `sqlite.execute(db, sql, params = [])` | INSERT, UPDATE, DELETE, CREATE TABLE, ... |
-| `sqlite.query(db, sql, params = [])` | SELECT çalıştırır, satır map'leri listesi döndürür |
+| `sqlite.open(path, timeout = 5.0)` | Veritabanı dosyasını açar/oluşturur; `":memory:"` geçicidir; `timeout` kilit bekleme süresidir (0-120 saniye) |
+| `sqlite.execute(db, sql, params = [])` | INSERT, UPDATE, DELETE, CREATE TABLE, ...; açık işlem dışında kendisi commit eder |
+| `sqlite.query(db, sql, params = [], limit = 0)` | SELECT çalıştırır, satır map'leri listesi döndürür; `limit > 0` en fazla o kadar satır verir |
+| `sqlite.begin(db)` | `BEGIN IMMEDIATE` ile açık işlem başlatır |
+| `sqlite.commit(db)` | `begin` sonrası değişiklikleri kaydeder |
+| `sqlite.rollback(db)` | `begin` sonrası değişiklikleri geri alır |
+| `sqlite.transaction(db, callback)` | `callback()` çalıştırır, dönünce commit eder, hata olursa geri alıp aynı hatayı yeniden verir |
+| `sqlite.busy_timeout(db, milliseconds)` | Başka bağlantının kilidi bırakmasını 0-600000 ms bekler |
 | `sqlite.last_id(db)` | Son INSERT'in satır kimliği |
 | `sqlite.close(db)` | Bağlantıyı kapatır |
 
 SQL hataları SQLite mesajıyla Bibo hatasına döner; `try` / `catch` çalışır.
+`BLOB` değerleri UTF-8'e çevrilmek yerine ham bayt değeri olarak döner (Bibo
+türü `"unknown"`), böylece ikili veri bozulmaz. Her veritabanı tutamacının bir
+kilidi vardır; aynı tutamacı süreç içinde iş parçacıkları arasında paylaşmak
+güvenlidir. Aynı dosyaya birden çok süreç yazıyorsa `timeout` ya da
+`busy_timeout` kullan.
+
+```bibo
+fn rename_note() {
+    sqlite.execute(db, "UPDATE notes SET title = ? WHERE id = ?", ["New", 1])
+    return "ok"
+}
+sqlite.transaction(db, rename_note)
+```
 
 ## Notes örneği
 
@@ -436,6 +479,10 @@ verebilirsin:
 bibo serve examples/web/notes_site.bibo 8080 notes.db notes_sessions
 ```
 
+Oturumları yeniden başlatmalar arasında korumak için dördüncü argümana en az
+32 karakterlik bir sır ekle. Verilmezse örnek başlangıçta rastgele bir sır
+üretir ve oturumlar sunucu yeniden başlayınca sıfırlanır.
+
 ## Proje sitesi
 
 Proje sitesi https://axdeshwid.github.io/bibo/ adresinde yayında ve onu
@@ -453,9 +500,10 @@ anlatılıyor.
 
 ## Sınırlar
 
-- Sunucu tek iş parçacıklıdır; öğrenme, yerel araçlar ve prototipler içindir.
-  Üretim sunucusu değildir: HTTPS, WSGI/ASGI, ters vekil ve süreç yöneticisi
-  yoktur.
+- Sunucu öğrenme, yerel araçlar ve prototipler içindir. Varsayılan olarak tek
+  iş parçacıklıdır; isteğe bağlı `threaded = true` kipi bile handler çağrılarını
+  sıraya sokar. Üretim sunucusu değildir: HTTPS, WSGI/ASGI, ters vekil ve
+  süreç yöneticisi yoktur.
 - Kullanıcı hesabı sistemi, giriş sayfaları, hız sınırlama ve yönetim paneli
   yoktur. `web.password_hash` / `web.verify_password` ve CSRF yardımcıları
   kendi uygulaman için yapı taşlarıdır; eksiksiz bir kimlik doğrulama
@@ -466,12 +514,16 @@ anlatılıyor.
   ve yüklemeleri sınırlar (varsayılan 2 MB; sınırı kapatmak için `0` ya da
   `null` ver), ancak virüs taraması yoktur.
 - Tek veritabanı modülü SQLite'tır. ORM veya migration sistemi yoktur.
+- Bibo kodu onu çalıştıran kullanıcının izinleriyle çalışır. `files.*`
+  kullanıcının erişebildiği her dosyayı okuyabilir, yazabilir ve silebilir;
+  güvenilmeyen Bibo programlarını işletim sistemi düzeyinde sandbox olmadan
+  çalıştırma.
 - Herkese açık üretim sitesi için olgun bir çerçeve ve sunucu kullan.
 
 ## Nasıl yapıldı?
 
 - `bibo/lib/web.bibo`: uygulamalar, rotalar, statik kayıt, ara katmanlar,
-  oturum bağlantısı, flash, yanıtlar, dispatch ve hata yönetimi
+  oturum bağlantısı, çerezler, flash, yanıtlar, dispatch ve hata yönetimi
 - `bibo/lib/sqlite.bibo`: Bibo'ya bakan veritabanı API'si
 - `bibo/webtemplate.py`: güvenli şablon ayrıştırıcı ve işleyici
 - `bibo/websupport.py`: HTTP ayrıştırma, multipart yükleme, JSON, çerezler,
@@ -479,8 +531,8 @@ anlatılıyor.
   sunucu ve HTTP istemcisi
 - `bibo/sqlitemodule.py`: SQLite yardımcıları
 - Tüm parçalar iki motorda (hızlı Python arka ucu ve referans VM) çalışır;
-  `tests/test_v08.py`, `tests/test_v09.py` ve `tests/test_v12.py` bunları
-  dener.
+  `tests/test_v08.py`, `tests/test_v09.py`, `tests/test_v12.py` ve
+  `tests/test_hardening.py` bunları dener.
 - `docs/website/site.bibo` ve `docs/website/templates/` klasöründeki şablonlar statik
   GitHub Pages sitesini üretir; Bibo ile yazılmıştır ve `web.render_file`,
   `web.json_parse` ile `files` modülünü kullanır.

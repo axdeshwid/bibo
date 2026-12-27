@@ -22,6 +22,7 @@ are uploaded to the GitHub release instead.
 
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import subprocess
@@ -42,6 +43,7 @@ PAYLOAD_NAME = "bibo_payload.zip"
 RESOURCE_NAME = "bibo_payload.zip"
 VSIX_RESOURCE = "bibo_vscode.vsix"
 ICON_PATH = TOOLS_DIR / "installer" / "bibo.ico"
+MANIFEST_PATH = TOOLS_DIR / "installer" / "app.manifest"
 CSC_CANDIDATES = (
     Path(r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"),
     Path(r"C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe"),
@@ -52,10 +54,18 @@ TOP_LEVEL_FILES = (
     "README.md",
     "README.tr.md",
     "CHANGELOG.md",
+    "ARCHITECTURE.md",
+    "CONTRIBUTING.md",
+    "CODE_OF_CONDUCT.md",
+    "SECURITY.md",
     "docs/comparisons.md",
     "LICENSE",
     "first_program.bibo",
+    "docs/language.md",
+    "docs/grammar.md",
     "docs/web.md",
+    "docs/getting-started.md",
+    "docs/testing-guide.md",
     "docs/examples.md",
     "docs/website.md",
     "tools/vscode/package.json",
@@ -139,7 +149,26 @@ def find_csc() -> Path:
     )
 
 
-def compile_installer(source: Path, zip_path: Path, vsix_path: Path, exe_path: Path) -> None:
+def write_assembly_info(path: Path, version: str) -> None:
+    parts = version.split(".")
+    if not all(part.isdigit() for part in parts) or not (1 <= len(parts) <= 4):
+        raise SystemExit(f"Cannot use version {version!r} in assembly metadata; use dotted numbers like 1.2.0")
+    numeric = ".".join((parts + ["0", "0", "0"])[:4])
+    content = (
+        "using System.Reflection;\n"
+        '[assembly: AssemblyTitle("Bibo Setup")]\n'
+        '[assembly: AssemblyDescription("Installer for the Bibo programming language")]\n'
+        '[assembly: AssemblyCompany("Bibo Language")]\n'
+        '[assembly: AssemblyProduct("Bibo")]\n'
+        '[assembly: AssemblyCopyright("Copyright (c) Bibo Language contributors")]\n'
+        f'[assembly: AssemblyVersion("{numeric}")]\n'
+        f'[assembly: AssemblyFileVersion("{numeric}")]\n'
+        f'[assembly: AssemblyInformationalVersion("{version}")]\n'
+    )
+    path.write_text(content, encoding="utf-8")
+
+
+def compile_installer(source: Path, assembly_info: Path, zip_path: Path, vsix_path: Path, exe_path: Path) -> None:
     csc = find_csc()
     if exe_path.exists():
         exe_path.unlink()
@@ -152,10 +181,12 @@ def compile_installer(source: Path, zip_path: Path, vsix_path: Path, exe_path: P
         f"/resource:{zip_path},{RESOURCE_NAME}",
         f"/resource:{vsix_path},{VSIX_RESOURCE}",
         f"/win32icon:{ICON_PATH}",
+        f"/win32manifest:{MANIFEST_PATH}",
         "/r:System.Windows.Forms.dll",
         "/r:System.Drawing.dll",
         "/r:System.IO.Compression.dll",
         "/r:System.IO.Compression.FileSystem.dll",
+        str(assembly_info),
         str(source),
     ]
     result = subprocess.run(command, cwd=str(ROOT), capture_output=True, text=True, errors="replace")
@@ -192,9 +223,17 @@ def main() -> int:
         raise SystemExit("tools/installer/BiboSetup.cs does not contain @@VERSION@@")
     source = BUILD_DIR / "BiboSetup.cs"
     source.write_text(template.replace("@@VERSION@@", version), encoding="utf-8")
+    assembly_info = BUILD_DIR / "AssemblyInfo.cs"
+    write_assembly_info(assembly_info, version)
 
     exe_path = DIST_DIR / "BiboSetup.exe"
-    compile_installer(source, zip_path, vsix_path, exe_path)
+    compile_installer(source, assembly_info, zip_path, vsix_path, exe_path)
+    if os.environ.get("BIBO_SIGN_CERT", "").strip():
+        from sign_installer import sign_exe
+
+        sign_exe(exe_path)
+    else:
+        print("Code signing skipped (set BIBO_SIGN_CERT and BIBO_SIGN_PASSWORD to sign with signtool).")
     print(f"Built: {exe_path} ({exe_path.stat().st_size / 1024:.1f} KB)")
     return 0
 

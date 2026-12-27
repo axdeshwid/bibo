@@ -2,6 +2,125 @@
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-27
+
+### Security
+
+- **Session hardening:** `web.sessions` no longer has a default secret. It
+  requires a secret of at least 32 characters, accepts `secure = true` and a
+  server-side `max_age` (60 to 31536000 seconds, seven days by default),
+  rejects and removes expired session files, cleans up old files on save and
+  stores each session with an expiry. `web.random_secret()` makes a random
+  secret and `web.regenerate_session(req)` rotates the session id and deletes
+  the old file. An empty session removes both the cookie and its file.
+  `examples/web/notes_site.bibo` reads an optional fourth argument as the
+  secret and otherwise makes a random one at startup.
+- **Cookies and headers:** `web.cookie` and `web.delete_cookie` accept
+  `secure`; `SameSite=None` without `secure = true` is rejected. Cookie paths
+  cannot contain `;` or line breaks. Response header names must be valid HTTP
+  tokens and values cannot contain CR, LF or NUL, so headers and cookies cannot
+  split a response.
+- **Safer HTTP client and local server:** `web.fetch`, `web.get` and
+  `web.post` accept only `http://` and `https://` URLs, reject redirects to
+  other schemes and limit response bodies (`max_bytes`, 1 MB by default). The
+  local server rejects invalid `Content-Length`, unsupported
+  `Transfer-Encoding` and oversized bodies, uses a 15-second socket timeout,
+  returns a generic `500 - Internal server error` page while logging the real
+  error, and adds `X-Content-Type-Options: nosniff` and
+  `Referrer-Policy: same-origin` when missing. `web.serve` gains optional
+  `host` and `threaded` arguments (handler calls stay serialized).
+- **Template limits:** circular `{% include %}` chains raise a friendly error
+  and the template cache is bounded to 256 entries with a lock.
+
+### Added
+
+- **SQLite transactions and data safety:** `sqlite.begin`, `sqlite.commit`,
+  `sqlite.rollback`, `sqlite.transaction(db, callback)`,
+  `sqlite.busy_timeout`, `sqlite.open(path, timeout)` and a `limit` argument
+  for `sqlite.query`. BLOB values are returned as raw bytes instead of being
+  decoded as UTF-8, each handle has a lock and execute calls commit only
+  outside an explicit transaction.
+- **Safe manifest-based Windows installer:** the installer writes
+  `.bibo-install` and `bibo-manifest.txt`, refuses non-empty folders not
+  created by Bibo, upgrades transactionally with rollback, removes files from
+  the old manifest and old PATH entries when the install folder changes, and
+  uninstalls only tracked files while keeping user data. Folders from
+  pre-manifest 1.1.x installations are recognised and upgraded in place without
+  deleting unknown files. Generated Python
+  caches are cleaned up. The uninstaller refuses to delete files in a foreign
+  folder, and its self-delete command uses `rmdir` without `/s`.
+- **Installer metadata and signing hook:** `BiboSetup.exe` now has
+  `AssemblyTitle`, `AssemblyProduct`, `AssemblyVersion`, `FileVersion` and
+  `ProductVersion` (`1.2.0`), a DPI-aware `asInvoker` application manifest, a
+  Start Menu shortcut with the Bibo icon and asynchronous CLI pipe reads.
+  `tools/sign_installer.py` signs the executable with `signtool` when
+  `BIBO_SIGN_CERT` and `BIBO_SIGN_PASSWORD` are provided (or CI secrets
+  `BIBO_SIGN_CERT_B64` / `BIBO_SIGN_PASSWORD`).
+- **Tests for hardening:** `tests/test_hardening.py` adds 14 tests on both
+  engines for session secrets, expiry, rotation and cleanup, cookie flags,
+  header injection, generic 500 pages, `web.fetch` scheme and size limits,
+  live server errors and threading, SQLite transactions, limits and BLOBs,
+  template include loops and cache bounds, and concurrent `run()` calls. The
+  suite now has 662 tests.
+- **Static checks and installer test:** `tools/quality_check.py` checks
+  Python and JSON syntax, SHA-pinned workflow actions, conflict markers,
+  hardcoded session secrets and JavaScript syntax. `tools/test_installer.py`
+  checks file metadata, silent install, upgrade cleanup, rollback, safe
+  uninstall and foreign-folder refusal in temporary folders.
+- **VS Code extension 0.7.0:** Marketplace metadata (`repository`, `bugs`,
+  `homepage`, `icon`), a 128x128 `icon.png`, and a Code Runner entry that uses
+  the resolved launcher path (setting, project `bibo.cmd`, installer folder or
+  `bibo` on PATH) with quoting for spaces. `tools/test_vscode_extension.js`
+  now has 14 checks.
+- **CI and repository automation:** GitHub Actions are pinned to full commit
+  SHAs. CI adds coverage on Ubuntu 3.13, Windows 3.10/3.13/3.14, macOS,
+  `quality_check`, installer build and smoke test, and optional signing. The
+  Website workflow runs the tests before publishing. `.github/workflows/codeql.yml`
+  and `.github/dependabot.yml` were added.
+- **Data-driven blog and feeds:** blog posts are entries in
+  `docs/website/site.bibo` `blog_posts()`. The index, post pages, RSS feeds
+  (`feed.xml`, `tr/feed.xml`), sitemap and JSON-LD are generated from that
+  list. The English and Turkish v1.2.0 posts and social card were added.
+  `tools/make_social_card.py` documents how the 1200x630 cards are generated.
+- **Documentation:** the README was shortened from about 1,400 lines to under
+  500 by moving the complete language guide to `docs/language.md` and
+  `docs/tr/dil-rehberi.md`. Added `ARCHITECTURE.md`, `CONTRIBUTING.md`,
+  `CODE_OF_CONDUCT.md`, `docs/grammar.md`, `docs/getting-started.md`,
+  `docs/testing-guide.md` and `docs/github/release-v1.2.0.md`. The README now
+  correctly says nineteen core Python files.
+
+### Changed
+
+- **Website SEO and accessibility:** normal pages and blog pages now set the
+  correct canonical URL and `og:url`; every page has a default social card
+  (`assets/social-card.png`), `theme-color`, RSS discovery link and a noindex
+  canonical-free 404 page. The theme menu has `aria-controls`, menu roles,
+  `aria-checked`, arrow/Home/End/Escape keyboard navigation and focus return.
+  Both stylesheets respect `prefers-reduced-motion`.
+- **Shared runtime:** the fast backend raises Python's recursion limit once at
+  import time instead of changing it around every run, so concurrent `run()`
+  calls do not race on the process-wide limit. `tests/test_hardening.py`
+  checks concurrent calls and template rendering.
+- **Docs for the web and SQLite modules:** `docs/web.md` and
+  `docs/tr/web.md` document the required session secret, expiry, rotation,
+  secure cookies, header rules, generic 500 page, fetch limits and SSRF
+  warning, SQLite transactions, BLOBs, limits and the no-sandbox warning for
+  untrusted Bibo code.
+- **Version:** Bibo and the installer report `1.2.0`; the VS Code extension is
+  `0.7.0`.
+
+### Fixed
+
+- `web.sessions` no longer reuses a predictable default secret or leaves
+  expired session files behind.
+- `web.redirect` and custom response headers cannot inject extra headers or
+  cookies.
+- Internal 500 error messages are no longer sent to HTTP clients by default.
+- The old installer could delete user files in a custom install folder; it now
+  only removes manifest entries and refuses foreign folders.
+- Template include cycles no longer end in a Python recursion error, and the
+  template cache no longer grows without bound.
+
 ## [1.1.0] - 2026-12-27
 
 ### Added

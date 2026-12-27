@@ -3,14 +3,14 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Bibo {{ release_version }} duyuruldu | Bibo Blog</title>
-    <meta name="description" content="Bibo {{ release_version }} çıktı: hızlı launcher, son hız çalışması, şablonlar ve SQLite içeren eksiksiz web araç seti, Bibo ile üretilen site ve 647 test.">
+    <title>{{ title }}</title>
+    <meta name="description" content="{{ description }}">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Bibo {{ release_version }} duyuruldu | Bibo Blog">
-    <meta name="twitter:description" content="Bibo {{ release_version }} çıktı: hızlı launcher, son hız çalışması, şablonlar ve SQLite içeren eksiksiz web araç seti, Bibo ile üretilen site ve 647 test.">
+    <meta name="twitter:title" content="{{ title }}">
+    <meta name="twitter:description" content="{{ description }}">
     <meta name="twitter:image" content="{{ og_image }}">
-    <meta property="og:title" content="Bibo {{ release_version }} duyuruldu | Bibo Blog">
-    <meta property="og:description" content="Bibo {{ release_version }} çıktı: hızlı launcher, son hız çalışması, şablonlar ve SQLite içeren eksiksiz web araç seti, Bibo ile üretilen site ve 647 test.">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ description }}">
     <meta property="og:image" content="{{ og_image }}">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -18,7 +18,10 @@
     <meta property="og:type" content="article">
     <meta property="og:url" content="{{ page_url }}">
     <meta property="og:locale" content="tr_TR">
-    <link rel="canonical" href="{{ page_url }}">
+    <meta name="theme-color" content="#0f766e">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <link rel="alternate" type="application/rss+xml" title="Bibo Blog Türkçe (RSS)" href="{{ feed_href }}">
+    <script type="application/ld+json">{{ jsonld | raw }}</script>
     <link rel="icon" href="{{ assets }}favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="{{ assets }}release.css">
     <script src="{{ assets }}release-theme.js" defer></script>
@@ -36,8 +39,8 @@
             <li><a href="{{ github }}" rel="noopener">GitHub</a></li>
             <li><a href="{{ lang_href }}" hreflang="{{ alternate_lang }}" lang="{{ alternate_lang }}">{{ lang_label }}</a></li>
             <li class="theme-menu">
-                <button type="button" class="theme-button" data-theme-button aria-haspopup="true" aria-expanded="false" aria-label="Tema">◐</button>
-                <ul class="theme-choice" data-theme-menu>
+                <button type="button" class="theme-button" data-theme-button aria-haspopup="true" aria-expanded="false" aria-controls="theme-menu" aria-label="Tema">◐</button>
+                <ul class="theme-choice" id="theme-menu" data-theme-menu role="menu">
                     <li><button type="button" data-theme-choice="light">Açık</button></li>
                     <li><button type="button" data-theme-choice="dark">Koyu</button></li>
                     <li><button type="button" data-theme-choice="system">Sistem</button></li>

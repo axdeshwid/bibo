@@ -19,6 +19,9 @@ import mimetypes
 import os
 import re
 import secrets
+import tempfile
+import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -32,12 +35,21 @@ from .runtime import _check_argc, format_value
 _COOKIE_NAME = re.compile(r"^[A-Za-z0-9_.-]+$")
 _SESSION_ID = re.compile(r"^[a-f0-9]{32}$")
 _SESSION_MAX_AGE = 7 * 24 * 60 * 60
+_SESSION_MIN_MAX_AGE = 60
+_SESSION_MAX_ALLOWED_AGE = 366 * 24 * 60 * 60
+_SECRET_MIN_LENGTH = 32
+_HEADER_NAME = re.compile(r"^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$")
+_SERVER_TIMEOUT = 15
 
 
 def _need_string(value, what: str, line: int, col: int) -> str:
     if not isinstance(value, str):
         raise BiboRuntimeError(f"web needs {what} as a string, but got {format_value(value)}.", line, col)
     return value
+
+
+def _has_header_break(value: str) -> bool:
+    return "\r" in value or "\n" in value or "\x00" in value
 
 
 def _header_map(headers, line: int, col: int) -> dict[str, str]:
@@ -47,6 +59,10 @@ def _header_map(headers, line: int, col: int) -> dict[str, str]:
     for key, value in headers.items():
         if not isinstance(key, str) or not isinstance(value, str):
             raise BiboRuntimeError("web headers must be a map from string names to string values.", line, col)
+        if not _HEADER_NAME.match(key):
+            raise BiboRuntimeError("web header names must be valid HTTP header names.", line, col)
+        if _has_header_break(value):
+            raise BiboRuntimeError("web header values cannot contain line breaks or null characters.", line, col)
         result[key.lower()] = value
     return result
 
@@ -282,7 +298,7 @@ def builtin_render_file(engine, args, line: int, col: int, name: str):
 
 
 def builtin_cookie(engine, args, line: int, col: int, name: str):
-    _check_argc(name, args, line, col, 6)
+    _check_argc(name, args, line, col, 7)
     cookie_name = _need_string(args[0], "a cookie name", line, col).strip()
     if not _COOKIE_NAME.match(cookie_name):
         raise BiboRuntimeError("A cookie name may only contain letters, digits, '_', '-' and '.'.", line, col)
@@ -292,23 +308,50 @@ def builtin_cookie(engine, args, line: int, col: int, name: str):
         if type(max_age) is not int or max_age < 0:
             raise BiboRuntimeError("A cookie max_age must be a whole number of seconds or null.", line, col)
     path = _need_string(args[3], "the cookie path", line, col)
-    if not path.startswith("/"):
-        raise BiboRuntimeError("A cookie path must start with '/'.", line, col)
+    if not path.startswith("/") or _has_header_break(path) or ";" in path:
+        raise BiboRuntimeError("A cookie path must start with '/' and cannot contain ';' or line breaks.", line, col)
     http_only = args[4]
     if not isinstance(http_only, bool):
         raise BiboRuntimeError("The http_only cookie option must be true or false.", line, col)
     same_site = _need_string(args[5], "the SameSite cookie option", line, col).strip().capitalize()
     if same_site not in ("Lax", "Strict", "None", ""):
         raise BiboRuntimeError("SameSite must be 'Lax', 'Strict', 'None' or an empty string.", line, col)
+    secure = args[6]
+    if not isinstance(secure, bool):
+        raise BiboRuntimeError("The secure cookie option must be true or false.", line, col)
+    if same_site == "None" and not secure:
+        raise BiboRuntimeError("SameSite=None cookies must also set secure=true.", line, col)
     parts = [f"{cookie_name}={urllib.parse.quote(value, safe='')}"]
     if max_age is not None:
         parts.append(f"Max-Age={max_age}")
     parts.append(f"Path={path}")
     if http_only:
         parts.append("HttpOnly")
+    if secure:
+        parts.append("Secure")
     if same_site:
         parts.append(f"SameSite={same_site}")
     return "; ".join(parts)
+
+
+def _check_session_options(secret: str, max_age, line: int, col: int) -> int:
+    if not isinstance(secret, str) or len(secret) < _SECRET_MIN_LENGTH:
+        raise BiboRuntimeError(
+            f"A session secret must be a string of at least {_SECRET_MIN_LENGTH} characters. "
+            "Use web.random_secret() to make one.",
+            line,
+            col,
+        )
+    if type(max_age) is not int or isinstance(max_age, bool) or not (
+        _SESSION_MIN_MAX_AGE <= max_age <= _SESSION_MAX_ALLOWED_AGE
+    ):
+        raise BiboRuntimeError(
+            f"A session max_age must be a whole number of seconds between {_SESSION_MIN_MAX_AGE} "
+            f"and {_SESSION_MAX_ALLOWED_AGE}.",
+            line,
+            col,
+        )
+    return max_age
 
 
 def _session_id(token: str, secret: str) -> str | None:
@@ -323,29 +366,89 @@ def _session_id(token: str, secret: str) -> str | None:
     return sid
 
 
-def _session_cookie(cookie_name: str, token: str, max_age: int) -> str:
-    return f"{cookie_name}={token}; Max-Age={max_age}; Path=/; HttpOnly; SameSite=Lax"
+def _session_cookie(cookie_name: str, token: str, max_age: int, secure: bool = False) -> str:
+    cookie = f"{cookie_name}={token}; Max-Age={max_age}; Path=/; HttpOnly; SameSite=Lax"
+    if secure:
+        cookie += "; Secure"
+    return cookie
+
+
+def _session_path(root: str, sid: str) -> str:
+    return os.path.join(root, sid + ".json")
+
+
+def _remove_quietly(path: str) -> None:
+    try:
+        os.remove(path)
+    except OSError:
+        pass
+
+
+def _cleanup_sessions(root: str, keep_sid: str = "") -> None:
+    """Remove expired or malformed session files from the session folder."""
+    now = time.time()
+    try:
+        entries = list(os.scandir(root))
+    except OSError:
+        return
+    for entry in entries:
+        name = entry.name
+        if not name.endswith(".json") or not entry.is_file(follow_symlinks=False):
+            continue
+        if keep_sid and name == keep_sid + ".json":
+            continue
+        path = entry.path
+        try:
+            with open(path, "r", encoding="utf-8") as handle:
+                record = json.load(handle)
+        except (OSError, ValueError):
+            _remove_quietly(path)
+            continue
+        expires = record.get("expires") if isinstance(record, dict) else None
+        data = record.get("data") if isinstance(record, dict) else None
+        if (
+            not isinstance(expires, (int, float))
+            or isinstance(expires, bool)
+            or not isinstance(data, dict)
+            or expires <= now
+        ):
+            _remove_quietly(path)
 
 
 def builtin_session_load(engine, args, line: int, col: int, name: str):
-    _check_argc(name, args, line, col, 3)
+    _check_argc(name, args, line, col, 4)
     folder = _need_string(args[0], "a session folder", line, col)
     secret = _need_string(args[1], "a session secret", line, col)
     token = _need_string(args[2], "a session token", line, col)
+    _check_session_options(secret, args[3], line, col)
     sid = _session_id(token, secret)
     if sid is None:
         return {}
-    path = os.path.join(os.path.realpath(folder), sid + ".json")
+    root = os.path.realpath(folder)
+    path = _session_path(root, sid)
     try:
         with open(path, "r", encoding="utf-8") as handle:
-            data = json.load(handle)
+            record = json.load(handle)
     except (OSError, ValueError):
         return {}
-    return data if isinstance(data, dict) else {}
+    if not isinstance(record, dict):
+        _remove_quietly(path)
+        return {}
+    expires = record.get("expires")
+    data = record.get("data")
+    if (
+        not isinstance(expires, (int, float))
+        or isinstance(expires, bool)
+        or not isinstance(data, dict)
+        or expires <= time.time()
+    ):
+        _remove_quietly(path)
+        return {}
+    return data
 
 
 def builtin_session_save(engine, args, line: int, col: int, name: str):
-    _check_argc(name, args, line, col, 5)
+    _check_argc(name, args, line, col, 8)
     folder = _need_string(args[0], "a session folder", line, col)
     secret = _need_string(args[1], "a session secret", line, col)
     session = args[2]
@@ -353,25 +456,53 @@ def builtin_session_save(engine, args, line: int, col: int, name: str):
         raise BiboRuntimeError("A session must be a map.", line, col)
     token = _need_string(args[3], "a session token", line, col)
     cookie_name = _need_string(args[4], "a session cookie name", line, col)
-    sid = _session_id(token, secret)
+    if not _COOKIE_NAME.match(cookie_name):
+        raise BiboRuntimeError("A session cookie name may only contain letters, digits, '_', '-' and '.'.", line, col)
+    secure = args[5]
+    if not isinstance(secure, bool):
+        raise BiboRuntimeError("The secure session option must be true or false.", line, col)
+    max_age = _check_session_options(secret, args[6], line, col)
+    regenerate = args[7]
+    if not isinstance(regenerate, bool):
+        raise BiboRuntimeError("The regenerate session option must be true or false.", line, col)
+    old_sid = _session_id(token, secret)
+    root = os.path.realpath(folder)
     if not session:
         if token:
-            return _session_cookie(cookie_name, "", 0)
+            if old_sid is not None:
+                _remove_quietly(_session_path(root, old_sid))
+            return _session_cookie(cookie_name, "", 0, secure)
         return None
-    if sid is None:
-        sid = secrets.token_hex(16)
-    root = os.path.realpath(folder)
+    sid = secrets.token_hex(16) if old_sid is None or regenerate else old_sid
     try:
         os.makedirs(root, exist_ok=True)
-        path = os.path.join(root, sid + ".json")
-        temporary = path + ".tmp"
-        with open(temporary, "w", encoding="utf-8") as handle:
-            json.dump(session, handle, ensure_ascii=False)
-        os.replace(temporary, path)
+        if os.name != "nt":
+            try:
+                os.chmod(root, 0o700)
+            except OSError:
+                pass
+        path = _session_path(root, sid)
+        record = {"expires": time.time() + max_age, "data": session}
+        descriptor, temporary = tempfile.mkstemp(prefix=".bibo-session-", suffix=".tmp", dir=root)
+        try:
+            if os.name != "nt":
+                try:
+                    os.chmod(temporary, 0o600)
+                except OSError:
+                    pass
+            with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+                json.dump(record, handle, ensure_ascii=False)
+            os.replace(temporary, path)
+        except Exception:
+            _remove_quietly(temporary)
+            raise
+        if old_sid is not None and old_sid != sid:
+            _remove_quietly(_session_path(root, old_sid))
+        _cleanup_sessions(root, sid)
     except (OSError, TypeError, ValueError) as error:
         raise BiboRuntimeError(f"Could not save the session: {error}.", line, col) from None
     signature = hmac.new(secret.encode("utf-8"), sid.encode("ascii"), hashlib.sha256).hexdigest()
-    return _session_cookie(cookie_name, sid + "." + signature, _SESSION_MAX_AGE)
+    return _session_cookie(cookie_name, sid + "." + signature, max_age, secure)
 
 
 def _static_response(folder: str, relpath: str, line: int, col: int) -> dict:
@@ -479,6 +610,14 @@ def _response_map(result, line: int, col: int) -> tuple[int, list[tuple[str, str
     for key, value in headers.items():
         if not isinstance(key, str) or not isinstance(value, str):
             raise BiboRuntimeError("Response headers must map strings to strings.", line, col)
+        if not _HEADER_NAME.match(key):
+            raise BiboRuntimeError(
+                f"Response header name '{key}' is not a valid HTTP header name.", line, col
+            )
+        if _has_header_break(value):
+            raise BiboRuntimeError(
+                f"Response header '{key}' cannot contain line breaks or null characters.", line, col
+            )
         if key.lower() == "content-type":
             has_content_type = True
         header_list.append((key, value))
@@ -491,6 +630,8 @@ def _response_map(result, line: int, col: int) -> tuple[int, list[tuple[str, str
         for cookie in cookies:
             if not isinstance(cookie, str):
                 raise BiboRuntimeError("Response cookies must be strings.", line, col)
+            if _has_header_break(cookie):
+                raise BiboRuntimeError("Response cookies cannot contain line breaks or null characters.", line, col)
             header_list.append(("Set-Cookie", cookie))
     body = result.get("body", "")
     if isinstance(body, (bytes, bytearray)):
@@ -502,54 +643,125 @@ def _response_map(result, line: int, col: int) -> tuple[int, list[tuple[str, str
     return status, header_list, data
 
 
+class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        scheme = urllib.parse.urlsplit(newurl).scheme.lower()
+        if scheme not in ("http", "https"):
+            raise urllib.error.URLError("redirect to a non-http URL is not allowed")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def builtin_validate_response(engine, args, line: int, col: int, name: str):
+    _check_argc(name, args, line, col, 1)
+    _response_map(args[0], line, col)
+    return None
+
+
+def _read_limited(stream, limit: int, line: int, col: int) -> bytes:
+    data = stream.read(limit + 1)
+    if data is None:
+        data = b""
+    if len(data) > limit:
+        raise BiboRuntimeError(f"web.fetch response is larger than the {limit} byte limit.", line, col)
+    return data
+
+
 def builtin_serve(engine, args, line: int, col: int, name: str):
-    _check_argc(name, args, line, col, 3)
+    _check_argc(name, args, line, col, 5)
     app = args[0]
     port = args[1]
     dispatch = args[2]
+    host = _need_string(args[3], "a server host", line, col).strip()
+    threaded = args[4]
     if type(port) is not int or isinstance(port, bool) or not (1 <= port <= 65535):
         raise BiboRuntimeError("web.serve needs a port number from 1 to 65535.", line, col)
-    from http.server import BaseHTTPRequestHandler, HTTPServer
+    if not host or any(char.isspace() for char in host) or _has_header_break(host):
+        raise BiboRuntimeError("web.serve needs a host name or IP address such as '127.0.0.1'.", line, col)
+    if not isinstance(threaded, bool):
+        raise BiboRuntimeError("The threaded server option must be true or false.", line, col)
+    from http.server import BaseHTTPRequestHandler, HTTPServer, ThreadingHTTPServer
+
+    dispatch_lock = threading.Lock()
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "BiboWeb"
+        timeout = _SERVER_TIMEOUT
 
         def log_message(self, format, *values) -> None:  # noqa: A002 - stdlib method name
             return
 
+        def _simple_error(self, status: int, message: str) -> None:
+            data = message.encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Connection", "close")
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(data)
+                self.wfile.flush()
+            self.close_connection = True
+
         def _handle(self) -> None:
+            transfer_encoding = (self.headers.get("Transfer-Encoding") or "").strip().lower()
+            if transfer_encoding and transfer_encoding != "identity":
+                self._simple_error(400, "400 - Transfer-Encoding is not supported.")
+                return
+            raw_length = self.headers.get("Content-Length")
             try:
-                length = int(self.headers.get("Content-Length", "0") or "0")
-            except ValueError:
-                length = 0
+                length = int(raw_length) if raw_length not in (None, "") else 0
+            except (TypeError, ValueError):
+                length = -1
+            if length < 0:
+                self._simple_error(400, "400 - Invalid Content-Length header.")
+                return
             limit = app.get("max_body_size", 2 * 1024 * 1024) if isinstance(app, dict) else None
             too_large = limit is not None and limit != 0 and length > limit
             if too_large:
                 raw = b""
                 self.close_connection = True
             else:
-                raw = self.rfile.read(length) if length > 0 else b""
+                try:
+                    raw = self.rfile.read(length) if length > 0 else b""
+                except OSError:
+                    self.close_connection = True
+                    return
             headers = {key.lower(): value for key, value in self.headers.items()}
             client = self.client_address[0] if self.client_address else "local"
             request = make_request(self.command, self.path, raw, headers, client)
             if too_large:
                 request["_body_too_large"] = True
+            response = None
             try:
-                response = engine.call_function(dispatch, [app, request], line, col)
+                with dispatch_lock:
+                    response = engine.call_function(dispatch, [app, request], line, col)
                 status, response_headers, data = _response_map(response, line, col)
+                detail = response.get("_error_detail") if isinstance(response, dict) else None
+                if detail:
+                    engine.write(f"Web handler error ({self.command} {self.path}): {detail}\n")
+                    engine.flush()
             except Exception as error:  # keep the server alive when one handler fails
                 message = getattr(error, "message", None) or str(error)
+                engine.write(f"Web server error ({self.command} {self.path}): {message}\n")
+                engine.flush()
                 status = 500
                 response_headers = [("Content-Type", "text/plain; charset=utf-8")]
-                data = ("500 - " + message).encode("utf-8")
+                data = b"500 - Internal server error"
             if isinstance(app, dict) and app.get("log_requests"):
                 engine.write(f"{self.command} {self.path} -> {status}\n")
                 engine.flush()
             self.send_response(status)
+            sent_names = set()
             for key, value in response_headers:
-                if key.lower() == "content-length":
+                lowered = key.lower()
+                if lowered == "content-length":
                     continue
+                sent_names.add(lowered)
                 self.send_header(key, value)
+            if "x-content-type-options" not in sent_names:
+                self.send_header("X-Content-Type-Options", "nosniff")
+            if "referrer-policy" not in sent_names:
+                self.send_header("Referrer-Policy", "same-origin")
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             if self.command != "HEAD":
@@ -578,16 +790,19 @@ def builtin_serve(engine, args, line: int, col: int, name: str):
         do_HEAD = _handle
         do_OPTIONS = _handle
 
+    server_class = ThreadingHTTPServer if threaded else HTTPServer
+    if threaded:
+        server_class.daemon_threads = True
     try:
-        server = HTTPServer(("127.0.0.1", port), Handler)
+        server = server_class((host, port), Handler)
     except OSError as error:
         reason = error.strerror or str(error)
         raise BiboRuntimeError(
-            f"web.serve could not listen on port {port}: {reason}. Try another port such as 8080 or 8765.",
+            f"web.serve could not listen on {host}:{port}: {reason}. Try another port such as 8080 or 8765.",
             line,
             col,
         ) from None
-    engine.write(f"Bibo web server: http://127.0.0.1:{port}\n")
+    engine.write(f"Bibo web server: http://{host}:{port}\n")
     engine.flush()
     try:
         server.serve_forever(poll_interval=0.2)
@@ -599,31 +814,58 @@ def builtin_serve(engine, args, line: int, col: int, name: str):
 
 
 def builtin_fetch(engine, args, line: int, col: int, name: str):
-    _check_argc(name, args, line, col, 4)
+    _check_argc(name, args, line, col, 5)
     url = _need_string(args[0], "a URL", line, col)
     method = _need_string(args[1], "the method", line, col).strip().upper()
     body = _need_string(args[2], "the request body", line, col)
     headers = _header_map(args[3], line, col)
+    max_bytes = args[4]
+    if type(max_bytes) is not int or isinstance(max_bytes, bool) or not (1 <= max_bytes <= 1_000_000_000):
+        raise BiboRuntimeError("web.fetch needs a max_bytes whole number between 1 and 1000000000.", line, col)
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme.lower() not in ("http", "https") or not parts.hostname:
+        raise BiboRuntimeError("web.fetch only supports http:// and https:// URLs.", line, col)
+    if not method:
+        raise BiboRuntimeError("web.fetch needs an HTTP method such as GET or POST.", line, col)
     request = urllib.request.Request(
         url, data=body.encode("utf-8") if body else None, headers=headers, method=method
     )
+    opener = urllib.request.build_opener(_SafeRedirectHandler)
     try:
-        response = urllib.request.urlopen(request, timeout=15)
+        response = opener.open(request, timeout=15)
     except urllib.error.HTTPError as error:
+        if 300 <= error.code < 400 and error.headers is not None:
+            location = error.headers.get("Location", "")
+            scheme = urllib.parse.urlsplit(location).scheme.lower()
+            if location and scheme not in ("http", "https"):
+                error.close()
+                raise BiboRuntimeError(
+                    "web.fetch cannot follow a redirect to a non-http URL.", line, col
+                ) from None
         status = error.code
         raw_headers = error.headers
-        raw_body = error.read()
+        try:
+            raw_body = _read_limited(error, max_bytes, line, col)
+        finally:
+            error.close()
+    except BiboRuntimeError:
+        raise
     except (urllib.error.URLError, OSError, ValueError) as error:
         reason = getattr(error, "reason", None) or str(error)
         raise BiboRuntimeError(f"web.fetch could not reach '{url}': {reason}.", line, col) from None
     else:
         status = response.status
         raw_headers = response.headers
-        raw_body = response.read()
-        response.close()
+        try:
+            raw_body = _read_limited(response, max_bytes, line, col)
+        finally:
+            response.close()
     headers_map = {key.lower(): value for key, value in raw_headers.items()} if raw_headers else {}
     charset = raw_headers.get_content_charset() if raw_headers is not None else None
-    text = raw_body.decode(charset or "utf-8", errors="replace")
+    try:
+        text = raw_body.decode(charset or "utf-8", errors="replace")
+    except LookupError:
+        text = raw_body.decode("utf-8", errors="replace")
     return {
         "status": status,
         "headers": headers_map,

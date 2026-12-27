@@ -72,6 +72,13 @@ from .runtime import (
     unpack,
 )
 
+# Deep Bibo recursion needs more CPython frames than the default 1000. Raise
+# the process limit once at import time instead of changing it around every
+# run: changing and restoring it per call races when two Python threads run
+# Bibo programs at the same time.
+if sys.getrecursionlimit() < 2500:
+    sys.setrecursionlimit(2500)
+
 # Every generated helper and temporary uses the ASCII prefix _RT below. Bibo
 # names that start with "__" go through py_identifier and get their own prefix,
 # so the two groups cannot collide.
@@ -2859,10 +2866,6 @@ class PyBackend:
     def _execute(self, source: str, info: ModuleInfo, ns: 'dict[str, Any]') -> 'Any':
         ns[helper("publish")] = self._make_publisher(info, ns)
         code = compile(source, info.pyfile, "exec")
-        old_limit = sys.getrecursionlimit()
-        raised_limit = old_limit < 2500
-        if raised_limit:
-            sys.setrecursionlimit(2500)
         try:
             exec(code, ns)
         except BiboError as error:
@@ -2871,9 +2874,6 @@ class PyBackend:
         except (NameError, RecursionError) as exc:
             error = self._python_error(exc)
             raise error from None
-        finally:
-            if raised_limit:
-                sys.setrecursionlimit(old_limit)
         return None
 
     # --- error translation ------------------------------------------------

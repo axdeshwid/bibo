@@ -28,6 +28,8 @@ using System.IO;
 using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
@@ -113,6 +115,230 @@ namespace BiboSetup
         }
     }
 
+    internal static class InstallManifest
+    {
+        public const string MarkerName = ".bibo-install";
+        public const string ManifestName = "bibo-manifest.txt";
+        private static readonly Encoding Utf8NoBom = new UTF8Encoding(false);
+
+        public static string MarkerPath(string dir)
+        {
+            return Path.Combine(dir, MarkerName);
+        }
+
+        public static string ManifestPath(string dir)
+        {
+            return Path.Combine(dir, ManifestName);
+        }
+
+        public static bool HasMarker(string dir)
+        {
+            return File.Exists(MarkerPath(dir));
+        }
+
+        public static string[] Read(string dir)
+        {
+            string[] lines = File.ReadAllLines(ManifestPath(dir), Utf8NoBom);
+            List<string> list = new List<string>();
+            foreach (string line in lines)
+            {
+                string trimmed = line.Trim();
+                if (trimmed.Length > 0)
+                    list.Add(trimmed);
+            }
+            return list.ToArray();
+        }
+
+        public static void Write(string dir, List<string> payloadFiles)
+        {
+            HashSet<string> entries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            entries.Add(MarkerName);
+            entries.Add(ManifestName);
+            entries.Add("uninstall.exe");
+            foreach (string file in payloadFiles)
+                entries.Add(file.Replace('\\', '/'));
+            List<string> sorted = new List<string>(entries);
+            sorted.Sort(StringComparer.OrdinalIgnoreCase);
+            File.WriteAllLines(ManifestPath(dir), sorted.ToArray(), Utf8NoBom);
+            File.WriteAllText(
+                MarkerPath(dir),
+                "Bibo Language " + Program.Version + "\r\nThis folder was installed by Bibo Setup.\r\n",
+                Utf8NoBom);
+        }
+
+        private static bool IsGeneratedCache(string relative)
+        {
+            string normalized = "/" + relative.Replace('\\', '/').Trim('/') + "/";
+            if (normalized.IndexOf("/__pycache__/", StringComparison.OrdinalIgnoreCase) >= 0)
+                return true;
+            string lower = relative.ToLowerInvariant();
+            return lower.EndsWith(".pyc") || lower.EndsWith(".pyo");
+        }
+
+        private static string SafeCombine(string dir, string relative)
+        {
+            if (string.IsNullOrEmpty(relative) || relative.IndexOf('\0') >= 0)
+                throw new InvalidOperationException("Bad path in the Bibo install manifest: " + relative);
+            string normalized = relative.Replace('/', Path.DirectorySeparatorChar);
+            if (Path.IsPathRooted(normalized))
+                throw new InvalidOperationException("Bad path in the Bibo install manifest: " + relative);
+            string full = Path.GetFullPath(Path.Combine(dir, normalized));
+            if (!Paths.IsInside(full, dir) && !Paths.Equal(full, dir))
+                throw new InvalidOperationException("Bad path in the Bibo install manifest: " + relative);
+            return full;
+        }
+
+        public static bool IsLegacyInstall(string dir)
+        {
+            // Installers before 1.2.0 did not write a manifest. Recognise their
+            // folder by the three files every old installation had, so the new
+            // installer can update it in place without deleting unknown files.
+            return File.Exists(Path.Combine(dir, "bibo.cmd")) &&
+                   File.Exists(Path.Combine(dir, "bibo", "__init__.py")) &&
+                   File.Exists(Path.Combine(dir, "uninstall.exe"));
+        }
+
+        public static string ValidateTarget(string dir)
+        {
+            if (!Directory.Exists(dir))
+                return "fresh";
+            if (Directory.GetFileSystemEntries(dir).Length == 0)
+                return "fresh";
+            if (!HasMarker(dir))
+            {
+                if (IsLegacyInstall(dir))
+                    return "legacy";
+                throw new InvalidOperationException(
+                    "The install folder already contains files and was not created by Bibo:\n" + dir +
+                    "\n\nChoose an empty folder or the folder of an existing Bibo installation.");
+            }
+            if (!File.Exists(ManifestPath(dir)))
+                throw new InvalidOperationException(
+                    "The existing Bibo installation has no manifest file, so it cannot be upgraded safely:\n" + dir +
+                    "\n\nRemove it with its own uninstaller first, then run this installer again.");
+
+            string root = Path.GetFullPath(dir).TrimEnd('\\');
+            string prefix = root + "\\";
+            HashSet<string> trackedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            HashSet<string> trackedDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string relative in Read(dir))
+            {
+                string normalized = relative.Replace('/', '\\').TrimStart('\\');
+                trackedFiles.Add(normalized);
+                string parent = Path.GetDirectoryName(normalized);
+                while (!string.IsNullOrEmpty(parent))
+                {
+                    trackedDirs.Add(parent);
+                    parent = Path.GetDirectoryName(parent);
+                }
+            }
+            foreach (string file in Directory.GetFiles(dir, "*", SearchOption.AllDirectories))
+            {
+                string relative = file.Substring(prefix.Length);
+                if (IsGeneratedCache(relative))
+                    continue;
+                if (!trackedFiles.Contains(relative))
+                    throw new InvalidOperationException(
+                        "The existing Bibo folder contains files that Bibo did not install:\n" + relative +
+                        "\n\nMove those files out of the folder and try again.");
+            }
+            foreach (string folder in Directory.GetDirectories(dir, "*", SearchOption.AllDirectories))
+            {
+                string relative = folder.Substring(prefix.Length);
+                if (!trackedDirs.Contains(relative) && !IsGeneratedCache(relative))
+                    throw new InvalidOperationException(
+                        "The existing Bibo folder contains a folder that Bibo did not install:\n" + relative +
+                        "\n\nMove that folder out and try again.");
+            }
+            return "managed";
+        }
+
+        public static bool CanRemoveFiles(string dir)
+        {
+            if (!Directory.Exists(dir))
+                return true;
+            return HasMarker(dir) && File.Exists(ManifestPath(dir));
+        }
+
+        public static void RemoveTrackedFiles(string dir, string selfPath)
+        {
+            if (!Directory.Exists(dir))
+                return;
+            string root = Path.GetFullPath(dir).TrimEnd('\\');
+            string self = string.IsNullOrEmpty(selfPath) ? null : Path.GetFullPath(selfPath);
+            List<string> entries = new List<string>();
+            if (File.Exists(ManifestPath(dir)))
+                entries.AddRange(Read(dir));
+            entries.Add(MarkerName);
+            entries.Add(ManifestName);
+            entries.Add("uninstall.exe");
+            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string relative in entries)
+            {
+                string normalized = relative.Replace('/', '\\').TrimStart('\\');
+                if (!seen.Add(normalized))
+                    continue;
+                string full;
+                try
+                {
+                    full = SafeCombine(root, normalized);
+                }
+                catch
+                {
+                    continue;
+                }
+                if (self != null && string.Equals(full, self, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (!File.Exists(full))
+                    continue;
+                try { File.SetAttributes(full, FileAttributes.Normal); }
+                catch { }
+                try { File.Delete(full); }
+                catch { }
+            }
+
+            // Remove generated Python caches, then empty folders bottom-up.
+            try
+            {
+                foreach (string folder in Directory.GetDirectories(root, "__pycache__", SearchOption.AllDirectories))
+                {
+                    try
+                    {
+                        bool onlyCache = true;
+                        foreach (string file in Directory.GetFiles(folder))
+                        {
+                            string lower = file.ToLowerInvariant();
+                            if (!lower.EndsWith(".pyc") && !lower.EndsWith(".pyo"))
+                                onlyCache = false;
+                        }
+                        if (onlyCache)
+                            Directory.Delete(folder, true);
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+
+            string[] folders = Directory.GetDirectories(root, "*", SearchOption.AllDirectories);
+            Array.Sort(folders, delegate(string a, string b) { return b.Length.CompareTo(a.Length); });
+            foreach (string folder in folders)
+            {
+                try
+                {
+                    if (Directory.Exists(folder) && Directory.GetFileSystemEntries(folder).Length == 0)
+                        Directory.Delete(folder, false);
+                }
+                catch { }
+            }
+            try
+            {
+                if (Directory.Exists(root) && Directory.GetFileSystemEntries(root).Length == 0)
+                    Directory.Delete(root, false);
+            }
+            catch { }
+        }
+    }
+
     internal static class Program
     {
         public const string Version = "@@VERSION@@";
@@ -163,49 +389,155 @@ namespace BiboSetup
             LastVsCodeResult = "";
             string dir = Paths.NormalizeDir(
                 string.IsNullOrEmpty(options.Dir) ? Options.DefaultInstallDir() : options.Dir);
-            Report(progress, "Creating the install folder...");
-            Directory.CreateDirectory(dir);
-
-            Report(progress, "Copying Bibo files...");
-            ExtractPayload(dir);
-
-            Report(progress, "Adding the uninstaller...");
-            string self = Assembly.GetExecutingAssembly().Location;
-            string uninstaller = Path.Combine(dir, "uninstall.exe");
-            if (!string.Equals(Path.GetFullPath(self), Path.GetFullPath(uninstaller),
-                               StringComparison.OrdinalIgnoreCase))
-                File.Copy(self, uninstaller, true);
-
-            if (!options.NoPath)
-            {
-                Report(progress, "Adding Bibo to PATH...");
-                UserEnvironment.AddToPath(dir);
-            }
-            if (!options.NoStartMenu)
-            {
-                Report(progress, "Creating the Start Menu shortcut...");
-                Shortcuts.Create(dir);
-            }
+            string targetMode = InstallManifest.ValidateTarget(dir);
+            bool legacyInstall = targetMode == "legacy";
+            string self = Path.GetFullPath(Assembly.GetExecutingAssembly().Location);
+            string parent = Path.GetDirectoryName(dir);
+            if (string.IsNullOrEmpty(parent))
+                throw new InvalidOperationException("The install folder has no parent folder: " + dir);
+            Directory.CreateDirectory(parent);
+            string leaf = Path.GetFileName(dir);
+            string staging = Path.Combine(parent, leaf + ".bibo-staging-" + Guid.NewGuid().ToString("N"));
+            string backup = Path.Combine(parent, leaf + ".bibo-backup-" + Guid.NewGuid().ToString("N"));
+            string oldDir = null;
             if (!options.NoRegistry)
             {
-                Report(progress, "Registering Bibo in Apps and Features...");
-                RegistryEntries.Register(dir);
+                try { oldDir = RegistryEntries.ReadInstallDir(); }
+                catch { }
             }
-            if (!options.NoVsCode)
+            bool existed = Directory.Exists(dir);
+            bool movedOld = false;
+            bool movedNew = false;
+            bool pathChanged = false;
+            try
             {
+                Report(progress, "Preparing Bibo files...");
+                Directory.CreateDirectory(staging);
+                List<string> payload = ExtractPayload(staging);
+
+                Report(progress, "Adding the uninstaller...");
+                string stagedUninstaller = Path.Combine(staging, "uninstall.exe");
+                File.Copy(self, stagedUninstaller, true);
+                InstallManifest.Write(staging, payload);
+
+                Report(progress, "Installing files...");
+                if (legacyInstall)
+                {
+                    // Keep a full copy of the old folder, then overlay the new
+                    // files. Files that Bibo did not install stay where they
+                    // are; old Bibo files not in the new payload also remain
+                    // but are not tracked by the new manifest.
+                    CopyDirectory(dir, backup);
+                    movedOld = true;
+                    movedNew = true;
+                    CopyDirectory(staging, dir);
+                    try { Directory.Delete(staging, true); }
+                    catch { }
+                }
+                else
+                {
+                    if (existed)
+                    {
+                        Directory.Move(dir, backup);
+                        movedOld = true;
+                    }
+                    Directory.Move(staging, dir);
+                    movedNew = true;
+                }
+
+                if (!options.NoPath)
+                {
+                    Report(progress, "Adding Bibo to PATH...");
+                    UserEnvironment.AddToPath(dir);
+                    pathChanged = true;
+                }
+                if (!options.NoStartMenu)
+                {
+                    Report(progress, "Creating the Start Menu shortcut...");
+                    Shortcuts.Create(dir);
+                }
+                if (!options.NoRegistry)
+                {
+                    Report(progress, "Registering Bibo in Apps and Features...");
+                    RegistryEntries.Register(dir);
+                }
+                if (!options.NoVsCode)
+                {
+                    try
+                    {
+                        LastVsCodeResult = VsCodeExtension.Install(progress);
+                    }
+                    catch (Exception error)
+                    {
+                        LastVsCodeResult = "The Bibo extension for VS Code could not be installed: " + error.Message;
+                    }
+                    if (!string.IsNullOrEmpty(LastVsCodeResult))
+                        Report(progress, LastVsCodeResult);
+                }
+
+                // When upgrading from a different folder, clean up the old
+                // Bibo install (only files listed in its manifest) and remove
+                // its PATH entry. Files Bibo did not install are left alone.
+                if (!string.IsNullOrEmpty(oldDir) && !Paths.Equal(oldDir, dir))
+                {
+                    try
+                    {
+                        if (!options.NoPath)
+                            UserEnvironment.RemoveFromPath(oldDir);
+                        if (InstallManifest.CanRemoveFiles(oldDir))
+                            InstallManifest.RemoveTrackedFiles(oldDir, null);
+                    }
+                    catch
+                    {
+                    }
+                }
+                if (movedOld && Directory.Exists(backup))
+                {
+                    try { Directory.Delete(backup, true); }
+                    catch { }
+                }
+                Report(progress, "Finished.");
+                return dir;
+            }
+            catch
+            {
+                // Put the previous installation back and remove anything this
+                // run created. The backup folder was validated to contain only
+                // files from the previous Bibo manifest.
                 try
                 {
-                    LastVsCodeResult = VsCodeExtension.Install(progress);
+                    if (movedNew && Directory.Exists(dir))
+                        Directory.Delete(dir, true);
                 }
-                catch (Exception error)
+                catch { }
+                if (movedOld && Directory.Exists(backup) && !Directory.Exists(dir))
                 {
-                    LastVsCodeResult = "The Bibo extension for VS Code could not be installed: " + error.Message;
+                    try { Directory.Move(backup, dir); }
+                    catch { }
                 }
-                if (!string.IsNullOrEmpty(LastVsCodeResult))
-                    Report(progress, LastVsCodeResult);
+                try
+                {
+                    if (Directory.Exists(staging))
+                        Directory.Delete(staging, true);
+                }
+                catch { }
+                try
+                {
+                    if (movedOld && Directory.Exists(dir))
+                    {
+                        if (!options.NoStartMenu) Shortcuts.Create(dir);
+                        if (!options.NoRegistry) RegistryEntries.Register(dir);
+                    }
+                    else if (movedNew)
+                    {
+                        if (!options.NoPath && pathChanged) UserEnvironment.RemoveFromPath(dir);
+                        if (!options.NoStartMenu) Shortcuts.Remove();
+                        if (!options.NoRegistry) RegistryEntries.Unregister();
+                    }
+                }
+                catch { }
+                throw;
             }
-            Report(progress, "Finished.");
-            return dir;
         }
 
         private static void Report(Action<string> progress, string message)
@@ -214,8 +546,28 @@ namespace BiboSetup
                 progress(message);
         }
 
-        private static void ExtractPayload(string dir)
+        private static void CopyDirectory(string source, string target)
         {
+            Directory.CreateDirectory(target);
+            foreach (string folder in Directory.GetDirectories(source, "*", SearchOption.AllDirectories))
+            {
+                string relative = folder.Substring(Path.GetFullPath(source).TrimEnd('\\').Length + 1);
+                Directory.CreateDirectory(Path.Combine(target, relative));
+            }
+            foreach (string file in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
+            {
+                string relative = file.Substring(Path.GetFullPath(source).TrimEnd('\\').Length + 1);
+                string destination = Path.Combine(target, relative);
+                string parent = Path.GetDirectoryName(destination);
+                if (!string.IsNullOrEmpty(parent))
+                    Directory.CreateDirectory(parent);
+                File.Copy(file, destination, true);
+            }
+        }
+
+        private static List<string> ExtractPayload(string dir)
+        {
+            List<string> entries = new List<string>();
             using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(Program.PayloadResource))
             {
                 if (stream == null)
@@ -239,9 +591,11 @@ namespace BiboSetup
                         {
                             source.CopyTo(target);
                         }
+                        entries.Add(entry.FullName.Replace('\\', '/'));
                     }
                 }
             }
+            return entries;
         }
     }
 
@@ -355,15 +709,23 @@ namespace BiboSetup
                 {
                     if (process == null)
                         return -1;
-                    string stdout = process.StandardOutput.ReadToEnd();
-                    string stderr = process.StandardError.ReadToEnd();
-                    output = stdout + "\n" + stderr;
+                    // Read both pipes concurrently so a child that fills one
+                    // pipe cannot deadlock the installer.
+                    Task<string> stdoutTask = process.StandardOutput.ReadToEndAsync();
+                    Task<string> stderrTask = process.StandardError.ReadToEndAsync();
                     if (!process.WaitForExit(60000))
                     {
                         try { process.Kill(); }
                         catch { }
+                        try { Task.WaitAll(new Task[] { stdoutTask, stderrTask }, 2000); }
+                        catch { }
                         return -1;
                     }
+                    try { Task.WaitAll(new Task[] { stdoutTask, stderrTask }, 5000); }
+                    catch { }
+                    string stdout = stdoutTask.Status == TaskStatus.RanToCompletion ? stdoutTask.Result : "";
+                    string stderr = stderrTask.Status == TaskStatus.RanToCompletion ? stderrTask.Result : "";
+                    output = stdout + "\n" + stderr;
                     return process.ExitCode;
                 }
             }
@@ -397,6 +759,8 @@ namespace BiboSetup
 
             try
             {
+                bool directoryExists = Directory.Exists(dir);
+                bool canRemoveFiles = InstallManifest.CanRemoveFiles(dir);
                 if (!options.NoVsCode)
                 {
                     try { VsCodeExtension.Uninstall(); }
@@ -420,40 +784,22 @@ namespace BiboSetup
 
                 string self = Path.GetFullPath(Assembly.GetExecutingAssembly().Location);
                 bool selfInside = Paths.IsInside(self, dir);
-                if (Directory.Exists(dir))
+                if (directoryExists && canRemoveFiles)
                 {
-                    foreach (string file in Directory.GetFiles(dir, "*", SearchOption.AllDirectories))
-                    {
-                        if (string.Equals(Path.GetFullPath(file), self, StringComparison.OrdinalIgnoreCase))
-                            continue;
-                        try { File.SetAttributes(file, FileAttributes.Normal); }
-                        catch { }
-                        try { File.Delete(file); }
-                        catch { }
-                    }
-                    string[] folders = Directory.GetDirectories(dir, "*", SearchOption.AllDirectories);
-                    Array.Sort(folders, delegate(string a, string b) { return b.Length.CompareTo(a.Length); });
-                    foreach (string folder in folders)
-                    {
-                        try
-                        {
-                            if (Directory.Exists(folder) && Directory.GetFileSystemEntries(folder).Length == 0)
-                                Directory.Delete(folder, false);
-                        }
-                        catch { }
-                    }
-                    if (!selfInside)
-                    {
-                        try
-                        {
-                            if (Directory.Exists(dir))
-                                Directory.Delete(dir, true);
-                        }
-                        catch { }
-                    }
+                    InstallManifest.RemoveTrackedFiles(dir, selfInside ? self : null);
+                    if (selfInside)
+                        ScheduleSelfDelete(self, dir);
                 }
-                if (selfInside)
-                    ScheduleSelfDelete(self, dir);
+                if (directoryExists && !canRemoveFiles)
+                {
+                    if (!options.Silent)
+                        MessageBox.Show(
+                            "The registration was removed, but Bibo did not delete files in this folder because " +
+                            "it was not created by Bibo Setup:\n\n" + dir +
+                            "\n\nNo files were removed from that folder.",
+                            "Bibo Setup", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return 1;
+                }
                 if (!options.Silent)
                     MessageBox.Show("Bibo was removed.", "Bibo Setup", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return 0;
@@ -586,6 +932,8 @@ namespace BiboSetup
                                               new object[] { Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) });
                     shortcutType.InvokeMember("Description", BindingFlags.SetProperty, null, shortcut,
                                               new object[] { "Bibo interactive shell" });
+                    shortcutType.InvokeMember("IconLocation", BindingFlags.SetProperty, null, shortcut,
+                                              new object[] { Path.Combine(installDir, "uninstall.exe") + ",0" });
                     shortcutType.InvokeMember("Save", BindingFlags.InvokeMethod, null, shortcut, null);
                 }
                 finally

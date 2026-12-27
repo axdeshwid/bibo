@@ -251,7 +251,7 @@ fn submit(req) {
     return web.text("ok")
 }
 app = web.app({"GET /": home, "GET /token": token, "POST /submit": submit})
-web.sessions(app, "__SESSIONS__", "secret")
+web.sessions(app, "__SESSIONS__", "test-session-secret-0123456789abcdef")
 r = web.handle(app, "GET", "/")
 print("field", r["status"], txt.starts_with(r["body"], '<input type="hidden" name="_csrf" value="'))
 cookie = txt.split(r["set_cookies"][0], ";")[0]

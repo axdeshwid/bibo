@@ -610,3 +610,13 @@ a:hover { text-decoration: underline; }
     .post-section { padding: 1.8rem 0 2.8rem; }
     .post pre { font-size: 0.86rem; padding: 0.85rem 0.95rem; }
 }
+
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

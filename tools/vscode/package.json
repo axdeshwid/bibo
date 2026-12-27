@@ -2,9 +2,18 @@
     "name": "bibo",
     "displayName": "Bibo",
     "description": "Bibo language support: syntax highlighting, the Bibo file icon, a Run button and Code Runner support for .bibo files.",
-    "version": "0.6.0",
+    "version": "0.7.0",
     "publisher": "axdeshwid",
     "license": "MIT",
+    "icon": "icon.png",
+    "homepage": "https://axdeshwid.github.io/bibo/",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/axdeshwid/bibo.git"
+    },
+    "bugs": {
+        "url": "https://github.com/axdeshwid/bibo/issues"
+    },
     "engines": {
         "vscode": "^1.70.0"
     },
