@@ -1,0 +1,15 @@
+# Template benchmark: render a file template with inheritance, a loop, a condition and a filter.
+import web
+
+web.set_templates("tools/benchmarks/templates")
+items = []
+for i in range(50) {
+    append(items, {"name": "item" + i, "active": i % 2 == 0})
+}
+values = {"title": "bibo", "items": items}
+total = 0
+for i in range(300) {
+    text = web.render_file("page.html", values)
+    total = total + len(text)
+}
+print(len(text), total)

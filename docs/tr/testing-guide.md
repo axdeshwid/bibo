@@ -10,7 +10,7 @@ Bu rehber Bibo'yu kendi bilgisayarında adım adım denemen için yazıldı. Ter
 python tools/self_check.py
 ```
 
-Bu script sırayla Python sürümünü, 666 otomatik testi, dilin özelliklerini (v0.5'ten modüller ve standart kütüphane, v0.6'dan map'ler, dilimleme, `try` / `catch`, f-string'ler ve dosyalar, v0.8'den `web` modülü, v0.9'dan şablonlar, statik dosyalar, oturumlar ve `sqlite`, v0.11'den kümeler, bit düzeyi işlemler, `finally` ile `json` ve `time`, v0.12'den gövde sınırı, CSRF, `for-else` ve şifre yardımcıları dahil), örnek dosyaları, Bibo'nun kendi ürettiği proje sitesinin derlemesini ve REPL'i kontrol eder. Her satırın başında `[OK]` görürsen iş tamamdır:
+Bu script sırayla Python sürümünü, 670 otomatik testi, dilin özelliklerini (v0.5'ten modüller ve standart kütüphane, v0.6'dan map'ler, dilimleme, `try` / `catch`, f-string'ler ve dosyalar, v0.8'den `web` modülü, v0.9'dan şablonlar, statik dosyalar, oturumlar ve `sqlite`, v0.11'den kümeler, bit düzeyi işlemler, `finally` ile `json` ve `time`, v0.12'den gövde sınırı, CSRF, `for-else` ve şifre yardımcıları dahil), örnek dosyaları, Bibo'nun kendi ürettiği proje sitesinin derlemesini ve REPL'i kontrol eder. Her satırın başında `[OK]` görürsen iş tamamdır:
 
 ```text
 Bibo 1.2.0 - self check
@@ -38,7 +38,7 @@ On dört `ok` satırı ve `All 14 extension checks passed.` görmelisin. Bu kont
 .\bibo.cmd test
 ```
 
-Son satırlarda `Ran 666 tests in ...` ve `OK` görmelisin. Bibo'nun kendi test komutu budur; `pip install .` ile kurduysan `bibo test`, kurmadan Windows'ta `bibo.cmd test`, Linux/macOS'ta ya da kaynak klasörde `python -m bibo test` aynı işi yapar. Tek bir grubu ya da tek bir testi görmek istersen:
+Son satırlarda `Ran 670 tests in ...` ve `OK` görmelisin. Bibo'nun kendi test komutu budur; `pip install .` ile kurduysan `bibo test`, kurmadan Windows'ta `bibo.cmd test`, Linux/macOS'ta ya da kaynak klasörde `python -m bibo test` aynı işi yapar. Tek bir grubu ya da tek bir testi görmek istersen:
 
 ```powershell
 .\bibo.cmd test tests.test_bibo.TestLists -v           # liste testleri
@@ -635,6 +635,15 @@ npm test
 ```
 
 Linux CI'da `xvfb-run -a npm test` ile çalışır. Test gerçek VS Code içinde eklentiyi etkinleştirir, `bibo` dilini açar, `bibo.runFile` ve `bibo.openRepl` komutlarını çalıştırır ve `Bibo: hello.bibo` ile `Bibo REPL` terminallerinin açıldığını doğrular. `@vscode/test-electron` yalnızca test bağımlılığıdır; Bibo çalışma zamanına ve `.vsix` paketine girmez.
+
+Bellek (RSS), web throughput/gecikme, şablon ve SQLite çalışma zamanı benchmark'larını çalıştırıp performans kapısından geçirmek için:
+
+```powershell
+python tools/benchmarks/run_runtime_benchmarks.py --repeats 3 --warmups 1 --json tools/benchmarks/results/runtime-ci.json
+python tools/benchmarks/check_regression.py tools/benchmarks/results/runtime-ci.json --json-out tools/benchmarks/results/runtime-gate.json
+```
+
+`check_regression.py`, `tools/benchmarks/performance_gate.json` içindeki statik eşikleri ve aynı platforma ait `v1.2.0-runtime-*.json` taban çizgisini kullanır. Gürültüye dayanıklı olması için bir metrik ancak taban çizgisini aynı anda tüm toleranslarda aşarsa hata sayılır: 2 kat faktör, 8 MAD sapması ve mutlak gürültü tabanı. CI Ubuntu'da benchmark'ları çalıştırır, kapıyı uygular ve `runtime-ci.json` ile `runtime-gate.json` dosyalarını GitHub Actions artifact'i olarak saklar.
 
 ## 10. Bir şey ters giderse
 

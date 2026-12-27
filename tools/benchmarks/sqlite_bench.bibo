@@ -1,0 +1,29 @@
+# SQLite benchmark: insert 2,000 rows in one transaction and read 200 pages of 50 rows.
+import sqlite
+
+db = sqlite.open(":memory:")
+sqlite.execute(db, "CREATE TABLE items (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, value INTEGER NOT NULL)")
+
+
+fn insert_rows() {
+    for i in range(2000) {
+        sqlite.execute(db, "INSERT INTO items (name, value) VALUES (?, ?)", ["item" + i, i])
+    }
+}
+
+
+sqlite.transaction(db, insert_rows)
+page_total = 0
+first = ""
+last = 0
+for i in range(200) {
+    rows = sqlite.query(db, "SELECT id, name, value FROM items WHERE value >= ? ORDER BY id LIMIT 50", [0])
+    page_total = page_total + len(rows)
+    if i == 0 {
+        first = rows[0]["name"]
+        last = rows[len(rows) - 1]["value"]
+    }
+}
+summary = sqlite.query(db, "SELECT count(*) AS n, sum(value) AS total FROM items")[0]
+print(summary["n"], summary["total"], page_total, first, last, sqlite.last_id(db))
+sqlite.close(db)

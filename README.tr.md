@@ -10,7 +10,7 @@
 
 Bibo, Python ile sıfırdan yazdığım küçük bir programlama dili. Bir dilin nasıl çalıştığını öğrenmek için başladım ve her sürümde biraz daha büyütüyorum.
 
-Uygulama, harici bağımlılık olmadan Python 3.10+ ile yazılmış yaklaşık 11.200 satır: lexer, parser, bytecode derleyici, referans yığın sanal makinesi, hızlı Python arka ucu, `web` ve `sqlite` standart kütüphane motorları, şablon motoru, REPL ve modül yükleyici. Standart kütüphane `bibo/lib/` içinde Bibo ile yazılmış on modülden (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`) ve yaklaşık 1.900 satırdan oluşuyor; test sayısı 666. `tools/vscode/` klasöründeki VS Code eklentisinin de Node.js ile çalışan 14 kontrolü, 4 sahte-host aktivasyon kontrolü ve gerçek bir VS Code Extension Host testi var.
+Uygulama, harici bağımlılık olmadan Python 3.10+ ile yazılmış yaklaşık 11.200 satır: lexer, parser, bytecode derleyici, referans yığın sanal makinesi, hızlı Python arka ucu, `web` ve `sqlite` standart kütüphane motorları, şablon motoru, REPL ve modül yükleyici. Standart kütüphane `bibo/lib/` içinde Bibo ile yazılmış on modülden (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`) ve yaklaşık 1.900 satırdan oluşuyor; test sayısı 670. Bellek, web, şablon ve SQLite çalışma zamanı benchmark'ları ile CI'da gürültüye dayanıklı bir performans kapısı var. `tools/vscode/` klasöründeki VS Code eklentisinin de Node.js ile çalışan 14 kontrolü, 4 sahte-host aktivasyon kontrolü ve gerçek bir VS Code Extension Host testi var.
 
 **Güncel sürüm: v1.2.0** en son sürüm. Bu bir sertleştirme ve güvenilirlik sürümü: `web.sessions` artık zorunlu, en az 32 karakterlik bir sır, sunucu taraflı son kullanma tarihi, `secure` çerez seçeneği ve oturum kimliği yenileme sunuyor; yanıt başlıkları satır sonuna karşı doğrulanıyor; `web.fetch` yalnızca HTTP(S) adreslerini kabul ediyor ve yanıt boyutunu sınırlıyor; SQLite işlem, BLOB ve satır sınırı desteği kazandı. Windows kurulumu manifest tabanlı güvenli kaldırma, yükseltmede geri alma, sürüm meta verisi ve isteğe bağlı imzalama kancasıyla geliyor. CI kapsam raporu, kurulum testi, macOS ve SHA'ya sabitlenmiş adımlarla genişledi; VS Code eklentisi 0.7.0, site veri odaklı blog, RSS, JSON-LD ve canonical düzeltmeleriyle güncellendi. Ayrıntılar [CHANGELOG.md](CHANGELOG.md) ve [v1.2.0 sürüm notlarında](docs/github/release-v1.2.0.md).
 
@@ -423,7 +423,7 @@ Bir şey ters giderse lexer, parser ya da motor bir `BiboSyntaxError` veya `Bibo
 Proje klasöründe:
 
 ```bash
-bibo test                                                  # 666 testin hepsi, ~1 dakika (pip ile kuruluysa)
+bibo test                                                  # 670 testin hepsi, ~1 dakika (pip ile kuruluysa)
 .\bibo.cmd test                                            # Windows'ta kurulum yapmadan aynı komut
 bibo test v06 -v                                           # map, try/catch, f-string, dosya testleri ...
 bibo test v07 -v                                           # hızlı arka uç, VM eşdeğerliği, sıra, rastgele ifadeler, CLI

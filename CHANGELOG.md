@@ -22,9 +22,25 @@
   other external URLs with retries (`--external`, `--all-external`). Both CI
   and the Website workflow run it; the blog and release templates gained skip
   links and content pages gained proper `<h1>` headings.
-- **`tests/test_check_site.py`:** four unit tests cover valid pages, HTML and
-  accessibility failures, local/fragment/own-site/external link handling and
-  network failure reporting. The suite now has 666 tests.
+- **Runtime benchmarks and noise-robust performance gate:**
+  `tools/benchmarks/run_runtime_benchmarks.py` adds peak RSS memory cases
+  (100,000-item list and 30,000-key map via `measure_memory.py`), local HTTP
+  throughput and median/p95 latency for JSON and HTML routes against the
+  Python standard-library server, inline and inherited file template rendering
+  (300 renders each), and SQLite transactions/paged reads (2,000 inserts and
+  200 pages of 50 rows). It saves everything as JSON.
+  `tools/benchmarks/check_regression.py` and `performance_gate.json` apply
+  static caps plus same-platform baseline checks that tolerate noise by
+  requiring a metric to exceed the baseline by every tolerance at once (2x
+  factor, 8 MADs and an absolute floor). CI adds a
+  `Runtime benchmarks and performance gate` job and stores `runtime-ci.json`
+  and `runtime-gate.json` as a GitHub Actions artifact. Baselines:
+  `v1.2.0-runtime-windows.json` and `v1.2.0-runtime-linux.json`.
+- **`tests/test_check_site.py` and `tests/test_runtime_benchmarks.py`:**
+  four unit tests cover the site checker (valid pages, HTML and accessibility
+  failures, local/fragment/own-site/external links, network failure) and four
+  cover the performance gate (static thresholds, noise tolerance, real
+  regressions, baseline selection). The suite now has 670 tests.
 
 ## [1.2.0] - 2026-12-27
 

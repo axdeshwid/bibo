@@ -1,0 +1,16 @@
+# Template benchmark: render an inline template with a loop, a condition and a filter.
+import web
+
+items = []
+for i in range(50) {
+    append(items, {"name": "item" + i, "active": i % 2 == 0})
+}
+template = """<h1>{{ title | upper }}</h1>
+<ul>{% for item in items %}<li>{{ item.name }}{% if item.active %} *{% endif %}</li>{% endfor %}</ul>"""
+values = {"title": "bibo", "items": items}
+total = 0
+for i in range(300) {
+    text = web.render(template, values)
+    total = total + len(text)
+}
+print(len(text), total)

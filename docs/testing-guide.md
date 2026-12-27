@@ -43,6 +43,7 @@ The test modules are:
 | `tests/test_hardening.py` | Session expiry and rotation, cookie flags, header injection, fetch limits, generic 500, SQLite transactions and BLOBs, template include loops and concurrency |
 | `tests/test_website.py` | Builds the site with Bibo and checks pages, links, showcase, blog, feeds, social cards, previews, the site checker and the Pages/CI workflows |
 | `tests/test_check_site.py` | Unit tests for the HTML/accessibility/link checker: valid pages, failures, fragments, own-site and external URL handling |
+| `tests/test_runtime_benchmarks.py` | Unit tests for the performance gate: static thresholds, same-platform baseline noise tolerance, regression failures and baseline selection |
 
 ## Other checks
 
@@ -80,6 +81,43 @@ offline.
 
 CI runs this check on Ubuntu 3.13, and the Website workflow runs it before
 uploading the Pages artifact.
+
+### Runtime benchmarks and the performance gate
+
+The compute comparisons in `tools/benchmarks/run_benchmarks.py` are joined by
+runtime benchmarks for memory, the local web server, templates and SQLite:
+
+```bash
+python tools/benchmarks/run_runtime_benchmarks.py \
+    --repeats 3 --warmups 1 \
+    --json tools/benchmarks/results/runtime-ci.json
+python tools/benchmarks/check_regression.py \
+    tools/benchmarks/results/runtime-ci.json \
+    --json-out tools/benchmarks/results/runtime-gate.json
+```
+
+- **Memory:** peak RSS and time in a fresh process for a 100,000-item list and
+  a 30,000-key map, measured for Bibo and the matching Python program with
+  `tools/benchmarks/measure_memory.py`.
+- **Web:** local HTTP throughput and median/p95 latency for JSON and HTML
+  routes, comparing the Bibo server with the Python standard-library baseline
+  using the same client and 200 measured requests.
+- **Templates:** 300 renders of an inline template and a file template with
+  inheritance, loop, condition and filter, compared with direct Python HTML
+  building.
+- **SQLite:** one transaction with 2,000 inserts and 200 paged reads of 50
+  rows, comparing Bibo's `sqlite` module with direct `sqlite3`.
+
+`tools/benchmarks/check_regression.py` uses `performance_gate.json` for
+static caps and same-platform baselines in
+`tools/benchmarks/results/v1.2.0-runtime-*.json`. A metric fails a baseline
+check only when it is worse than the baseline by every tolerance at once: a
+2x relative factor, eight MADs of baseline spread and an absolute noise floor.
+Noise on shared runners therefore does not fail the gate, while a real
+regression does. CI runs the benchmarks on Ubuntu, applies the gate and stores
+`runtime-ci.json` and `runtime-gate.json` as a build artifact. On a platform
+with no saved baseline the static caps still run and the JSON artifact can be
+added as that platform's baseline.
 
 ### Real VS Code Extension Host test
 
@@ -140,7 +178,7 @@ In GitHub Actions, add repository secrets `BIBO_SIGN_CERT_B64` (the base64 of th
 
 ## Continuous integration
 
-- `.github/workflows/ci.yml` runs Ubuntu Python 3.10 to 3.14, Windows Python 3.10, 3.13 and 3.14, macOS Python 3.13, and a Linux VS Code Extension Host job. The Windows 3.13 job also builds and tests the installer. Python 3.13 on Ubuntu measures coverage and runs the website HTML/accessibility/external-link check.
+- `.github/workflows/ci.yml` runs Ubuntu Python 3.10 to 3.14, Windows Python 3.10, 3.13 and 3.14, macOS Python 3.13, a Linux VS Code Extension Host job and a Linux runtime-benchmark performance gate. The Windows 3.13 job also builds and tests the installer. Python 3.13 on Ubuntu measures coverage and runs the website HTML/accessibility/external-link check.
 - `.github/workflows/pages.yml` runs the tests before building the website, then runs `tools/check_site.py _site --external` before deploying. A failed HTML, accessibility or link check blocks the deployment.
 - `.github/workflows/codeql.yml` runs CodeQL, and `.github/dependabot.yml` keeps actions and pip tooling updated.
 - Every action is pinned to a full commit SHA. `tools/quality_check.py` fails if a tag or branch is used instead.

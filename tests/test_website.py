@@ -634,6 +634,9 @@ class WebsiteTests(unittest.TestCase):
             "xvfb-run -a npm test",
             "VSCODE_TEST_VERSION",
             "python tools/check_site.py _site --external",
+            "tools/benchmarks/run_runtime_benchmarks.py",
+            "tools/benchmarks/check_regression.py",
+            "actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4",
         ):
             self.assertIn(needed, ci_workflow)
         about = (PROJECT_ROOT / "docs" / "github" / "repo-about.md").read_text(encoding="utf-8")

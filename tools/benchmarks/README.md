@@ -41,6 +41,10 @@ The saved results in `results/` are:
 - `v1.0.0-python.json` and `v1.0.0-vm.json`: current v1.0.0 results with the
   launcher protocol, 9 measured runs and 2 warm-ups (fast backend) or 5 runs
   and 1 warm-up (VM).
+- `v1.2.0-runtime-windows.json`: runtime benchmark baseline from Windows for
+  memory, web, templates and SQLite.
+- `v1.2.0-runtime-linux.json`: the same runtime benchmark baseline from Ubuntu
+  CI (when present), used by the same-platform performance gate.
 
 ## Results (v1.0.0, Windows, Python 3.11.6)
 
@@ -122,6 +126,79 @@ comparisons.
 - `string_build.bibo` / `string_build.py`: builds an 8,000-character string in 4,000 steps.
 - `map_ops.bibo` / `map_ops.py`: fills a 50,000-key map and looks every key up again.
 - `startup_empty.bibo` / `startup_empty.py`: does no work; measures startup only.
+
+## Runtime benchmarks (memory, web, templates, SQLite)
+
+`run_runtime_benchmarks.py` covers the runtime areas that the compute programs
+do not: peak memory, the local HTTP server, template rendering and SQLite.
+
+```bash
+python tools/benchmarks/run_runtime_benchmarks.py --repeats 3 --warmups 1 \
+    --json tools/benchmarks/results/runtime-ci.json
+python tools/benchmarks/check_regression.py \
+    tools/benchmarks/results/runtime-ci.json \
+    --json-out tools/benchmarks/results/runtime-gate.json
+```
+
+Each group can also be selected with `--groups memory,web,template,sqlite`:
+
+- **Memory (`memory`)**: `memory_list.bibo` / `.py` build a 100,000-item list
+  and sum it; `memory_map.bibo` / `.py` fill and read a 30,000-key map. A fresh
+  `measure_memory.py` process reports peak RSS with the Windows process API or
+  POSIX `resource.getrusage`, and the runner stores the median of 3 runs in MB
+  with the Bibo/Python ratio.
+- **Web (`web`)**: the Bibo comparison server
+  (`docs/comparisons/bibo/hello_web.bibo`) and the Python standard-library
+  baseline (`docs/comparisons/python/hello_web.py`) are started on localhost
+  and measured with the same `http.client` loop: 20 warm-up and 200 measured
+  requests for `GET /api/greet?name=Ada` (JSON) and `GET /?name=Ada` (HTML).
+  Reports requests/second, median, MAD and p95 latency in milliseconds, plus
+  Bibo/Python ratios.
+- **Templates (`template`)**: 300 renders of an inline template and of a file
+  template with `extends`, a loop, a condition and an `upper` filter, compared
+  with direct Python HTML building. Each render runs in a fresh process, so
+  values include startup and are best/median/MAD/p95 times in seconds.
+- **SQLite (`sqlite`)**: one explicit transaction with 2,000 inserts and 200
+  paged reads of 50 rows (10,000 row maps) in an in-memory database, compared
+  with direct `sqlite3` doing the same work. Reports best/median/MAD/p95.
+
+Local Windows result (`v1.2.0-runtime-windows.json`, Python 3.11.6):
+
+| Case | Bibo | Python 3.11 | Ratio |
+|---|---:|---:|---:|
+| RSS list 100,000 | 22.1 MB | 20.0 MB | 1.11x |
+| RSS map 30,000 | 21.2 MB | 18.7 MB | 1.13x |
+| Web JSON GET | 73.9 req/s, p95 16.3 ms | 78.7 req/s, p95 16.1 ms | 0.94x throughput |
+| Web HTML GET | 76.6 req/s, p95 16.2 ms | 80.7 req/s, p95 16.2 ms | 0.95x throughput |
+| Template inline, 300 renders | 0.748 s | 0.088 s | 8.5x |
+| Template file, 300 renders | 1.589 s | 0.090 s | 17.6x |
+| SQLite 2,000 inserts + 200 pages | 0.176 s | 0.094 s | 1.9x |
+
+### Noise-robust performance gate
+
+`check_regression.py` reads `performance_gate.json` and two layers of limits:
+
+1. **Static thresholds** catch catastrophic problems on any machine: memory
+   peak or Bibo/Python RSS ratio, web throughput floor and p95 cap plus
+   relative throughput/p95 limits, template/SQLite median caps and
+   Bibo/Python ratios.
+2. **Same-platform baseline tolerance**: when `v1.2.0-runtime-*.json` matches
+   the current `platform_key` (for example `Linux-x86_64`), a metric fails only
+   when it is worse than the baseline by every tolerance at once: more than 2x
+   the baseline, more than 8 baseline MADs away, and more than the absolute
+   noise floor (0.05 s for time, 4 MB for RSS, 10 ms for latency, or a 20%
+   throughput drop). Shared-runner noise therefore does not fail the build,
+   while a real regression does. If no baseline exists for the platform, the
+   static checks still run and the result is reported.
+
+CI runs the benchmarks and the gate in the `Runtime benchmarks and performance
+gate` job, writes `runtime-ci.json` and `runtime-gate.json`, and stores both as
+a GitHub Actions artifact (`runtime-benchmarks-<run number>`, 14 days). To add
+a baseline for a new platform, run the two commands above on that platform and
+commit the result as `tools/benchmarks/results/v1.2.0-runtime-<platform>.json`.
+`tests/test_runtime_benchmarks.py` checks the gate logic with synthetic
+results: within-noise variation passes, real regressions fail, and baseline
+selection uses the newest same-platform file.
 
 ## How the fast backend runs them
 

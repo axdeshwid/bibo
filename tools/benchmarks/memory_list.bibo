@@ -1,0 +1,10 @@
+# Memory benchmark: fill a list with 100,000 integers and sum them.
+items = []
+for i in range(100000) {
+    append(items, i)
+}
+total = 0
+for item in items {
+    total = total + item
+}
+print(len(items), total, items[99999])

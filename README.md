@@ -10,7 +10,7 @@
 
 Bibo is a small programming language written from scratch in Python. I started it to learn how programming languages work, and I am growing it in public one version at a time.
 
-The implementation is about 11,200 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a reference stack VM, a fast Python backend, `web` and `sqlite` standard library engines, a template engine, a REPL and a module loader. The standard library is about 1,900 lines of Bibo in ten modules (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`), and the test suite has 666 tests. The VS Code extension in `tools/vscode/` has its own 14 Node.js checks, 4 fake-host activation checks and a real VS Code Extension Host test.
+The implementation is about 11,200 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a reference stack VM, a fast Python backend, `web` and `sqlite` standard library engines, a template engine, a REPL and a module loader. The standard library is about 1,900 lines of Bibo in ten modules (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`), and the test suite has 670 tests. Runtime benchmarks cover memory, web, templates and SQLite with a noise-robust performance gate in CI. The VS Code extension in `tools/vscode/` has its own 14 Node.js checks, 4 fake-host activation checks and a real VS Code Extension Host test.
 
 **Current version: v1.2.0** is the latest release. This is a hardening and reliability release: `web.sessions` now requires a secret of at least 32 characters and adds server-side expiry, a `secure` cookie option and session id rotation; response headers are checked for line breaks; `web.fetch` only allows HTTP(S) and limits response size; and SQLite gains transactions, BLOB passthrough and row limits. The Windows installer uses a manifest for safe uninstall, rollback on upgrade, version metadata and an optional signing hook. CI adds coverage, installer tests, macOS and SHA-pinned actions; the VS Code extension is 0.7.0, and the website gains a data-driven blog, RSS, JSON-LD and canonical URL fixes. See [CHANGELOG.md](CHANGELOG.md) and the [v1.2.0 release notes](docs/github/release-v1.2.0.md).
 
@@ -422,7 +422,7 @@ When something goes wrong, the lexer, parser or engine raises a `BiboSyntaxError
 From the project root:
 
 ```bash
-bibo test                                                  # all 666 tests, about a minute
+bibo test                                                  # all 670 tests, about a minute
 bibo test v06 -v                                           # tests for maps, try/catch, f-strings, files ...
 bibo test v07 -v                                           # fast backend, VM parity, eval order, fuzzing, CLI options
 bibo test v08 -v                                           # web handle/server, templates, JSON, guestbook, fetch

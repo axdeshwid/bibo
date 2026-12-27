@@ -12,6 +12,9 @@ dist/
 _site/
 .vscode-test/
 node_modules/
+tools/benchmarks/results/runtime-ci.json
+tools/benchmarks/results/runtime-gate.json
+tools/benchmarks/results/runtime-current.json
 
 # Editors
 .vscode/
