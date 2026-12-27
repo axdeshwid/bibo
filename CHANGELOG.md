@@ -35,7 +35,9 @@
   factor, 8 MADs and an absolute floor). CI adds a
   `Runtime benchmarks and performance gate` job and stores `runtime-ci.json`
   and `runtime-gate.json` as a GitHub Actions artifact. Baselines:
-  `v1.2.0-runtime-windows.json` and `v1.2.0-runtime-linux.json`.
+  `v1.2.0-runtime-windows.json` (Windows, Python 3.11) and
+  `v1.2.0-runtime-linux.json` (Ubuntu CI, Python 3.13) are committed so the
+  same-platform gate works on both platforms.
 - **`tests/test_check_site.py` and `tests/test_runtime_benchmarks.py`:**
   four unit tests cover the site checker (valid pages, HTML and accessibility
   failures, local/fragment/own-site/external links, network failure) and four

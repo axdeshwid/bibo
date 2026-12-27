@@ -174,6 +174,18 @@ Local Windows result (`v1.2.0-runtime-windows.json`, Python 3.11.6):
 | Template file, 300 renders | 1.589 s | 0.090 s | 17.6x |
 | SQLite 2,000 inserts + 200 pages | 0.176 s | 0.094 s | 1.9x |
 
+Ubuntu CI result (`v1.2.0-runtime-linux.json`, Python 3.13.18, `Linux-x86_64`):
+
+| Case | Bibo | Python 3.13 | Ratio |
+|---|---:|---:|---:|
+| RSS list 100,000 | 22.3 MB | 22.3 MB | 1.00x |
+| RSS map 30,000 | 22.3 MB | 22.3 MB | 1.00x |
+| Web JSON GET | 1493 req/s, p95 0.70 ms | 2644 req/s, p95 0.64 ms | 0.57x throughput |
+| Web HTML GET | 1849 req/s, p95 0.57 ms | 2992 req/s, p95 0.52 ms | 0.62x throughput |
+| Template inline, 300 renders | 0.553 s | 0.026 s | 21.4x |
+| Template file, 300 renders | 0.606 s | 0.027 s | 22.1x |
+| SQLite 2,000 inserts + 200 pages | 0.083 s | 0.028 s | 3.0x |
+
 ### Noise-robust performance gate
 
 `check_regression.py` reads `performance_gate.json` and two layers of limits:

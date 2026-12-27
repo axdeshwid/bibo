@@ -142,6 +142,7 @@ EXPECTED_FILES = [
     "tools/benchmarks/sqlite_bench.bibo",
     "tools/benchmarks/sqlite_bench.py",
     "tools/benchmarks/results/v1.2.0-runtime-windows.json",
+    "tools/benchmarks/results/v1.2.0-runtime-linux.json",
     "tools/installer/BiboSetup.cs",
     "tools/installer/app.manifest",
     "tools/installer/bibo.ico",
