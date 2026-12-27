@@ -1,0 +1,13 @@
+<div class="dev-counter" data-dev-counter data-start="2026-12-25T00:00:00+03:00" role="timer" aria-live="off" aria-atomic="true">
+    <div class="dev-counter-inner">
+        <span class="dev-counter-label"><span class="dev-counter-dot" aria-hidden="true"></span>Development counter</span>
+        <span class="dev-counter-units">
+            <span class="dev-counter-unit"><strong data-dev-days>{{ dev_days }}</strong><span data-dev-label="days" data-singular="day" data-plural="days">days</span></span>
+            <span class="dev-counter-unit"><strong data-dev-hours>{{ dev_hours }}</strong><span data-dev-label="hours" data-singular="hour" data-plural="hours">hours</span></span>
+            <span class="dev-counter-unit"><strong data-dev-minutes>{{ dev_minutes }}</strong><span data-dev-label="minutes" data-singular="minute" data-plural="minutes">minutes</span></span>
+            <span class="dev-counter-unit"><strong data-dev-seconds>{{ dev_seconds }}</strong><span data-dev-label="seconds" data-singular="second" data-plural="seconds">seconds</span></span>
+        </span>
+        <span class="dev-counter-since">since 25 Dec 2026</span>
+    </div>
+</div>
+<script src="{{ assets }}dev-counter.js" defer></script>

@@ -32,6 +32,7 @@ import lists
 import maps
 import math
 import text as txt
+import time
 import web
 
 
@@ -41,6 +42,8 @@ LATEST_DOWNLOAD = RELEASES + "/latest/download"
 SITE_URL = "https://axdeshwid.github.io/bibo/"
 TEMPLATES = "docs/website/templates"
 DEFAULT_OUTPUT = "_site"
+# 25 December 2026 00:00 UTC+3, the start shown by the development counter.
+DEV_START_TS = 1798146000
 
 SPEED_LABELS = [
     ["fib(25)", "Recursive fib(25)", "Özyinelemeli fib(25)"],
@@ -994,6 +997,26 @@ fn blog_post_links(post, lang = "en") {
     return link_values("../../../../../", "../../../../../", "../../../../../index.html", "en", "../../../../../tr/" + base)
 }
 
+fn dev_counter_values() {
+    # Build-time fallback for the website's top development counter. The
+    # browser script updates the same values every second from DEV_START_TS.
+    elapsed = time.timestamp() - DEV_START_TS
+    if elapsed < 0 {
+        elapsed = 0
+    }
+    total = math.floor(elapsed)
+    days = math.floor(total / 86400)
+    hours = math.floor((total - days * 86400) / 3600)
+    minutes = math.floor((total - days * 86400 - hours * 3600) / 60)
+    seconds = total - days * 86400 - hours * 3600 - minutes * 60
+    return {
+        "dev_days": str(days),
+        "dev_hours": txt.pad_left(str(hours), 2, "0"),
+        "dev_minutes": txt.pad_left(str(minutes), 2, "0"),
+        "dev_seconds": txt.pad_left(str(seconds), 2, "0")
+    }
+}
+
 fn page_values(links, title, description, active, version, footer_note = "", page_path = "", page_url = "") {
     if page_url == "" {
         page_url = links["site_url"] + page_path
@@ -1018,6 +1041,10 @@ fn page_values(links, title, description, active, version, footer_note = "", pag
     }
     for key in links {
         values[key] = links[key]
+    }
+    counter = dev_counter_values()
+    for key in counter {
+        values[key] = counter[key]
     }
     return values
 }
@@ -1530,7 +1557,7 @@ fn build_site(output) {
     clean_output(output)
 
     # CSS, JavaScript, images, preview scripts and the showcase source files.
-    for name in ["site.css", "site.js", "logo.svg", "favicon.svg", "release-v1.0.0-card.png", "release-v2.0.0-card.png", "social-card.png", "release.css", "release-theme.js"] {
+    for name in ["site.css", "site.js", "dev-counter.js", "logo.svg", "favicon.svg", "release-v1.0.0-card.png", "release-v2.0.0-card.png", "social-card.png", "release.css", "release-theme.js"] {
         files.copy("docs/website/assets/" + name, output + "/assets/" + name)
     }
     for name in files.list_dir("docs/website/assets/fonts") {

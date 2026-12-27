@@ -177,7 +177,7 @@ class WebsiteTests(unittest.TestCase):
         self.assertTrue((self.output / "sitemap.xml").is_file())
         self.assertTrue((self.output / "robots.txt").is_file())
         for asset in (
-            "site.css", "site.js", "logo.svg", "favicon.svg", "release-v1.0.0-card.png",
+            "site.css", "site.js", "dev-counter.js", "logo.svg", "favicon.svg", "release-v1.0.0-card.png",
             "release-v2.0.0-card.png", "social-card.png", "release.css", "release-theme.js",
         ):
             self.assertTrue((self.output / "assets" / asset).is_file(), asset)
@@ -195,6 +195,41 @@ class WebsiteTests(unittest.TestCase):
         self.assertIn('href="/bibo/"', self.pages["404.html"])
         self.assertIn('href="/bibo/showcase.html"', self.pages["404.html"])
         self.assertIn('href="/bibo/assets/site.css"', self.pages["404.html"])
+
+    def test_development_counter_is_at_the_top_of_every_page(self):
+        for name, page in self.pages.items():
+            if name.endswith("releases/v1.0.0.html"):
+                continue
+            self.assertIn(
+                'class="dev-counter" data-dev-counter data-start="2026-12-25T00:00:00+03:00"',
+                page,
+                name,
+            )
+            self.assertIn('role="timer" aria-live="off" aria-atomic="true"', page, name)
+            self.assertIn("dev-counter.js", page, name)
+            self.assertLess(page.index('class="dev-counter"'), page.index('class="blog-nav'), name)
+        english = self.pages["index.html"]
+        self.assertIn("Development counter", english)
+        self.assertIn("since 25 Dec 2026", english)
+        for unit in ("days", "hours", "minutes", "seconds"):
+            self.assertIn(f'<span data-dev-label="{unit}"', english)
+        self.assertRegex(english, r"<strong data-dev-days>\d+</strong>")
+        self.assertRegex(english, r"<strong data-dev-hours>\d\d</strong>")
+        self.assertIn('src="assets/dev-counter.js"', english)
+        turkish = self.pages["tr/index.html"]
+        self.assertIn("Geliştirme sayacı", turkish)
+        self.assertIn("25 Aralık 2026'dan beri", turkish)
+        for unit in ("gün", "saat", "dakika", "saniye"):
+            self.assertIn(f"<span>{unit}</span>", turkish)
+        self.assertIn('src="../assets/dev-counter.js"', turkish)
+        self.assertIn('src="../../../../../assets/dev-counter.js"', self.pages["blog/2026/12/27/Bibo-2.0.0/index.html"])
+        self.assertIn('src="../../../../../../assets/dev-counter.js"', self.pages["tr/blog/2026/12/27/Bibo-2.0.0/index.html"])
+        script = (self.output / "assets" / "dev-counter.js").read_text(encoding="utf-8")
+        for needed in ("data-dev-counter", "data-start", "Date.now()", "86400", "setTimeout", "data-dev-days"):
+            self.assertIn(needed, script)
+        css = (self.output / "assets" / "release.css").read_text(encoding="utf-8")
+        for needed in (".dev-counter", ".dev-counter-inner", ".dev-counter-unit", "@keyframes dev-counter-pulse"):
+            self.assertIn(needed, css)
 
     def test_release_announcement_has_social_card(self):
         post_path = "blog/2026/12/26/Bibo-1.0.0/index.html"
@@ -564,6 +599,9 @@ class WebsiteTests(unittest.TestCase):
             "web.set_templates(TEMPLATES)",
             "web.render_file(",
             "import json",
+            "import time",
+            "DEV_START_TS = 1798146000",
+            "fn dev_counter_values()",
             "json.parse(",
             "files.read(",
             "files.copy(",
@@ -574,7 +612,7 @@ class WebsiteTests(unittest.TestCase):
         ):
             self.assertIn(needed, source)
         templates = PROJECT_ROOT / "docs" / "website" / "templates"
-        for name in ("base.html", "index.html", "timeline.html", "showcase.html", "comparisons.html", "learn.html", "404.html", "release-v1.0.0.html", "release-v2.0.0.html", "release-redirect.html", "blog-index.html", "previews/hello-site.html", "previews/notes.html", "previews/bibo-website.html", "previews/web-hardening.html", "tr/base.html", "tr/index.html", "tr/timeline.html", "tr/showcase.html", "tr/comparisons.html", "tr/learn.html", "tr/404.html", "tr/release-v1.0.0.html", "tr/release-v2.0.0.html", "tr/blog-index.html"):
+        for name in ("base.html", "index.html", "timeline.html", "showcase.html", "comparisons.html", "learn.html", "404.html", "release-v1.0.0.html", "release-v2.0.0.html", "release-redirect.html", "blog-index.html", "dev-counter.html", "previews/hello-site.html", "previews/notes.html", "previews/bibo-website.html", "previews/web-hardening.html", "tr/base.html", "tr/index.html", "tr/timeline.html", "tr/showcase.html", "tr/comparisons.html", "tr/learn.html", "tr/404.html", "tr/release-v1.0.0.html", "tr/release-v2.0.0.html", "tr/blog-index.html", "tr/dev-counter.html"):
             self.assertTrue((templates / name).is_file(), name)
         self.assertIn('{% extends "base.html" %}', (templates / "index.html").read_text(encoding="utf-8"))
         self.assertIn("{% for showcase in showcases %}", (templates / "index.html").read_text(encoding="utf-8"))
@@ -584,6 +622,7 @@ class WebsiteTests(unittest.TestCase):
         scripts = [
             PROJECT_ROOT / "docs" / "website" / "assets" / "site.js",
             PROJECT_ROOT / "docs" / "website" / "assets" / "release-theme.js",
+            PROJECT_ROOT / "docs" / "website" / "assets" / "dev-counter.js",
             PROJECT_ROOT / "docs" / "website" / "previews" / "notes" / "preview.js",
         ]
         for script in scripts:

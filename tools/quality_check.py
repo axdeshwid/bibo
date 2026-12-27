@@ -112,6 +112,7 @@ def main() -> int:
             ROOT / "tools" / "vscode-test" / "suite" / "index.js",
             ROOT / "docs" / "website" / "assets" / "site.js",
             ROOT / "docs" / "website" / "assets" / "release-theme.js",
+            ROOT / "docs" / "website" / "assets" / "dev-counter.js",
             ROOT / "docs" / "website" / "previews" / "notes" / "preview.js",
         ]
         scripts = [path for path in scripts if path.suffix == ".js"]

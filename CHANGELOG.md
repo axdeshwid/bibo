@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Website development counter:** every page starts with a slim counter strip
+  showing days, hours, minutes and seconds since 25 December 2026 (UTC+3).
+  `docs/website/assets/dev-counter.js` updates it every second; `site.bibo`
+  renders a build-time fallback and English/Turkish labels.
+
 ## [2.0.0] - 2026-12-27
 
 ### Breaking changes

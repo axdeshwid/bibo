@@ -197,6 +197,83 @@ main#main-content { flex: 1; }
 a { color: var(--link-color); text-decoration: underline; text-underline-offset: 2px; }
 a:hover { text-decoration: underline; }
 
+/* Development counter strip at the very top of every page */
+.dev-counter {
+    position: relative;
+    z-index: 101;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(90deg, var(--accent-soft), var(--surface-2));
+    color: var(--body-color);
+    font-size: 0.78rem;
+}
+.dev-counter-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem 0.9rem;
+    width: min(1120px, calc(100% - 2rem));
+    margin: 0 auto;
+    padding: 0.38rem 0;
+    text-align: center;
+}
+.dev-counter-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--accent-strong);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.dev-counter-dot {
+    width: 0.42rem;
+    height: 0.42rem;
+    border-radius: 50%;
+    background: var(--accent-bright);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+    animation: dev-counter-pulse 1.8s ease-in-out infinite;
+}
+.dev-counter-units {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.2rem 0.65rem;
+    font-variant-numeric: tabular-nums;
+}
+.dev-counter-unit {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.22rem;
+    white-space: nowrap;
+}
+.dev-counter-unit strong {
+    min-width: 1.6ch;
+    color: var(--title-color);
+    font-family: "Space Grotesk", "Manrope", sans-serif;
+    font-size: 0.92rem;
+    font-weight: 700;
+    line-height: 1;
+    text-align: right;
+}
+.dev-counter-unit span {
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+.dev-counter-since {
+    color: var(--muted);
+    font-size: 0.72rem;
+    white-space: nowrap;
+}
+@keyframes dev-counter-pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(0.65); opacity: 0.55; }
+}
+
 /* Header */
 .blog-nav {
     position: sticky;
@@ -601,6 +678,10 @@ a:hover { text-decoration: underline; }
 }
 
 @media screen and (max-width: 40em) {
+    .dev-counter-inner { gap: 0.2rem 0.55rem; padding: 0.34rem 0; }
+    .dev-counter-label { width: 100%; justify-content: center; font-size: 0.66rem; }
+    .dev-counter-units { gap: 0.15rem 0.45rem; }
+    .dev-counter-since { width: 100%; font-size: 0.66rem; }
     .blog-nav { padding: 0.65rem 1rem; }
     .blog-brand { font-size: 1.35rem; }
     .blog-brand img { width: 38px; height: 38px; border-radius: 10px; }

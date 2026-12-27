@@ -20,7 +20,11 @@ The whole site uses Bibo's own developer-blog design system from
 pill navigation, a circular theme switch, Manrope body text, Space Grotesk
 display headings, teal and mint accents, rounded cards, dark syntax-colored
 code blocks and a dark teal footer. `release-theme.js` stores the
-Light/Dark/System choice once for the main site and the blog.
+Light/Dark/System choice once for the main site and the blog. Every page also
+starts with a slim development counter strip showing days, hours, minutes and
+seconds since 25 December 2026 (UTC+3); `dev-counter.js` updates it every
+second from the `data-start` timestamp, and `site.bibo` renders a build-time
+fallback so the counter still shows sensible values without JavaScript.
 
 ## What the site shows
 
@@ -97,10 +101,11 @@ browser, so they work on GitHub Pages without a server. The real apps live in
 - `docs/website/templates/`: every page template: `base.html`, `index.html`,
   `timeline.html`, `showcase.html`, `comparisons.html`, `learn.html`,
   `404.html`, `blog-index.html`, `release-v1.0.0.html`,
-  `release-v2.0.0.html`, `release-redirect.html`, the Turkish templates in
-  `tr/` (`base.html`, `index.html`, `timeline.html`, `showcase.html`,
-  `comparisons.html`, `learn.html`, `404.html`, `blog-index.html`,
-  `release-v1.0.0.html`, `release-v2.0.0.html`), and the preview pages
+  `release-v2.0.0.html`, `release-redirect.html`, `dev-counter.html`, the
+  Turkish templates in `tr/` (`base.html`, `index.html`, `timeline.html`,
+  `showcase.html`, `comparisons.html`, `learn.html`, `404.html`,
+  `blog-index.html`, `release-v1.0.0.html`, `release-v2.0.0.html`,
+  `dev-counter.html`), and the preview pages
   `previews/hello-site.html`, `previews/notes.html`,
   `previews/bibo-website.html` and `previews/web-hardening.html`. The blog
   index and release post templates are full standalone documents (they do not
@@ -113,7 +118,8 @@ browser, so they work on GitHub Pages without a server. The real apps live in
   blog landing cards, release post hero and dark teal footer), `site.css`
   (cards, hero, stats, showcase, tables, timeline, code browser and snippets
   for the main pages in the same palette), `release-theme.js` (theme choice
-  and keyboard-accessible theme menu), `icons/` (`github.svg`,
+  and keyboard-accessible theme menu), `dev-counter.js` (live top-of-page
+  development counter since 25 December 2026), `icons/` (`github.svg`,
   `bluesky.svg`) and `fonts/` (Manrope and Space Grotesk woff2 subsets plus
   `OFL-Manrope.txt` and `OFL-SpaceGrotesk.txt`). The cards are 1200x630 with a
   dark teal gradient, the `[B]` logo and the release title or site tagline.
