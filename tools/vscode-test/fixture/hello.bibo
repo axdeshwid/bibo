@@ -1,0 +1,2 @@
+# Fixture opened by the real VS Code Extension Host test.
+print("Hello from the Bibo extension host test!")

@@ -611,6 +611,21 @@ a:hover { text-decoration: underline; }
     .post pre { font-size: 0.86rem; padding: 0.85rem 0.95rem; }
 }
 
+
+.skip-link {
+    position: absolute;
+    left: -999px;
+    top: 0.5rem;
+    z-index: 100;
+    padding: 0.6rem 0.9rem;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 700;
+    text-decoration: none;
+}
+.skip-link:focus { left: 0.5rem; }
+
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     *, *::before, *::after {

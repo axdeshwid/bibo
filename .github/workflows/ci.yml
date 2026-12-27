@@ -37,6 +37,28 @@ jobs:
         run: python tools/quality_check.py
       - name: Run the self check
         run: python tools/self_check.py
+      - name: Build and check the website
+        if: matrix.python-version == '3.13'
+        run: |
+          python -m bibo run docs/website/site.bibo build _site
+          python tools/check_site.py _site --external
+
+  vscode:
+    name: VS Code Extension Host on Linux
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Install Extension Host test dependencies
+        working-directory: tools/vscode-test
+        run: npm ci --no-audit --no-fund
+      - name: Run the real VS Code Extension Host test
+        working-directory: tools/vscode-test
+        env:
+          VSCODE_TEST_VERSION: "1.96.0"
+        run: xvfb-run -a npm test
 
   windows:
     name: Python ${{ matrix.python-version }} and installer on Windows

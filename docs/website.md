@@ -122,9 +122,10 @@ browser, so they work on GitHub Pages without a server. The real apps live in
   `docs/website/templates/previews/notes.html`; it uses the real example's
   stylesheet, which the builder copies.
 - `.github/workflows/pages.yml`: runs the test suite and quality checks first,
-  then `python -m bibo run docs/website/site.bibo build _site` and deploys
-  `_site` with the official GitHub Pages actions. A failing test blocks the
-  deployment.
+  then `python -m bibo run docs/website/site.bibo build _site`, then
+  `python tools/check_site.py _site --external` and deploys `_site` with the
+  official GitHub Pages actions. A failing test, HTML/accessibility problem or
+  broken local/external link blocks the deployment.
 
 All HTML pages, including the Turkish pages and the preview shells, are
 rendered by Bibo templates. `site.js` switches the copy-button messages
@@ -190,9 +191,20 @@ server, for example `python -m http.server 8000 --directory _site`, then open
 temporary folder and checks the English and Turkish pages, language switches,
 local links, showcase previews and copied sources, timeline and benchmark
 numbers, blog posts, RSS feeds, canonical URLs, JSON-LD, social cards, preview
-scripts, personal data and the test-gated Pages workflow.
+scripts, personal data, the site checker and the test-gated Pages/CI workflows.
 `tools/release_check.py` also validates the release files and numbers before a
 release. `tools/quality_check.py` checks the workflow action pins.
+
+`tools/check_site.py` is the website quality gate. It checks every generated
+HTML page (except copied templates under `code/`) for document metadata,
+landmarks, headings, skip links, canonical URLs, unique ids, image alt text,
+iframe titles, accessible names, ARIA references and form labels. It validates
+local links, fragments and assets, maps own-site absolute URLs back to the
+build and checks GitHub repository links against the local checkout. With
+`--external` it also requests independent external URLs with retries;
+`--all-external` checks every external URL over the network. The checker has
+its own unit tests in `tests/test_check_site.py` and runs on Ubuntu CI and
+before the Pages deployment.
 
 ## Why Bibo?
 

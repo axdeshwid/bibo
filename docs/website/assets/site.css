@@ -228,6 +228,7 @@ a:hover { text-decoration: underline; }
 /* Sections and cards */
 .section { padding: 2.6rem 0; }
 .section-head { max-width: 48rem; margin-bottom: 1.6rem; }
+.section-head h1,
 .section-head h2 {
     margin: 0 0 0.7rem;
     color: var(--title-color);

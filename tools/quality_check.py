@@ -22,7 +22,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SKIP_DIRS = {".git", "dist", "build", "_site", "__pycache__", "node_modules", ".venv", "venv"}
+SKIP_DIRS = {".git", "dist", "build", "_site", "__pycache__", "node_modules", ".vscode-test", ".venv", "venv"}
 PINNED_ACTION = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
 CONFLICT = re.compile(r"^(<{7}|={7}|>{7})( |$)", re.MULTILINE)
 
@@ -108,6 +108,8 @@ def main() -> int:
             ROOT / "tools" / "vscode" / "extension.js",
             ROOT / "tools" / "test_vscode_extension.js",
             ROOT / "tools" / "test_vscode_activation.js",
+            ROOT / "tools" / "vscode-test" / "runTest.js",
+            ROOT / "tools" / "vscode-test" / "suite" / "index.js",
             ROOT / "docs" / "website" / "assets" / "site.js",
             ROOT / "docs" / "website" / "assets" / "release-theme.js",
             ROOT / "docs" / "website" / "previews" / "notes" / "preview.js",

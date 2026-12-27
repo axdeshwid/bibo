@@ -2,6 +2,30 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Real VS Code Extension Host test in CI:** `tools/vscode-test/` downloads a
+  pinned VS Code 1.96.0 build with `@vscode/test-electron` and runs the
+  extension inside a real Extension Host. The test opens a `.bibo` fixture,
+  checks the `bibo` language, activates the extension, executes `bibo.runFile`
+  and `bibo.openRepl`, and confirms that both terminals appear. CI runs it
+  under `xvfb-run` in a dedicated Linux job; the lightweight fake-`vscode`
+  activation test remains for Windows and fast local runs.
+- **Website HTML, accessibility and external link checker:**
+  `tools/check_site.py` parses every generated page (except copied templates
+  under `code/`) and checks document metadata, landmarks, headings, skip links,
+  canonical URLs, 404 noindex, unique ids, image alt text, iframe titles,
+  accessible names for buttons and links, ARIA id references, form labels,
+  positive tabindex and `target=_blank` rel attributes. It verifies local
+  links, fragments and assets, maps own-site absolute URLs back to the build,
+  validates GitHub repository links against the local checkout, and requests
+  other external URLs with retries (`--external`, `--all-external`). Both CI
+  and the Website workflow run it; the blog and release templates gained skip
+  links and content pages gained proper `<h1>` headings.
+- **`tests/test_check_site.py`:** four unit tests cover valid pages, HTML and
+  accessibility failures, local/fragment/own-site/external link handling and
+  network failure reporting. The suite now has 666 tests.
+
 ## [1.2.0] - 2026-12-27
 
 ### Security

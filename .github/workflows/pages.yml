@@ -42,6 +42,8 @@ jobs:
           python-version: "3.13"
       - name: Build the static site with Bibo
         run: python -m bibo run docs/website/site.bibo build _site
+      - name: Check HTML, accessibility, local and external links
+        run: python tools/check_site.py _site --external
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

@@ -27,6 +27,17 @@ To use Bibo from the checkout on Windows, run `bibo.cmd`; on other systems run `
 python tools/quality_check.py
 python -m unittest
 node tools/test_vscode_extension.js
+python -m bibo run docs/website/site.bibo build _site
+python tools/check_site.py _site --external
+```
+
+For the real VS Code Extension Host test:
+
+```bash
+cd tools/vscode-test
+npm ci
+npm test                 # Windows/macOS
+xvfb-run -a npm test     # Linux
 ```
 
 On Windows, if you changed the installer or anything it packages:

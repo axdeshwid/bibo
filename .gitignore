@@ -10,6 +10,8 @@ env/
 build/
 dist/
 _site/
+.vscode-test/
+node_modules/
 
 # Editors
 .vscode/

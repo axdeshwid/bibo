@@ -41,18 +41,65 @@ The test modules are:
 | `tests/test_v11.py` | Bitwise operations, sets, slicing steps, finally and json/time modules |
 | `tests/test_v12.py` | Body limits, CSRF, password helpers, `for-else` and fuzz flows |
 | `tests/test_hardening.py` | Session expiry and rotation, cookie flags, header injection, fetch limits, generic 500, SQLite transactions and BLOBs, template include loops and concurrency |
-| `tests/test_website.py` | Builds the site with Bibo and checks pages, links, showcase, blog, feeds, social cards, previews and the Pages workflow |
+| `tests/test_website.py` | Builds the site with Bibo and checks pages, links, showcase, blog, feeds, social cards, previews, the site checker and the Pages/CI workflows |
+| `tests/test_check_site.py` | Unit tests for the HTML/accessibility/link checker: valid pages, failures, fragments, own-site and external URL handling |
 
 ## Other checks
 
 ```bash
 python tools/quality_check.py          # syntax, JSON, pinned actions, conflict markers, JS syntax
 node tools/test_vscode_extension.js    # VS Code helper checks
+node tools/test_vscode_activation.js   # fake-vscode activation checks
 python tools/release_check.py          # version, files, docs counts, benchmarks, examples, personal data
 python tools/build_vscode_extension.py # dist/bibo-<version>.vsix
 python tools/build_installer.py        # dist/BiboSetup.exe (Windows)
 python tools/test_installer.py         # installer smoke test (Windows)
 ```
+
+### Website HTML, accessibility and link checks
+
+The website has a dedicated checker that runs on the built `_site/` folder:
+
+```bash
+python -m bibo run docs/website/site.bibo build _site
+python tools/check_site.py _site --external
+```
+
+`tools/check_site.py` parses every generated HTML page except the copied
+source templates under `code/`. It checks doctype, `lang`, charset, viewport,
+title, description, one `<main id="main-content">` landmark, one `<h1>` on
+content pages, skip links, canonical and `og:url` consistency, `noindex` on 404
+pages, unique ids, image `alt`, iframe titles, accessible names for links and
+buttons, `aria-controls`/`aria-labelledby`/`aria-describedby` targets, form
+labels, positive tabindex and `target="_blank"` `rel=noopener`. It also checks
+every local link, fragment and asset, maps own-site absolute URLs back to the
+build, validates GitHub repository links against the local checkout, and
+requests other external URLs with retries. `--all-external` requests every
+external URL over the network. Without `--external` the checker is fully
+offline.
+
+CI runs this check on Ubuntu 3.13, and the Website workflow runs it before
+uploading the Pages artifact.
+
+### Real VS Code Extension Host test
+
+The pure helper tests and the fake-host activation test run without VS Code.
+The real Extension Host test downloads a pinned VS Code build and activates
+the extension inside it:
+
+```bash
+cd tools/vscode-test
+npm ci
+npm test                 # Windows/macOS
+xvfb-run -a npm test     # Linux CI
+```
+
+The test opens `fixture/hello.bibo`, checks that the language id is `bibo`,
+activates `axdeshwid.bibo`, runs `bibo.runFile` and `bibo.openRepl`, and waits
+for the `Bibo: hello.bibo` and `Bibo REPL` terminals to appear. Set
+`VSCODE_TEST_VERSION` to test another VS Code version. CI runs this job on
+Linux under `xvfb-run`; `@vscode/test-electron` is only a test dependency and
+is not part of the Bibo runtime or the `.vsix` package.
 
 The installer test runs entirely in temporary folders with `/NOREG /NOPATH /NOSTARTMENU /NOVSCODE`, so it does not change your PATH, Start Menu, registry or VS Code installation. It checks file metadata, silent install, upgrade cleanup, rollback on an untracked file, manifest-based uninstall that keeps user files, and refusal to touch foreign folders.
 
@@ -93,7 +140,7 @@ In GitHub Actions, add repository secrets `BIBO_SIGN_CERT_B64` (the base64 of th
 
 ## Continuous integration
 
-- `.github/workflows/ci.yml` runs Ubuntu Python 3.10 to 3.14, Windows Python 3.10, 3.13 and 3.14, and macOS Python 3.13. The Windows 3.13 job also builds and tests the installer. Python 3.13 on Ubuntu measures coverage.
-- `.github/workflows/pages.yml` runs the tests before building and deploying the website.
+- `.github/workflows/ci.yml` runs Ubuntu Python 3.10 to 3.14, Windows Python 3.10, 3.13 and 3.14, macOS Python 3.13, and a Linux VS Code Extension Host job. The Windows 3.13 job also builds and tests the installer. Python 3.13 on Ubuntu measures coverage and runs the website HTML/accessibility/external-link check.
+- `.github/workflows/pages.yml` runs the tests before building the website, then runs `tools/check_site.py _site --external` before deploying. A failed HTML, accessibility or link check blocks the deployment.
 - `.github/workflows/codeql.yml` runs CodeQL, and `.github/dependabot.yml` keeps actions and pip tooling updated.
 - Every action is pinned to a full commit SHA. `tools/quality_check.py` fails if a tag or branch is used instead.

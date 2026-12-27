@@ -1,0 +1,12 @@
+{
+    "name": "bibo-vscode-integration-tests",
+    "version": "1.0.0",
+    "private": true,
+    "description": "Real VS Code Extension Host tests for the Bibo extension.",
+    "scripts": {
+        "test": "node runTest.js"
+    },
+    "devDependencies": {
+        "@vscode/test-electron": "2.5.2"
+    }
+}
