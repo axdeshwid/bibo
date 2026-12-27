@@ -31,7 +31,6 @@ from __future__ import annotations
 import argparse
 import posixpath
 import re
-import sys
 import time
 import urllib.error
 import urllib.parse
@@ -554,7 +553,6 @@ def run_checks(
     for url in sorted(external):
         sources = sorted(external[url])
         source_text = ", ".join(sources[:3]) + ("..." if len(sources) > 3 else "")
-        parsed = urllib.parse.urlsplit(url)
         # Own-site absolute URLs must exist in the local build.
         if url.startswith(SITE_URL) or url in (SITE_URL.rstrip("/"),):
             result["own_site_urls"] += 1

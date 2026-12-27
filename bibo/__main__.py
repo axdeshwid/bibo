@@ -21,6 +21,8 @@ Usage:
   bibo <file.bibo> [arguments...]        Run a Bibo program ('args' holds the arguments)
   bibo run <file.bibo> [arguments...]    The same, with an explicit run command
   bibo serve <file.bibo> [arguments...]  Run a web program (for example a small web server)
+  bibo fmt [--check] <file.bibo...>      Format .bibo files (or a folder) in place
+  bibo lsp                               Start the Bibo language server (stdio)
   bibo test [target] [-v]                Run the test suite from the project folder
   bibo --vm <file.bibo> [arguments...]   Run with the reference stack VM
   bibo --emit-python <file.bibo>         Print the generated Python code and exit
@@ -55,6 +57,105 @@ Usage:
 <target> may also be a dotted test name such as tests.test_v08.TestWebServer.
 Run the command from the Bibo project folder (the folder that contains tests/).
 """
+
+FMT_USAGE = """Format Bibo source files.
+
+Usage:
+  bibo fmt <file.bibo...>        Format files (or folders) in place
+  bibo fmt --check <file...>     Check only; exit 1 when a file needs formatting
+  bibo fmt --stdin               Read source from stdin and print formatted code
+  bibo fmt -h                    Show this help
+
+Formatting is canonical and idempotent; comments and multi-line strings are
+kept. Files with syntax errors are reported and left unchanged.
+"""
+
+
+def _run_fmt_command(arguments: list[str]) -> int:
+    from pathlib import Path
+
+    from .errors import BiboSyntaxError
+    from .formatter import format_file, format_source, parse_for_format
+
+    check = False
+    use_stdin = False
+    targets: list[str] = []
+    for token in arguments:
+        if token in ("-h", "--help"):
+            print(FMT_USAGE)
+            return 0
+        if token in ("--check", "-c"):
+            check = True
+            continue
+        if token == "--stdin":
+            use_stdin = True
+            continue
+        if token.startswith("-"):
+            print(f"Error: unknown option for bibo fmt: {token}\n", file=sys.stderr)
+            print(FMT_USAGE, file=sys.stderr)
+            return 2
+        targets.append(token)
+
+    if use_stdin:
+        if targets:
+            print("Error: --stdin cannot be combined with file names.\n", file=sys.stderr)
+            print(FMT_USAGE, file=sys.stderr)
+            return 2
+        source = sys.stdin.read()
+        try:
+            parse_for_format(source)
+        except BiboSyntaxError as error:
+            print(format_error(error, source, "<stdin>"), file=sys.stderr)
+            return 1
+        formatted = format_source(source)
+        sys.stdout.write(formatted)
+        return 0
+
+    if not targets:
+        print("Error: missing file name.\n", file=sys.stderr)
+        print(FMT_USAGE, file=sys.stderr)
+        return 2
+
+    files: list[Path] = []
+    for target in targets:
+        path = Path(target)
+        if path.is_dir():
+            files.extend(sorted(candidate for candidate in path.rglob("*.bibo") if candidate.is_file()))
+        elif path.is_file():
+            files.append(path)
+        else:
+            print(f"Error: file not found: {target}", file=sys.stderr)
+            return 2
+    if not files:
+        print("Error: no .bibo files found.", file=sys.stderr)
+        return 2
+
+    changed_count = 0
+    failed = False
+    for path in files:
+        try:
+            source = path.read_text(encoding="utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
+            parse_for_format(source)
+        except BiboSyntaxError as error:
+            print(format_error(error, source, str(path)), file=sys.stderr)
+            failed = True
+            continue
+        changed, formatted = format_file(path, in_place=False)
+        if changed:
+            changed_count += 1
+            if check:
+                print(f"Would reformat {path}")
+            else:
+                path.write_text(formatted, encoding="utf-8", newline="\n")
+                print(f"Formatted {path}")
+        elif not check:
+            print(f"Already formatted {path}")
+    if failed:
+        return 1
+    if check and changed_count:
+        return 1
+    return 0
+
 
 TEST_GROUPS = {
     "bibo": "tests.test_bibo",
@@ -149,6 +250,12 @@ def main(argv: list[str] | None = None) -> int:
     # reads better for web examples. Plain 'bibo file.bibo' keeps working.
     if args[0] == "test":
         return _run_test_command(args[1:])
+    if args[0] == "fmt":
+        return _run_fmt_command(args[1:])
+    if args[0] == "lsp":
+        from .lsp import run_lsp_stdio
+
+        return run_lsp_stdio()
     if args[0] in ("run", "serve"):
         args = args[1:]
         if not args:

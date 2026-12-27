@@ -651,7 +651,7 @@ print(lists.zip([1, 2], ["a", "b"]))   # [[1, "a"], [2, "b"]]
 
 #### files
 
-`files` UTF-8 metinleri okur ve yazar. Göreli yollar programı başlattığın klasöre göre hesaplanır.
+`files` UTF-8 metinlerini (`read`, `write`, `append`) ve 0-255 bayt değerleri listeleriyle ham ikili veriyi (`read_bytes`, `write_bytes`, `append_bytes`) okur ve yazar. Göreli yollar programı başlattığın klasöre göre hesaplanır.
 
 | Fonksiyon | Görevi |
 |---|---|
@@ -661,6 +661,9 @@ print(lists.zip([1, 2], ["a", "b"]))   # [[1, "a"], [2, "b"]]
 | `exists(yol)` | Yol varsa `true` |
 | `is_file(yol)` | Yol var olan bir dosyaysa (klasör değilse) `true` |
 | `is_dir(yol)` | Yol var olan bir klasörse (dosya değilse) `true` |
+| `read_bytes(yol)` | Dosyanın tamamını bayt değerleri (0-255 tam sayıları) listesi olarak döndürür |
+| `write_bytes(yol, veri)` | Dosyayı oluşturur ya da içeriğini 0-255 bayt listesiyle değiştirir |
+| `append_bytes(yol, veri)` | Dosyanın sonuna 0-255 bayt değerleri ekler |
 
 ```bibo
 import files
@@ -797,6 +800,7 @@ Bibo'nun web tarzı Python çerçevelerinden bilerek farklı: sınıf ve dekorat
 | `remove(kume, deger)` / `discard(kume, deger)` | Değeri çıkarır; `remove` değer yoksa hata verir, `discard` vermez | `remove(etiketler, "eski")` |
 | `range(stop)` / `range(start, stop)` / `range(start, stop, step)` | Sayı listesi döndürür. Bir `for` döngüsünün içinde `range(...)` tembel gezilir | `range(1, 4)` -> `[1, 2, 3]` |
 | `error(mesaj)` | Programı durdurur ve `mesaj`ı çalışma zamanı hatası olarak gösterir | `error("Not allowed")` |
+| `raise(deger)` | Programı `deger` mesajıyla durdurur ya da yakalanmış hata değerini yeniden fırlatır; `raise deger` deyim biçimidir | `raise("Not allowed")` |
 | `exit(kod?)` | Programı verilen çıkış koduyla hemen durdurur (varsayılan 0). `try` / `catch` bunu yakalamaz | `exit(1)` |
 
 `error(mesaj)` standart kütüphanenin hatalı argümanları bildirme şeklidir. Kendi fonksiyonlarında da çağırabilirsin; örneğin `if age < 0 { error("Age cannot be negative.") }` programı bu cümleyle, dosya, satır ve `^` işaretçisiyle durdurur.
@@ -808,7 +812,7 @@ Bibo'nun web tarzı Python çerçevelerinden bilerek farklı: sınıf ve dekorat
 `bibo` komutunu (ya da kaynak klasörde `python -m bibo` komutunu) argümansız çalıştırınca REPL açılır. Yazdığın her satırı hemen çalıştırır ve ifadelerin sonucunu ekrana yazar:
 
 ```text
-Bibo 2.0.0 - interactive shell
+Bibo 2.1.0 - interactive shell
 Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit.
 Try: print("Hello!")   or   2 + 3 * 4   or   import math
 Tip: blocks use { }, indentation is free, and a line ending in an
@@ -840,7 +844,7 @@ bibo> math.floor(2.9)
 bibo>
 ```
 
-REPL, `(`, `[` ya da `{` kapanmamışken ve satır bir işlemle (`+`, `**`, `+=` gibi), `and`, `or`, `not`, `in`, `else` ya da `elif` ile bittiğinde `... ` istemiyle okumaya devam eder. `elif` ile biten satırın koşulu sonraki satırda yazılabilir. REPL'in yapamadığı tek şey, çalışması bitmiş bir `if` bloğundan sonra yeni satırda `elif` ya da `else` yazmak, ya da bitmiş bir `try` bloğundan sonra yeni satırda `catch` başlatmaktır. `} else {` ya da `} catch err {` kısmını kapanış satırına yaz ya da yazarken parantezi açık tut. REPL'de `exit()` kabuktan çıkar ve çıkış kodunu döndürür.
+REPL, `(`, `[` ya da `{` kapanmamışken ve satır bir işlemle (`+`, `**`, `+=` gibi), `and`, `or`, `not`, `in`, `else`, `elif`, `catch` ya da `finally` ile bittiğinde `... ` istemiyle okumaya devam eder. Tamamlanmış üst düzey bir `if` sonraki satırda `elif` ya da `else` ile, tamamlanmış bir `try` ise `catch` ya da `finally` ile genişletilebilir; sonraki satır yeni bir deyimse bekleyen blok önce çalışır. Hemen çalışmasını istiyorsan `} else {` ya da `} catch err {` kısmını kapanış satırına yaz. Python'un `readline` modülü varsa komut geçmişi `~/.bibo_history` dosyasına kaydedilir. REPL'de `exit()` kabuktan çıkar ve çıkış kodunu döndürür.
 
 ### Hata mesajları
 
@@ -900,37 +904,50 @@ RuntimeError: Division by zero is not allowed. (demo.bibo, line 2, column 12)
 
 Bir değişken, fonksiyon ya da modül üyesi adında yazım hatası varsa mesaj en yakın adı önerir: `Variable 'totl' is not defined. Create it first with 'totl = ...'. Did you mean 'total'?`
 
-`try` / `catch`, çalışma zamanı hatasını yakalar ve mesajı `catch` değişkenine metin olarak verir:
+`try` / `catch` çalışma zamanı hatasını yakalar. `catch` değişkeni metinle uyumlu bir hata değeridir: yazdırma ve metin birleştirmede mesajı kullanır; ayrıca `err.kind`, `err.message`, `err.line`, `err.col`, `err.filename` ve `err.trace` alanları vardır. `trace`, `function`, `line` ve `column` anahtarlı map'lerden oluşan bir listedir:
 
 ```bibo
 try {
     print(10 / 0)
 } catch err {
-    print(err)        # Division by zero is not allowed.
+    print(err)                     # Division by zero is not allowed.
+    print(err.kind, err.line)      # RuntimeError 2
+    print("problem: " + err.message)
+}
+```
+
+Çalışma zamanı hatası fırlatmak için `raise deger`, `raise(err)` ya da `raise("mesaj")` kullan. `catch` bloğu içinde `raise err` yakalanan hatayı türü, mesajı, satırı ve sütunu koruyarak yeniden fırlatır. `raise` yumuşak bir anahtar kelimedir: eski kod `raise` adını değişken ya da fonksiyon olarak kullanmaya devam edebilir ve `raise("...")` hazır fonksiyonu çağırır.
+
+```bibo
+try {
+    raise "Bad input"
+} catch err {
+    print(err.kind, err.message, err.line)   # RuntimeError Bad input 2
+    raise err
 }
 ```
 
 Hata mesajları dilin hedef kitlesi uluslararası olduğu için İngilizcedir.
 
-### Bilinen sınırlar (v2.0.0)
+### Bilinen sınırlar (v2.1.0)
 
-- Editör desteği şimdilik yalnızca VS Code eklentisiyle var; diğer editörlerde `.bibo` dosyaları düz metin görünür.
+- VS Code eklentisi 0.8.0 bir dil sunucusu istemcisi içerir (tanılama, tamamlama, hover, semboller, tanıma gitme ve biçimlendirme). `bibo lsp` Language Server Protocol'ü stdio üzerinden konuşur, yani diğer editörler bağlanabilir; ancak hazır eklenti yalnızca VS Code içindir.
 - Tuple yok. Kümeler var (`{1, 2}`, `set()`); map'ler her zaman metin anahtarı kullanır ve `maps.items` `[anahtar, deger]` listeleri döndürür.
 - Liste ve metin metotları yok (`"abc".upper()` çalışmaz). Bunun yerine standart kütüphane fonksiyonlarını ve modülleri kullan.
 - Dilimler `bas:son:adim` biçimini destekler; dilime atama (`items[1:2] = [9]`) ve map dilimleme desteklenmiyor.
 - Bibo `//` işaretini yorum için kullanır; `7 // 2` bir yorumdur, taban bölme değildir. `math.idiv(7, 2)` kullan.
 - `**` negatif bir sayının ondalıklı kuvvetinde hata verir (`(-1) ** 0.5`).
-- `try` / `catch` yalnızca çalışma zamanı hatalarını yakalar, hatayı mesaj metni olarak verir (hata nesnesi ya da alanları yoktur); `finally` vardır (`catch` olmadan da kullanılabilir), `raise` yoktur (yeni hata için `error()` kullan). Programın kendi sözdizimi hataları yakalanmaz; içe aktarılan bir modülün sözdizimi hatası yakalanır.
+- `try` / `catch` yalnızca çalışma zamanı hatalarını yakalar. `catch` değişkeni alanları olan metin uyumlu bir hata değeridir, ama tüm hataların türü `RuntimeError`'dır (özel hata türleri henüz yok). `finally` `catch` ile ya da tek başına çalışır. Programın kendi sözdizimi hataları yakalanmaz; içe aktarılan bir modülün sözdizimi hatası yakalanır.
 - `range` yalnızca doğrudan bir `for` döngüsünün içinde tembeldir. `numbers = range(1000000)` yine gerçek bir liste oluşturur; saklanan çok büyük aralıklar bellek kullanır.
 - Anahtar kelimeli argüman, isimsiz fonksiyon (`fn(x) { ... }`) ya da lambda yoktur.
 - Varsayılan parametre değerleri tanım anında bir kez hesaplanır. Varsayılan olarak kullanılan liste ya da map tüm çağrılar tarafından paylaşılır (Python'daki gibi).
 - `global` veya `nonlocal` yok: bir fonksiyon dıştaki değişkene atama yapamaz. Yeni değeri `return` ile döndür. Fonksiyon içinde atanan bir isim tüm çağrı boyunca yereldir; bu yüzden yerel değişkeni atadıktan sonra oku.
-- Sınıf ya da nesne yoktur. Üyesi olan tek değer modüllerdir; yalnızca liste, metin ve map'ler indekslenebilir.
+- Sınıf ya da nesne yoktur. Yalnızca modüllerin ve yakalanmış hata değerlerinin üyeleri vardır; yalnızca liste, metin ve map'ler indekslenebilir.
 - Paket, noktalı modül adı (`import a.b`) ya da `from x import *` yok. Döngüsel içe aktarma yasak.
 - Standart kütüphane isimleri (`files`, `json`, `lists`, `maps`, `math`, `random`, `sqlite`, `text`, `time`, `web`) ayrılmıştır; aynı adlı bir yerel dosya bunların yerini alamaz.
 - İçe aktarılan modül dosyaları yalnızca standart kütüphanede ve çalışan programın klasöründe aranır.
-- `files` yalnızca UTF-8 metin okur ve yazar, ikili veri yazmaz. Göreli yollar betiğin klasörüne değil, programı başlattığın klasöre göredir.
-- REPL, bitmiş bir bloğun ardından yeni satırda `elif` ya da `else` kabul etmez; bir `try` bloğundan sonra ise sonraki satırda `catch` ya da `finally` bekler.
+- `files` metin yardımcıları yalnızca UTF-8 kullanır; ikili veri için 0-255 bayt listeleriyle `read_bytes`, `write_bytes` ve `append_bytes` kullanılır. Göreli yollar betiğin klasörüne değil, programı başlattığın klasöre göredir.
+- REPL referans VM'i kullanır (CLI ve `run()` hızlı arka ucu kullanır) ve geçmişi yalnızca Python'un `readline` modülü varsa tutar. Tamamlanmış bir `if` ya da `try` bloğu, sonraki satırda `elif`/`else` ya da `catch`/`finally` ile genişletilebilsin diye bir satır bekler; boş satır ya da sonraki deyim onu çalıştırır.
 - Atama bir deyimdir: `x = y = 1` çalışmaz ve `=` ifade içinde kullanılamaz.
 - Sayılarda ondalık ayırıcı noktadır: `3,14` değil `3.14`.
 - Özyineleme korumalıdır; sonsuz özyineleme temiz bir hata verir. İki motor da 1.000 iç içe çağrıda durur ve aynı Bibo hatasını bildirir.
@@ -942,4 +959,4 @@ Hata mesajları dilin hedef kitlesi uluslararası olduğu için İngilizcedir.
 - Yüklenen dosyalar belleğe okunur; `web.max_body_size` gövde ve yüklemeleri sınırlar (varsayılan 2 MB; sınırı kapatmak için `0` ya da `null` ver), virüs taraması yoktur. Tek veritabanı modülü SQLite'tır; ORM veya migration sistemi yoktur.
 - `web.fetch` yalnızca `http://` ve `https://` adreslerini çağırır, http/https yönlendirmelerini izler, yanıt boyutunu sınırlar (varsayılan 1 MB) ve son yanıtı döndürür; çerez, vekil sunucu veya akış desteği yoktur. Makinenin ulaşabildiği her adrese erişebilir; herkese açık bir sunucudan güvenilmeyen adresleri ona verme. Basit HTTP istekleri ve öğrenme içindir, tam bir HTTP istemcisi değildir.
 - Bibo kodu onu çalıştıran kullanıcının izinleriyle çalışır. `files.*` kullanıcının erişebildiği her dosyayı okuyabilir, yazabilir ve silebilir; güvenilmeyen Bibo programlarını yalnızca işletim sistemi düzeyinde sandbox içinde çalıştır. `run()` çağrılarını birden çok iş parçacığından kullanmak test paketiyle desteklenir; her çağrı kendi stdout/stdin nesnelerini kullanmalı ve değiştirilebilir değer paylaşılmamalıdır.
-- `files` yalnızca UTF-8 metin okur ve yazar, ikili veri yazmaz. Yüklenen baytlar için yükleme yardımcılarını, yapılandırılmış veri için SQLite'ı kullan.
+- `files` metin yardımcıları yalnızca UTF-8 okur ve yazar. Ham baytlar için `read_bytes`/`write_bytes`, yüklenen baytlar için yükleme yardımcılarını, yapılandırılmış veri için SQLite'ı kullan.

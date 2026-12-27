@@ -651,7 +651,7 @@ print(lists.zip([1, 2], ["a", "b"]))   # [[1, "a"], [2, "b"]]
 
 #### files
 
-`files` reads and writes UTF-8 text. Relative paths are relative to the folder where you started the program.
+`files` reads and writes UTF-8 text (`read`, `write`, `append`) and raw binary data as lists of byte values 0-255 (`read_bytes`, `write_bytes`, `append_bytes`). Relative paths are relative to the folder where you started the program.
 
 | Function | What it does |
 |---|---|
@@ -661,6 +661,9 @@ print(lists.zip([1, 2], ["a", "b"]))   # [[1, "a"], [2, "b"]]
 | `exists(path)` | `true` when the path exists |
 | `is_file(path)` | `true` when the path is an existing file (not a folder) |
 | `is_dir(path)` | `true` when the path is an existing folder (not a file) |
+| `read_bytes(path)` | The whole file as a list of byte values (whole numbers 0-255) |
+| `write_bytes(path, data)` | Create or replace the file with a list of byte values (0-255) |
+| `append_bytes(path, data)` | Add byte values (0-255) to the end of a file |
 
 ```bibo
 import files
@@ -797,6 +800,7 @@ Bibo's web style is intentionally different from Python frameworks: no classes a
 | `remove(set, value)` / `discard(set, value)` | Removes a value; `remove` errors when it is missing, `discard` does not | `remove(tags, "old")` |
 | `range(stop)` / `range(start, stop)` / `range(start, stop, step)` | Returns a list of numbers. Inside a `for` loop, `range(...)` is iterated lazily | `range(1, 4)` -> `[1, 2, 3]` |
 | `error(message)` | Stops the program and shows `message` as a runtime error | `error("Not allowed")` |
+| `raise(value)` | Stops the program with `value` as the error message, or re-raises a caught error value; `raise value` is the statement form | `raise("Not allowed")` |
 | `exit(code?)` | Stops the program at once with the given exit code (0 by default). `try` / `catch` does not catch it | `exit(1)` |
 
 `error(message)` is how the standard library reports bad arguments. You can call it in your own functions too; for example `if age < 0 { error("Age cannot be negative.") }` stops the program with that sentence, the file, the line and a `^` pointer.
@@ -808,7 +812,7 @@ Bibo's web style is intentionally different from Python frameworks: no classes a
 Run `bibo` (or `python -m bibo` in the source folder) with no arguments to open the REPL. It runs each line as you type it and prints expression results:
 
 ```text
-Bibo 2.0.0 - interactive shell
+Bibo 2.1.0 - interactive shell
 Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit.
 Try: print("Hello!")   or   2 + 3 * 4   or   import math
 Tip: blocks use { }, indentation is free, and a line ending in an
@@ -840,7 +844,7 @@ bibo> math.floor(2.9)
 bibo>
 ```
 
-The REPL keeps reading with the `... ` prompt while `(`, `[` or `{` is unclosed, and when a line ends with an operator (`+`, `**`, `+=` and so on), `and`, `or`, `not`, `in`, `else` or `elif`. A line ending in `elif` can be followed by its condition on the next line. The one thing the REPL cannot do is add `elif` or `else` on a new line after an `if` block has already finished running, or start a `catch` on a new line after a finished `try` block. Put `} else {` or `} catch err {` on the closing-brace line or keep the braces open while typing. `exit()` in the REPL closes the shell and returns its exit code.
+The REPL keeps reading with the `... ` prompt while `(`, `[` or `{` is unclosed, and when a line ends with an operator (`+`, `**`, `+=` and so on), `and`, `or`, `not`, `in`, `else`, `elif`, `catch` or `finally`. A finished top-level `if` can be extended with `elif` or `else` on the next line, and a finished `try` can be followed by `catch` or `finally`; when the next line is a new statement, the waiting block runs first. Put `} else {` or `} catch err {` on the closing-brace line to run immediately. When Python's `readline` module is available, command history is saved to `~/.bibo_history`. `exit()` in the REPL closes the shell and returns its exit code.
 
 ### Error messages
 
@@ -900,35 +904,48 @@ RuntimeError: Division by zero is not allowed. (demo.bibo, line 2, column 12)
 
 For a typo in a variable, function or module member name, the message suggests the closest name: `Variable 'totl' is not defined. Create it first with 'totl = ...'. Did you mean 'total'?`
 
-`try` / `catch` catches runtime errors and gives the message to the catch variable as a string:
+`try` / `catch` catches runtime errors. The catch variable is a string-compatible error value: printing or joining it uses the message, and its fields `err.kind`, `err.message`, `err.line`, `err.col`, `err.filename` and `err.trace` are available. `trace` is a list of maps with `function`, `line` and `column` keys:
 
 ```bibo
 try {
     print(10 / 0)
 } catch err {
-    print(err)        # Division by zero is not allowed.
+    print(err)                     # Division by zero is not allowed.
+    print(err.kind, err.line)      # RuntimeError 2
+    print("problem: " + err.message)
 }
 ```
 
-### Limitations (v2.0.0)
+Use `raise value`, `raise(err)` or `raise("message")` to raise a runtime error. `raise err` inside a catch block re-raises the caught error, keeping its kind, message, line and column. `raise` is a soft keyword: existing code may still use `raise` as a variable or function name, and `raise("...")` calls the built-in.
 
-- Editor support is a VS Code extension only. Other editors show `.bibo` files as plain text.
+```bibo
+try {
+    raise "Bad input"
+} catch err {
+    print(err.kind, err.message, err.line)   # RuntimeError Bad input 2
+    raise err
+}
+```
+
+### Limitations (v2.1.0)
+
+- The VS Code extension 0.8.0 includes a language server client (diagnostics, completion, hover, symbols, definition and formatting). `bibo lsp` speaks the Language Server Protocol over stdio, so other editors can connect to it, but ready-made plugins exist only for VS Code.
 - No tuples. Sets exist (`{1, 2}`, `set()`); maps always use string keys and `maps.items` returns `[key, value]` lists.
 - No list or string methods (`"abc".upper()` does not work). Use the standard library functions and modules instead.
 - Slices support `start:end:step`; slice assignment (`items[1:2] = [9]`) and slicing maps are not supported.
 - Bibo uses `//` for comments, so `7 // 2` is a comment, not floor division. Use `math.idiv(7, 2)`.
 - `**` gives a runtime error for a negative number to a fractional power (`(-1) ** 0.5`).
-- `try` / `catch` catches runtime errors only, gives the error as a message string (no error objects or fields) and has `finally` (with or without `catch`) but no `raise` (use `error()` to raise a new error). Syntax errors in the program itself are not caught; a syntax error in an imported module is.
+- `try` / `catch` catches runtime errors only. The catch variable is a string-compatible error value with fields, but all errors have kind `RuntimeError` (there are no custom error types yet). `finally` works with or without `catch`. Syntax errors in the program itself are not caught; a syntax error in an imported module is.
 - `range` is lazy only directly inside a `for` loop. `numbers = range(1000000)` still creates a real list, so very large ranges use memory when stored.
 - No keyword arguments, anonymous functions (`fn(x) { ... }`) or lambdas.
 - Default parameter values are evaluated once at definition time. A list or map used as a default is shared by all calls, like in Python.
 - No `global` or `nonlocal`: a function cannot assign to an outer variable. Return the new value instead. A name assigned inside a function is local for the whole call, so read a local only after assigning it.
-- No classes or objects. Modules are the only values with members, and only lists, strings and maps can be indexed.
+- No classes or objects. Only modules and caught error values have members, and only lists, strings and maps can be indexed.
 - No packages, dotted module names (`import a.b`) or `from x import *`. Circular imports are not allowed.
 - Standard library names (`files`, `json`, `lists`, `maps`, `math`, `random`, `sqlite`, `text`, `time`, `web`) are reserved and cannot be replaced by a local file with the same name.
 - Imported module files are searched only in the standard library and in the folder of the program being run.
-- `files` reads and writes UTF-8 text only, not binary data. Relative paths are relative to the folder where you started the program, not the folder of the script.
-- The REPL cannot add `elif` or `else` on a new line after a finished block; after a `try` block it does wait for `catch` or `finally` on the next line.
+- `files` text helpers use UTF-8 only; binary data uses `read_bytes`, `write_bytes` and `append_bytes` with lists of byte values 0-255. Relative paths are relative to the folder where you started the program, not the folder of the script.
+- The REPL uses the reference VM (the CLI and `run()` use the fast backend) and keeps history only when Python's `readline` module is available. A finished `if` or `try` block waits one line so it can be extended with `elif`/`else` or `catch`/`finally`; an empty line or the next statement runs it.
 - Assignment is a statement, so `x = y = 1` does not work and `=` cannot appear inside an expression.
 - Numbers use a dot as the decimal separator: `3.14`, not `3,14`.
 - Recursion is guarded so infinite recursion gives a clean error. Both engines stop at 1,000 nested calls and report the same Bibo error.
@@ -940,4 +957,4 @@ try {
 - Uploaded files are read into memory; `web.max_body_size` caps bodies and uploads (2 MB by default; set it to `0` or `null` to turn the limit off), and there is no virus scanning. SQLite is the only database module, with no ORM or migration system.
 - `web.fetch` only calls `http://` and `https://` URLs, follows http/https redirects, limits response size (1 MB by default) and returns the final response; it does not support cookies, proxies or streaming, and it can reach any address the host can reach (do not pass untrusted URLs to it from a public server). It is for simple HTTP requests and learning, not a full HTTP client.
 - Bibo code runs with the permissions of the user running it. `files.*` can read, write and remove any file that user can access; run untrusted Bibo programs only inside an operating-system sandbox. Embedding `run()` calls from several threads is supported by the test suite, but each call should use its own stdout/stdin objects and no shared mutable values.
-- `files` reads and writes UTF-8 text only, not binary data. Use uploads for uploaded bytes and SQLite for structured data.
+- `files` text helpers read and write UTF-8 only. Use `read_bytes`/`write_bytes` for raw bytes, uploads for uploaded bytes and SQLite for structured data.

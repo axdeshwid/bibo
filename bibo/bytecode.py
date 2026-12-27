@@ -108,6 +108,7 @@ BUILD_SET = 71              # pop arg values and push a set (duplicates collapse
 LOAD_SLICE3 = 72            # pop end, start, step, obj and push obj[start:end:step]
 SETUP_FINALLY = 73          # push a finally handler at arg; errors keep the original error object
 RAISE_ERROR = 74            # re-raise the error object on top of the stack
+RAISE_VALUE = 75            # raise a string or error value on top of the stack
 
 
 class Code:

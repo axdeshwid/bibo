@@ -167,6 +167,13 @@ class Parser:
                 tok.line,
                 tok.col,
             )
+        # 'raise' is a soft keyword: old code may still use it as a variable or
+        # function name. As a statement it starts with raise followed by a
+        # value, while raise(...) stays an ordinary call to the built-in.
+        if tok.type == TokenType.IDENT and tok.value == "raise" and not (
+            nxt.type == TokenType.OP and nxt.value in ("=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=", "(", ".", "[", ",", ":")
+        ):
+            return self.raise_statement()
         if tok.type == TokenType.KEYWORD:
             if tok.value == "if":
                 return self.if_statement()
@@ -428,6 +435,14 @@ class Parser:
         self.end_of_statement()
         return ast.Return(value, line=tok.line, col=tok.col)
 
+    def raise_statement(self) -> ast.Raise:
+        tok = self.advance()  # 'raise'
+        if self.current().type in (TokenType.NEWLINE, TokenType.EOF) or self.at_op(";") or self.at_op("}"):
+            raise BiboSyntaxError("Expected a value after 'raise'.", tok.line, tok.col)
+        value = self.expression()
+        self.end_of_statement()
+        return ast.Raise(value, line=tok.line, col=tok.col)
+
     def break_statement(self) -> ast.Break:
         tok = self.advance()  # 'break'
         if self.loop_depth == 0:
@@ -557,7 +572,7 @@ class Parser:
             # Unpacking assignment: first, second = pair
             names = [expr.name]
             while self.at_op(","):
-                comma = self.advance()
+                self.advance()
                 self.skip_newlines()
                 name_tok = self.current()
                 if name_tok.type == TokenType.KEYWORD:
@@ -994,7 +1009,7 @@ class Parser:
         return ast.ListLit(elements, line=open_tok.line, col=open_tok.col)
 
     def finish_call(self, callee: ast.Node) -> ast.Call:
-        open_tok = self.advance()  # '('
+        self.advance()  # '('
         args: list[ast.Node] = []
         self.skip_newlines()
         if not self.at_op(")"):

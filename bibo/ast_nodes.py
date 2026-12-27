@@ -351,6 +351,16 @@ class Return(Node):
         self.col = col
 
 
+class Raise(Node):
+    """``raise value``: stop with a runtime error (string or caught error value)."""
+    __slots__ = ('value',)
+
+    def __init__(self, value, *, line: int = 1, col: int = 1) -> None:
+        self.value = value
+        self.line = line
+        self.col = col
+
+
 class Break(Node):
     """``break``: leave the innermost loop."""
     __slots__ = ()

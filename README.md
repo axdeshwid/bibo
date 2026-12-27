@@ -10,11 +10,11 @@
 
 Bibo is a small programming language written from scratch in Python. I started it to learn how programming languages work, and I am growing it in public one version at a time.
 
-The implementation is about 11,200 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a reference stack VM, a fast Python backend, `web` and `sqlite` standard library engines, a template engine, a REPL and a module loader. The standard library is about 1,900 lines of Bibo in ten modules (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`), and the test suite has 671 tests. Runtime benchmarks cover memory, web, templates and SQLite with a noise-robust performance gate in CI. The VS Code extension in `tools/vscode/` has its own 14 Node.js checks, 4 fake-host activation checks and a real VS Code Extension Host test.
+The implementation is about 12,900 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a reference stack VM, a fast Python backend, `web` and `sqlite` standard library engines, a template engine, a language server, a formatter, a REPL and a module loader. The standard library is about 1,900 lines of Bibo in ten modules (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`), and the test suite has 699 tests. Runtime benchmarks cover memory, web, templates and SQLite with a noise-robust performance gate in CI. The VS Code extension in `tools/vscode/` has its own 16 Node.js checks, 4 fake-host activation checks and a real VS Code Extension Host test.
 
-**Current version: v2.0.0** is the latest release. It is a **major** version because several intentionally safer defaults and data formats are not backward compatible with 1.1.0: `web.sessions` requires a secret of at least 32 characters and invalidates old session files; response headers are checked for line breaks; `web.fetch` only allows HTTP(S) with a response limit; the default 500 page hides internal errors; SQLite gains transactions and returns BLOBs as raw bytes; and the Windows installer uses a manifest for safe uninstall and rollback. It also adds a real VS Code Extension Host test, site HTML/accessibility/link checks, runtime benchmarks with a noise-robust performance gate, 671 tests and VS Code extension 0.7.0. See [CHANGELOG.md](CHANGELOG.md), the [v2.0.0 release notes](docs/github/release-v2.0.0.md) and the [versioning policy](docs/versioning.md).
+**Current version: v2.1.0** is the latest release. It is a backward-compatible minor release focused on developer tools: structured error values and `raise`, binary `files` helpers, the `bibo fmt` formatter, the `bibo lsp` language server, VS Code extension 0.8.0, REPL `elif`/`else` and `catch`/`finally` continuations, continuous differential fuzzing, ruff and mypy CI checks, 699 tests and the live development counter on the website. See [CHANGELOG.md](CHANGELOG.md), the [v2.1.0 release notes](docs/github/release-v2.1.0.md) and the [versioning policy](docs/versioning.md).
 
-Version labels such as v0.10.0 and v0.12.0 elsewhere in the repository are historical: they mark the release that introduced a web feature, the old release notes in `docs/github/` and the benchmark files kept for comparison. They are not the current version. v2.0.0 includes all of those features, and the latest benchmark results are in `tools/benchmarks/results/v1.0.0-python.json` and `v1.0.0-vm.json`. The VS Code extension is versioned separately (0.7.0); the language and installer report `2.0.0`.
+Version labels such as v0.10.0 and v0.12.0 elsewhere in the repository are historical: they mark the release that introduced a web feature, the old release notes in `docs/github/` and the benchmark files kept for comparison. They are not the current version. v2.1.0 includes all of those features, and the latest benchmark results are in `tools/benchmarks/results/v1.0.0-python.json` and `v1.0.0-vm.json`. The VS Code extension is versioned separately (0.8.0); the language and installer report `2.1.0`.
 
 ## Bibo vs Python at a glance
 
@@ -38,7 +38,7 @@ Bibo does not have Python's ecosystem, but through its launcher the fast backend
 
 I am building Bibo to learn how languages are made, so the code is kept small enough to read from start to finish. A few choices follow from that goal:
 
-- The implementation is nineteen small Python files with plain code and no parser generator.
+- The implementation is twenty-one small Python files with plain code and no parser generator.
 - The standard library is written in Bibo itself (`bibo/lib/`), so it uses the same engines as your programs and doubles as reading material; only the low-level `web` and `sqlite` helpers use Python's standard library.
 - Blocks use `{ }` only, so indentation does not matter. A line can continue on the next line after an operator, inside `( )` / `[ ]` or inside a map literal.
 - Bibo is less strict than Python in small ways: any value can be a condition (`0`, `""`, `[]`, `{}` and `null` count as false), `+` joins text with numbers, and `*` repeats text and lists.
@@ -47,7 +47,16 @@ I am building Bibo to learn how languages are made, so the code is kept small en
 
 With the default fast backend and the v1.0 launcher, Bibo runs the benchmarks below in 0.8x to 1.1x of CPython's time (process startup included), down from about 3 to 40 times slower in v0.6.0. The `python -m bibo` fallback adds Python's `runpy` startup cost and is reported separately. It still does not introduce a new programming paradigm. If you need maximum speed or a large ecosystem today, Python, JavaScript or Rust are better tools. Bibo is meant for learning, small scripts and anyone curious about how a compiler, a virtual machine, a second execution backend and a tiny web framework work.
 
-## What is new in v2.0.0
+## What is new in v2.1.0
+
+- **Structured errors and `raise`:** the catch variable is now a string-compatible error value with `kind`, `message`, `line`, `col`, `filename` and `trace` fields; `raise "message"`, `raise err` and `raise("message")` raise or re-raise runtime errors. Existing code that prints or joins the catch variable keeps working, and `raise` is a soft keyword so old variable and function names still work
+- **Binary files:** `files.read_bytes`, `files.write_bytes` and `files.append_bytes` use lists of byte values 0-255, alongside the existing UTF-8 text helpers
+- **Formatter and language server:** `bibo fmt` formats files, folders or stdin with `--check` mode; `bibo lsp` provides diagnostics, completion, hover, symbols, go to definition and formatting over stdio. VS Code extension 0.8.0 adds the matching client and the `bibo.lsp` setting; see the [v2.1.0 release notes](docs/github/release-v2.1.0.md)
+- **REPL:** finished top-level `if` and `try` blocks can be extended with `elif`/`else` and `catch`/`finally` on the next line, and command history is saved when readline is available
+- **Fuzzing, lint and tests:** `tools/fuzz.py` runs a committed corpus plus generated and mutated programs on both engines (seeded from the CI run number); `pyproject.toml` configures ruff and mypy with dedicated CI jobs; `tests/test_v21.py` covers the new features
+- **Website:** every page starts with a live development counter showing days, hours, minutes and seconds since 25 December 2026 (UTC+3), with a build-time fallback and English/Turkish labels
+
+## What was new in v2.0.0
 
 - **Major version with breaking defaults:** sessions now require a secret of at least 32 characters and old session files are invalidated; `web.fetch` only accepts HTTP(S) URLs and limits responses; the default 500 page hides internal errors; SQLite BLOBs return raw bytes; the installer refuses non-empty folders not created by Bibo. Update existing apps as described in the [v2.0.0 release notes](docs/github/release-v2.0.0.md)
 - **Safer web defaults:** `web.sessions` has no default secret; it requires at least 32 characters, supports server-side expiry (`max_age`), a `secure` cookie option and `web.regenerate_session(req)`. Cookies accept `secure` and require it with `SameSite=None`; response headers reject line breaks; default 500 responses are a generic `500 - Internal server error`; `web.fetch` allows only HTTP(S) URLs and limits response bodies to 1 MB by default
@@ -192,10 +201,10 @@ If Code Runner is also installed, its **Run Code** button works with `.bibo` fil
 
 If Bibo itself is not installed (for example when you installed only the extension), the Bibo play button and **Bibo: Open Bibo REPL** show a warning with the download link and an **Open download page** button.
 
-If the installer did not find VS Code or you skipped the extension, download `bibo-0.7.0.vsix` from the [latest release](https://github.com/axdeshwid/bibo/releases/latest) and install it with:
+If the installer did not find VS Code or you skipped the extension, download `bibo-0.8.0.vsix` from the [latest release](https://github.com/axdeshwid/bibo/releases/latest) and install it with:
 
 ```bash
-code --install-extension bibo-0.7.0.vsix
+code --install-extension bibo-0.8.0.vsix
 ```
 
 In VS Code you can also use **Extensions: Install from VSIX...** and pick the downloaded file. To remove the extension later, run `code --uninstall-extension axdeshwid.bibo`.
@@ -204,7 +213,7 @@ To build the extension from the source folder instead:
 
 ```bash
 python tools/build_vscode_extension.py
-code --install-extension dist/bibo-0.7.0.vsix
+code --install-extension dist/bibo-0.8.0.vsix
 ```
 
 ### From the source folder
@@ -250,7 +259,7 @@ This installs the `bibo-lang` package, the standard library files and a `bibo` c
 python tools/build_installer.py
 ```
 
-This needs the C# compiler that comes with .NET Framework 4.x (`csc.exe` on Windows). It writes `dist/BiboSetup.exe` and rebuilds `dist/bibo-0.7.0.vsix` with `tools/build_vscode_extension.py`, then embeds both in the installer. Nothing extra is downloaded.
+This needs the C# compiler that comes with .NET Framework 4.x (`csc.exe` on Windows). It writes `dist/BiboSetup.exe` and rebuilds `dist/bibo-0.8.0.vsix` with `tools/build_vscode_extension.py`, then embeds both in the installer. Nothing extra is downloaded.
 
 ### Hello, Bibo!
 
@@ -383,7 +392,7 @@ Bibo/
 │   ├── vscode/          # VS Code extension source
 │   ├── self_check.py    # one-command check
 │   ├── profile_bibo.py  # phase timings and cProfile for either backend
-│   ├── build_vscode_extension.py # builds dist/bibo-0.7.0.vsix
+│   ├── build_vscode_extension.py # builds dist/bibo-0.8.0.vsix
 │   ├── build_installer.py # builds dist/BiboSetup.exe (and the vsix)
 │   └── test_vscode_extension.js # checks for the extension helpers (Node.js)
 ├── first_program.bibo   # starter file for new learners
@@ -424,7 +433,7 @@ When something goes wrong, the lexer, parser or engine raises a `BiboSyntaxError
 From the project root:
 
 ```bash
-bibo test                                                  # all 671 tests, about a minute
+bibo test                                                  # all 699 tests, about a minute
 bibo test v06 -v                                           # tests for maps, try/catch, f-strings, files ...
 bibo test v07 -v                                           # fast backend, VM parity, eval order, fuzzing, CLI options
 bibo test v08 -v                                           # web handle/server, templates, JSON, guestbook, fetch
@@ -433,6 +442,9 @@ bibo test v10 -v                                           # helpers, commands a
 bibo test v11 -v                                           # bitwise, sets, slice steps, finally, json and time modules
 bibo test v12 -v                                           # body limits, CSRF, for-else, password and files helpers, fuzz flows
 bibo test website -v                                       # Bibo website build, previews, copied sources, Pages workflow
+bibo fmt --check examples/hello.bibo                       # check formatting (bibo fmt writes changes)
+bibo lsp                                                   # language server on stdio
+python -m unittest tests.test_v21                          # structured errors, fmt, LSP, REPL and fuzz tests
 bibo test tests.test_bibo.TestModules -v                   # modules and import tests (dotted names work too)
 bibo run examples/maps.bibo                                # run one example
 bibo serve examples/web/hello_site.bibo 8080               # start a small web example
@@ -443,14 +455,16 @@ python tools/self_check.py                                 # one-command check (
 python tools/benchmarks/run_benchmarks.py                        # compare speed with CPython (fast backend)
 python tools/benchmarks/run_benchmarks.py --backend vm           # the same with the reference VM
 python tools/profile_bibo.py tools/benchmarks/fib.bibo           # phase timings and cProfile
-node tools/test_vscode_extension.js                        # 14 checks for the VS Code extension
-python tools/build_vscode_extension.py                     # build dist/bibo-0.7.0.vsix
+python tools/fuzz.py --iterations 100 --seed 1                    # differential fuzzing (corpus + generated + mutations)
+ruff check . && mypy                                              # static lint and type check
+node tools/test_vscode_extension.js                        # 16 checks for the VS Code extension
+python tools/build_vscode_extension.py                     # build dist/bibo-0.8.0.vsix
 python tools/build_installer.py                            # build dist/BiboSetup.exe (and the vsix)
 ```
 
 From a source checkout without installing, write `python -m bibo` (or `bibo.cmd` on Windows) in place of `bibo` above, for example `python -m bibo test v08 -v`. `bibo test` runs the same tests as `python -m unittest`.
 
-The tests check arithmetic, strings, variables, logic, `if` / `else if`, `while`, functions, closures, scopes, `break` / `continue`, lists, indexing, `for` loops, list built-ins, syntax errors, runtime errors, the REPL, every example file, the benchmark outputs and the command line. The v0.6 tests in `tests/test_v06.py` cover maps and the `maps` module, slicing, augmented assignment, `in` / `not in`, `**`, chained comparisons, `try` / `catch` (including `break`, `continue` and `return` inside `try`), default parameters, unpacking, f-strings, triple-quoted strings, lazy `range` loops, `files`, `args`, `exit`, `is_number`, call-site trace lines, typo hints and the new standard library helpers. The v0.7 tests in `tests/test_v07.py` compare the fast backend and the VM on every example, benchmark, error, module error, echo mode and evaluation-order case, fuzz 120 deterministic random expressions in both engines, check Python-keyword and Unicode identifiers, repeated engine runs, `--emit-python`, `--vm`, `--python` and script arguments after flag-like options. The v0.8 tests in `tests/test_v08.py` cover route maps and `{name}` parameters, `web.input` precedence, HTML escaping, template errors, JSON/form/header responses, 404/405/500 behavior, real HTTP servers on both engines, the guestbook example with file storage, client `web.get`/`web.post`/`web.fetch`, and the Python comparison app. The v0.9 tests in `tests/test_v09.py` cover template loops/conditions/filters/inheritance/includes, template error messages and folder safety, static files and traversal blocking, cookies, signed sessions and tampering, flash messages, `before`/`after` hooks, custom 404/500 handlers, route groups and wildcard routes, multipart uploads and saving, SQLite queries/parameters/errors, and the complete notes website end to end on both engines. The VS Code extension has its own 14 checks in `tools/test_vscode_extension.js` (run with Node.js); they cover launcher detection, PATH lookup, argument quoting, the Code Runner setup and the `.bibo` file icon contributions. The Code Runner setup itself is also tested in VS Code with a temporary profile (a `.bibo` file gets the `.bibo` executor without replacing Code Runner's own mappings).
+The tests check arithmetic, strings, variables, logic, `if` / `else if`, `while`, functions, closures, scopes, `break` / `continue`, lists, indexing, `for` loops, list built-ins, syntax errors, runtime errors, the REPL, every example file, the benchmark outputs and the command line. The v0.6 tests in `tests/test_v06.py` cover maps and the `maps` module, slicing, augmented assignment, `in` / `not in`, `**`, chained comparisons, `try` / `catch` (including `break`, `continue` and `return` inside `try`), default parameters, unpacking, f-strings, triple-quoted strings, lazy `range` loops, `files`, `args`, `exit`, `is_number`, call-site trace lines, typo hints and the new standard library helpers. The v0.7 tests in `tests/test_v07.py` compare the fast backend and the VM on every example, benchmark, error, module error, echo mode and evaluation-order case, fuzz 120 deterministic random expressions in both engines, check Python-keyword and Unicode identifiers, repeated engine runs, `--emit-python`, `--vm`, `--python` and script arguments after flag-like options. The v0.8 tests in `tests/test_v08.py` cover route maps and `{name}` parameters, `web.input` precedence, HTML escaping, template errors, JSON/form/header responses, 404/405/500 behavior, real HTTP servers on both engines, the guestbook example with file storage, client `web.get`/`web.post`/`web.fetch`, and the Python comparison app. The v0.9 tests in `tests/test_v09.py` cover template loops/conditions/filters/inheritance/includes, template error messages and folder safety, static files and traversal blocking, cookies, signed sessions and tampering, flash messages, `before`/`after` hooks, custom 404/500 handlers, route groups and wildcard routes, multipart uploads and saving, SQLite queries/parameters/errors, and the complete notes website end to end on both engines. The VS Code extension has its own 16 checks in `tools/test_vscode_extension.js` (run with Node.js); they cover launcher detection, PATH lookup, argument quoting, the Code Runner setup and the `.bibo` file icon contributions. The Code Runner setup itself is also tested in VS Code with a temporary profile (a `.bibo` file gets the `.bibo` executor without replacing Code Runner's own mappings).
 
 The v1.0 tests in `tests/test_v10.py` cover leaf factory calls (arity errors, reassignment, branching factories and factories that return functions with calls), shared depth-check errors for two-call recursion, and the fast launcher command on both engines. The v0.12 tests in `tests/test_v12.py` cover `web.max_body_size` in `web.handle` and on a live server (413 without reading the body), multipart uploads under the limit, CSRF tokens in forms, JSON and headers, template `for-else`, password hashing and checking, `files.is_file` / `is_dir`, 100 random language-pack expressions and 40 random finally flows on both engines. The v0.11 tests in `tests/test_v11.py` cover bitwise operators, sets (literals, set(), add/remove/discard, operations, loops, templates and errors), slice steps, finally blocks (normal flow, errors, return/break/continue, exit, nested and REPL lines), and the json and time modules. The v0.10 tests in `tests/test_v10.py` cover `files.make_dir` / `list_dir` / `copy` / `remove`, `web.escape` / `json_parse` / `today`, the `bibo run`, `bibo serve` and `bibo test` commands, and the fast-backend optimizations (published top-level locals, inferred int/str locals, direct and self-recursive calls, inline index and string fast paths, hoisted loop-condition type checks and their error parity). The website tests in `tests/test_website.py` run `docs/website/site.bibo`, check every page and local link, the showcase previews and copied sources, the timeline and benchmark numbers, the preview scripts, personal data and the Pages workflow. The same tests and self check run on GitHub Actions for every push to `main`: Python 3.10 to 3.14 on Ubuntu, and Python 3.13 on Windows together with the extension checks and the extension build (`.github/workflows/ci.yml`). The Website workflow (`.github/workflows/pages.yml`) runs `docs/website/site.bibo` and deploys `_site` to GitHub Pages on every push to `main`.
 
@@ -477,6 +491,7 @@ Turkish guides: [`docs/tr/getting-started.md`](docs/tr/getting-started.md) (step
 | **v1.0.0** | First stable release: fast launcher, v1.0 speed targets met (0.8x-1.1x compute, 0.055 s launcher startup), full language/stdlib/web toolkit, 646 tests, VS Code extension 0.5.0, installer, Bibo-built website and complete English/Turkish docs | Done |
 | **v1.1.0** | Bibo Blog, new teal and mint site design with shared theme switch, installer wizard with Bibo logo and Windows Installed apps entry, VS Code extension 0.6.0 with the `[B]` file icon, cleaner repository layout, issue templates and security policy, 648 tests | Done |
 | **v2.0.0** | Major security and reliability hardening: required session secrets, expiry and rotation, secure cookies, header and fetch limits, SQLite transactions and BLOBs, manifest-based installer with rollback, 670 tests, real VS Code Extension Host test, site checker, runtime benchmarks and performance gate, data-driven blog with RSS and JSON-LD, VS Code extension 0.7.0 | Done |
+| **v2.1.0** | Developer tools: structured error values and `raise`, binary `files` helpers, `bibo fmt`, `bibo lsp`, VS Code extension 0.8.0, REPL continuations and history, differential fuzzing, ruff and mypy CI, website development counter, 699 tests | Done |
 
 ## Contributing
 

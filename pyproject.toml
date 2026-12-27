@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bibo-lang"
-version = "2.0.0"
+version = "2.1.0"
 description = "Bibo - a small, beginner-friendly programming language written from scratch in Python"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -30,3 +30,33 @@ packages = ["bibo"]
 
 [tool.setuptools.package-data]
 bibo = ["lib/*.bibo"]
+
+[tool.mypy]
+python_version = "3.10"
+files = ["bibo"]
+ignore_missing_imports = true
+warn_unused_ignores = false
+# Bibo's runtime is deliberately dynamic: TokenType members are created at
+# import time, quoted annotations avoid importing typing on the startup path,
+# and generated code and template nodes carry several shapes per list. These
+# codes are disabled; name, syntax, return and annotation-shape checks remain.
+disable_error_code = [
+    "attr-defined",
+    "arg-type",
+    "assignment",
+    "index",
+    "misc",
+    "has-type",
+    "union-attr",
+    "call-arg",
+    "call-overload",
+    "operator",
+]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+ignore = ["E501", "E402"]

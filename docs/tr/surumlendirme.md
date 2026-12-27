@@ -2,7 +2,7 @@
 
 Bibo, `1.0.0` sürümünden itibaren [Semantic Versioning 2.0.0](https://semver.org/)
 kurallarını uygular. Sürümler `MAJOR.MINOR.PATCH` biçimindedir (örneğin
-`2.0.0`). Güncel sürüm hattı `2.0.x`'tir.
+`2.1.0`). Güncel sürüm hattı `2.1.x`'tir.
 
 Kural basit: **sürüm numarası kaç commit olduğunu ya da değişikliğin ne kadar
 heyecan verici olduğunu değil, geriye dönük uyumluluğu anlatır.**
@@ -57,7 +57,7 @@ Bunlar yine commit edilir ve test edilir; ancak tek başına yeni sürüm numara
 gerektirmez. Her commit'te veya her küçük düzeltmede sürüm artırılmaz; tutarlı
 ve kullanıcıya görünür bir neden birikince sürüm çıkarılır.
 
-VS Code eklentisinin kendi SemVer numarası vardır (şu anda `0.7.0`). Kurallar
+VS Code eklentisinin kendi SemVer numarası vardır (şu anda `0.8.0`). Kurallar
 aynı: komut/ayar/aktivasyon davranışını bozan değişiklik MAJOR, yeni özellik
 MINOR, düzeltme PATCH. Bibo major sürümü otomatik olarak eklentinin major
 sürümünü gerektirmez.
@@ -68,6 +68,7 @@ sürümünü gerektirmez.
 |---|---|---|
 | `1.0.0` -> `1.1.0` | MINOR | Blog, site tasarımı, kurulum sihirbazı, dosya ikonu ve repo düzeni; mevcut dil kodu uyumlu kaldı. |
 | `1.1.0` -> `2.0.0` | MAJOR | Oturum sırrı ve dosya biçimi değişti; `web.fetch` sınırları; varsayılan 500 sayfası; SQLite BLOB dönüş tipi; kurulumun yabancı dolu klasörü reddetmesi. |
+| `2.0.0` -> `2.1.0` | MINOR | Yapılandırılmış hata değerleri ve `raise`, ikili `files` yardımcıları, `bibo fmt`, `bibo lsp`, REPL devamları, fuzzing ve lint CI; mevcut programlar ve catch metin davranışı uyumlu kaldı. |
 | Varsayılanlı isteğe bağlı parametre alan yeni `web` yardımcısı | MINOR | Eklemeli, eski çağrılar çalışmaya devam ediyor. |
 | Hata mesajındaki yazım hatasını düzeltmek | PATCH | Davranış veya API değişmiyor. |
 | Benchmark testi veya CI işi eklemek | Bibo sürümü artmaz | Dilin yayınlanan API'sinin parçası değil. |

@@ -48,6 +48,27 @@ fn append(path, text) {
 }
 
 
+fn read_bytes(path) {
+    # The whole file as a list of byte values (whole numbers 0-255).
+    path = _path(path, "read_bytes")
+    return _read_file_bytes(path)
+}
+
+
+fn write_bytes(path, data) {
+    # Create or replace the file with a list of byte values (0-255).
+    path = _path(path, "write_bytes")
+    _write_file_bytes(path, data)
+}
+
+
+fn append_bytes(path, data) {
+    # Add byte values (0-255) to the end of a file, creating it when missing.
+    path = _path(path, "append_bytes")
+    _append_file_bytes(path, data)
+}
+
+
 fn exists(path) {
     # True when path exists (a file or a folder).
     path = _path(path, "exists")

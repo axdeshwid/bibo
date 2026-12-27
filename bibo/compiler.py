@@ -618,6 +618,10 @@ class Compiler:
             self.functions.append(child.build())
             self.emit(bc.MAKE_FUNCTION, (index, len(node.defaults)), (node.line, node.col))
             self.compile_store(node.name, (node.line, node.col))
+        elif isinstance(node, ast.Raise):
+            pos = (node.line, node.col)
+            self.compile_expr(node.value)
+            self.emit(bc.RAISE_VALUE, None, pos)
         elif isinstance(node, ast.Return):
             pos = (node.line, node.col)
             if node.value is None:

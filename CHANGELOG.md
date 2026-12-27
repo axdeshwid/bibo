@@ -2,12 +2,51 @@
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-27
+
 ### Added
 
+- **Structured errors and `raise`:** the variable in a `catch` block is now a
+  string-compatible error value with `kind`, `message`, `line`, `col`,
+  `filename` and `trace` fields. Existing code that prints or joins the catch
+  variable keeps working. `raise "message"`, `raise err`, `raise("message")`
+  and the `raise(value)` built-in stop or re-raise with a runtime error.
+  `raise` is a soft keyword, so programs using `raise` as a variable or
+  function name still work. Uncaught errors keep the same friendly output,
+  call trace and exit code.
+- **Binary file helpers:** `files.read_bytes(path)` returns a list of byte
+  values (0-255), and `files.write_bytes(path, data)` and
+  `files.append_bytes(path, data)` write validated byte lists. Text helpers
+  still read and write UTF-8 text and report invalid UTF-8 clearly.
+- **Formatter (`bibo fmt`):** canonical spacing and indentation for Bibo code,
+  preserving comments and multi-line strings. Supports files, folders,
+  `--check` (exit 1 when a file would change) and `--stdin`. Syntax-error
+  files are reported and left untouched.
+- **Language server (`bibo lsp`):** a standard-library LSP server over stdio
+  with syntax diagnostics, completion (keywords, built-ins, standard library
+  modules and module members after `.`), hover documentation, document
+  symbols, go to definition (local and standard library members) and document
+  formatting. VS Code extension 0.8.0 adds the matching client with the
+  `bibo.lsp` setting and `.bibo` formatting/definition/completion providers.
+- **REPL continuations and history:** a finished top-level `if` can be extended
+  with `elif` or `else` on the next line, and a finished `try` can be followed
+  by `catch` or `finally`. History is saved to `~/.bibo_history` when
+  readline is available.
+- **Continuous differential fuzzing:** `tools/fuzz.py` runs a committed corpus
+  (`tests/fuzz_corpus.json`), generated programs and mutations on both engines
+  and compares output, error kind, message, line and call trace. The `fuzz` CI
+  job uses the CI run number as the seed on every run, and `--update-corpus`
+  records failing programs.
+- **Static lint and type check CI:** `pyproject.toml` configures mypy and ruff;
+  a `lint` CI job runs `ruff check .` and `mypy` on Ubuntu 3.13.
 - **Website development counter:** every page starts with a slim counter strip
   showing days, hours, minutes and seconds since 25 December 2026 (UTC+3).
   `docs/website/assets/dev-counter.js` updates it every second; `site.bibo`
   renders a build-time fallback and English/Turkish labels.
+- **Tests and docs:** `tests/test_v21.py` covers structured errors, raise,
+  binary files, the formatter, REPL continuations, the language server
+  (including the stdio protocol) and the fuzzer. Language, testing and release
+  docs cover the new commands and fields.
 
 ## [2.0.0] - 2026-12-27
 

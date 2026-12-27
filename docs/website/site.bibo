@@ -928,6 +928,31 @@ fn blog_posts() {
     # template pair and a social card image.
     return [
         {
+            "version": "2.1.0",
+            "slug": "Bibo-2.1.0",
+            "date": "2026-12-27",
+            "year": "2026",
+            "month": "12",
+            "day": "27",
+            "date_en": "Dec. 27, 2026",
+            "date_tr": "27 Aralık 2026",
+            "month_label_en": "Dec 2026",
+            "month_label_tr": "Ara 2026",
+            "tag_en": "Release",
+            "tag_tr": "Sürüm",
+            "title_en": "Bibo 2.1.0: formatter, language server and structured errors",
+            "title_tr": "Bibo 2.1.0: biçimlendirici, dil sunucusu ve yapılandırılmış hatalar",
+            "summary_en": "A developer-tools release: structured errors and raise, binary files, bibo fmt, bibo lsp, VS Code 0.8.0, REPL continuations, fuzzing and lint CI.",
+            "summary_tr": "Geliştirici araçları sürümü: yapılandırılmış hatalar ve raise, ikili dosyalar, bibo fmt, bibo lsp, VS Code 0.8.0, REPL devamları, fuzzing ve lint CI.",
+            "description_en": "Bibo 2.1.0 is out: structured error values and raise, binary files helpers, the bibo fmt formatter, the bibo lsp language server, VS Code extension 0.8.0, REPL continuations, differential fuzzing and ruff/mypy CI.",
+            "description_tr": "Bibo 2.1.0 çıktı: yapılandırılmış hata değerleri ve raise, ikili dosya yardımcıları, bibo fmt biçimlendiricisi, bibo lsp dil sunucusu, VS Code eklentisi 0.8.0, REPL devamları, diferansiyel fuzzing ve ruff/mypy CI.",
+            "card": "release-v2.1.0-card.png",
+            "rss_date": "Sun, 27 Dec 2026 12:00:00 GMT",
+            "template_en": "release-v2.1.0.html",
+            "template_tr": "tr/release-v2.1.0.html",
+            "redirect": false
+        },
+        {
             "version": "2.0.0",
             "slug": "Bibo-2.0.0",
             "date": "2026-12-27",
@@ -1557,7 +1582,7 @@ fn build_site(output) {
     clean_output(output)
 
     # CSS, JavaScript, images, preview scripts and the showcase source files.
-    for name in ["site.css", "site.js", "dev-counter.js", "logo.svg", "favicon.svg", "release-v1.0.0-card.png", "release-v2.0.0-card.png", "social-card.png", "release.css", "release-theme.js"] {
+    for name in ["site.css", "site.js", "dev-counter.js", "logo.svg", "favicon.svg", "release-v1.0.0-card.png", "release-v2.0.0-card.png", "release-v2.1.0-card.png", "social-card.png", "release.css", "release-theme.js"] {
         files.copy("docs/website/assets/" + name, output + "/assets/" + name)
     }
     for name in files.list_dir("docs/website/assets/fonts") {

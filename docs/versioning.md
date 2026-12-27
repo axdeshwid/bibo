@@ -2,7 +2,7 @@
 
 Bibo follows [Semantic Versioning 2.0.0](https://semver.org/) for releases from
 `1.0.0` onward. A version has the form `MAJOR.MINOR.PATCH` (for example
-`2.0.0`). The current release line is `2.0.x`.
+`2.1.0`). The current release line is `2.1.x`.
 
 The rule is simple: **the version number describes compatibility, not how many
 commits or how exciting a change is.**
@@ -63,7 +63,7 @@ They still get committed and tested, but they do not justify a new version
 number on their own. Do not bump the version for every commit or every small
 fix; release when there is a coherent, user-visible reason.
 
-The VS Code extension has its own SemVer number (currently `0.7.0`). Its
+The VS Code extension has its own SemVer number (currently `0.8.0`). Its
 rules are the same: MAJOR for breaking commands/settings/activation behavior,
 MINOR for new features, PATCH for fixes. A Bibo major release does not
 automatically require an extension major release.
@@ -74,6 +74,7 @@ automatically require an extension major release.
 |---|---|---|
 | `1.0.0` -> `1.1.0` | MINOR | Blog, website redesign, installer wizard, file icon and repository layout; existing language code stayed compatible. |
 | `1.1.0` -> `2.0.0` | MAJOR | Session secret and session file format changed; `web.fetch` restrictions; generic default 500 page; SQLite BLOB return type changed; installer refuses non-empty foreign folders. |
+| `2.0.0` -> `2.1.0` | MINOR | Structured error values and `raise`, binary `files` helpers, `bibo fmt`, `bibo lsp`, REPL continuations, fuzzing and lint CI; existing programs and catch-string behavior stay compatible. |
 | New `web` helper with an optional default parameter | MINOR | Additive, old calls still work. |
 | Fix a typo in an error message | PATCH | No behavior or API change. |
 | Add a benchmark test or CI job | No Bibo bump | Not part of the shipped language API. |

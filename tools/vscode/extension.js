@@ -24,9 +24,11 @@
 
 const fs = require("fs");
 const path = require("path");
+const childProcess = require("child_process");
 
 const RELEASES_URL = "https://github.com/axdeshwid/bibo/releases/latest";
 const CODE_RUNNER_ID = "formulahendry.code-runner";
+let activeClient = null;
 
 let vscode = null;
 try {
@@ -310,6 +312,428 @@ async function openRepl() {
     launch(resolved, [], "Bibo REPL");
 }
 
+function encodeLspMessage(message) {
+    const body = Buffer.from(JSON.stringify(message), "utf8");
+    const header = Buffer.from("Content-Length: " + body.length + "\r\n\r\n", "ascii");
+    return Buffer.concat([header, body]);
+}
+
+function extractLspMessages(buffer) {
+    const messages = [];
+    let rest = buffer;
+    while (true) {
+        const separator = rest.indexOf("\r\n\r\n");
+        if (separator < 0) {
+            break;
+        }
+        const header = rest.slice(0, separator).toString("ascii");
+        const match = /content-length:\s*(\d+)/i.exec(header);
+        if (!match) {
+            rest = rest.slice(separator + 4);
+            continue;
+        }
+        const length = parseInt(match[1], 10);
+        const start = separator + 4;
+        if (rest.length < start + length) {
+            break;
+        }
+        const body = rest.slice(start, start + length).toString("utf8");
+        rest = rest.slice(start + length);
+        try {
+            messages.push(JSON.parse(body));
+        } catch (error) {
+            // Ignore malformed messages from the server.
+        }
+    }
+    return { messages: messages, rest: rest };
+}
+
+function lspSpawnSpec(resolved, platform) {
+    const command = String((resolved && resolved.command) || "bibo");
+    if ((platform || process.platform) === "win32") {
+        const quoted = /\s/.test(command) ? '"' + command + '"' : command;
+        return { command: quoted + " lsp", args: [], shell: true };
+    }
+    return { command: command, args: ["lsp"], shell: false };
+}
+
+function startLanguageClient(context) {
+    if (!vscode || !vscode.languages ||
+        typeof vscode.languages.registerCompletionItemProvider !== "function" ||
+        typeof vscode.languages.registerHoverProvider !== "function") {
+        return null;
+    }
+    const config = vscode.workspace.getConfiguration("bibo");
+    if (config.get("lsp", true) === false) {
+        return null;
+    }
+    const folders = (vscode.workspace.workspaceFolders || []).filter(function (folder) {
+        return folder.uri && folder.uri.scheme === "file";
+    });
+    const anchorDir = folders.length > 0
+        ? folders[0].uri.fsPath
+        : (process.env.USERPROFILE || process.env.HOME || process.cwd());
+    const configured = config.get("executable", "");
+    const resolved = resolveLauncher(path.join(anchorDir, "lsp-anchor.bibo"), configured, { env: process.env });
+    if (resolved.source === "path" && !findOnPath("bibo")) {
+        return null;
+    }
+    const spec = lspSpawnSpec(resolved, process.platform);
+    let child = null;
+    try {
+        child = childProcess.spawn(spec.command, spec.args, {
+            cwd: resolved.cwd,
+            env: process.env,
+            shell: spec.shell,
+            windowsHide: true,
+            stdio: ["pipe", "pipe", "pipe"]
+        });
+    } catch (error) {
+        return null;
+    }
+    if (!child || !child.stdout || !child.stdin) {
+        return null;
+    }
+    child.on("error", function () {});
+    if (child.stderr) {
+        child.stderr.on("data", function () {});
+    }
+
+    let nextId = 1;
+    let incoming = Buffer.alloc(0);
+    let ready = false;
+    const pending = new Map();
+    const opened = {};
+    const diagnostics = typeof vscode.languages.createDiagnosticCollection === "function"
+        ? vscode.languages.createDiagnosticCollection("bibo")
+        : null;
+
+    function send(message) {
+        try {
+            if (child && child.stdin && !child.stdin.destroyed) {
+                child.stdin.write(encodeLspMessage(message));
+            }
+        } catch (error) {
+            // The server may have exited.
+        }
+    }
+
+    function notify(method, params) {
+        send({ jsonrpc: "2.0", method: method, params: params });
+    }
+
+    function request(method, params) {
+        return new Promise(function (resolve) {
+            if (!child || child.exitCode !== null) {
+                resolve(null);
+                return;
+            }
+            const id = nextId++;
+            const timer = setTimeout(function () {
+                if (pending.has(id)) {
+                    pending.delete(id);
+                    resolve(null);
+                }
+            }, 5000);
+            pending.set(id, {
+                resolve: function (value) {
+                    clearTimeout(timer);
+                    resolve(value);
+                }
+            });
+            send({ jsonrpc: "2.0", id: id, method: method, params: params });
+        });
+    }
+
+    function toRange(range) {
+        return new vscode.Range(
+            range.start.line, range.start.character,
+            range.end.line, range.end.character
+        );
+    }
+
+    function documentUri(document) {
+        return document.uri.toString();
+    }
+
+    function openDocument(document) {
+        if (!document || document.languageId !== "bibo") {
+            return;
+        }
+        const uri = documentUri(document);
+        if (opened[uri]) {
+            return;
+        }
+        opened[uri] = true;
+        notify("textDocument/didOpen", {
+            textDocument: {
+                uri: uri,
+                languageId: "bibo",
+                version: document.version || 0,
+                text: document.getText()
+            }
+        });
+    }
+
+    function handleMessage(message) {
+        if (message.id !== undefined && (Object.prototype.hasOwnProperty.call(message, "result") ||
+            Object.prototype.hasOwnProperty.call(message, "error"))) {
+            const waiter = pending.get(message.id);
+            if (waiter) {
+                pending.delete(message.id);
+                waiter.resolve(message.error ? null : message.result);
+            }
+            return;
+        }
+        if (message.method === "textDocument/publishDiagnostics" && diagnostics) {
+            const params = message.params || {};
+            const uri = vscode.Uri.parse(params.uri || "");
+            const items = (params.diagnostics || []).map(function (item) {
+                const diagnostic = new vscode.Diagnostic(
+                    toRange(item.range),
+                    item.message || "",
+                    typeof item.severity === "number" ? item.severity : vscode.DiagnosticSeverity.Error
+                );
+                diagnostic.source = item.source || "bibo";
+                if (item.code !== undefined) {
+                    diagnostic.code = item.code;
+                }
+                return diagnostic;
+            });
+            diagnostics.set(uri, items);
+        }
+    }
+
+    child.stdout.on("data", function (chunk) {
+        incoming = Buffer.concat([incoming, chunk]);
+        const parsed = extractLspMessages(incoming);
+        incoming = parsed.rest;
+        parsed.messages.forEach(handleMessage);
+    });
+    child.on("exit", function () {
+        pending.forEach(function (waiter) {
+            waiter.resolve(null);
+        });
+        pending.clear();
+    });
+
+    function registerProviders() {
+        const disposables = [];
+        if (typeof vscode.languages.registerCompletionItemProvider === "function") {
+            disposables.push(vscode.languages.registerCompletionItemProvider("bibo", {
+                provideCompletionItems: function (document, position) {
+                    return request("textDocument/completion", {
+                        textDocument: { uri: documentUri(document) },
+                        position: { line: position.line, character: position.character }
+                    }).then(function (result) {
+                        const items = (result && result.items) || result || [];
+                        return items.map(function (item) {
+                            const completion = new vscode.CompletionItem(
+                                item.label,
+                                typeof item.kind === "number" ? item.kind : 1
+                            );
+                            if (item.detail) {
+                                completion.detail = item.detail;
+                            }
+                            if (item.documentation) {
+                                completion.documentation = typeof item.documentation === "string"
+                                    ? item.documentation
+                                    : (item.documentation.value || "");
+                            }
+                            if (item.sortText) {
+                                completion.sortText = item.sortText;
+                            }
+                            return completion;
+                        });
+                    }).catch(function () { return []; });
+                }
+            }, ".", "\""));
+        }
+        if (typeof vscode.languages.registerHoverProvider === "function") {
+            disposables.push(vscode.languages.registerHoverProvider("bibo", {
+                provideHover: function (document, position) {
+                    return request("textDocument/hover", {
+                        textDocument: { uri: documentUri(document) },
+                        position: { line: position.line, character: position.character }
+                    }).then(function (result) {
+                        if (!result) {
+                            return undefined;
+                        }
+                        const contents = result.contents;
+                        const text = typeof contents === "string"
+                            ? contents
+                            : ((contents && contents.value) || "");
+                        if (!text) {
+                            return undefined;
+                        }
+                        const hover = new vscode.Hover(new vscode.MarkdownString(text));
+                        if (result.range) {
+                            hover.range = toRange(result.range);
+                        }
+                        return hover;
+                    }).catch(function () { return undefined; });
+                }
+            }));
+        }
+        if (typeof vscode.languages.registerDocumentSymbolProvider === "function") {
+            disposables.push(vscode.languages.registerDocumentSymbolProvider("bibo", {
+                provideDocumentSymbols: function (document) {
+                    return request("textDocument/documentSymbol", {
+                        textDocument: { uri: documentUri(document) }
+                    }).then(function (result) {
+                        return (result || []).map(function (symbol) {
+                            const kind = typeof symbol.kind === "number" ? symbol.kind : 13;
+                            if (typeof vscode.DocumentSymbol === "function") {
+                                return new vscode.DocumentSymbol(
+                                    symbol.name,
+                                    symbol.detail || "",
+                                    kind,
+                                    toRange(symbol.range),
+                                    toRange(symbol.selectionRange)
+                                );
+                            }
+                            return new vscode.SymbolInformation(
+                                symbol.name,
+                                kind,
+                                "",
+                                new vscode.Location(document.uri, toRange(symbol.selectionRange))
+                            );
+                        });
+                    }).catch(function () { return []; });
+                }
+            }));
+        }
+        if (typeof vscode.languages.registerDefinitionProvider === "function") {
+            disposables.push(vscode.languages.registerDefinitionProvider("bibo", {
+                provideDefinition: function (document, position) {
+                    return request("textDocument/definition", {
+                        textDocument: { uri: documentUri(document) },
+                        position: { line: position.line, character: position.character }
+                    }).then(function (result) {
+                        return (result || []).map(function (location) {
+                            return new vscode.Location(
+                                vscode.Uri.parse(location.uri),
+                                toRange(location.range)
+                            );
+                        });
+                    }).catch(function () { return []; });
+                }
+            }));
+        }
+        if (typeof vscode.languages.registerDocumentFormattingEditProvider === "function") {
+            disposables.push(vscode.languages.registerDocumentFormattingEditProvider("bibo", {
+                provideDocumentFormattingEdits: function (document) {
+                    return request("textDocument/formatting", {
+                        textDocument: { uri: documentUri(document) }
+                    }).then(function (result) {
+                        return (result || []).map(function (edit) {
+                            return new vscode.TextEdit(toRange(edit.range), edit.newText);
+                        });
+                    }).catch(function () { return []; });
+                }
+            }));
+        }
+        if (context && context.subscriptions) {
+            context.subscriptions.push.apply(context.subscriptions, disposables);
+        }
+        if (diagnostics) {
+            context.subscriptions.push(diagnostics);
+        }
+    }
+
+    registerProviders();
+
+    const rootFolders = (vscode.workspace.workspaceFolders || [])
+        .filter(function (folder) { return folder.uri && folder.uri.scheme === "file"; })
+        .map(function (folder) { return { uri: folder.uri.toString(), name: folder.name }; });
+    request("initialize", {
+        processId: process.pid,
+        rootUri: rootFolders.length > 0 ? rootFolders[0].uri : null,
+        capabilities: {
+            textDocument: {
+                completion: { completionItem: { snippetSupport: false } },
+                hover: { contentFormat: ["markdown", "plaintext"] },
+                documentSymbol: {},
+                formatting: {}
+            },
+            workspace: {}
+        },
+        workspaceFolders: rootFolders
+    }).then(function () {
+        ready = true;
+        notify("initialized", {});
+        (vscode.workspace.textDocuments || []).forEach(openDocument);
+    });
+
+    if (vscode.workspace.onDidOpenTextDocument) {
+        context.subscriptions.push(vscode.workspace.onDidOpenTextDocument(function (document) {
+            if (ready) {
+                openDocument(document);
+            }
+        }));
+    }
+    if (vscode.workspace.onDidChangeTextDocument) {
+        context.subscriptions.push(vscode.workspace.onDidChangeTextDocument(function (event) {
+            const document = event.document;
+            if (!ready || !document || document.languageId !== "bibo") {
+                return;
+            }
+            const uri = documentUri(document);
+            if (!opened[uri]) {
+                openDocument(document);
+                return;
+            }
+            notify("textDocument/didChange", {
+                textDocument: { uri: uri, version: document.version || 0 },
+                contentChanges: [{ text: document.getText() }]
+            });
+        }));
+    }
+    if (vscode.workspace.onDidSaveTextDocument) {
+        context.subscriptions.push(vscode.workspace.onDidSaveTextDocument(function (document) {
+            if (ready && document && document.languageId === "bibo" && opened[documentUri(document)]) {
+                notify("textDocument/didSave", {
+                    textDocument: { uri: documentUri(document) },
+                    text: document.getText()
+                });
+            }
+        }));
+    }
+    if (vscode.workspace.onDidCloseTextDocument) {
+        context.subscriptions.push(vscode.workspace.onDidCloseTextDocument(function (document) {
+            if (!document) {
+                return;
+            }
+            const uri = documentUri(document);
+            if (opened[uri]) {
+                delete opened[uri];
+                notify("textDocument/didClose", { textDocument: { uri: uri } });
+                if (diagnostics) {
+                    diagnostics.delete(document.uri);
+                }
+            }
+        }));
+    }
+
+    return {
+        dispose: function () {
+            try {
+                notify("shutdown", null);
+                notify("exit", null);
+            } catch (error) {
+                // Ignore shutdown errors.
+            }
+            try {
+                child.kill();
+            } catch (error) {
+                // Process may have exited already.
+            }
+            pending.forEach(function (waiter) { waiter.resolve(null); });
+            pending.clear();
+        }
+    };
+}
+
 function activate(context) {
     context.subscriptions.push(
         vscode.commands.registerCommand("bibo.runFile", async function (uri) {
@@ -332,10 +756,19 @@ function activate(context) {
             announceCodeRunnerSetup();
         }));
     }
+    try {
+        activeClient = startLanguageClient(context);
+    } catch (error) {
+        activeClient = null;
+    }
     return announceCodeRunnerSetup();
 }
 
 function deactivate() {
+    if (activeClient) {
+        activeClient.dispose();
+        activeClient = null;
+    }
 }
 
 module.exports = {
@@ -348,5 +781,8 @@ module.exports = {
     quotePowerShell: quotePowerShell,
     quotePosix: quotePosix,
     buildPowerShellLine: buildPowerShellLine,
-    buildPosixLine: buildPosixLine
+    buildPosixLine: buildPosixLine,
+    encodeLspMessage: encodeLspMessage,
+    extractLspMessages: extractLspMessages,
+    lspSpawnSpec: lspSpawnSpec
 };

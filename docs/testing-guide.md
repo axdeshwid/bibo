@@ -40,15 +40,31 @@ The test modules are:
 | `tests/test_v10.py` | Files helpers, CLI commands, fast-backend optimizations, launcher |
 | `tests/test_v11.py` | Bitwise operations, sets, slicing steps, finally and json/time modules |
 | `tests/test_v12.py` | Body limits, CSRF, password helpers, `for-else` and fuzz flows |
+| `tests/test_v21.py` | Structured errors and `raise`, binary files, formatter, REPL continuations, language server and fuzzer |
 | `tests/test_hardening.py` | Session expiry and rotation, cookie flags, header injection, fetch limits, generic 500, SQLite transactions and BLOBs, template include loops and concurrency |
 | `tests/test_website.py` | Builds the site with Bibo and checks pages, links, showcase, blog, feeds, social cards, previews, the site checker and the Pages/CI workflows |
 | `tests/test_check_site.py` | Unit tests for the HTML/accessibility/link checker: valid pages, failures, fragments, own-site and external URL handling |
 | `tests/test_runtime_benchmarks.py` | Unit tests for the performance gate: static thresholds, same-platform baseline noise tolerance, regression failures and baseline selection |
 
+### Formatter, language server and fuzzing
+
+```bash
+bibo fmt examples/hello.bibo            # format in place
+bibo fmt --check examples/hello.bibo    # exit 1 when formatting is needed
+bibo fmt --stdin < examples/hello.bibo  # print formatted source
+bibo lsp                                # language server over stdio
+python tools/fuzz.py --iterations 100 --seed 1
+```
+
+VS Code extension 0.8.0 starts `bibo lsp` automatically (setting `bibo.lsp`). The language server offers diagnostics, completion, hover, symbols, definition and formatting. `tools/fuzz.py` runs the committed corpus in `tests/fuzz_corpus.json`, generated programs and mutations on both engines and compares output, error kind, message, line and call trace; CI seeds it with the run number so every run gets new cases. `ruff check .` and `mypy` are configured in `pyproject.toml` and run in the `lint` CI job.
+
 ## Other checks
 
 ```bash
 python tools/quality_check.py          # syntax, JSON, pinned actions, conflict markers, JS syntax
+ruff check .                           # static lint (pip install ruff)
+mypy                                   # type check using pyproject.toml (pip install mypy)
+python tools/fuzz.py --iterations 100 --seed 1   # differential fuzzing
 node tools/test_vscode_extension.js    # VS Code helper checks
 node tools/test_vscode_activation.js   # fake-vscode activation checks
 python tools/release_check.py          # version, files, docs counts, benchmarks, examples, personal data

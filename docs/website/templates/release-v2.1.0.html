@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title }}</title>
+    <meta name="description" content="{{ description }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ title }}">
+    <meta name="twitter:description" content="{{ description }}">
+    <meta name="twitter:image" content="{{ og_image }}">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:image" content="{{ og_image }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="{{ og_image_alt }}">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="{{ page_url }}">
+    <meta property="og:locale" content="en_US">
+    <meta name="theme-color" content="#0f766e">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <link rel="alternate" type="application/rss+xml" title="Bibo Blog (RSS)" href="{{ feed_href }}">
+    <script type="application/ld+json">{{ jsonld | raw }}</script>
+    <link rel="icon" href="{{ assets }}favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ assets }}release.css">
+    <script src="{{ assets }}release-theme.js" defer></script>
+</head>
+<body>
+    {% include "dev-counter.html" %}
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <nav class="blog-nav">
+        <div class="blog-brand">
+            <a href="{{ blog_href }}"><img src="{{ assets }}logo.svg" alt=""><span>Bibo Blog</span></a>
+        </div>
+        <ul class="blog-nav-links">
+            <li><a href="{{ home_href }}">Home</a></li>
+            <li><a href="{{ timeline_href }}">Releases</a></li>
+            <li><a href="{{ showcase_href }}">Showcase</a></li>
+            <li><a href="{{ learn_href }}">Learn</a></li>
+            <li><a href="{{ github }}" rel="noopener">GitHub</a></li>
+            <li><a href="{{ lang_href }}" hreflang="{{ alternate_lang }}" lang="{{ alternate_lang }}">{{ lang_label }}</a></li>
+            <li class="theme-menu">
+                <button type="button" class="theme-button" data-theme-button aria-haspopup="true" aria-expanded="false" aria-controls="theme-menu" aria-label="Theme">◐</button>
+                <ul class="theme-choice" id="theme-menu" data-theme-menu role="menu">
+                    <li><button type="button" role="menuitemradio" data-theme-choice="light">Light</button></li>
+                    <li><button type="button" role="menuitemradio" data-theme-choice="dark">Dark</button></li>
+                    <li><button type="button" role="menuitemradio" data-theme-choice="system">System</button></li>
+                </ul>
+            </li>
+        </ul>
+    </nav>
+
+    <main id="main-content">
+        <header class="post-hero" id="bibo-{{ release_version }}-release">
+            <div class="post-wrap">
+                <a class="post-back" href="{{ blog_href }}">&larr; Bibo Blog</a>
+                <p class="post-kicker">Release &middot; {{ release_date }}</p>
+                <h1 class="post-title">{{ post_title }}</h1>
+                <p class="post-dek">{{ summary }}</p>
+                <div class="publish-date-author">{{ release_date }} &middot; The Bibo Team</div>
+            </div>
+        </header>
+
+        <article class="post-section">
+            <div class="post-wrap">
+                <div class="post">
+                    <p>Bibo {{ release_version }} is a backward-compatible minor release focused on the tools around the language. Programs written for 2.0.0 keep working; the release adds structured errors and <code>raise</code>, binary file helpers, a formatter, a language server, better REPL continuations and new fuzzing and lint checks in CI.</p>
+                    <p>You can get {{ release_version }} from the release page or check your version in a new terminal:</p>
+
+<pre><code>$ bibo --version
+Bibo {{ release_version }}</code></pre>
+
+                    <p>Download <a href="{{ latest_download }}/BiboSetup.exe"><code>BiboSetup.exe</code></a> if you are new, or read the <a href="{{ releases }}/tag/v{{ release_version }}">release notes for {{ release_version }}</a> for the complete list.</p>
+
+                    <h2 id="structured-errors-and-raise">Structured errors and raise</h2>
+                    <p>A <code>catch</code> variable is still usable as the error message string, but it now also carries <code>kind</code>, <code>message</code>, <code>line</code>, <code>col</code>, <code>filename</code> and <code>trace</code> fields. Use <code>raise "message"</code>, <code>raise err</code> or <code>raise("message")</code> to stop with a runtime error or re-raise a caught one. <code>raise</code> is a soft keyword, so existing variable and function names keep working.</p>
+
+<pre><code>try {
+    raise "Bad input"
+} catch err {
+    print(err.kind, err.message, err.line)
+    raise err
+}</code></pre>
+
+                    <h2 id="binary-files">Binary files</h2>
+                    <p><code>files.read_bytes</code>, <code>files.write_bytes</code> and <code>files.append_bytes</code> read and write raw bytes as lists of whole numbers from 0 to 255. The existing text helpers remain UTF-8 only.</p>
+
+<pre><code>import files
+files.write_bytes("data.bin", [0, 1, 127, 255])
+files.append_bytes("data.bin", [65, 66])
+print(files.read_bytes("data.bin"))</code></pre>
+
+                    <h2 id="formatter-and-language-server">Formatter and language server</h2>
+                    <p><code>bibo fmt</code> formats files, folders or standard input with canonical spacing and indentation while keeping comments and multi-line strings. <code>--check</code> exits with status 1 when a file would change, which makes it easy to use in CI. <code>bibo lsp</code> starts a language server over stdio with syntax diagnostics, completion, hover documentation, document symbols, go to definition and document formatting.</p>
+
+<pre><code>$ bibo fmt --check examples/hello.bibo
+$ bibo lsp</code></pre>
+
+                    <p>VS Code extension 0.8.0 adds the matching language client and the <code>bibo.lsp</code> setting. Completion knows keywords, built-ins, standard library modules and module members after a dot; hover shows function signatures and doc comments; formatting uses the same code as <code>bibo fmt</code>.</p>
+
+                    <h2 id="repl-and-tests">REPL, fuzzing and CI</h2>
+                    <p>In the REPL, a finished top-level <code>if</code> can be extended with <code>elif</code> or <code>else</code> on the next line, and a finished <code>try</code> can be followed by <code>catch</code> or <code>finally</code>. Command history is saved to <code>~/.bibo_history</code> when <code>readline</code> is available.</p>
+                    <p><code>tools/fuzz.py</code> runs a committed corpus, generated programs and mutations on both engines and compares output, error kind, message, line and call trace. CI seeds it with the run number so every run gets new cases. A separate <code>lint</code> job runs <code>ruff check .</code> and <code>mypy</code>, and the suite now has 699 tests. The website also gained a live development counter at the top of every page, counting days, hours, minutes and seconds since 25 December 2026 (UTC+3).</p>
+
+                    <h2 id="upgrading-from-2-0-0">Upgrading from 2.0.0</h2>
+                    <p>No existing program needs to change. Existing <code>catch</code> code that treats the variable as a string keeps working, and <code>raise</code> can still be used as a variable or function name. New projects can opt in to the formatter, language server, structured error fields and binary file helpers at their own pace. See the <a href="{{ github }}/blob/main/docs/language.md">language guide</a>, the <a href="{{ github }}/blob/main/docs/github/release-v2.1.0.md">release notes</a> and the <a href="{{ github }}/blob/main/CHANGELOG.md">changelog</a> for details.</p>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    <footer class="blog-footer">
+        <div class="footer-wrap">
+            <div class="footer-row">
+                <div>
+                    <h4>Get help!</h4>
+                    <ul>
+                        <li><a href="{{ github }}/blob/main/README.md" rel="noopener">Documentation</a></li>
+                        <li><a href="{{ learn_href }}">Learn Bibo</a></li>
+                        <li><a href="{{ github }}/issues" rel="noopener">Report an issue</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Project</h4>
+                    <ul>
+                        <li><a href="{{ releases }}/tag/v{{ release_version }}" rel="noopener">Release notes</a></li>
+                        <li><a href="{{ timeline_href }}">All releases</a></li>
+                        <li><a href="{{ github }}/blob/main/CHANGELOG.md" rel="noopener">Changelog</a></li>
+                        <li><a href="{{ github }}/blob/main/LICENSE" rel="noopener">License (MIT)</a></li>
+                        <li><a href="{{ github }}" rel="noopener">Source code</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Social</h4>
+                    <div class="social-row">
+                        <a href="{{ home_href }}" aria-label="Website"><img src="{{ assets }}logo.svg" alt="Website"></a>
+                        <a href="{{ github }}" rel="noopener" aria-label="GitHub"><img src="{{ assets }}icons/github.svg" alt="GitHub"></a>
+                        <a href="https://bsky.app/profile/bibo-lang.bsky.social" rel="me noopener" aria-label="Bluesky"><img src="{{ assets }}icons/bluesky.svg" alt="Bluesky"></a>
+                    </div>
+                    <h4 class="footer-subhead">Releases</h4>
+                    <ul>
+                        <li><a href="{{ timeline_href }}">Release timeline</a></li>
+                        <li><a href="{{ releases }}/tag/v{{ release_version }}" rel="noopener">Bibo {{ release_version }}</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-attribution">
+                Built with Bibo itself. <a href="{{ github }}" rel="noopener">Source code on GitHub</a>.
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

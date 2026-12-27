@@ -25,9 +25,7 @@ Bibo's operators are friendly rather than strict:
 
 from __future__ import annotations
 
-import difflib
 import sys
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, TextIO
 
@@ -74,6 +72,7 @@ from .bytecode import (
     LOAD_SLICE3,
     SETUP_FINALLY,
     RAISE_ERROR,
+    RAISE_VALUE,
     GT,
     GE,
     HALT,
@@ -111,7 +110,7 @@ from .bytecode import (
     Code,
 )
 from .compiler import compile_program
-from .errors import BiboError, BiboExit, BiboRuntimeError
+from .errors import BiboError, BiboErrorValue, BiboExit, BiboRuntimeError
 from .lexer import Lexer
 from .parser import Parser
 
@@ -133,7 +132,7 @@ from .runtime import (
     contains_values,
     div_values,
     echo_value,
-    format_value,
+    error_member,
     index_value,
     invert_value,
     map_key,
@@ -150,6 +149,7 @@ from .runtime import (
     op_ne,
     op_sub,
     power_values,
+    raised_error,
     slice_value,
     store_index,
     sub_values,
@@ -315,9 +315,11 @@ class VM:
         return module
 
     def read_member(self, target: Any, name: str, line: int, col: int) -> Any:
-        """Read target.name; for now only modules have members."""
+        """Read target.name from a module or a structured error value."""
         if isinstance(target, Module):
             return target.get_member(name, line, col)
+        if isinstance(target, BiboErrorValue):
+            return error_member(target, name, line, col)
         raise BiboRuntimeError(
             f"Cannot read member '{name}' from {type_label(target)}. Only modules have members.",
             line,
@@ -1264,6 +1266,10 @@ class VM:
                 elif op == RAISE_ERROR:
                     raise pop()
 
+                elif op == RAISE_VALUE:
+                    value = pop()
+                    raise raised_error(value, *positions[ip - 1])
+
                 elif op == ECHO:
                     value = pop()
                     if value is not None:
@@ -1342,10 +1348,10 @@ class VM:
                     frame, parent_frame, total, stack_base, global_values, self._active_code,
                     saved_call_depth, saved_stack_len, is_finally,
                 ) = try_handlers.pop()
-                if is_finally:
+                if not error.trace:
                     # Calls made inside the protected block are unwound now;
-                    # remember their call sites so re-raising the same error
-                    # later keeps the complete Bibo call trace.
+                    # remember their call sites for the caught error value and
+                    # for a re-raised error.
                     for saved_call in reversed(call_stack[saved_call_depth:]):
                         caller_code = saved_call[0]
                         call_line = caller_code.positions[saved_call[4] - 1][0]
@@ -1354,9 +1360,10 @@ class VM:
                 del call_stack[saved_call_depth:]
                 call_depth = saved_call_depth
                 del stack[saved_stack_len:]
-                # A catch handler gets the message text; a finally handler gets
-                # the original error object so it can re-raise it unchanged.
-                append(error if is_finally else error.message)
+                # A catch handler gets a string-compatible error value with
+                # fields; a finally handler gets the original error object so
+                # it can re-raise the error unchanged.
+                append(error if is_finally else error.to_value())
                 ip = handler_ip
             except BiboExit as stop:
                 # exit() skips catch blocks but still runs finally blocks.

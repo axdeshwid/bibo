@@ -478,7 +478,7 @@ def _eval(node, context, strict, origin=""):
 def _evaluate(expression: str, context: dict, strict: bool, line: int):
     try:
         tree = ast.parse(expression, mode="eval")
-    except SyntaxError as error:
+    except SyntaxError:
         raise TemplateError(f"line {line}: template expression is not valid: {expression!r}.") from None
     try:
         return _eval(tree, context, strict)

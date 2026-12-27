@@ -13,7 +13,7 @@ import sqlite3
 import threading
 
 from .errors import BiboRuntimeError
-from .runtime import _check_argc, format_value
+from .runtime import _check_argc
 
 
 class Database:

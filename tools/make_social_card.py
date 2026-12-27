@@ -58,7 +58,7 @@ def gradient(width: int, height: int, top: tuple[int, int, int], bottom: tuple[i
 
 
 def draw_logo(image, x: int, y: int, size: int) -> None:
-    from PIL import ImageDraw, ImageFont
+    from PIL import ImageDraw
 
     draw = ImageDraw.Draw(image)
     draw.rounded_rectangle([x, y, x + size, y + size], radius=size // 5, fill=(20, 163, 153))

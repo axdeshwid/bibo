@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
 from . import __version__
+from . import ast_nodes as ast
 from .errors import BiboError, BiboExit, BiboSyntaxError, format_error
 from .lexer import Lexer
 from .parser import Parser
@@ -27,7 +29,12 @@ _CONTINUE_OPS = {
     "+", "-", "*", "/", "%", "==", "!=", "<", "<=", ">", ">=", "=", "**", "+=", "-=", "*=", "/=", "%=",
     "&", "|", "^", "~", "<<", ">>", "&=", "|=", "^=", "<<=", ">>=",
 }
-_CONTINUE_KEYWORDS = {"and", "or", "not", "else", "elif", "in", "finally"}
+_CONTINUE_KEYWORDS = {"and", "or", "not", "else", "elif", "in", "catch", "finally"}
+_CONTINUE_RE = {
+    "if": re.compile(r"^(?:elif|else)\b"),
+    "try": re.compile(r"^(?:catch|finally)\b"),
+}
+_HISTORY_FILE = Path.home() / ".bibo_history"
 
 
 def _open_delimiters(tokens: list[Token]) -> int:
@@ -60,48 +67,69 @@ def _needs_more(tokens: list[Token]) -> bool:
     return False
 
 
+def _has_final_else(node: ast.If) -> bool:
+    current = node
+    while current.else_branch is not None:
+        branch = current.else_branch
+        if len(branch) == 1 and isinstance(branch[0], ast.If):
+            current = branch[0]
+            continue
+        return True
+    return False
+
+
+def _pending_kind(program: ast.Program) -> str | None:
+    """An if without final else or a try without finally may be extended on the next line."""
+    if len(program.statements) != 1:
+        return None
+    stmt = program.statements[0]
+    if isinstance(stmt, ast.If) and not _has_final_else(stmt):
+        return "if"
+    if isinstance(stmt, ast.Try) and stmt.finally_branch is None:
+        return "try"
+    return None
+
+
+def _setup_readline():
+    """Return a readline module for interactive terminals, or None."""
+    if sys.stdin is None or not hasattr(sys.stdin, "isatty"):
+        return None
+    try:
+        if not sys.stdin.isatty():
+            return None
+        import readline as _readline
+    except (ImportError, AttributeError):
+        return None
+    try:
+        if _HISTORY_FILE.is_file():
+            _readline.read_history_file(str(_HISTORY_FILE))
+    except OSError:
+        pass
+    return _readline
+
+
+def _save_readline(readline_module) -> None:
+    if readline_module is None:
+        return
+    try:
+        readline_module.set_history_length(500)
+        readline_module.write_history_file(str(_HISTORY_FILE))
+    except OSError:
+        pass
+
+
 def run_repl(stdin=None, stdout=None) -> int:
     stdin = stdin if stdin is not None else sys.stdin
     stdout = stdout if stdout is not None else sys.stdout
     machine = VM(stdout=stdout, stdin=stdin, echo=True, base_dir=Path.cwd())
+    readline_module = _setup_readline() if stdin is sys.stdin else None
 
     stdout.write(BANNER)
     buffer: list[str] = []
+    pending: dict | None = None
 
-    while True:
-        stdout.write("bibo> " if not buffer else "  ... ")
-        stdout.flush()
-        try:
-            line = stdin.readline()
-        except KeyboardInterrupt:
-            stdout.write("\n")
-            buffer.clear()
-            continue
-        if line == "":
-            stdout.write("\n")
-            break
-        buffer.append(line)
-        source = "".join(buffer)
-
-        try:
-            tokens = Lexer(source).tokenize()
-        except BiboSyntaxError as error:
-            stdout.write(format_error(error, source, "<stdin>") + "\n")
-            buffer.clear()
-            continue
-
-        if _needs_more(tokens):
-            continue  # Wait for the rest of the block, call, list or expression.
-
-        try:
-            program = Parser(tokens).parse()
-        except BiboSyntaxError as error:
-            if error.message.startswith("Expected 'catch' after the 'try' block"):
-                # The next line may start with catch or finally for this try.
-                continue
-            stdout.write(format_error(error, source, "<stdin>") + "\n")
-            buffer.clear()
-            continue
+    def execute(program: ast.Program, source: str) -> int | None:
+        """Run one program. Returns an exit code when exit() was called."""
         try:
             machine.run(program)
         except BiboExit as stop:
@@ -112,5 +140,102 @@ def run_repl(stdin=None, stdout=None) -> int:
             stdout.write(format_error(error, error_source, error_file) + "\n")
         except KeyboardInterrupt:
             stdout.write("\nStopped (Ctrl+C).\n")
+        return None
+
+    def handle_source(source: str, program: ast.Program) -> tuple[bool, int | None]:
+        """Store a complete if/try as pending, or run it now.
+
+        Returns (handled, exit_code). handled is True when the source became a
+        pending continuation or finished running.
+        """
+        nonlocal pending
+        kind = _pending_kind(program)
+        if kind is not None:
+            pending = {"kind": kind, "source": source, "program": program}
+            buffer.clear()
+            return False, None
+        code = execute(program, source)
         buffer.clear()
+        return False, code
+
+    def process_buffer() -> tuple[bool, int | None]:
+        source = "".join(buffer)
+        try:
+            tokens = Lexer(source).tokenize()
+        except BiboSyntaxError as error:
+            stdout.write(format_error(error, source, "<stdin>") + "\n")
+            buffer.clear()
+            return False, None
+        if _needs_more(tokens):
+            return False, None
+        try:
+            program = Parser(tokens).parse()
+        except BiboSyntaxError as error:
+            if error.message.startswith("Expected 'catch' after the 'try' block"):
+                # The next line may start with catch or finally for this try.
+                return False, None
+            stdout.write(format_error(error, source, "<stdin>") + "\n")
+            buffer.clear()
+            return False, None
+        kind = _pending_kind(program)
+        if kind is not None:
+            return handle_source(source, program)
+        code = execute(program, source)
+        buffer.clear()
+        return False, code
+
+    while True:
+        prompt = "bibo> " if not buffer and pending is None else "  ... "
+        stdout.write(prompt)
+        stdout.flush()
+        try:
+            line = stdin.readline()
+        except KeyboardInterrupt:
+            stdout.write("\n")
+            buffer.clear()
+            pending = None
+            continue
+        if line == "":
+            if pending is not None:
+                source = pending["source"]
+                program = pending["program"]
+                pending = None
+                code = execute(program, source)
+                if code is not None:
+                    return code
+            stdout.write("\n")
+            break
+        if readline_module is not None and line.strip():
+            try:
+                readline_module.add_history(line.rstrip("\n"))
+            except (AttributeError, OSError):
+                pass
+
+        if pending is not None:
+            stripped = line.strip()
+            if stripped and _CONTINUE_RE[pending["kind"]].match(stripped):
+                combined = pending["source"] + line
+                pending = None
+                buffer[:] = [combined]
+                _handled, code = process_buffer()
+                if code is not None:
+                    return code
+                continue
+            # The finished block is not extended: run it before this new line.
+            source = pending["source"]
+            program = pending["program"]
+            pending = None
+            code = execute(program, source)
+            if code is not None:
+                return code
+            if not line.strip():
+                continue
+
+        buffer.append(line)
+        _handled, code = process_buffer()
+        if code is not None:
+            return code
+        # An empty buffer after a statement is the normal case; an unfinished
+        # one keeps reading with the continuation prompt.
+    _save_readline(readline_module)
     return 0

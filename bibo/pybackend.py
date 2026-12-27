@@ -23,8 +23,12 @@ the fast path never imports `__future__` or `typing` just to define functions.
 import os
 import sys
 
+if False:  # pragma: no cover - imports for type checkers only
+    from pathlib import Path
+    from typing import Any
+
 from . import ast_nodes as ast
-from .errors import BiboError, BiboExit, BiboRuntimeError
+from .errors import BiboError, BiboErrorValue, BiboRuntimeError
 from .lexer import Lexer
 from .parser import Parser
 from .runtime import (
@@ -32,12 +36,12 @@ from .runtime import (
     MAX_CALL_DEPTH,
     BuiltinFunction,
     Module,
-    _arity_error,
     build_map,
     build_set,
     call_value,
     depth_error,
     echo_value,
+    error_member,
     index_value,
     iter_for,
     make_function,
@@ -62,6 +66,7 @@ from .runtime import (
     op_not_in,
     op_pow,
     op_sub,
+    raised_error,
     range_iter,
     slice_value,
     store_index,
@@ -158,6 +163,7 @@ _RUNTIME_FUNCTIONS = {
     "build_set": build_set,
     "make_function": make_function,
     "depth_error": depth_error,
+    "raise_error": raised_error,
 }
 
 
@@ -342,6 +348,8 @@ def _collect_function_reads(statements: list[ast.Node]) -> set[str]:
                     visit_block(stmt.finally_branch)
             elif isinstance(stmt, ast.ExprStmt):
                 visit_expr(stmt.expr)
+            elif isinstance(stmt, ast.Raise):
+                visit_expr(stmt.value)
             elif isinstance(stmt, ast.If):
                 visit_expr(stmt.condition)
                 visit_block(stmt.then_branch)
@@ -819,6 +827,8 @@ class _ListUseScanner:
                 self.scan_expr(stmt.value, shadowed)
             elif isinstance(stmt, ast.ExprStmt):
                 self.scan_expr(stmt.expr, shadowed)
+            elif isinstance(stmt, ast.Raise):
+                self.scan_expr(stmt.value, shadowed)
             elif isinstance(stmt, ast.If):
                 self.scan_expr(stmt.condition, shadowed)
                 self.scan_block(stmt.then_branch, shadowed)
@@ -1492,8 +1502,8 @@ class PythonCodeGen:
                 f"{tmp} = {helper('unpack')}({value}, {len(node.names)}, {node.line}, {node.col})",
                 node.line, node.col,
             )
-            for index, name in enumerate(node.names):
-                self.emit(f"{py_identifier(name)} = {tmp}[{index}]", node.line, node.col)
+            for position, name in enumerate(node.names):
+                self.emit(f"{py_identifier(name)} = {tmp}[{position}]", node.line, node.col)
         elif isinstance(node, ast.Try):
             saved_depth = self.new_temp()
             self.emit(f"{saved_depth} = {helper('engine')}.depth", node.line, node.col)
@@ -1507,7 +1517,7 @@ class PythonCodeGen:
                 self.indent += 1
                 self.emit(f"{helper('engine')}.depth = {saved_depth}", node.line, node.col)
                 self.emit(
-                    f"{py_identifier(node.catch_name)} = {helper('message')}({exc_name})",
+                    f"{py_identifier(node.catch_name)} = {helper('error_value')}({exc_name})",
                     node.line, node.col,
                 )
                 self.compile_block(node.catch_branch, node.line, node.col)
@@ -1611,6 +1621,12 @@ class PythonCodeGen:
             self.indent -= 1
         elif isinstance(node, ast.FunctionDef):
             self.compile_function_def(node)
+        elif isinstance(node, ast.Raise):
+            value = self.compile_expr(node.value)
+            self.emit(
+                f"raise {helper('raise_error')}({value}, {node.line}, {node.col})",
+                node.line, node.col,
+            )
         elif isinstance(node, ast.Return):
             if node.value is None:
                 self.emit("return None", node.line, node.col)
@@ -2639,6 +2655,8 @@ class ModuleInfo:
 def _read_member(target: 'Any', name: str, line: int, col: int) -> 'Any':
     if isinstance(target, Module):
         return target.get_member(name, line, col)
+    if isinstance(target, BiboErrorValue):
+        return error_member(target, name, line, col)
     raise BiboRuntimeError(
         f"Cannot read member '{name}' from {type_label(target)}. Only modules have members.",
         line,
@@ -2684,7 +2702,10 @@ class PyBackend:
 
     # --- namespace --------------------------------------------------------
     def _new_namespace(self, include_args: bool) -> 'dict[str, Any]':
-        ns: 'dict[str, Any]' = {name: value for name, value in self.builtins.items()}
+        ns: 'dict[str, Any]' = {}
+        for builtin_name, builtin_value in self.builtins.items():
+            ns[builtin_name] = builtin_value
+            ns[py_identifier(builtin_name)] = builtin_value
         ns["__builtins__"] = {}
         ns[helper("CATCH_ERRORS")] = (BiboRuntimeError, NameError, RecursionError)
         ns[helper("pytype")] = _PY_TYPE
@@ -2706,6 +2727,7 @@ class PyBackend:
         ns[helper("import_from")] = self._helper_import_from
         ns[helper("echo")] = self._helper_echo
         ns[helper("message")] = self._helper_message
+        ns[helper("error_value")] = self._helper_error_value
         if include_args:
             ns["args"] = self.globals["args"]
         return ns
@@ -2725,6 +2747,13 @@ class PyBackend:
         if isinstance(exc, BiboRuntimeError):
             return exc.message
         return self._python_error(exc).message
+
+    def _helper_error_value(self, exc: BaseException) -> BiboErrorValue:
+        if isinstance(exc, BiboRuntimeError):
+            if not getattr(exc, "_bibo_finalized", False):
+                self._finalize_error(exc, exc.__traceback__)
+            return exc.to_value()
+        return self._python_error(exc).to_value()
 
     # --- modules ----------------------------------------------------------
     def find_module(self, name: str, line: int, col: int):
@@ -2872,8 +2901,8 @@ class PyBackend:
             self._finalize_error(error, error.__traceback__)
             raise
         except (NameError, RecursionError) as exc:
-            error = self._python_error(exc)
-            raise error from None
+            converted = self._python_error(exc)
+            raise converted from None
         return None
 
     # --- error translation ------------------------------------------------

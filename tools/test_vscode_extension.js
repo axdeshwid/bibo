@@ -131,12 +131,40 @@ test("activates on .bibo files and does not override Code Runner defaults", func
     assert.strictEqual(pkg.contributes.configurationDefaults, undefined);
 });
 
+test("LSP messages are framed and parsed across chunks", function () {
+    const first = ext.encodeLspMessage({ jsonrpc: "2.0", id: 1, result: { capabilities: {} } });
+    const second = ext.encodeLspMessage({ jsonrpc: "2.0", method: "textDocument/publishDiagnostics", params: { uri: "file:///a.bibo", diagnostics: [] } });
+    const all = Buffer.concat([first, second]);
+    const cut = first.length - 3;
+    const partial = ext.extractLspMessages(all.slice(0, cut));
+    assert.strictEqual(partial.messages.length, 0);
+    const parsed = ext.extractLspMessages(Buffer.concat([partial.rest, all.slice(cut)]));
+    assert.strictEqual(parsed.messages.length, 2);
+    assert.strictEqual(parsed.messages[0].id, 1);
+    assert.strictEqual(parsed.messages[1].method, "textDocument/publishDiagnostics");
+    assert.strictEqual(parsed.rest.length, 0);
+});
+
+test("LSP spawn spec runs the language server on every platform", function () {
+    const win = ext.lspSpawnSpec({ command: "C:\\Program Files\\Bibo\\bibo.cmd" }, "win32");
+    assert.strictEqual(win.shell, true);
+    assert.strictEqual(win.command, "\"C:\\Program Files\\Bibo\\bibo.cmd\" lsp");
+    assert.deepStrictEqual(win.args, []);
+    const posix = ext.lspSpawnSpec({ command: "/usr/local/bin/bibo" }, "linux");
+    assert.strictEqual(posix.shell, false);
+    assert.strictEqual(posix.command, "/usr/local/bin/bibo");
+    assert.deepStrictEqual(posix.args, ["lsp"]);
+});
+
 test("package metadata and marketplace icon are present", function () {
     const fs = require("fs");
     assert.strictEqual(pkg.repository.url, "https://github.com/axdeshwid/bibo.git");
     assert.strictEqual(pkg.bugs.url, "https://github.com/axdeshwid/bibo/issues");
     assert.strictEqual(pkg.homepage, "https://axdeshwid.github.io/bibo/");
     assert.strictEqual(pkg.icon, "icon.png");
+    assert.strictEqual(pkg.version, "0.8.0");
+    assert.ok(pkg.contributes.configuration.properties["bibo.lsp"]);
+    assert.strictEqual(pkg.contributes.configuration.properties["bibo.lsp"].default, true);
     const icon = fs.readFileSync(path.join(__dirname, "vscode", pkg.icon));
     assert.deepStrictEqual(Array.from(icon.subarray(0, 8)), [137, 80, 78, 71, 13, 10, 26, 10]);
     assert.strictEqual(icon.readUInt32BE(16), 128);

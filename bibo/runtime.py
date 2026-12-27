@@ -12,7 +12,14 @@ to a string joins them as text) and keep error messages in one place.
 # Type-only names such as Any are written as quoted strings below. That keeps
 # `from __future__ import annotations` and `typing` off the fast startup path;
 # both cost milliseconds that a small program should not pay for.
-from .errors import BiboError, BiboExit, BiboRuntimeError
+if False:  # pragma: no cover - imports for type checkers only
+    from pathlib import Path
+    from typing import Any, Callable
+
+    from .bytecode import Code
+    from .vm import VM
+
+from .errors import BiboErrorValue, BiboExit, BiboRuntimeError, error_from_value
 
 UNBOUND = object()  # marks a local slot that has not been assigned yet
 MAX_CALL_DEPTH = 1000  # Bibo function calls can be nested this many times
@@ -1066,6 +1073,41 @@ def builtin_error(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -
     raise BiboRuntimeError(format_value(args[0]), line, col)
 
 
+def raised_error(value: 'Any', line: int, col: int) -> BiboRuntimeError:
+    """Build the error raised by a raise statement or the raise() built-in."""
+    return error_from_value(value, line, col)
+
+
+def builtin_raise(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
+    """raise(value) -> stop or re-raise a caught error value."""
+    _check_argc(name, args, line, col, 1)
+    raise raised_error(args[0], line, col)
+
+
+def error_member(target: BiboErrorValue, name: str, line: int, col: int) -> 'Any':
+    """Read a structured field from a caught error value."""
+    if name == "kind":
+        return target.kind
+    if name == "message":
+        return target.message
+    if name == "line":
+        return target.line
+    if name == "col":
+        return target.col
+    if name == "filename":
+        return target.filename
+    if name == "trace":
+        return [
+            {"function": function, "line": trace_line, "column": trace_col}
+            for function, trace_line, trace_col in target.trace
+        ]
+    raise BiboRuntimeError(
+        f"Error value has no member '{name}'. Available: kind, message, line, col, filename, trace.",
+        line,
+        col,
+    )
+
+
 # --- File helpers used by the files module ----------------------------------
 
 def _path_arg(value: 'Any', name: str, line: int, col: int) -> str:
@@ -1109,6 +1151,75 @@ def builtin_write_file(vm: "VM", args: 'list[Any]', line: int, col: int, name: s
     try:
         with open(path, "w", encoding="utf-8", newline="") as handle:
             handle.write(text)
+    except OSError as error:
+        raise BiboRuntimeError(
+            f"Could not write file '{path}': {error.strerror or error}.", line, col
+        ) from None
+    return None
+
+
+def builtin_read_file_bytes(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
+    """_read_file_bytes(path) -> the whole file as a list of byte values 0-255."""
+    _check_argc(name, args, line, col, 1)
+    path = _path_arg(args[0], "files.read_bytes", line, col)
+    try:
+        with open(path, "rb") as handle:
+            return list(handle.read())
+    except FileNotFoundError:
+        raise BiboRuntimeError(f"File '{path}' was not found.", line, col) from None
+    except OSError as error:
+        raise BiboRuntimeError(
+            f"Could not read file '{path}': {error.strerror or error}.", line, col
+        ) from None
+
+
+def _bytes_arg(args: 'list[Any]', name: str, line: int, col: int, index: int = 1) -> bytes:
+    value = args[index]
+    if not isinstance(value, list):
+        raise BiboRuntimeError(
+            f"'{name}' expects a list of byte values (0-255), but got {type_label(value)}.", line, col
+        )
+    result = bytearray()
+    for position, item in enumerate(value):
+        if isinstance(item, bool) or not isinstance(item, int):
+            raise BiboRuntimeError(
+                f"'{name}' expects byte values (whole numbers 0-255), but item {position} is {type_label(item)}.",
+                line,
+                col,
+            )
+        if item < 0 or item > 255:
+            raise BiboRuntimeError(
+                f"'{name}' needs byte values between 0 and 255, but item {position} is {item}.",
+                line,
+                col,
+            )
+        result.append(item)
+    return bytes(result)
+
+
+def builtin_write_file_bytes(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
+    """_write_file_bytes(path, values) -> create or replace a file with raw bytes."""
+    _check_argc(name, args, line, col, 2)
+    path = _path_arg(args[0], "files.write_bytes", line, col)
+    data = _bytes_arg(args, "files.write_bytes", line, col)
+    try:
+        with open(path, "wb") as handle:
+            handle.write(data)
+    except OSError as error:
+        raise BiboRuntimeError(
+            f"Could not write file '{path}': {error.strerror or error}.", line, col
+        ) from None
+    return None
+
+
+def builtin_append_file_bytes(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
+    """_append_file_bytes(path, values) -> append raw bytes to a file."""
+    _check_argc(name, args, line, col, 2)
+    path = _path_arg(args[0], "files.append_bytes", line, col)
+    data = _bytes_arg(args, "files.append_bytes", line, col)
+    try:
+        with open(path, "ab") as handle:
+            handle.write(data)
     except OSError as error:
         raise BiboRuntimeError(
             f"Could not write file '{path}': {error.strerror or error}.", line, col
@@ -1304,11 +1415,15 @@ BUILTINS: 'dict[str, Callable[["VM", list[Any], int, int, str], Any]]' = {
     "discard": builtin_discard_set,
     "range": builtin_range,
     "error": builtin_error,
+    "raise": builtin_raise,
     "exit": builtin_exit,
     # Private helpers for the standard library modules.
     "_read_file": builtin_read_file,
     "_write_file": builtin_write_file,
     "_append_file": builtin_append_file,
+    "_read_file_bytes": builtin_read_file_bytes,
+    "_write_file_bytes": builtin_write_file_bytes,
+    "_append_file_bytes": builtin_append_file_bytes,
     "_file_exists": builtin_file_exists,
     "_is_file": builtin_is_file,
     "_is_dir": builtin_is_dir,

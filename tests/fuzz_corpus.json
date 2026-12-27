@@ -1,0 +1,22 @@
+[
+  "print(1 + 2 * 3)\n",
+  "x = 10\ny = 3\nprint(x / y, x % y, x ** 2)\n",
+  "print(\"a\" + 1, [1, 2] + [3], {\"a\": 1}[\"a\"])\n",
+  "if 1 < 2 {\n    print(\"yes\")\n} else {\n    print(\"no\")\n}\n",
+  "total = 0\nfor i in range(4) {\n    total = total + i\n}\nprint(total)\n",
+  "fn twice(n) {\n    return n * 2\n}\nprint(twice(21))\n",
+  "for n in range(3) {\n    try {\n        if n == 1 { error(\"boom\") }\n        print(n)\n    } catch err {\n        print(err, err.kind, err.line, err.col)\n    } finally {\n        print(\"fin\", n)\n    }\n}\n",
+  "try {\n    try {\n        raise \"inner\"\n    } catch e {\n        print(e.message)\n        raise e\n    }\n} catch outer {\n    print(\"outer\", outer.kind, outer.message)\n}\n",
+  "try {\n    raise(\"builtin\")\n} catch e {\n    print(e.kind, e.message, e.line)\n}\n",
+  "raise = 5\nprint(raise)\n",
+  "fn raise(value) {\n    return value * 2\n}\nprint(raise(4))\n",
+  "m = {\"name\": \"Ada\", \"tags\": [\"a\", \"b\"]}\nprint(m[\"name\"], len(m[\"tags\"]), m[\"tags\"][1])\n",
+  "items = [3, 1, 2]\nitems[0] = 9\nappend(items, 4)\nprint(items, pop(items), items[0:2])\n",
+  "try {\n    print([1, 2][5])\n} catch e {\n    print(e.kind, e.line, e.col)\n}\n",
+  "print(10 / 0)\n",
+  "print(1 + \"x\", \"x\" * 3, 2 in [1, 2, 3])\n",
+  "print(not false and (1 < 2 or 3 > 4))\n",
+  "x = 1\nif x == 1 {\n    print(\"one\")\n} elif x == 2 {\n    print(\"two\")\n} else {\n    print(\"other\")\n}\n",
+  "try {\n    print(1 / 0)\n} catch e {\n    print(e.message)\n    raise \"second\"\n} finally {\n    print(\"cleanup\")\n}\n",
+  "import math\nprint(math.sqrt(16), math.floor(2.9), math.idiv(7, 2))\n"
+]

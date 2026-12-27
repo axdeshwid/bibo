@@ -19,7 +19,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -51,7 +50,9 @@ EXPECTED_FILES = [
     "pyproject.toml",
     "bibo/__init__.py",
     "bibo/__main__.py",
+    "bibo/formatter.py",
     "bibo/jsonmodule.py",
+    "bibo/lsp.py",
     "bibo/timemodule.py",
     "bibo/lib/files.bibo",
     "bibo/lib/json.bibo",
@@ -86,6 +87,8 @@ EXPECTED_FILES = [
     "docs/website/templates/tr/release-v1.0.0.html",
     "docs/website/templates/release-v2.0.0.html",
     "docs/website/templates/tr/release-v2.0.0.html",
+    "docs/website/templates/release-v2.1.0.html",
+    "docs/website/templates/tr/release-v2.1.0.html",
     "docs/website/templates/release-redirect.html",
     "docs/website/templates/dev-counter.html",
     "docs/website/templates/tr/dev-counter.html",
@@ -100,6 +103,7 @@ EXPECTED_FILES = [
     "docs/website/assets/favicon.svg",
     "docs/website/assets/release-v1.0.0-card.png",
     "docs/website/assets/release-v2.0.0-card.png",
+    "docs/website/assets/release-v2.1.0-card.png",
     "docs/website/assets/social-card.png",
     "docs/website/assets/release.css",
     "docs/website/assets/release-theme.js",
@@ -123,6 +127,7 @@ EXPECTED_FILES = [
     "tools/quality_check.py",
     "tools/check_site.py",
     "tools/make_social_card.py",
+    "tools/fuzz.py",
     "tools/vscode-test/package.json",
     "tools/vscode-test/package-lock.json",
     "tools/vscode-test/runTest.js",
@@ -130,6 +135,8 @@ EXPECTED_FILES = [
     "tools/vscode-test/fixture/hello.bibo",
     "tests/test_check_site.py",
     "tests/test_runtime_benchmarks.py",
+    "tests/test_v21.py",
+    "tests/fuzz_corpus.json",
     "tools/benchmarks/run_runtime_benchmarks.py",
     "tools/benchmarks/check_regression.py",
     "tools/benchmarks/measure_memory.py",
@@ -261,13 +268,13 @@ def main(argv: list[str] | None = None) -> int:
     match = re.search(r"yaklaşık ([\d.]+) satır", read("README.tr.md"))
     check.ok(match is not None and int(match.group(1).replace(".", "")) == rounded, f"README.tr.md Python line count is about {rounded}")
     check.ok(
-        len(py_files) == 19 and "nineteen small Python files" in readme and "on dokuz küçük Python dosyası" in read("README.tr.md"),
+        len(py_files) == 21 and "twenty-one small Python files" in readme and "yirmi bir küçük Python dosyası" in read("README.tr.md"),
         f"READMEs name the {len(py_files)} core Python files correctly",
         f"bibo/*.py={len(py_files)}",
     )
     node_checks = len(re.findall(r"^test\(", read("tools/test_vscode_extension.js"), re.MULTILINE))
     check.ok(
-        node_checks == 14 and "14 Node.js checks" in readme and "14 kontrolü" in read("README.tr.md"),
+        node_checks == 16 and "16 Node.js checks" in readme and "16 kontrolü" in read("README.tr.md"),
         f"READMEs name the {node_checks} VS Code extension checks",
         f"test(...) calls={node_checks}",
     )

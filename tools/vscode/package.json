@@ -1,8 +1,8 @@
 {
     "name": "bibo",
     "displayName": "Bibo",
-    "description": "Bibo language support: syntax highlighting, the Bibo file icon, a Run button and Code Runner support for .bibo files.",
-    "version": "0.7.0",
+    "description": "Bibo language support: syntax highlighting, the Bibo file icon, a Run button, Code Runner support and the Bibo language server (completion, hover, symbols, go to definition, formatting).",
+    "version": "0.8.0",
     "publisher": "axdeshwid",
     "license": "MIT",
     "icon": "icon.png",
@@ -23,7 +23,10 @@
     "keywords": [
         "bibo",
         "language",
-        "syntax highlighting"
+        "syntax highlighting",
+        "language server",
+        "lsp",
+        "autocomplete"
     ],
     "extensionKind": [
         "workspace"
@@ -103,7 +106,12 @@
                 "bibo.executable": {
                     "type": "string",
                     "default": "",
-                    "description": "Launcher used to run Bibo programs. Leave empty to use bibo.cmd from the opened Bibo project, the BiboSetup.exe install folder, or the 'bibo' command on PATH."
+                    "description": "Launcher used to run Bibo programs and the language server. Leave empty to use bibo.cmd from the opened Bibo project, the BiboSetup.exe install folder, or the 'bibo' command on PATH."
+                },
+                "bibo.lsp": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Start the Bibo language server for diagnostics, completion, hover, symbols, go to definition and formatting."
                 }
             }
         }

@@ -19,6 +19,10 @@ class BiboError(Exception):
         # Call sites from the innermost caller outwards: (function name, line, col).
         self.trace: list[tuple[str, int, int]] = []
 
+    def to_value(self) -> "BiboErrorValue":
+        """The string-compatible error value passed to a catch variable."""
+        return error_value(self)
+
 
 class BiboExit(Exception):
     """Raised by exit(code); not a BiboError, so try/catch does not stop it."""
@@ -38,6 +42,66 @@ class BiboRuntimeError(BiboError):
     """The code is valid, but something went wrong while running it, e.g. division by zero."""
 
     kind = "RuntimeError"
+
+
+class BiboErrorValue(str):
+    """String-compatible error value caught by ``try`` / ``catch``.
+
+    It behaves like the error message string in printing, comparison and
+    concatenation (so code written before structured errors keeps working),
+    and also exposes its fields as members: kind, message, line, col,
+    filename and trace.
+    """
+
+    def __new__(
+        cls,
+        message: str,
+        kind: str = "RuntimeError",
+        line: int | None = None,
+        col: int | None = None,
+        filename: str | None = None,
+        trace: list | None = None,
+    ) -> "BiboErrorValue":
+        value = super().__new__(cls, message)
+        value.kind = kind
+        value.message = message
+        value.line = line
+        value.col = col
+        value.filename = filename
+        value.trace = list(trace) if trace else []
+        return value
+
+
+def error_value(error: BiboError) -> BiboErrorValue:
+    """Convert an engine error into the value passed to a catch variable."""
+    return BiboErrorValue(
+        error.message,
+        kind=error.kind,
+        line=error.line,
+        col=error.col,
+        filename=error.filename,
+        trace=error.trace,
+    )
+
+
+def error_from_value(value, line: int, col: int) -> BiboRuntimeError:
+    """Raise a Bibo error from a value given to raise() or a raise statement."""
+    if isinstance(value, BiboErrorValue):
+        raised = BiboRuntimeError(
+            value.message,
+            value.line if value.line is not None else line,
+            value.col if value.col is not None else col,
+        )
+        raised.kind = value.kind or "RuntimeError"
+        if value.filename is not None:
+            raised.filename = value.filename
+        for item in value.trace:
+            if isinstance(item, dict):
+                raised.trace.append((str(item.get("function", "?")), int(item.get("line", 0) or 0), int(item.get("column", 0) or 0)))
+            elif isinstance(item, (list, tuple)) and len(item) >= 2:
+                raised.trace.append((str(item[0]), int(item[1]), int(item[2]) if len(item) > 2 else 0))
+        return raised
+    return BiboRuntimeError(str(value), line, col)
 
 
 def format_error(error: BiboError, source: str | None = None, filename: str | None = None) -> str:

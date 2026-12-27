@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title }}</title>
+    <meta name="description" content="{{ description }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ title }}">
+    <meta name="twitter:description" content="{{ description }}">
+    <meta name="twitter:image" content="{{ og_image }}">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:image" content="{{ og_image }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="{{ og_image_alt }}">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="{{ page_url }}">
+    <meta property="og:locale" content="tr_TR">
+    <meta name="theme-color" content="#0f766e">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <link rel="alternate" type="application/rss+xml" title="Bibo Blog Türkçe (RSS)" href="{{ feed_href }}">
+    <script type="application/ld+json">{{ jsonld | raw }}</script>
+    <link rel="icon" href="{{ assets }}favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ assets }}release.css">
+    <script src="{{ assets }}release-theme.js" defer></script>
+</head>
+<body>
+    {% include "tr/dev-counter.html" %}
+    <a class="skip-link" href="#main-content">İçeriğe geç</a>
+    <nav class="blog-nav">
+        <div class="blog-brand">
+            <a href="{{ blog_href }}"><img src="{{ assets }}logo.svg" alt=""><span>Bibo Blog</span></a>
+        </div>
+        <ul class="blog-nav-links">
+            <li><a href="{{ home_href }}">Ana Sayfa</a></li>
+            <li><a href="{{ timeline_href }}">Sürümler</a></li>
+            <li><a href="{{ showcase_href }}">Web vitrini</a></li>
+            <li><a href="{{ learn_href }}">Öğren</a></li>
+            <li><a href="{{ github }}" rel="noopener">GitHub</a></li>
+            <li><a href="{{ lang_href }}" hreflang="{{ alternate_lang }}" lang="{{ alternate_lang }}">{{ lang_label }}</a></li>
+            <li class="theme-menu">
+                <button type="button" class="theme-button" data-theme-button aria-haspopup="true" aria-expanded="false" aria-controls="theme-menu" aria-label="Tema">◐</button>
+                <ul class="theme-choice" id="theme-menu" data-theme-menu role="menu">
+                    <li><button type="button" role="menuitemradio" data-theme-choice="light">Açık</button></li>
+                    <li><button type="button" role="menuitemradio" data-theme-choice="dark">Koyu</button></li>
+                    <li><button type="button" role="menuitemradio" data-theme-choice="system">Sistem</button></li>
+                </ul>
+            </li>
+        </ul>
+    </nav>
+
+    <main id="main-content">
+        <header class="post-hero" id="bibo-{{ release_version }}-surumu">
+            <div class="post-wrap">
+                <a class="post-back" href="{{ blog_href }}">&larr; Bibo Blog</a>
+                <p class="post-kicker">Sürüm &middot; {{ release_date }}</p>
+                <h1 class="post-title">{{ post_title }}</h1>
+                <p class="post-dek">{{ summary }}</p>
+                <div class="publish-date-author">{{ release_date }} &middot; Bibo Ekibi</div>
+            </div>
+        </header>
+
+        <article class="post-section">
+            <div class="post-wrap">
+                <div class="post">
+                    <p>Bibo {{ release_version }}, dilin çevresindeki araçlara odaklanan geriye dönük uyumlu bir minor sürüm. 2.0.0 için yazılan programlar çalışmaya devam ediyor; sürüm yapılandırılmış hatalar ve <code>raise</code>, ikili dosya yardımcıları, bir biçimlendirici, bir dil sunucusu, daha iyi REPL devamları ve CI'da yeni fuzzing ve lint kontrolleri ekliyor.</p>
+                    <p>{{ release_version }} sürümünü release sayfasından alabilir ya da yeni bir terminalde sürümünü kontrol edebilirsin:</p>
+
+<pre><code>$ bibo --version
+Bibo {{ release_version }}</code></pre>
+
+                    <p>İlk kez kuruyorsan <a href="{{ latest_download }}/BiboSetup.exe"><code>BiboSetup.exe</code></a> dosyasını indir; tüm değişiklikler için <a href="{{ releases }}/tag/v{{ release_version }}">{{ release_version }} sürüm notlarına</a> bak.</p>
+
+                    <h2 id="yapilandirilmis-hatalar-ve-raise">Yapılandırılmış hatalar ve raise</h2>
+                    <p>Bir <code>catch</code> değişkeni hâlâ hata mesajı metni olarak kullanılabilir, ama artık <code>kind</code>, <code>message</code>, <code>line</code>, <code>col</code>, <code>filename</code> ve <code>trace</code> alanlarını da taşır. Çalışma zamanı hatasıyla durmak ya da yakalanan hatayı yeniden fırlatmak için <code>raise "mesaj"</code>, <code>raise err</code> veya <code>raise("mesaj")</code> kullan. <code>raise</code> yumuşak bir anahtar kelimedir; mevcut değişken ve fonksiyon adları çalışmaya devam eder.</p>
+
+<pre><code>try {
+    raise "Bad input"
+} catch err {
+    print(err.kind, err.message, err.line)
+    raise err
+}</code></pre>
+
+                    <h2 id="ikili-dosyalar">İkili dosyalar</h2>
+                    <p><code>files.read_bytes</code>, <code>files.write_bytes</code> ve <code>files.append_bytes</code> ham baytları 0-255 arası tam sayı listeleri olarak okur ve yazar. Mevcut metin yardımcıları yalnızca UTF-8 olarak kalır.</p>
+
+<pre><code>import files
+files.write_bytes("data.bin", [0, 1, 127, 255])
+files.append_bytes("data.bin", [65, 66])
+print(files.read_bytes("data.bin"))</code></pre>
+
+                    <h2 id="bicimlendirici-ve-dil-sunucusu">Biçimlendirici ve dil sunucusu</h2>
+                    <p><code>bibo fmt</code> yorumları ve çok satırlı metinleri koruyarak dosya, klasör veya standart girdiyi kurallı boşluk ve girintilerle biçimlendirir. <code>--check</code> bir dosya değişecekse 1 çıkış koduyla biter; bu da CI'da kullanmayı kolaylaştırır. <code>bibo lsp</code> stdio üzerinden sözdizimi tanılaması, tamamlama, hover dokümantasyonu, belge sembolleri, tanıma gitme ve belge biçimlendirme sunan bir dil sunucusu başlatır.</p>
+
+<pre><code>$ bibo fmt --check examples/hello.bibo
+$ bibo lsp</code></pre>
+
+                    <p>VS Code eklentisi 0.8.0 ilgili dil istemcisini ve <code>bibo.lsp</code> ayarını ekler. Tamamlama anahtar kelimeleri, hazır fonksiyonları, standart kütüphane modüllerini ve noktadan sonra modül üyelerini bilir; hover fonksiyon imzalarını ve yorum satırlarını gösterir; biçimlendirme <code>bibo fmt</code> ile aynı kodu kullanır.</p>
+
+                    <h2 id="repl-fuzzing-ve-ci">REPL, fuzzing ve CI</h2>
+                    <p>REPL'de tamamlanmış üst düzey bir <code>if</code> sonraki satırda <code>elif</code> veya <code>else</code> ile, tamamlanmış bir <code>try</code> ise <code>catch</code> veya <code>finally</code> ile genişletilebilir. <code>readline</code> varsa komut geçmişi <code>~/.bibo_history</code> dosyasına kaydedilir.</p>
+                    <p><code>tools/fuzz.py</code> kayıtlı corpus, üretilen programlar ve mutasyonları iki motorda çalıştırıp çıktıyı, hata türünü, mesajı, satırı ve çağrı zincirini karşılaştırır. CI onu çalıştırma numarasıyla tohumlar, böylece her çalıştırma yeni durumlar dener. Ayrı bir <code>lint</code> işi <code>ruff check .</code> ve <code>mypy</code> çalıştırır; test paketinde artık 699 test var. Site ayrıca her sayfanın üstünde 25 Aralık 2026 (UTC+3) tarihinden beri gün, saat, dakika ve saniyeyi gösteren canlı bir geliştirme sayacı kazandı.</p>
+
+                    <h2 id="2-0-0-dan-yukseltme">2.0.0'dan yükseltme</h2>
+                    <p>Mevcut programların değişmesi gerekmiyor. <code>catch</code> değişkenini metin olarak kullanan eski kod çalışmaya devam eder ve <code>raise</code> hâlâ değişken ya da fonksiyon adı olarak kullanılabilir. Yeni projeler biçimlendiriciyi, dil sunucusunu, yapılandırılmış hata alanlarını ve ikili dosya yardımcılarını kendi hızlarında kullanabilir. Ayrıntılar için <a href="{{ github }}/blob/main/docs/tr/dil-rehberi.md">dil rehberine</a>, <a href="{{ github }}/blob/main/docs/github/release-v2.1.0.md">sürüm notlarına</a> ve <a href="{{ github }}/blob/main/CHANGELOG.md">değişiklik günlüğüne</a> bak.</p>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    <footer class="blog-footer">
+        <div class="footer-wrap">
+            <div class="footer-row">
+                <div>
+                    <h4>Yardım al!</h4>
+                    <ul>
+                        <li><a href="{{ github }}/blob/main/README.tr.md" rel="noopener">Dokümantasyon</a></li>
+                        <li><a href="{{ learn_href }}">Bibo'yu öğren</a></li>
+                        <li><a href="{{ github }}/issues" rel="noopener">Hata bildir</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Proje</h4>
+                    <ul>
+                        <li><a href="{{ releases }}/tag/v{{ release_version }}" rel="noopener">Sürüm notları</a></li>
+                        <li><a href="{{ timeline_href }}">Tüm sürümler</a></li>
+                        <li><a href="{{ github }}/blob/main/CHANGELOG.md" rel="noopener">Değişiklik günlüğü</a></li>
+                        <li><a href="{{ github }}/blob/main/LICENSE" rel="noopener">Lisans (MIT)</a></li>
+                        <li><a href="{{ github }}" rel="noopener">Kaynak kod</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Sosyal</h4>
+                    <div class="social-row">
+                        <a href="{{ home_href }}" aria-label="Site"><img src="{{ assets }}logo.svg" alt="Site"></a>
+                        <a href="{{ github }}" rel="noopener" aria-label="GitHub"><img src="{{ assets }}icons/github.svg" alt="GitHub"></a>
+                        <a href="https://bsky.app/profile/bibo-lang.bsky.social" rel="me noopener" aria-label="Bluesky"><img src="{{ assets }}icons/bluesky.svg" alt="Bluesky"></a>
+                    </div>
+                    <h4 class="footer-subhead">Sürümler</h4>
+                    <ul>
+                        <li><a href="{{ timeline_href }}">Sürüm zaman çizelgesi</a></li>
+                        <li><a href="{{ releases }}/tag/v{{ release_version }}" rel="noopener">Bibo {{ release_version }}</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-attribution">
+                Bibo'nun kendisiyle üretildi. <a href="{{ github }}" rel="noopener">Kaynak kodu GitHub'da</a>.
+            </div>
+        </div>
+    </footer>
+</body>
+</html>
