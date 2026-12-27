@@ -342,15 +342,31 @@ class LiveServerHardeningTests(unittest.TestCase):
             )
             try:
                 end = time.time() + 12
+                started = False
+                detail = ""
                 while time.time() < end:
+                    if process.poll() is not None:
+                        out, err = process.communicate()
+                        detail = f"code={process.returncode} stdout={out!r} stderr={err!r}"
+                        break
                     try:
                         with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=1) as response:
                             self.assertEqual(response.read(), b"ok")
+                            started = True
                             break
                     except Exception:
                         time.sleep(0.1)
-                else:
-                    self.fail("server did not start")
+                if not started and not detail:
+                    if process.poll() is None:
+                        process.terminate()
+                    try:
+                        out, err = process.communicate(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        process.kill()
+                        out, err = process.communicate()
+                    detail = f"code={process.returncode} stdout={out!r} stderr={err!r}"
+                if not started:
+                    self.fail(f"server did not start on port {port}: {detail}")
                 with self.assertRaises(urllib.error.HTTPError) as caught:
                     urllib.request.urlopen(f"http://127.0.0.1:{port}/boom")
                 self.assertEqual(caught.exception.code, 500)

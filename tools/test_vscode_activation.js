@@ -184,7 +184,11 @@ async function loadExtension(fake) {
     });
 
     await scenario("openRepl opens a terminal in the workspace folder", async function () {
-        const folder = fs.mkdtempSync(path.join(os.tmpdir(), "bibo-repl-"));
+        // Keep the temporary folder inside the repository so resolveLauncher
+        // finds the project's bibo.cmd while cwd is still the chosen folder.
+        const buildDir = path.join(ROOT, "build");
+        fs.mkdirSync(buildDir, { recursive: true });
+        const folder = fs.mkdtempSync(path.join(buildDir, "bibo-repl-"));
         try {
             const setup = makeFakeVscode({ workspaceFolders: [{ uri: { scheme: "file", fsPath: folder } }] });
             const ext = await loadExtension(setup.fake);

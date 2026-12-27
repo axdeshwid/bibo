@@ -111,16 +111,32 @@ def free_port() -> int:
     return port
 
 
-def wait_for_server(port: int, timeout: float = 10.0) -> None:
+def wait_for_server(port: int, timeout: float = 10.0, process=None) -> None:
     end = time.time() + timeout
     while time.time() < end:
+        if process is not None and process.poll() is not None:
+            out, err = process.communicate()
+            raise AssertionError(
+                f"server exited on port {port} with code {process.returncode}: "
+                f"stdout={out!r} stderr={err!r}"
+            )
         try:
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=1) as response:
                 response.read()
                 return
         except Exception:
             time.sleep(0.1)
-    raise AssertionError(f"server did not start on port {port}")
+    detail = ""
+    if process is not None:
+        if process.poll() is None:
+            process.terminate()
+        try:
+            out, err = process.communicate(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            out, err = process.communicate()
+        detail = f": code={process.returncode} stdout={out!r} stderr={err!r}"
+    raise AssertionError(f"server did not start on port {port}{detail}")
 
 
 class WebServer:
@@ -143,17 +159,21 @@ class WebServer:
         self.port = port
 
     def __enter__(self):
-        wait_for_server(self.port)
+        wait_for_server(self.port, process=self.process)
         return self
 
     def __exit__(self, exc_type, exc, tb):
-        self.process.terminate()
+        if self.process.poll() is None:
+            self.process.terminate()
         try:
             self.process.wait(timeout=5)
         except subprocess.TimeoutExpired:
             self.process.kill()
             self.process.wait(timeout=5)
-        self.process.communicate()
+        try:
+            self.process.communicate(timeout=5)
+        except Exception:
+            pass
 
 
 class TestWebHandle(unittest.TestCase):
@@ -426,7 +446,7 @@ print(r3["status"])
             env=env,
         )
         try:
-            wait_for_server(port)
+            wait_for_server(port, process=process)
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/?name=%3CAda%3E") as response:
                 page = response.read().decode("utf-8")
                 self.assertIn("Hello, &lt;Ada&gt;!", page)
