@@ -925,8 +925,8 @@ fn blog_posts() {
     # template pair and a social card image.
     return [
         {
-            "version": "1.2.0",
-            "slug": "Bibo-1.2.0",
+            "version": "2.0.0",
+            "slug": "Bibo-2.0.0",
             "date": "2026-12-27",
             "year": "2026",
             "month": "12",
@@ -937,16 +937,16 @@ fn blog_posts() {
             "month_label_tr": "Ara 2026",
             "tag_en": "Release",
             "tag_tr": "Sürüm",
-            "title_en": "Bibo 1.2.0: a security and reliability release",
-            "title_tr": "Bibo 1.2.0: güvenlik ve güvenilirlik sürümü",
-            "summary_en": "Stronger sessions, safer web defaults, a manifest-based installer, more CI checks and an accessible, data-driven website.",
-            "summary_tr": "Daha güçlü oturumlar, güvenli web varsayılanları, manifest tabanlı kurulum, daha fazla CI kontrolü ve erişilebilir, veri odaklı site.",
-            "description_en": "Bibo 1.2.0 is out: session and web hardening, a safe manifest-based installer, coverage and installer tests in CI, and a data-driven blog with RSS.",
-            "description_tr": "Bibo 1.2.0 çıktı: oturum ve web sertleştirmesi, güvenli manifest tabanlı kurulum, CI'da kapsam ve kurulum testleri, RSS destekli veri odaklı blog.",
-            "card": "release-v1.2.0-card.png",
+            "title_en": "Bibo 2.0.0: a security and reliability release",
+            "title_tr": "Bibo 2.0.0: güvenlik ve güvenilirlik sürümü",
+            "summary_en": "A major release: breaking safer defaults, stronger sessions and installer, real Extension Host tests, site checks and runtime benchmarks.",
+            "summary_tr": "Kırıcı güvenli varsayılanlar, daha güçlü oturumlar ve kurulum, gerçek Extension Host testi, site kontrolleri ve çalışma zamanı benchmark'larıyla major sürüm.",
+            "description_en": "Bibo 2.0.0 is a major security and reliability release: required session secrets, safer HTTP and installer defaults, SQLite transactions, 670 tests, a real VS Code Extension Host test, site checks and runtime benchmarks.",
+            "description_tr": "Bibo 2.0.0 major bir güvenlik ve güvenilirlik sürümü: zorunlu oturum sırları, daha güvenli HTTP ve kurulum varsayılanları, SQLite işlemleri, 670 test, gerçek VS Code Extension Host testi, site kontrolleri ve çalışma zamanı benchmark'ları.",
+            "card": "release-v2.0.0-card.png",
             "rss_date": "Sun, 27 Dec 2026 12:00:00 GMT",
-            "template_en": "release-v1.2.0.html",
-            "template_tr": "tr/release-v1.2.0.html",
+            "template_en": "release-v2.0.0.html",
+            "template_tr": "tr/release-v2.0.0.html",
             "redirect": false
         },
         {
@@ -1530,7 +1530,7 @@ fn build_site(output) {
     clean_output(output)
 
     # CSS, JavaScript, images, preview scripts and the showcase source files.
-    for name in ["site.css", "site.js", "logo.svg", "favicon.svg", "release-v1.0.0-card.png", "release-v1.2.0-card.png", "social-card.png", "release.css", "release-theme.js"] {
+    for name in ["site.css", "site.js", "logo.svg", "favicon.svg", "release-v1.0.0-card.png", "release-v2.0.0-card.png", "social-card.png", "release.css", "release-theme.js"] {
         files.copy("docs/website/assets/" + name, output + "/assets/" + name)
     }
     for name in files.list_dir("docs/website/assets/fonts") {

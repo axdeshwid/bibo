@@ -48,7 +48,7 @@ python tools/build_installer.py
 python tools/test_installer.py
 ```
 
-CI runs the full suite on Ubuntu (Python 3.10 to 3.14), Windows (3.10, 3.13 and 3.14) and macOS. Pull requests should keep all of those jobs green.
+CI runs the full suite on Ubuntu (Python 3.10 to 3.14), Windows (3.10, 3.13 and 3.14) and macOS, plus the real VS Code Extension Host job, the website check and the runtime benchmark performance gate. Pull requests should keep all of those jobs green. Version numbers follow [`docs/versioning.md`](docs/versioning.md): PATCH for backward-compatible fixes, MINOR for backward-compatible features and MAJOR for breaking changes.
 
 ## Code and documentation style
 
@@ -69,7 +69,7 @@ CI runs the full suite on Ubuntu (Python 3.10 to 3.14), Windows (3.10, 3.13 and 
 
 - Keep commits focused. Write commit messages in the imperative mood, for example `Harden session cookies`.
 - Do not commit personal data, tokens, generated `dist/` or `build/` files, or local database/session files.
-- Releases are cut from `main` after `python tools/release_check.py --tests --installer` passes. Tags are not moved once a release is published.
+- Releases follow [`docs/versioning.md`](docs/versioning.md) and are cut from `main` after `python tools/release_check.py --tests --installer` passes. Tags are not moved once a release is published; a mis-numbered release may only be corrected before wide announcement, with a note in the changelog and release notes, and otherwise gets a new version.
 
 ## License
 

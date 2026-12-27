@@ -110,7 +110,7 @@ python tools/benchmarks/check_regression.py \
 
 `tools/benchmarks/check_regression.py` uses `performance_gate.json` for
 static caps and same-platform baselines in
-`tools/benchmarks/results/v1.2.0-runtime-*.json`. A metric fails a baseline
+`tools/benchmarks/results/v2.0.0-runtime-*.json`. A metric fails a baseline
 check only when it is worse than the baseline by every tolerance at once: a
 2x relative factor, eight MADs of baseline spread and an absolute noise floor.
 Noise on shared runners therefore does not fail the gate, while a real

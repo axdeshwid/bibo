@@ -13,7 +13,7 @@ python tools/self_check.py
 Bu script sırayla Python sürümünü, 670 otomatik testi, dilin özelliklerini (v0.5'ten modüller ve standart kütüphane, v0.6'dan map'ler, dilimleme, `try` / `catch`, f-string'ler ve dosyalar, v0.8'den `web` modülü, v0.9'dan şablonlar, statik dosyalar, oturumlar ve `sqlite`, v0.11'den kümeler, bit düzeyi işlemler, `finally` ile `json` ve `time`, v0.12'den gövde sınırı, CSRF, `for-else` ve şifre yardımcıları dahil), örnek dosyaları, Bibo'nun kendi ürettiği proje sitesinin derlemesini ve REPL'i kontrol eder. Her satırın başında `[OK]` görürsen iş tamamdır:
 
 ```text
-Bibo 1.2.0 - self check
+Bibo 2.0.0 - self check
 ========================================
 
 1) Python version
@@ -569,7 +569,7 @@ Bu komut iki dosya oluşturur: `dist\BiboSetup.exe` ve içine gömülen VS Code 
 
 Denemek için:
 
-1. `dist\BiboSetup.exe` dosyasına çift tıkla. Başlığında gerçek Bibo `[B]` logosu olan Python kurulumuna benzeyen sihirbaz açılır: ilk sayfada **Install Now** ile varsayılan kurulumu başlatabilir ya da **Customize installation** > **Optional Features** / **Advanced Options** sayfalarından eklentiyi, PATH'i, Başlat menüsü kısayolunu ve klasörü seçebilirsin. Kurulum Python 3.10 veya üzerinin kurulu olup olmadığını kontrol eder, Bibo'yu `%LOCALAPPDATA%\Programs\Bibo` klasörüne kurar, PATH'e ekler, Başlat menüsüne kısayol koyar ve Windows Ayarlar → Yüklü uygulamalar listesine **Bibo Language 1.2.0** olarak kaydolur (`bibo` diye aratınca çıkar). Bilgisayarda VS Code varsa (stable ya da Insiders) **Optional Features** sayfasında "Bibo extension for VS Code" işaretli gelir ve eklenti VS Code'a kurulur; istemiyorsan işareti kaldır.
+1. `dist\BiboSetup.exe` dosyasına çift tıkla. Başlığında gerçek Bibo `[B]` logosu olan Python kurulumuna benzeyen sihirbaz açılır: ilk sayfada **Install Now** ile varsayılan kurulumu başlatabilir ya da **Customize installation** > **Optional Features** / **Advanced Options** sayfalarından eklentiyi, PATH'i, Başlat menüsü kısayolunu ve klasörü seçebilirsin. Kurulum Python 3.10 veya üzerinin kurulu olup olmadığını kontrol eder, Bibo'yu `%LOCALAPPDATA%\Programs\Bibo` klasörüne kurar, PATH'e ekler, Başlat menüsüne kısayol koyar ve Windows Ayarlar → Yüklü uygulamalar listesine **Bibo Language 2.0.0** olarak kaydolur (`bibo` diye aratınca çıkar). Bilgisayarda VS Code varsa (stable ya da Insiders) **Optional Features** sayfasında "Bibo extension for VS Code" işaretli gelir ve eklenti VS Code'a kurulur; istemiyorsan işareti kaldır.
 2. **Yeni** bir terminal aç (eski terminal PATH değişikliğini görmez) ve şunları dene:
 
 ```powershell
@@ -578,7 +578,7 @@ bibo examples\hello.bibo
 bibo
 ```
 
-3. Kaldırmak için Windows Ayarlar → Yüklü uygulamalar → Bibo Language 1.2.0 → Kaldır yolunu kullan ya da `%LOCALAPPDATA%\Programs\Bibo\uninstall.exe` dosyasını çalıştır. Kaldırıcı, eklentiyi de VS Code'dan siler ve Yüklü uygulamalar kaydını temizler.
+3. Kaldırmak için Windows Ayarlar → Yüklü uygulamalar → Bibo Language 2.0.0 → Kaldır yolunu kullan ya da `%LOCALAPPDATA%\Programs\Bibo\uninstall.exe` dosyasını çalıştır. Kaldırıcı, eklentiyi de VS Code'dan siler ve Yüklü uygulamalar kaydını temizler.
 
 ### VS Code eklentisini dene
 
@@ -611,7 +611,7 @@ Start-Process "dist\BiboSetup.exe" -ArgumentList "/S", "/D=$test", "/NOPATH", "/
 Start-Process "$test\uninstall.exe" -ArgumentList "/UNINSTALL", "/S", "/D=$test", "/NOVSCODE" -Wait
 ```
 
-İlk komut kurulumun bitmesini bekler; `bibo.cmd --version` `Bibo 1.2.0` yazmalı. Son komut kaldırıcıyı çalıştırır ve birkaç saniye içinde test klasörü silinir. Kurulumu `/NOREG` ile yaptığımız için kayıt defterinde kayıtlı bir klasör yok; bu yüzden kaldırıcıya klasörü `/D=$test` ile tekrar söylüyoruz. Sessiz kurulum başarısız olursa hata `%TEMP%\BiboSetup-error.log` dosyasına yazılır.
+İlk komut kurulumun bitmesini bekler; `bibo.cmd --version` `Bibo 2.0.0` yazmalı. Son komut kaldırıcıyı çalıştırır ve birkaç saniye içinde test klasörü silinir. Kurulumu `/NOREG` ile yaptığımız için kayıt defterinde kayıtlı bir klasör yok; bu yüzden kaldırıcıya klasörü `/D=$test` ile tekrar söylüyoruz. Sessiz kurulum başarısız olursa hata `%TEMP%\BiboSetup-error.log` dosyasına yazılır.
 
 Eklentinin otomatik kurulumunu da denemek istersen aynı komutlardan `/NOVSCODE` seçeneğini çıkar. Kurulumdan sonra `code --list-extensions --show-versions` çıktısında `axdeshwid.bibo@0.7.0` görünür; kaldırıcı çalıştıktan sonra bu satır kaybolur. Bu deneme eklentiyi kendi VS Code'una kurup kaldırır.
 
@@ -643,7 +643,7 @@ python tools/benchmarks/run_runtime_benchmarks.py --repeats 3 --warmups 1 --json
 python tools/benchmarks/check_regression.py tools/benchmarks/results/runtime-ci.json --json-out tools/benchmarks/results/runtime-gate.json
 ```
 
-`check_regression.py`, `tools/benchmarks/performance_gate.json` içindeki statik eşikleri ve aynı platforma ait `v1.2.0-runtime-*.json` taban çizgisini kullanır. Gürültüye dayanıklı olması için bir metrik ancak taban çizgisini aynı anda tüm toleranslarda aşarsa hata sayılır: 2 kat faktör, 8 MAD sapması ve mutlak gürültü tabanı. CI Ubuntu'da benchmark'ları çalıştırır, kapıyı uygular ve `runtime-ci.json` ile `runtime-gate.json` dosyalarını GitHub Actions artifact'i olarak saklar.
+`check_regression.py`, `tools/benchmarks/performance_gate.json` içindeki statik eşikleri ve aynı platforma ait `v2.0.0-runtime-*.json` taban çizgisini kullanır. Gürültüye dayanıklı olması için bir metrik ancak taban çizgisini aynı anda tüm toleranslarda aşarsa hata sayılır: 2 kat faktör, 8 MAD sapması ve mutlak gürültü tabanı. CI Ubuntu'da benchmark'ları çalıştırır, kapıyı uygular ve `runtime-ci.json` ile `runtime-gate.json` dosyalarını GitHub Actions artifact'i olarak saklar.
 
 ## 10. Bir şey ters giderse
 

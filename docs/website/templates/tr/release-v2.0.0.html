@@ -64,7 +64,8 @@
         <article class="post-section">
             <div class="post-wrap">
                 <div class="post">
-                    <p>Bibo {{ release_version }} bir sertleştirme sürümü. Öğrenilecek yeni sözdizimi eklemiyor; bunun yerine web araç setini, Windows kurulumunu, test hattını ve siteyi daha güvenli ve güvenilir hale getiriyor.</p>
+                    <p>Bibo {{ release_version }} major bir sertleştirme sürümü. Öğrenilecek yeni sözdizimi eklemiyor; bunun yerine web araç setini, Windows kurulumunu, test hattını ve siteyi daha güvenli ve güvenilir hale getiriyor.</p>
+                    <p>Major sürüm olmasının nedeni, daha güvenli oturum, <code>web.fetch</code>, varsayılan 500, SQLite BLOB ve kurulum klasörü varsayılanlarının 1.1.0 ile geriye dönük uyumlu olmaması. Sürüm kısa süreliğine 1.2.0 olarak etiketlendi ve semantik sürümlemeye uymak için 2.0.0'a taşındı.</p>
 
                     <p>{{ release_version }} sürümünü release sayfasından alabilir ya da yeni bir terminalde sürümünü kontrol edebilirsin:</p>
 
@@ -87,7 +88,9 @@ Bibo {{ release_version }}</code></pre>
                         <li>Yeni sertleştirme testleri oturumları, çerezleri, başlık enjeksiyonunu, <code>web.fetch</code> sınırlarını, genel 500 sayfasını, SQLite işlemlerini ve BLOB değerlerini, şablon döngülerini, önbellek sınırını ve eşzamanlı <code>run()</code> çağrılarını kapsıyor.</li>
                         <li><code>tools/quality_check.py</code> Python ve JSON sözdizimini, SHA'ya sabitlenmiş GitHub Actions adımlarını, kalan çakışma işaretlerini ve JavaScript sözdizimini denetliyor.</li>
                         <li><code>tools/test_installer.py</code> kurulum dosyasını geçici klasörlerde kuruyor, yükseltiyor, kaldırıyor ve saldırı senaryolarını deniyor; kayıt defterine, PATH'e veya VS Code'a dokunmuyor.</li>
-                        <li>CI Ubuntu (Python 3.10-3.14, 3.13'te kapsam raporu), Windows (3.10, 3.13 ve 3.14) ve macOS üzerinde çalışıyor. Tüm iş akışı adımları tam commit SHA'sına sabit. Site iş akışı yayından önce testleri çalıştırıyor; CodeQL ve Dependabot repoyu izliyor.</li>
+                        <li>CI Ubuntu (Python 3.10-3.14, 3.13'te kapsam raporu), Windows (3.10, 3.13 ve 3.14) ve macOS yanında Linux VS Code Extension Host ve çalışma zamanı benchmark/performans kapısı işlerini çalıştırıyor. Tüm iş akışı adımları tam commit SHA'sına sabit. Site iş akışı yayından önce testleri ve site kontrollerini çalıştırıyor; CodeQL ve Dependabot repoyu izliyor.</li>
+                        <li><code>tools/vscode-test/</code> sabitlenmiş VS Code 1.96.0 indirip eklentinin Run ve REPL komutlarını gerçek Extension Host içinde sınıyor. <code>tools/check_site.py</code> HTML, erişilebilirlik, yerel bağlantı ve dış adresleri denetliyor. Test paketinde 670 test var.</li>
+                        <li><code>tools/benchmarks/run_runtime_benchmarks.py</code> peak RSS bellek, web throughput/gecikme, şablon render ve SQLite ölçüyor. Aynı-platform taban çizgileri ve statik eşikler, paylaşımlı runner gürültüsünde kırılmadan gerçek yavaşlamayı yakalıyor; JSON sonuçları CI artifact'i olarak saklanıyor.</li>
                     </ul>
 
                     <h2 id="daha-guclu-site-ve-editor-deneyimi">Daha güçlü site ve editör deneyimi</h2>
@@ -95,7 +98,7 @@ Bibo {{ release_version }}</code></pre>
                     <p>VS Code eklentisi artık 0.7.0. Marketplace meta verileri ve ikonu var; Code Runner girdisi <code>bibo</code> komutunun PATH'te olmasını beklemek yerine çözümlenen başlatıcı yolunu (ayar, projedeki <code>bibo.cmd</code> veya kurulum klasörü) kullanıyor.</p>
 
                     <h2 id="1-1-0-den-yukseltme">1.1.0'dan yükseltme</h2>
-                    <p><code>web.sessions(app, folder, secret)</code> çağıran web uygulamaları sırrın en az 32 karakter olduğundan emin olmalı. Saklanan biçim artık son kullanma tarihi içerdiği için eski oturum dosyaları geçersiz olur; kullanıcılar yeniden giriş yapar. Ayrıntılar için <a href="{{ github }}/blob/main/docs/tr/web.md">web rehberine</a> ve <a href="{{ github }}/blob/main/CHANGELOG.md">değişiklik günlüğüne</a> bak.</p>
+                    <p><code>web.sessions(app, folder, secret)</code> çağıran web uygulamaları sırrın en az 32 karakter olduğundan emin olmalı. Saklanan biçim artık son kullanma tarihi içerdiği için eski oturum dosyaları geçersiz olur; kullanıcılar yeniden giriş yapar. <code>web.fetch</code> artık HTTP(S) dışı adresleri ve <code>max_bytes</code> üstü yanıtları reddediyor, varsayılan 500 sayfası iç mesajları göstermiyor ve SQLite BLOB değerleri ham bayt dönüyor. Kurulum, Bibo'nun oluşturmadığı dolu bir klasörü reddediyor. Ayrıntılar için <a href="{{ github }}/blob/main/docs/tr/web.md">web rehberine</a>, <a href="{{ github }}/blob/main/docs/github/release-v2.0.0.md">sürüm notlarına</a> ve <a href="{{ github }}/blob/main/CHANGELOG.md">değişiklik günlüğüne</a> bak.</p>
                 </div>
             </div>
         </article>

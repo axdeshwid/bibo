@@ -2,49 +2,32 @@
 
 ## [Unreleased]
 
-### Added
+## [2.0.0] - 2026-12-27
 
-- **Real VS Code Extension Host test in CI:** `tools/vscode-test/` downloads a
-  pinned VS Code 1.96.0 build with `@vscode/test-electron` and runs the
-  extension inside a real Extension Host. The test opens a `.bibo` fixture,
-  checks the `bibo` language, activates the extension, executes `bibo.runFile`
-  and `bibo.openRepl`, and confirms that both terminals appear. CI runs it
-  under `xvfb-run` in a dedicated Linux job; the lightweight fake-`vscode`
-  activation test remains for Windows and fast local runs.
-- **Website HTML, accessibility and external link checker:**
-  `tools/check_site.py` parses every generated page (except copied templates
-  under `code/`) and checks document metadata, landmarks, headings, skip links,
-  canonical URLs, 404 noindex, unique ids, image alt text, iframe titles,
-  accessible names for buttons and links, ARIA id references, form labels,
-  positive tabindex and `target=_blank` rel attributes. It verifies local
-  links, fragments and assets, maps own-site absolute URLs back to the build,
-  validates GitHub repository links against the local checkout, and requests
-  other external URLs with retries (`--external`, `--all-external`). Both CI
-  and the Website workflow run it; the blog and release templates gained skip
-  links and content pages gained proper `<h1>` headings.
-- **Runtime benchmarks and noise-robust performance gate:**
-  `tools/benchmarks/run_runtime_benchmarks.py` adds peak RSS memory cases
-  (100,000-item list and 30,000-key map via `measure_memory.py`), local HTTP
-  throughput and median/p95 latency for JSON and HTML routes against the
-  Python standard-library server, inline and inherited file template rendering
-  (300 renders each), and SQLite transactions/paged reads (2,000 inserts and
-  200 pages of 50 rows). It saves everything as JSON.
-  `tools/benchmarks/check_regression.py` and `performance_gate.json` apply
-  static caps plus same-platform baseline checks that tolerate noise by
-  requiring a metric to exceed the baseline by every tolerance at once (2x
-  factor, 8 MADs and an absolute floor). CI adds a
-  `Runtime benchmarks and performance gate` job and stores `runtime-ci.json`
-  and `runtime-gate.json` as a GitHub Actions artifact. Baselines:
-  `v1.2.0-runtime-windows.json` (Windows, Python 3.11) and
-  `v1.2.0-runtime-linux.json` (Ubuntu CI, Python 3.13) are committed so the
-  same-platform gate works on both platforms.
-- **`tests/test_check_site.py` and `tests/test_runtime_benchmarks.py`:**
-  four unit tests cover the site checker (valid pages, HTML and accessibility
-  failures, local/fragment/own-site/external links, network failure) and four
-  cover the performance gate (static thresholds, noise tolerance, real
-  regressions, baseline selection). The suite now has 670 tests.
+### Breaking changes
 
-## [1.2.0] - 2026-12-27
+This is a major release because some intentionally safer defaults and data
+formats are not backward compatible with 1.1.0. Code that relied on the old
+behaviour must be updated:
+
+- **Sessions:** `web.sessions` no longer has a default secret; it requires a
+  secret of at least 32 characters. Session files now store an expiry and old
+  session files are rejected, so users sign in again after upgrading.
+- **HTTP client:** `web.fetch`, `web.get` and `web.post` accept only `http://`
+  and `https://` URLs, reject redirects to other schemes and raise an error when
+  a response exceeds `max_bytes` (1 MB by default).
+- **Default error page:** without a custom 500 handler, clients receive
+  `500 - Internal server error` instead of the internal error message. Custom
+  handlers still receive `req["error"]`.
+- **SQLite BLOB values:** `sqlite.query` returns BLOB columns as raw byte
+  values (type `"unknown"`) instead of lossy UTF-8 text.
+- **Windows installer:** installation refuses a non-empty folder not created by
+  Bibo. Folders from pre-manifest 1.1.x installs are upgraded in place while
+  keeping unknown user files; uninstall removes only manifest entries.
+
+Version note: this release was briefly published as `1.2.0` and was moved to
+`2.0.0` because those changes break backward compatibility, which SemVer
+requires to be a major release.
 
 ### Security
 
@@ -93,7 +76,7 @@
   folder, and its self-delete command uses `rmdir` without `/s`.
 - **Installer metadata and signing hook:** `BiboSetup.exe` now has
   `AssemblyTitle`, `AssemblyProduct`, `AssemblyVersion`, `FileVersion` and
-  `ProductVersion` (`1.2.0`), a DPI-aware `asInvoker` application manifest, a
+  `ProductVersion` (`2.0.0`), a DPI-aware `asInvoker` application manifest, a
   Start Menu shortcut with the Bibo icon and asynchronous CLI pipe reads.
   `tools/sign_installer.py` signs the executable with `signtool` when
   `BIBO_SIGN_CERT` and `BIBO_SIGN_PASSWORD` are provided (or CI secrets
@@ -103,7 +86,7 @@
   header injection, generic 500 pages, `web.fetch` scheme and size limits,
   live server errors and threading, SQLite transactions, limits and BLOBs,
   template include loops and cache bounds, and concurrent `run()` calls. The
-  suite now has 662 tests.
+  suite gained 14 hardening tests.
 - **Static checks and installer test:** `tools/quality_check.py` checks
   Python and JSON syntax, SHA-pinned workflow actions, conflict markers,
   hardcoded session secrets and JavaScript syntax. `tools/test_installer.py`
@@ -122,14 +105,54 @@
 - **Data-driven blog and feeds:** blog posts are entries in
   `docs/website/site.bibo` `blog_posts()`. The index, post pages, RSS feeds
   (`feed.xml`, `tr/feed.xml`), sitemap and JSON-LD are generated from that
-  list. The English and Turkish v1.2.0 posts and social card were added.
+  list. The English and Turkish v2.0.0 posts and social card were added.
   `tools/make_social_card.py` documents how the 1200x630 cards are generated.
 - **Documentation:** the README was shortened from about 1,400 lines to under
   500 by moving the complete language guide to `docs/language.md` and
   `docs/tr/dil-rehberi.md`. Added `ARCHITECTURE.md`, `CONTRIBUTING.md`,
   `CODE_OF_CONDUCT.md`, `docs/grammar.md`, `docs/getting-started.md`,
-  `docs/testing-guide.md` and `docs/github/release-v1.2.0.md`. The README now
-  correctly says nineteen core Python files.
+  `docs/testing-guide.md`, `docs/versioning.md` (Turkish:
+  `docs/tr/surumlendirme.md`) and `docs/github/release-v2.0.0.md`. The README
+  now correctly says nineteen core Python files.
+- **Real VS Code Extension Host test in CI:** `tools/vscode-test/` downloads a
+  pinned VS Code 1.96.0 build with `@vscode/test-electron` and runs the
+  extension inside a real Extension Host. The test opens a `.bibo` fixture,
+  checks the `bibo` language, activates the extension, executes `bibo.runFile`
+  and `bibo.openRepl`, and confirms that both terminals appear. CI runs it
+  under `xvfb-run` in a dedicated Linux job; the lightweight fake-`vscode`
+  activation test remains for Windows and fast local runs.
+- **Website HTML, accessibility and external link checker:**
+  `tools/check_site.py` parses every generated page (except copied templates
+  under `code/`) and checks document metadata, landmarks, headings, skip links,
+  canonical URLs, 404 noindex, unique ids, image alt text, iframe titles,
+  accessible names for buttons and links, ARIA id references, form labels,
+  positive tabindex and `target=_blank` rel attributes. It verifies local
+  links, fragments and assets, maps own-site absolute URLs back to the build,
+  validates GitHub repository links against the local checkout, and requests
+  other external URLs with retries (`--external`, `--all-external`). Both CI
+  and the Website workflow run it; the blog and release templates gained skip
+  links and content pages gained proper `<h1>` headings.
+- **Runtime benchmarks and noise-robust performance gate:**
+  `tools/benchmarks/run_runtime_benchmarks.py` adds peak RSS memory cases
+  (100,000-item list and 30,000-key map via `measure_memory.py`), local HTTP
+  throughput and median/p95 latency for JSON and HTML routes against the
+  Python standard-library server, inline and inherited file template rendering
+  (300 renders each), and SQLite transactions/paged reads (2,000 inserts and
+  200 pages of 50 rows). It saves everything as JSON.
+  `tools/benchmarks/check_regression.py` and `performance_gate.json` apply
+  static caps plus same-platform baseline checks that tolerate noise by
+  requiring a metric to exceed the baseline by every tolerance at once (2x
+  factor, 8 MADs and an absolute floor). CI adds a
+  `Runtime benchmarks and performance gate` job and stores `runtime-ci.json`
+  and `runtime-gate.json` as a GitHub Actions artifact. Baselines:
+  `v2.0.0-runtime-windows.json` (Windows, Python 3.11) and
+  `v2.0.0-runtime-linux.json` (Ubuntu CI, Python 3.13) are committed so the
+  same-platform gate works on both platforms.
+- **`tests/test_check_site.py` and `tests/test_runtime_benchmarks.py`:**
+  four unit tests cover the site checker (valid pages, HTML and accessibility
+  failures, local/fragment/own-site/external links, network failure) and four
+  cover the performance gate (static thresholds, noise tolerance, real
+  regressions, baseline selection). The suite now has 670 tests.
 
 ### Changed
 
@@ -148,7 +171,7 @@
   secure cookies, header rules, generic 500 page, fetch limits and SSRF
   warning, SQLite transactions, BLOBs, limits and the no-sandbox warning for
   untrusted Bibo code.
-- **Version:** Bibo and the installer report `1.2.0`; the VS Code extension is
+- **Version:** Bibo and the installer report `2.0.0`; the VS Code extension is
   `0.7.0`.
 
 ### Fixed

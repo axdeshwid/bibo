@@ -1,7 +1,7 @@
 {
   "version": 1,
   "description": "Noise-robust regression gate for tools/benchmarks/run_runtime_benchmarks.py. Static thresholds catch catastrophic regressions on any machine; same-platform baselines add a tighter factor + MAD comparison. A case fails a same-platform check only when it exceeds every tolerance (factor, MAD band and absolute floor).",
-  "baseline_glob": "results/v1.2.0-runtime-*.json",
+  "baseline_glob": "results/v2.0.0-runtime-*.json",
   "baseline_tolerance": {
     "max_factor": 2.0,
     "mad_factor": 8.0,

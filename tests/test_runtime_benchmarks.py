@@ -139,14 +139,14 @@ class PerformanceGateTests(unittest.TestCase):
             other = sample_current()
             other["platform_key"] = "Windows-AMD64"
             other["generated_at"] = "2026-12-28T00:00:00+00:00"
-            (results / "v1.2.0-runtime-old.json").write_text(json.dumps(older), encoding="utf-8")
-            (results / "v1.2.0-runtime-new.json").write_text(json.dumps(newer), encoding="utf-8")
-            (results / "v1.2.0-runtime-windows.json").write_text(json.dumps(other), encoding="utf-8")
+            (results / "v2.0.0-runtime-old.json").write_text(json.dumps(older), encoding="utf-8")
+            (results / "v2.0.0-runtime-new.json").write_text(json.dumps(newer), encoding="utf-8")
+            (results / "v2.0.0-runtime-windows.json").write_text(json.dumps(other), encoding="utf-8")
             config_path = root / "gate.json"
             config = dict(CONFIG)
-            config["baseline_glob"] = "results/v1.2.0-runtime-*.json"
+            config["baseline_glob"] = "results/v2.0.0-runtime-*.json"
             path, payload = check_regression.load_baseline(config, config_path, "Linux-x86_64")
-            self.assertEqual(path.name, "v1.2.0-runtime-new.json")
+            self.assertEqual(path.name, "v2.0.0-runtime-new.json")
             self.assertEqual(payload["generated_at"], "2026-12-27T00:00:00+00:00")
             path, payload = check_regression.load_baseline(config, config_path, "Darwin-arm64")
             self.assertIsNone(path)

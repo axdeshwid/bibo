@@ -8,7 +8,7 @@ only Bibo and the Python standard library.
 Usage (from the project root):
 
     python tools/make_social_card.py site
-    python tools/make_social_card.py release 1.2.0 "Security, reliability and a safer installer"
+    python tools/make_social_card.py release 2.0.0 "Security, reliability and a safer installer"
     python tools/make_social_card.py release 1.0.0 "The first stable release"
 """
 

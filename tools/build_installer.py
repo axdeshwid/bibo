@@ -152,7 +152,7 @@ def find_csc() -> Path:
 def write_assembly_info(path: Path, version: str) -> None:
     parts = version.split(".")
     if not all(part.isdigit() for part in parts) or not (1 <= len(parts) <= 4):
-        raise SystemExit(f"Cannot use version {version!r} in assembly metadata; use dotted numbers like 1.2.0")
+        raise SystemExit(f"Cannot use version {version!r} in assembly metadata; use dotted numbers like 2.0.0")
     numeric = ".".join((parts + ["0", "0", "0"])[:4])
     content = (
         "using System.Reflection;\n"

@@ -11,7 +11,7 @@ The gate has two layers:
    catastrophic regressions on any machine or operating system (for example a
    template render that becomes 10x slower, a memory blow-up or a web server
    that stops serving requests).
-2. Same-platform baselines in tools/benchmarks/results/v1.2.0-runtime-*.json
+2. Same-platform baselines in tools/benchmarks/results/v2.0.0-runtime-*.json
    add a tighter regression check. A measured metric fails only when it is
    worse than the baseline by every tolerance at once: relative factor (2x),
    eight MADs from the baseline spread, and an absolute noise floor. This
@@ -222,7 +222,7 @@ class Gate:
 
 
 def load_baseline(config: dict, config_path: Path, platform_key: str) -> tuple[Path | None, dict | None]:
-    pattern = config.get("baseline_glob", "results/v1.2.0-runtime-*.json")
+    pattern = config.get("baseline_glob", "results/v2.0.0-runtime-*.json")
     paths = sorted(config_path.parent.glob(pattern))
     candidates = []
     for path in paths:

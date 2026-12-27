@@ -114,7 +114,7 @@ class SiteCheckerTests(unittest.TestCase):
                 '        <a href="https://example.com/page">Example</a>\n'
                 '        <a href="https://github.com/axdeshwid/bibo/blob/main/docs/guide.md">Guide</a>\n'
                 '        <a href="https://github.com/axdeshwid/bibo/tree/main/examples">Examples</a>\n'
-                '        <a href="https://github.com/axdeshwid/bibo/releases/tag/v1.2.0">Release</a>\n'
+                '        <a href="https://github.com/axdeshwid/bibo/releases/tag/v2.0.0">Release</a>\n'
                 '        <a href="https://github.com/axdeshwid/bibo/blob/main/docs/missing.md">Missing guide</a>\n'
             )
         )
@@ -123,7 +123,7 @@ class SiteCheckerTests(unittest.TestCase):
             (root / "docs").mkdir(parents=True)
             (root / "examples").mkdir()
             (root / "docs" / "guide.md").write_text("# Guide\n", encoding="utf-8")
-            (root / "CHANGELOG.md").write_text("## [1.2.0] - 2026-12-27\n", encoding="utf-8")
+            (root / "CHANGELOG.md").write_text("## [2.0.0] - 2026-12-27\n", encoding="utf-8")
             site = self.make_site(Path(folder), {"index.html": page})
             requested = []
 

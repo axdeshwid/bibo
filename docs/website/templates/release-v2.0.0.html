@@ -64,7 +64,8 @@
         <article class="post-section">
             <div class="post-wrap">
                 <div class="post">
-                    <p>Bibo {{ release_version }} is a hardening release. It adds no new syntax to learn: instead it makes the web toolkit, the Windows installer, the test pipeline and the website safer and easier to trust.</p>
+                    <p>Bibo {{ release_version }} is a major hardening release. It adds no new syntax to learn: instead it makes the web toolkit, the Windows installer, the test pipeline and the website safer and easier to trust.</p>
+                    <p>It is a major version because safer session, <code>web.fetch</code>, default 500, SQLite BLOB and installer-folder defaults are not backward compatible with 1.1.0. The release was briefly labelled 1.2.0 and moved to 2.0.0 to follow semantic versioning.</p>
 
                     <p>You can get {{ release_version }} from the release page or check your version in a new terminal:</p>
 
@@ -87,7 +88,9 @@ Bibo {{ release_version }}</code></pre>
                         <li>New hardening tests cover sessions, cookies, header injection, <code>web.fetch</code>, generic 500 pages, SQLite transactions and BLOBs, template loops, cache limits and concurrent <code>run()</code> calls.</li>
                         <li><code>tools/quality_check.py</code> checks Python and JSON syntax, pinned GitHub Actions, leftover conflict markers and JavaScript syntax.</li>
                         <li><code>tools/test_installer.py</code> builds, installs, upgrades, uninstalls and attacks the installer in temporary folders without touching the registry or PATH.</li>
-                        <li>CI runs on Ubuntu (Python 3.10 to 3.14, with coverage on 3.13), Windows (3.10, 3.13 and 3.14) and macOS. Every workflow action is pinned to a full commit SHA. The website workflow runs the tests before it publishes, and CodeQL plus Dependabot keep an eye on the repository.</li>
+                        <li>CI runs on Ubuntu (Python 3.10 to 3.14, with coverage on 3.13), Windows (3.10, 3.13 and 3.14) and macOS, plus a Linux VS Code Extension Host job and a runtime-benchmark performance-gate job. Every workflow action is pinned to a full commit SHA. The website workflow runs the tests and site checks before it publishes, and CodeQL plus Dependabot keep an eye on the repository.</li>
+                        <li><code>tools/vscode-test/</code> downloads pinned VS Code 1.96.0 and tests the extension's Run and REPL commands in a real Extension Host. <code>tools/check_site.py</code> checks HTML, accessibility, local links and external URLs. The suite has 670 tests.</li>
+                        <li><code>tools/benchmarks/run_runtime_benchmarks.py</code> measures peak RSS memory, web throughput and latency, template rendering and SQLite. Same-platform baselines and static caps guard against real slowdowns without failing on shared-runner noise; JSON results are stored as a CI artifact.</li>
                     </ul>
 
                     <h2 id="a-stronger-website-and-editor-experience">A stronger website and editor experience</h2>
@@ -95,7 +98,7 @@ Bibo {{ release_version }}</code></pre>
                     <p>The VS Code extension is now 0.7.0. It has Marketplace metadata and an icon, and its Code Runner entry uses the resolved launcher path (the setting, the project <code>bibo.cmd</code> or the installer folder) instead of requiring <code>bibo</code> on PATH.</p>
 
                     <h2 id="upgrading-from-1-1-0">Upgrading from 1.1.0</h2>
-                    <p>Web apps that call <code>web.sessions(app, folder, secret)</code> should make sure the secret is at least 32 characters. Existing session files are invalidated because the stored format now includes an expiry; users simply sign in again. See the <a href="{{ github }}/blob/main/docs/web.md">web guide</a> and <a href="{{ github }}/blob/main/CHANGELOG.md">changelog</a> for details.</p>
+                    <p>Web apps that call <code>web.sessions(app, folder, secret)</code> should make sure the secret is at least 32 characters. Existing session files are invalidated because the stored format now includes an expiry; users simply sign in again. <code>web.fetch</code> now rejects non-HTTP(S) URLs and responses over <code>max_bytes</code>, the default 500 page no longer exposes internal messages, and SQLite BLOBs return raw bytes. The installer refuses a non-empty folder not created by Bibo. See the <a href="{{ github }}/blob/main/docs/web.md">web guide</a>, the <a href="{{ github }}/blob/main/docs/github/release-v2.0.0.md">release notes</a> and the <a href="{{ github }}/blob/main/CHANGELOG.md">changelog</a> for details.</p>
                 </div>
             </div>
         </article>

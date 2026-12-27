@@ -32,7 +32,7 @@ Light/Dark/System choice once for the main site and the blog.
   page with the Bibo Blog header and theme switch, a short hero
   (`[ Bibo Blog ]` kicker, Space Grotesk headline and Manrope summary), three
   pill links and a card-based **Latest posts** list. The list is generated from
-  `blog_posts()` in `site.bibo`; it currently shows **Bibo 1.2.0: a security
+  `blog_posts()` in `site.bibo`; it currently shows **Bibo 2.0.0: a security
   and reliability release** (`27 Dec 2026`) and **Announcing Bibo 1.0.0**
   (`26 Dec 2026`), with Turkish versions on the `tr/` side. Every post page
   includes Open Graph and Twitter `summary_large_image` tags, a canonical URL,
@@ -44,8 +44,8 @@ Light/Dark/System choice once for the main site and the blog.
   (Manrope and Space Grotesk woff2 files with their OFL license texts),
   `assets/release-theme.js` switches the theme and saves it in local storage,
   and the footer icons are in `assets/icons/`. The v1.0.0 post uses
-  `assets/release-v1.0.0-card.png`; the v1.2.0 post uses
-  `assets/release-v1.2.0-card.png`. Both are 1200x630 and can be regenerated
+  `assets/release-v1.0.0-card.png`; the v2.0.0 post uses
+  `assets/release-v2.0.0-card.png`. Both are 1200x630 and can be regenerated
   with `tools/make_social_card.py` (optional Pillow). The old
   `releases/v1.0.0.html` and `tr/releases/v1.0.0.html` pages redirect to the
   blog post and keep the card tags for old links. The main site navigation has
@@ -97,10 +97,10 @@ browser, so they work on GitHub Pages without a server. The real apps live in
 - `docs/website/templates/`: every page template: `base.html`, `index.html`,
   `timeline.html`, `showcase.html`, `comparisons.html`, `learn.html`,
   `404.html`, `blog-index.html`, `release-v1.0.0.html`,
-  `release-v1.2.0.html`, `release-redirect.html`, the Turkish templates in
+  `release-v2.0.0.html`, `release-redirect.html`, the Turkish templates in
   `tr/` (`base.html`, `index.html`, `timeline.html`, `showcase.html`,
   `comparisons.html`, `learn.html`, `404.html`, `blog-index.html`,
-  `release-v1.0.0.html`, `release-v1.2.0.html`), and the preview pages
+  `release-v1.0.0.html`, `release-v2.0.0.html`), and the preview pages
   `previews/hello-site.html`, `previews/notes.html`,
   `previews/bibo-website.html` and `previews/web-hardening.html`. The blog
   index and release post templates are full standalone documents (they do not
@@ -108,7 +108,7 @@ browser, so they work on GitHub Pages without a server. The real apps live in
   footer; `release-redirect.html` is the small redirect page used by the
   `/releases/v1.0.0.html` URLs.
 - `docs/website/assets/`: shared CSS, JavaScript, logo, favicon, the
-  `release-v1.0.0-card.png`, `release-v1.2.0-card.png` and `social-card.png`
+  `release-v1.0.0-card.png`, `release-v2.0.0-card.png` and `social-card.png`
   social cards, `release.css` (the shared Bibo header, theme variables, fonts,
   blog landing cards, release post hero and dark teal footer), `site.css`
   (cards, hero, stats, showcase, tables, timeline, code browser and snippets

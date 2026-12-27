@@ -190,7 +190,7 @@ namespace BiboSetup
 
         public static bool IsLegacyInstall(string dir)
         {
-            // Installers before 1.2.0 did not write a manifest. Recognise their
+            // Installers before 2.0.0 did not write a manifest. Recognise their
             // folder by the three files every old installation had, so the new
             // installer can update it in place without deleting unknown files.
             return File.Exists(Path.Combine(dir, "bibo.cmd")) &&

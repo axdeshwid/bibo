@@ -41,9 +41,9 @@ The saved results in `results/` are:
 - `v1.0.0-python.json` and `v1.0.0-vm.json`: current v1.0.0 results with the
   launcher protocol, 9 measured runs and 2 warm-ups (fast backend) or 5 runs
   and 1 warm-up (VM).
-- `v1.2.0-runtime-windows.json`: runtime benchmark baseline from Windows for
+- `v2.0.0-runtime-windows.json`: runtime benchmark baseline from Windows for
   memory, web, templates and SQLite.
-- `v1.2.0-runtime-linux.json`: the same runtime benchmark baseline from Ubuntu
+- `v2.0.0-runtime-linux.json`: the same runtime benchmark baseline from Ubuntu
   CI (when present), used by the same-platform performance gate.
 
 ## Results (v1.0.0, Windows, Python 3.11.6)
@@ -162,7 +162,7 @@ Each group can also be selected with `--groups memory,web,template,sqlite`:
   paged reads of 50 rows (10,000 row maps) in an in-memory database, compared
   with direct `sqlite3` doing the same work. Reports best/median/MAD/p95.
 
-Local Windows result (`v1.2.0-runtime-windows.json`, Python 3.11.6):
+Local Windows result (`v2.0.0-runtime-windows.json`, Python 3.11.6):
 
 | Case | Bibo | Python 3.11 | Ratio |
 |---|---:|---:|---:|
@@ -174,7 +174,7 @@ Local Windows result (`v1.2.0-runtime-windows.json`, Python 3.11.6):
 | Template file, 300 renders | 1.589 s | 0.090 s | 17.6x |
 | SQLite 2,000 inserts + 200 pages | 0.176 s | 0.094 s | 1.9x |
 
-Ubuntu CI result (`v1.2.0-runtime-linux.json`, Python 3.13.18, `Linux-x86_64`):
+Ubuntu CI result (`v2.0.0-runtime-linux.json`, Python 3.13.18, `Linux-x86_64`):
 
 | Case | Bibo | Python 3.13 | Ratio |
 |---|---:|---:|---:|
@@ -194,7 +194,7 @@ Ubuntu CI result (`v1.2.0-runtime-linux.json`, Python 3.13.18, `Linux-x86_64`):
    peak or Bibo/Python RSS ratio, web throughput floor and p95 cap plus
    relative throughput/p95 limits, template/SQLite median caps and
    Bibo/Python ratios.
-2. **Same-platform baseline tolerance**: when `v1.2.0-runtime-*.json` matches
+2. **Same-platform baseline tolerance**: when `v2.0.0-runtime-*.json` matches
    the current `platform_key` (for example `Linux-x86_64`), a metric fails only
    when it is worse than the baseline by every tolerance at once: more than 2x
    the baseline, more than 8 baseline MADs away, and more than the absolute
@@ -207,7 +207,7 @@ CI runs the benchmarks and the gate in the `Runtime benchmarks and performance
 gate` job, writes `runtime-ci.json` and `runtime-gate.json`, and stores both as
 a GitHub Actions artifact (`runtime-benchmarks-<run number>`, 14 days). To add
 a baseline for a new platform, run the two commands above on that platform and
-commit the result as `tools/benchmarks/results/v1.2.0-runtime-<platform>.json`.
+commit the result as `tools/benchmarks/results/v2.0.0-runtime-<platform>.json`.
 `tests/test_runtime_benchmarks.py` checks the gate logic with synthetic
 results: within-noise variation passes, real regressions fail, and baseline
 selection uses the newest same-platform file.

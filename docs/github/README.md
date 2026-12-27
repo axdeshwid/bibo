@@ -10,7 +10,7 @@ Turkish guides and the Turkish announcement are in [`docs/tr/`](../tr/).
 | File | What it is for |
 |---|---|
 | `repo-about.md` | Repository "About" description and topics |
-| `release-v1.2.0.md` | Release notes for v1.2.0 (also upload `dist/BiboSetup.exe` and `dist/bibo-0.7.0.vsix` as assets) |
+| `release-v2.0.0.md` | Release notes for v2.0.0 (also upload `dist/BiboSetup.exe` and `dist/bibo-0.7.0.vsix` as assets) |
 | `release-v1.1.0.md` | Release notes for v1.1.0 |
 | `release-v1.0.0.md` | Release notes for v1.0.0 |
 | `release-v0.12.0.md` | Release notes for v0.12.0 |
@@ -27,7 +27,7 @@ Turkish guides and the Turkish announcement are in [`docs/tr/`](../tr/).
 | `release-v0.3.0.md` | Release notes for v0.3.0 |
 | `release-v0.2.0.md` | Release notes for v0.2.0 |
 | `release-v0.1.0.md` | Release notes for v0.1.0 |
-| `announcement.md` | Release post for v1.1.0 (English; Turkish in `docs/tr/announcement.md`); the v1.2.0 announcement is the blog post at `blog/2026/12/27/Bibo-1.2.0/` |
+| `announcement.md` | Release post for v1.1.0 (English; Turkish in `docs/tr/announcement.md`); the v2.0.0 announcement is the blog post at `blog/2026/12/27/Bibo-2.0.0/` |
 
 ## Order of operations
 

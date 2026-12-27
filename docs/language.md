@@ -808,7 +808,7 @@ Bibo's web style is intentionally different from Python frameworks: no classes a
 Run `bibo` (or `python -m bibo` in the source folder) with no arguments to open the REPL. It runs each line as you type it and prints expression results:
 
 ```text
-Bibo 1.2.0 - interactive shell
+Bibo 2.0.0 - interactive shell
 Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit.
 Try: print("Hello!")   or   2 + 3 * 4   or   import math
 Tip: blocks use { }, indentation is free, and a line ending in an
@@ -910,7 +910,7 @@ try {
 }
 ```
 
-### Limitations (v1.2.0)
+### Limitations (v2.0.0)
 
 - Editor support is a VS Code extension only. Other editors show `.bibo` files as plain text.
 - No tuples. Sets exist (`{1, 2}`, `set()`); maps always use string keys and `maps.items` returns `[key, value]` lists.
