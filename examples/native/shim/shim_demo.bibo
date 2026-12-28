@@ -1,0 +1,40 @@
+# Call the C shim functions through the native module.
+#
+# Build the shared library first (see README.md in this folder), then:
+#
+#   bibo run shim_demo.bibo path/to/libbibo_shim.so
+#   bibo run shim_demo.bibo path/to/bibo_shim.dll
+
+import native
+
+if len(args) < 1 {
+    print("usage: bibo run shim_demo.bibo <path-to-shim-library>")
+    exit(2)
+}
+
+shim = native.load(args[0])
+version = native.function(shim, "bibo_shim_version", "string", [])
+add = native.function(shim, "bibo_shim_add", "int", ["int", "int"])
+clamp = native.function(shim, "bibo_shim_clamp", "int", ["int", "int", "int"])
+
+Point = native.struct({"x": "int", "y": "double"})
+point_value = native.function(shim, "bibo_shim_point_value", "double", [native.pointer(Point)])
+sum_values = native.function(shim, "bibo_shim_sum", "int", [native.pointer("int"), "int"])
+
+print("version:", native.call(version))
+print("add(2, 3):", native.call(add, [2, 3]))
+print("clamp(15, 0, 10):", native.call(clamp, [15, 0, 10]))
+
+point = native.new(Point)
+native.set(point, "x", 4)
+native.set(point, "y", 1.5)
+print("point value:", native.call(point_value, [point]))
+
+values = native.buffer(16)
+base = native.address(values)
+i = 0
+for value in [10, 20, 30, 40] {
+    native.write_value("int", base + i * 4, value)
+    i = i + 1
+}
+print("sum([10, 20, 30, 40]):", native.call(sum_values, [values, 4]))

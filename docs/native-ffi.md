@@ -146,13 +146,23 @@ conversion as declared functions; callbacks accept positional arguments only.
   Windows or `ioctl` on Linux through the system C library).
 - **Compiled shims:** when a library needs a wrapper compiled with its headers,
   write a small C shim that exposes plain C ABI functions and load that shim
-  with `native`. The v2.9 tooling is planned to include a C stub template under
-  `examples/native/`.
+  with `native`. `examples/native/shim/` contains a ready-to-copy template
+  (`bibo_shim.h`, `bibo_shim.c`), build commands for Linux, macOS and Windows,
+  and `shim_demo.bibo`, which declares and calls every function through
+  `native`. `tests/test_v25.py` compiles the shim and runs the demo on both
+  engines when a C compiler is available.
 - **Kernel-mode drivers:** a kernel driver needs C or Rust, kernel headers,
   signing and privileged installation. Bibo does not run in kernel mode. The
   supported path is a C kernel driver plus a Bibo user-space control tool that
-  talks to the driver through `native`. This is a real, documented workflow;
-  pure Bibo cannot produce a signed kernel driver.
+  talks to the driver through `native`. `examples/native/driver/` contains the
+  complete workflow: `protocol.h` with the ioctl codes and request structure,
+  a Linux misc device kernel module skeleton (`bibo_demo_driver.c` with
+  `Makefile`), a Windows driver outline in `README.md`, a user-space mock
+  library (`mock_device.c`) and the Bibo control tool `device_control.bibo`.
+  The tool uses `ioctl` on Linux, `DeviceIoControl` on Windows and `--mock` for
+  development without a driver; its `demo`, `read`, `write`, `reset` and
+  `version` commands are covered on both engines. Pure Bibo cannot produce a
+  signed kernel driver.
 
 ## Errors and limits
 

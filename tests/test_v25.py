@@ -6,9 +6,126 @@ import ctypes.util
 import io
 import json
 import os
+import platform
+import shutil
+import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 
 from bibo import BiboError, run
+from bibo.errors import BiboExit
+
+EXAMPLES = Path(__file__).resolve().parent.parent / "examples" / "native"
+
+
+def c_compiler() -> "str | None":
+    for name in ("cc", "gcc", "clang"):
+        found = shutil.which(name)
+        if found:
+            return found
+    return None
+
+
+def build_shared(compiler: str, source: Path, output: Path) -> None:
+    command = [compiler, "-shared", "-fPIC", "-O2", "-o", str(output), str(source)]
+    completed = subprocess.run(
+        command,
+        cwd=str(source.parent),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=120,
+    )
+    if completed.returncode != 0:
+        raise AssertionError(
+            f"could not compile {source.name}: {completed.stdout}\n{completed.stderr}"
+        )
+
+
+def find_vcvars() -> "Path | None":
+    if os.name != "nt":
+        return None
+    vswhere = (
+        Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"))
+        / "Microsoft Visual Studio"
+        / "Installer"
+        / "vswhere.exe"
+    )
+    if not vswhere.is_file():
+        return None
+    completed = subprocess.run(
+        [
+            str(vswhere),
+            "-latest",
+            "-products",
+            "*",
+            "-requires",
+            "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+            "-property",
+            "installationPath",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    lines = completed.stdout.strip().splitlines() if completed.returncode == 0 else []
+    if not lines or not lines[0].strip():
+        return None
+    vcvars = Path(lines[0].strip()) / "VC" / "Auxiliary" / "Build" / "vcvars64.bat"
+    return vcvars if vcvars.is_file() else None
+
+
+def build_shared_msvc(vcvars: Path, source: Path, output: Path) -> None:
+    command = f'call "{vcvars}" >nul && cl /nologo /LD /O2 /Fe:"{output}" "{source}"'
+    completed = subprocess.run(
+        command,
+        shell=True,
+        cwd=str(output.parent),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=180,
+    )
+    if completed.returncode != 0:
+        raise AssertionError(
+            f"could not compile {source.name}: {completed.stdout}\n{completed.stderr}"
+        )
+
+
+def shared_name(stem: str) -> str:
+    if platform.system() == "Windows":
+        return stem + ".dll"
+    if platform.system() == "Darwin":
+        return stem + ".dylib"
+    return stem + ".so"
+
+
+def run_example(path: Path, arguments: "list[str]", backend: str):
+    out = io.StringIO()
+    try:
+        run(
+            path.read_text(encoding="utf-8"),
+            stdout=out,
+            stdin=io.StringIO(""),
+            backend=backend,
+            base_dir=str(path.parent),
+            argv=arguments,
+        )
+        return ("ok", out.getvalue())
+    except BiboExit as stop:
+        return ("exit", out.getvalue(), stop.code)
+    except BiboError as error:
+        return ("error", out.getvalue(), error.kind, error.message, error.line, tuple(error.trace))
+
+
+def both_example(test: unittest.TestCase, path: Path, arguments: "list[str]"):
+    fast = run_example(path, arguments, "python")
+    vm = run_example(path, arguments, "vm")
+    test.assertEqual(fast, vm, msg=f"{path.name} {arguments}")
+    return fast
 
 
 def library_name() -> str:
@@ -235,6 +352,103 @@ print(sorted_values)
             with self.subTest(source=source):
                 result = both_error(self, source)
                 self.assertIn(needle, result[3])
+
+
+class NativeShimAndDriverTests(unittest.TestCase):
+    def test_driver_control_usage_and_validation_errors(self):
+        control = EXAMPLES / "driver" / "device_control.bibo"
+        usage = both_example(self, control, [])
+        self.assertEqual(usage[0], "exit")
+        self.assertEqual(usage[2], 2)
+        self.assertIn("usage: bibo run device_control.bibo", usage[1])
+        cases = [
+            (["bogus"], "unknown command 'bogus'"),
+            (["--mock", "a", "--device", "b", "demo"], "use either --mock or --device"),
+            (["read"], "read needs one register number."),
+            (["read", "abc"], "register must be a whole number from 0 to 4294967295, got 'abc'."),
+            (["read", "2.5"], "register must be a whole number from 0 to 4294967295, got '2.5'."),
+            (["read", "8"], "register must be from 0 to 7."),
+            (["write", "1"], "write needs a register number and a value."),
+            (["write", "1", "-1"], "value must be a whole number from 0 to 4294967295, got '-1'."),
+            (["write", "1", "4294967296"], "value must be a whole number from 0 to 4294967295"),
+            (["version", "x"], "version takes no arguments."),
+            (["reset", "x"], "reset takes no arguments."),
+            (["demo", "x"], "demo takes no arguments."),
+            (["--mock", "bibo_no_such_mock_library_xyz", "version"], "native.load could not open"),
+        ]
+        for arguments, needle in cases:
+            with self.subTest(arguments=arguments):
+                result = both_example(self, control, arguments)
+                self.assertEqual(result[0], "error", msg=repr(result))
+                self.assertIn(needle, result[3])
+
+    def test_shim_and_mock_with_c_compiler(self):
+        compiler = c_compiler()
+        vcvars = find_vcvars() if compiler is None else None
+        if compiler is None and vcvars is None:
+            self.skipTest("no C compiler (cc, gcc, clang or MSVC) is installed")
+
+        def build(source: Path, output: Path) -> None:
+            if compiler is not None:
+                build_shared(compiler, source, output)
+            else:
+                assert vcvars is not None
+                build_shared_msvc(vcvars, source, output)
+
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+            temp = Path(folder)
+            shim_library = temp / shared_name("bibo_shim")
+            build(EXAMPLES / "shim" / "bibo_shim.c", shim_library)
+            result = both_example(self, EXAMPLES / "shim" / "shim_demo.bibo", [str(shim_library)])
+            self.assertEqual(result[0], "ok", msg=repr(result))
+            self.assertEqual(
+                result[1],
+                "version: bibo-shim 1.0\n"
+                "add(2, 3): 5\n"
+                "clamp(15, 0, 10): 10\n"
+                "point value: 5.5\n"
+                "sum([10, 20, 30, 40]): 100\n",
+            )
+            no_args = both_example(self, EXAMPLES / "shim" / "shim_demo.bibo", [])
+            self.assertEqual(no_args[0], "exit")
+            self.assertEqual(no_args[2], 2)
+            self.assertIn("usage:", no_args[1])
+
+            mock_library = temp / shared_name("bibo_mock_device")
+            build(EXAMPLES / "driver" / "mock_device.c", mock_library)
+            control = EXAMPLES / "driver" / "device_control.bibo"
+            demo = both_example(self, control, ["--mock", str(mock_library), "demo"])
+            self.assertEqual(demo[0], "ok", msg=repr(demo))
+            self.assertEqual(
+                demo[1],
+                "version: bibo-demo 1.0\n"
+                "reset: ok\n"
+                "write reg 0 = 255\n"
+                "read reg 0: 255\n"
+                "read reg 3: 1234\n"
+                "serial reg 7: 45488\n"
+                "read-only: driver reported that register 7 is read-only.\n"
+                "read reg 0 after reset: 0\n",
+            )
+            self.assertEqual(
+                both_example(self, control, ["--mock", str(mock_library), "read", "7"]),
+                ("ok", "45488\n"),
+            )
+            self.assertEqual(
+                both_example(self, control, ["--mock", str(mock_library), "write", "5", "77"]),
+                ("ok", "wrote 77 to register 5\n"),
+            )
+            self.assertEqual(
+                both_example(self, control, ["--mock", str(mock_library), "version"]),
+                ("ok", "bibo-demo 1.0\n"),
+            )
+            self.assertEqual(
+                both_example(self, control, ["--mock", str(mock_library), "reset"]),
+                ("ok", "reset: ok\n"),
+            )
+            readonly = both_example(self, control, ["--mock", str(mock_library), "write", "7", "1"])
+            self.assertEqual(readonly[0], "error")
+            self.assertIn("driver reported that register 7 is read-only.", readonly[3])
 
 
 if __name__ == "__main__":

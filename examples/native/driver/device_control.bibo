@@ -1,0 +1,389 @@
+# Driver control tool example: talk to a kernel driver through ioctl (Linux)
+# or DeviceIoControl (Windows) using the native module. A user-space mock
+# library with the same protocol lets you run and test the tool without a
+# kernel driver.
+#
+#   bibo run device_control.bibo --mock path/to/libbibo_mock_device.so demo
+#   bibo run device_control.bibo --device /dev/bibo_demo0 version
+#   bibo run device_control.bibo --device \\.\BiboDemo0 read 0
+#
+# Commands: version, read <reg>, write <reg> <value>, reset, demo
+
+import native
+import py
+import text
+
+IOCTL_GET_VERSION = 2048
+IOCTL_READ_REG = 2049
+IOCTL_WRITE_REG = 2050
+IOCTL_RESET = 2051
+REGISTER_COUNT = 8
+REQUEST_SIZE = 16
+VERSION_SIZE = 32
+
+
+fn usage() {
+    print("usage: bibo run device_control.bibo [--mock <library>] [--device <path>] <command> [arguments]")
+    print("commands: version, read <reg>, write <reg> <value>, reset, demo")
+}
+
+
+fn decode_trimmed(buffer) {
+    trimmed = []
+    stopped = false
+    for value in native.bytes(buffer) {
+        if not stopped {
+            if value == 0 {
+                stopped = true
+            } else {
+                append(trimmed, value)
+            }
+        }
+    }
+    builtins = py.load("builtins")
+    result = ""
+    for value in trimmed {
+        result = result + py.call(builtins, "chr", [value])
+    }
+    return result
+}
+
+
+fn parse_uint(raw, label) {
+    message = label + " must be a whole number from 0 to 4294967295, got '" + raw + "'."
+    if not is_number(raw) {
+        error(message)
+    }
+    if text.contains(raw, ".") or text.contains(raw, "e") or text.contains(raw, "E") {
+        error(message)
+    }
+    value = num(raw)
+    if value < 0 or value > 4294967295 {
+        error(message)
+    }
+    return value
+}
+
+
+fn open_mock(path) {
+    library = native.load(path)
+    open_function = native.function(library, "mock_device_open", "pointer", [])
+    ioctl_function = native.function(library, "mock_device_ioctl", "int", ["pointer", "uint", "pointer", "uint", "pointer", "uint", "pointer"])
+    close_function = native.function(library, "mock_device_close", "void", ["pointer"])
+    handle = native.call(open_function, [])
+    if handle == 0 {
+        error("mock_device_open returned a null handle.")
+    }
+    return {
+        "kind": "mock",
+        "handle": handle,
+        "ioctl": ioctl_function,
+        "close": close_function,
+        "returned": native.buffer(4),
+    }
+}
+
+
+fn open_windows(path) {
+    kernel32 = native.load("kernel32")
+    create_file = native.function(kernel32, "CreateFileA", "pointer", ["string", "uint", "uint", "pointer", "uint", "uint", "pointer"])
+    device_io = native.function(kernel32, "DeviceIoControl", "int", ["pointer", "uint", "pointer", "uint", "pointer", "uint", "pointer", "pointer"])
+    close_handle = native.function(kernel32, "CloseHandle", "int", ["pointer"])
+    handle = native.call(create_file, [path, 3221225472, 0, null, 3, 0, null])
+    if handle == 0 or handle >= 4294967295 {
+        error("could not open device '" + path + "'. Load the driver or pass --mock <library>.")
+    }
+    return {
+        "kind": "windows",
+        "handle": handle,
+        "device_io": device_io,
+        "close": close_handle,
+        "returned": native.buffer(4),
+    }
+}
+
+
+fn open_linux(path) {
+    library_name = py.call(py.load("ctypes.util"), "find_library", ["c"])
+    if library_name == null {
+        library_name = "libc.so.6"
+    }
+    libc = native.load(library_name)
+    open_function = native.function(libc, "open", "int", ["string", "int"])
+    ioctl_function = native.function(libc, "ioctl", "int", ["int", "ulong", "pointer"])
+    close_function = native.function(libc, "close", "int", ["int"])
+    fd = native.call(open_function, [path, 2])
+    if fd < 0 {
+        error("could not open device '" + path + "' (errno " + str(native.errno()) + "). Load the driver or pass --mock <library>.")
+    }
+    return {"kind": "linux", "fd": fd, "ioctl": ioctl_function, "close": close_function}
+}
+
+
+fn open_transport(mock_path, device_path) {
+    if mock_path != null {
+        return open_mock(mock_path)
+    }
+    path = device_path
+    if path == null {
+        os = py.load("os")
+        if py.attr(os, "name") == "nt" {
+            path = "\\\\.\\BiboDemo0"
+        } else {
+            path = "/dev/bibo_demo0"
+        }
+    }
+    os = py.load("os")
+    if py.attr(os, "name") == "nt" {
+        return open_windows(path)
+    }
+    system = py.load("sys")
+    if py.attr(system, "platform") != "linux" {
+        error("real device access uses ioctl on Linux and DeviceIoControl on Windows; on this platform use --mock <library>.")
+    }
+    return open_linux(path)
+}
+
+
+fn get_version(transport) {
+    version_buffer = native.buffer(VERSION_SIZE)
+    kind = transport["kind"]
+    if kind == "mock" {
+        result = native.call(transport["ioctl"], [transport["handle"], IOCTL_GET_VERSION, null, 0, version_buffer, VERSION_SIZE, transport["returned"]])
+        if result != 0 {
+            error("mock device GET_VERSION failed with code " + str(result) + ".")
+        }
+    } else if kind == "windows" {
+        ok = native.call(transport["device_io"], [transport["handle"], IOCTL_GET_VERSION, null, 0, version_buffer, VERSION_SIZE, transport["returned"], null])
+        if ok == 0 {
+            error("DeviceIoControl GET_VERSION failed.")
+        }
+    } else {
+        result = native.call(transport["ioctl"], [transport["fd"], IOCTL_GET_VERSION, version_buffer])
+        if result < 0 {
+            error("ioctl GET_VERSION failed (errno " + str(native.errno()) + ").")
+        }
+    }
+    return decode_trimmed(version_buffer)
+}
+
+
+fn check_status(request) {
+    status = native.get(request, "status")
+    if status == 1 {
+        error("driver reported an invalid register.")
+    }
+    if status == 2 {
+        error("driver reported that register " + str(native.get(request, "reg")) + " is read-only.")
+    }
+    if status != 0 {
+        error("driver reported status " + str(status) + ".")
+    }
+}
+
+
+fn read_register(transport, request, reg) {
+    native.set(request, "reg", reg)
+    native.set(request, "value", 0)
+    native.set(request, "status", 0)
+    native.set(request, "count", 0)
+    kind = transport["kind"]
+    if kind == "mock" {
+        result = native.call(transport["ioctl"], [transport["handle"], IOCTL_READ_REG, request, REQUEST_SIZE, request, REQUEST_SIZE, transport["returned"]])
+        if result != 0 {
+            error("mock device READ_REG failed with code " + str(result) + ".")
+        }
+    } else if kind == "windows" {
+        ok = native.call(transport["device_io"], [transport["handle"], IOCTL_READ_REG, request, REQUEST_SIZE, request, REQUEST_SIZE, transport["returned"], null])
+        if ok == 0 {
+            error("DeviceIoControl READ_REG failed.")
+        }
+    } else {
+        result = native.call(transport["ioctl"], [transport["fd"], IOCTL_READ_REG, request])
+        if result < 0 {
+            error("ioctl READ_REG failed (errno " + str(native.errno()) + ").")
+        }
+    }
+    check_status(request)
+    return native.get(request, "value")
+}
+
+
+fn write_register(transport, request, reg, value) {
+    native.set(request, "reg", reg)
+    native.set(request, "value", value)
+    native.set(request, "status", 0)
+    native.set(request, "count", 0)
+    kind = transport["kind"]
+    if kind == "mock" {
+        result = native.call(transport["ioctl"], [transport["handle"], IOCTL_WRITE_REG, request, REQUEST_SIZE, request, REQUEST_SIZE, transport["returned"]])
+        if result != 0 {
+            error("mock device WRITE_REG failed with code " + str(result) + ".")
+        }
+    } else if kind == "windows" {
+        ok = native.call(transport["device_io"], [transport["handle"], IOCTL_WRITE_REG, request, REQUEST_SIZE, request, REQUEST_SIZE, transport["returned"], null])
+        if ok == 0 {
+            error("DeviceIoControl WRITE_REG failed.")
+        }
+    } else {
+        result = native.call(transport["ioctl"], [transport["fd"], IOCTL_WRITE_REG, request])
+        if result < 0 {
+            error("ioctl WRITE_REG failed (errno " + str(native.errno()) + ").")
+        }
+    }
+    check_status(request)
+}
+
+
+fn reset_device(transport, request) {
+    kind = transport["kind"]
+    if kind == "mock" {
+        result = native.call(transport["ioctl"], [transport["handle"], IOCTL_RESET, null, 0, null, 0, transport["returned"]])
+        if result != 0 {
+            error("mock device RESET failed with code " + str(result) + ".")
+        }
+    } else if kind == "windows" {
+        ok = native.call(transport["device_io"], [transport["handle"], IOCTL_RESET, null, 0, null, 0, transport["returned"], null])
+        if ok == 0 {
+            error("DeviceIoControl RESET failed.")
+        }
+    } else {
+        result = native.call(transport["ioctl"], [transport["fd"], IOCTL_RESET, null])
+        if result < 0 {
+            error("ioctl RESET failed (errno " + str(native.errno()) + ").")
+        }
+    }
+}
+
+
+fn close_transport(transport) {
+    if transport["kind"] == "linux" {
+        native.call(transport["close"], [transport["fd"]])
+    } else {
+        native.call(transport["close"], [transport["handle"]])
+    }
+}
+
+
+fn run_demo(transport, request) {
+    print("version:", get_version(transport))
+    reset_device(transport, request)
+    print("reset: ok")
+    write_register(transport, request, 0, 255)
+    print("write reg 0 = 255")
+    print("read reg 0:", read_register(transport, request, 0))
+    write_register(transport, request, 3, 1234)
+    print("read reg 3:", read_register(transport, request, 3))
+    print("serial reg 7:", read_register(transport, request, 7))
+    message = ""
+    try {
+        write_register(transport, request, 7, 1)
+    } catch err {
+        message = err.message
+    }
+    if message == "" {
+        error("expected register 7 to be read-only.")
+    }
+    print("read-only:", message)
+    reset_device(transport, request)
+    print("read reg 0 after reset:", read_register(transport, request, 0))
+}
+
+
+if len(args) < 1 {
+    usage()
+    exit(2)
+}
+
+mock_path = null
+device_path = null
+command = ""
+command_arguments = []
+index = 0
+while index < len(args) {
+    argument = args[index]
+    if argument == "--mock" {
+        index = index + 1
+        if index >= len(args) {
+            error("--mock needs a library path.")
+        }
+        mock_path = args[index]
+    } else if argument == "--device" {
+        index = index + 1
+        if index >= len(args) {
+            error("--device needs a device path.")
+        }
+        device_path = args[index]
+    } else if argument == "--help" or argument == "-h" {
+        usage()
+        exit(0)
+    } else if command == "" {
+        command = argument
+    } else {
+        append(command_arguments, argument)
+    }
+    index = index + 1
+}
+
+if mock_path != null and device_path != null {
+    error("use either --mock or --device, not both.")
+}
+if command == "" {
+    usage()
+    exit(2)
+}
+
+reg = 0
+value = 0
+if command == "version" {
+    if len(command_arguments) != 0 {
+        error("version takes no arguments.")
+    }
+} else if command == "read" {
+    if len(command_arguments) != 1 {
+        error("read needs one register number.")
+    }
+    reg = parse_uint(command_arguments[0], "register")
+    if reg >= REGISTER_COUNT {
+        error("register must be from 0 to " + str(REGISTER_COUNT - 1) + ".")
+    }
+} else if command == "write" {
+    if len(command_arguments) != 2 {
+        error("write needs a register number and a value.")
+    }
+    reg = parse_uint(command_arguments[0], "register")
+    value = parse_uint(command_arguments[1], "value")
+    if reg >= REGISTER_COUNT {
+        error("register must be from 0 to " + str(REGISTER_COUNT - 1) + ".")
+    }
+} else if command == "reset" {
+    if len(command_arguments) != 0 {
+        error("reset takes no arguments.")
+    }
+} else if command == "demo" {
+    if len(command_arguments) != 0 {
+        error("demo takes no arguments.")
+    }
+} else {
+    error("unknown command '" + command + "'. Use version, read, write, reset or demo.")
+}
+
+transport = open_transport(mock_path, device_path)
+Request = native.struct({"reg": "uint", "value": "uint", "status": "uint", "count": "uint"})
+request = native.new(Request)
+
+if command == "version" {
+    print(get_version(transport))
+} else if command == "read" {
+    print(read_register(transport, request, reg))
+} else if command == "write" {
+    write_register(transport, request, reg, value)
+    print("wrote", value, "to register", reg)
+} else if command == "reset" {
+    reset_device(transport, request)
+    print("reset: ok")
+} else {
+    run_demo(transport, request)
+}
+
+close_transport(transport)

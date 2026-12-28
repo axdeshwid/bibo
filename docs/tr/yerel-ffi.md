@@ -148,13 +148,23 @@ konumsal argüman alır.
   üzerinden `ioctl`).
 - **Derlenmiş yapıştırıcılar:** bir kütüphane başlıklarıyla derlenen sarmalayıcı
   istiyorsa düz C ABI fonksiyonları sunan küçük bir C yapıştırıcısı yazın ve
-  onu `native` ile yükleyin. v2.9 araçlarında `examples/native/` altında C
-  şablonu planlandı.
+  onu `native` ile yükleyin. `examples/native/shim/` kopyalanmaya hazır bir
+  şablon (`bibo_shim.h`, `bibo_shim.c`), Linux, macOS ve Windows derleme
+  komutları ve her fonksiyonu `native` ile çağıran `shim_demo.bibo` içerir.
+  `tests/test_v25.py`, C derleyicisi varsa yapıştırıcıyı derleyip demoyu iki
+  motorda çalıştırır.
 - **Çekirdek modu sürücüler:** çekirdek sürücüsü C veya Rust, çekirdek
   başlıkları, imzalama ve ayrıcalıklı kurulum ister. Bibo çekirdek modunda
   çalışmaz. Desteklenen yol, C çekirdek sürücüsü ve onunla `native` üzerinden
-  haberleşen bir Bibo kullanıcı alanı kontrol aracıdır. Bu gerçek ve
-  belgelenmiş bir iş akışıdır; saf Bibo imzalı çekirdek sürücüsü üretemez.
+  haberleşen bir Bibo kullanıcı alanı kontrol aracıdır. `examples/native/driver/`
+  tüm iş akışını içerir: ioctl kodları ve istek yapısıyla `protocol.h`, Linux
+  misc device çekirdek modülü iskeleti (`bibo_demo_driver.c` ve `Makefile`),
+  `README.md` içinde Windows sürücü ana hattı, kullanıcı alanı taklit
+  kütüphanesi (`mock_device.c`) ve Bibo kontrol aracı `device_control.bibo`.
+  Araç Linux'ta `ioctl`, Windows'ta `DeviceIoControl`, sürücü olmadan
+  geliştirme için `--mock` kullanır; `demo`, `read`, `write`, `reset` ve
+  `version` komutları iki motorda test edilir. Saf Bibo imzalı çekirdek
+  sürücüsü üretemez.
 
 ## Hatalar ve sınırlar
 
