@@ -199,6 +199,8 @@ Exit criteria: matrix multiply, linear regression and softmax verified against N
 
 ### v2.8.0: Mobile and packaging
 
+Status (28 December 2026): `bibo new`, `bibo doctor` and `bibo build desktop|mobile` are implemented on `main` (`bibo/devtools.py`, CLI wiring in `bibo/__main__.py`, tests in `tests/test_v28.py`, docs in `docs/project-tools.md`): eight templates (`cli`, `web`, `api`, `gui`, `game2d`, `game3d`, `mobile`, `ml`), environment report with `--json` and `--strict`, PyInstaller one-file desktop wrapper bundling project `.bibo` modules and `bibo/lib`, Buildozer and Briefcase mobile wrappers with `--dry-run` and `--release`. Fake PyInstaller/Buildozer/Briefcase tools verify the invoked commands and exit code handling; a real PyInstaller 6.20 build of the `cli` template produced a working `DesktopDemo.exe` on Windows with arguments. Buildozer/Briefcase and Kivy are not installed in this environment, so real APK/IPA builds remain external.
+
 Deliverables: `bibo new` templates, `bibo doctor`, mobile and desktop packaging wrappers, documentation.
 Exit criteria: every template is created, runs and passes its smoke test; doctor reports missing tools accurately; Kivy/Buildozer wrapper tests mock external commands and skip when tools are absent.
 

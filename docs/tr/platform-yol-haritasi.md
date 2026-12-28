@@ -199,6 +199,8 @@ Durum (28 Aralık 2026): `numeric` `main` üzerinde uygulandı (`bibo/numericmod
 
 ### v2.8.0: Mobil ve paketleme
 
+Durum (28 Aralık 2026): `bibo new`, `bibo doctor` ve `bibo build desktop|mobile` `main` üzerinde uygulandı (`bibo/devtools.py`, `bibo/__main__.py` CLI bağlantısı, testler `tests/test_v28.py`, dokümanlar `docs/tr/proje-araclari.md`): sekiz şablon (`cli`, `web`, `api`, `gui`, `game2d`, `game3d`, `mobile`, `ml`), `--json` ve `--strict` destekli ortam raporu, proje `.bibo` modüllerini ve `bibo/lib` dizinini paketleyen PyInstaller tek dosya masaüstü sarmalayıcısı, `--dry-run` ve `--release` destekli Buildozer ve Briefcase mobil sarmalayıcıları. Sahte PyInstaller/Buildozer/Briefcase araçları çağrılan komutları ve çıkış kodu davranışını doğrular; PyInstaller 6.20 ile `cli` şablonunun gerçek derlemesi Windows'ta argüman alan çalışan bir `DesktopDemo.exe` üretti. Buildozer/Briefcase ve Kivy bu ortamda kurulu değil, gerçek APK/IPA derlemeleri harici araçlara bağlı.
+
 Çıktılar: `bibo new` şablonları, `bibo doctor`, mobil ve masaüstü paketleme sarmalayıcıları, dokümanlar.
 Çıkış kriteri: her şablon oluşturulur, çalışır ve duman testini geçer; doctor eksik araçları doğru raporlar; Kivy/Buildozer sarmalayıcı testleri harici komutları taklit eder, araç yoksa atlanır.
 

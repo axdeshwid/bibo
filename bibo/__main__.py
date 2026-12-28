@@ -11,6 +11,7 @@ Usage:
 
 import os
 import sys
+from pathlib import Path
 
 from . import __version__
 from .errors import BiboError, BiboExit, format_error
@@ -25,6 +26,9 @@ Usage:
   bibo lint [--json] <file.bibo...>      Check source for unused names and other issues
   bibo lsp                               Start the Bibo language server (stdio)
   bibo test [target] [-v]                Run Python project tests or Bibo test files
+  bibo new <kind> <folder>               Create a project from a template (--list shows kinds)
+  bibo doctor [--json] [--strict]        Check Python, optional packages and external tools
+  bibo build <desktop|mobile> [folder]   Plan or build a desktop/mobile package (--dry-run, --name, --tool, --release)
   bibo --vm <file.bibo> [arguments...]   Run with the reference stack VM
   bibo --emit-python <file.bibo>         Print the generated Python code and exit
   bibo                                   Start the interactive shell (REPL)
@@ -371,6 +375,159 @@ def _run_test_command(arguments: list[str]) -> int:
     return 0 if result.wasSuccessful() else 1
 
 
+NEW_USAGE = """Create a Bibo project from a template.
+
+Usage:
+  bibo new --list
+  bibo new <kind> <folder>
+
+Kinds: cli, web, api, gui, game2d, game3d, mobile, ml
+"""
+
+DOCTOR_USAGE = """Check Python, optional packages and external tools for Bibo projects.
+
+Usage:
+  bibo doctor [--json] [--strict]
+
+Options:
+  --json    Print the report as JSON
+  --strict  Exit with code 1 when any optional package or external tool is missing
+"""
+
+BUILD_USAGE = """Plan or build a desktop or mobile package for a Bibo project.
+
+Usage:
+  bibo build desktop [folder] [--name Name] [--windowed] [--dry-run]
+  bibo build mobile [folder] [--tool buildozer|briefcase] [--release] [--dry-run]
+
+Desktop builds use PyInstaller; mobile builds use Buildozer (default) or Briefcase.
+"""
+
+
+def _run_new_command(arguments: list[str]) -> int:
+    from .devtools import KIND_DESCRIPTIONS, KINDS, create_project
+
+    if not arguments:
+        print(NEW_USAGE, file=sys.stderr)
+        return 2
+    if arguments[0] in ("-h", "--help"):
+        print(NEW_USAGE, end="")
+        return 0
+    if arguments[0] in ("--list", "-l"):
+        for kind in KINDS:
+            print(f"{kind:8} {KIND_DESCRIPTIONS[kind]}")
+        return 0
+    if len(arguments) != 2:
+        print("Error: usage: bibo new <kind> <folder>\n", file=sys.stderr)
+        print(NEW_USAGE, file=sys.stderr)
+        return 2
+    kind, folder_text = arguments
+    folder = Path(folder_text)
+    try:
+        written = create_project(kind, folder)
+    except (ValueError, OSError) as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 2
+    print(f"Created {kind} project in {folder}")
+    for path in sorted(written):
+        print("  " + path.relative_to(folder).as_posix())
+    print(f"\nNext: cd {folder} && bibo run main.bibo")
+    if kind in ("cli", "web", "api", "game2d", "game3d", "ml"):
+        print("Tests: bibo test")
+    return 0
+
+
+def _run_doctor_command(arguments: list[str]) -> int:
+    from .devtools import doctor_report, doctor_strict_failure, format_doctor
+
+    as_json = False
+    strict = False
+    for argument in arguments:
+        if argument in ("-h", "--help"):
+            print(DOCTOR_USAGE, end="")
+            return 0
+        if argument == "--json":
+            as_json = True
+        elif argument == "--strict":
+            strict = True
+        else:
+            print(f"Error: unknown option for 'bibo doctor': {argument}", file=sys.stderr)
+            return 2
+    report = doctor_report()
+    sys.stdout.write(format_doctor(report, as_json))
+    if strict and doctor_strict_failure(report):
+        return 1
+    return 0
+
+
+def _run_build_command(arguments: list[str]) -> int:
+    from .devtools import build_desktop, build_mobile
+
+    if not arguments:
+        print(BUILD_USAGE, file=sys.stderr)
+        return 2
+    if arguments[0] in ("-h", "--help"):
+        print(BUILD_USAGE, end="")
+        return 0
+    kind = arguments[0]
+    if kind not in ("desktop", "mobile"):
+        print("Error: usage: bibo build <desktop|mobile> [folder] [options]\n", file=sys.stderr)
+        print(BUILD_USAGE, file=sys.stderr)
+        return 2
+    folder_text = "."
+    name = None
+    tool = "buildozer"
+    tool_given = False
+    dry_run = False
+    windowed = False
+    release = False
+    index = 1
+    while index < len(arguments):
+        argument = arguments[index]
+        if argument == "--dry-run":
+            dry_run = True
+        elif argument == "--windowed":
+            windowed = True
+        elif argument == "--release":
+            release = True
+        elif argument in ("--name", "--tool"):
+            index += 1
+            if index >= len(arguments):
+                print(f"Error: {argument} needs a value.", file=sys.stderr)
+                return 2
+            if argument == "--name":
+                name = arguments[index]
+            else:
+                tool = arguments[index]
+                tool_given = True
+        elif argument.startswith("-"):
+            print(f"Error: unknown option for 'bibo build': {argument}", file=sys.stderr)
+            return 2
+        else:
+            folder_text = argument
+        index += 1
+    if kind == "desktop" and (tool_given or release):
+        print("Error: --tool and --release are only for mobile builds.", file=sys.stderr)
+        return 2
+    if kind == "mobile" and (name is not None or windowed):
+        print("Error: --name and --windowed are only for desktop builds.", file=sys.stderr)
+        return 2
+    if tool not in ("buildozer", "briefcase"):
+        print("Error: --tool must be 'buildozer' or 'briefcase'.", file=sys.stderr)
+        return 2
+    try:
+        if kind == "desktop":
+            code, message = build_desktop(Path(folder_text), name=name, dry_run=dry_run, windowed=windowed)
+        else:
+            code, message = build_mobile(Path(folder_text), tool=tool, release=release, dry_run=dry_run)
+    except ValueError as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 2
+    stream = sys.stdout if code == 0 else sys.stderr
+    stream.write(message)
+    return code
+
+
 def main(argv: list[str] | None = None) -> int:
     # Make sure Unicode characters never crash output on redirected Windows
     # streams whose encoding may not cover them.
@@ -404,6 +561,12 @@ def main(argv: list[str] | None = None) -> int:
         from .lsp import run_lsp_stdio
 
         return run_lsp_stdio()
+    if args[0] == "new":
+        return _run_new_command(args[1:])
+    if args[0] == "doctor":
+        return _run_doctor_command(args[1:])
+    if args[0] == "build":
+        return _run_build_command(args[1:])
     if args[0] in ("run", "serve"):
         args = args[1:]
         if not args:
