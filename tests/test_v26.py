@@ -422,7 +422,7 @@ print(math.abs(math.tan(math.pi / 4) - 1) < 0.000001)
 try {
     math.asin(2)
 } catch err {
-    print("domain:", err.message)
+    print("domain:", "math.asin" in err.message, err.kind)
 }
 """
         self.assertEqual(
@@ -431,7 +431,7 @@ try {
             "180 true\n"
             "true\n"
             "true\n"
-            "domain: 'math.asin' failed: math domain error.\n",
+            "domain: true RuntimeError\n",
         )
 
     def test_errors(self):

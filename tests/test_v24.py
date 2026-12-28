@@ -941,6 +941,7 @@ fn head(req) {
 
 app = web.app({"GET /": home, "GET /hello": hello, "POST /echo": echo, "HEAD /head": head})
 application = web.wsgi(app)
+py.set_attr(py.load("socket"), "getfqdn", py.attr(py.load("builtins"), "str"))
 wsgiref = py.load("wsgiref.simple_server")
 server = py.call(wsgiref, "make_server", ["127.0.0.1", port, application])
 print("WSGI READY")
