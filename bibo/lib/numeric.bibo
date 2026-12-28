@@ -1,0 +1,143 @@
+# numeric: arrays, linear algebra and small machine-learning helpers.
+#
+# Arrays are opaque handles backed by one of three backends:
+#   python  built-in pure-Python fallback for 1D and 2D arrays
+#   numpy   NumPy arrays when numpy is installed
+#   torch   PyTorch tensors when torch is installed
+# The default backend is numpy when available, otherwise python. Pass
+# {"backend": "python", "dtype": "float64"} in the options map to choose
+# explicitly. Supported dtypes: float64 (default), float32, int64, int32.
+#
+#   import numeric
+#   a = numeric.array([[1, 2], [3, 4]])
+#   b = numeric.array([[5, 6], [7, 8]])
+#   print(numeric.tolist(numeric.matmul(a, b)))
+#
+# Large arrays stay inside the backend; only shape, dtype, tolist and item
+# bring data back to Bibo.
+
+fn backend() {
+    # Default backend name: "numpy" when NumPy is installed, otherwise "python".
+    return _numeric_backend()
+}
+
+
+fn backends() {
+    # List of backends available on this machine.
+    return _numeric_backends()
+}
+
+
+fn available(backend_name) {
+    # True when the named backend ("python", "numpy" or "torch") can be used.
+    return _numeric_available(backend_name)
+}
+
+
+fn array(data, options = {}) {
+    # Create an array from a number or a nested list of numbers.
+    return _numeric_array(data, options)
+}
+
+
+fn zeros(shape, options = {}) {
+    # Create a zero-filled array with the given shape, such as [2, 3].
+    return _numeric_zeros(shape, options)
+}
+
+
+fn ones(shape, options = {}) {
+    # Create a one-filled array with the given shape.
+    return _numeric_ones(shape, options)
+}
+
+
+fn shape(value) {
+    # Shape of an array as a list of whole numbers.
+    return _numeric_shape(value)
+}
+
+
+fn dtype(value) {
+    # Dtype name ("float64", "float32", "int64" or "int32").
+    return _numeric_dtype(value)
+}
+
+
+fn tolist(value) {
+    # Convert an array to nested Bibo lists of numbers.
+    return _numeric_tolist(value)
+}
+
+
+fn item(value) {
+    # Return the single number stored in a one-element array.
+    return _numeric_item(value)
+}
+
+
+fn matmul(left, right) {
+    # Matrix product of two 2D arrays.
+    return _numeric_matmul(left, right)
+}
+
+
+fn dot(left, right) {
+    # Dot product of two 1D vectors as a number.
+    return _numeric_dot(left, right)
+}
+
+
+fn add(left, right) {
+    # Element-wise sum of two arrays with the same shape.
+    return _numeric_add(left, right)
+}
+
+
+fn subtract(left, right) {
+    # Element-wise difference left - right.
+    return _numeric_subtract(left, right)
+}
+
+
+fn multiply(left, right) {
+    # Element-wise product of two arrays with the same shape.
+    return _numeric_multiply(left, right)
+}
+
+
+fn scale(value, factor) {
+    # Multiply every element by a number.
+    return _numeric_scale(value, factor)
+}
+
+
+fn transpose(value) {
+    # Transpose a 2D array.
+    return _numeric_transpose(value)
+}
+
+
+fn sum(value, axis = null) {
+    # Sum of all elements (axis null) or along one axis (0 or 1); returns a number or an array.
+    return _numeric_sum(value, axis)
+}
+
+
+fn mean(value, axis = null) {
+    # Mean of all elements (axis null) or along one axis; returns a number or a float array.
+    return _numeric_mean(value, axis)
+}
+
+
+fn softmax(value, axis = null) {
+    # Numerically stable softmax along the last axis by default, or along axis 0 or 1.
+    return _numeric_softmax(value, axis)
+}
+
+
+fn gradient_step(parameters, gradients, learning_rate) {
+    # Return parameters - learning_rate * gradients without changing the inputs.
+    # Pass one array pair or two lists of array handles of the same length.
+    return _numeric_gradient_step(parameters, gradients, learning_rate)
+}

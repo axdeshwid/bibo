@@ -86,6 +86,7 @@ STDLIB_MODULE_DOCS = {
     "math": "Numbers and calculations: sqrt, power, floor, ceil, round, gcd, factorial and more.",
     "native": "Call C libraries with ctypes: function declarations, structs, pointers, arrays, buffers, callbacks and raw memory.",
     "net": "TCP/UDP sockets and TLS: tcp_listen, tcp_accept, tcp_connect, send, recv, tls_connect and related helpers.",
+    "numeric": "Arrays and small ML helpers: array, zeros, ones, matmul, dot, add, subtract, multiply, scale, transpose, sum, mean, softmax, gradient_step; python/numpy/torch backends.",
     "process": "Run and manage external programs: run, start, wait, poll, kill, pid, release, which.",
     "py": "Python interoperability: load Python modules, call them with py.call and pass Bibo functions as callbacks.",
     "random": "Random numbers and choices.",

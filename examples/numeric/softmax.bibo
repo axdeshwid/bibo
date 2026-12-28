@@ -1,0 +1,16 @@
+# Softmax probabilities with the numeric module.
+#
+#   bibo run examples/numeric/softmax.bibo
+
+import numeric
+import math
+
+logits = numeric.array([1.0, 2.0, 3.0])
+probabilities = numeric.tolist(numeric.softmax(logits))
+rounded = []
+for value in probabilities {
+    append(rounded, math.floor(value * 10000 + 0.5) / 10000)
+}
+print("backend:", numeric.backend())
+print("probabilities:", rounded)
+print("sum near 1:", math.abs(probabilities[0] + probabilities[1] + probabilities[2] - 1.0) < 0.000001)

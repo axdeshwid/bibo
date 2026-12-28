@@ -1,0 +1,26 @@
+# Fit y = 2x + 1 with gradient descent using the numeric module.
+#
+#   bibo run examples/numeric/linear_regression.bibo
+
+import numeric
+import math
+
+x = numeric.array([[0.0, 1.0], [1.0, 1.0], [2.0, 1.0], [3.0, 1.0]])
+y = numeric.array([[1.0], [3.0], [5.0], [7.0]])
+weights = numeric.zeros([2, 1])
+
+print("backend:", numeric.backend())
+i = 0
+while i < 500 {
+    prediction = numeric.matmul(x, weights)
+    error = numeric.subtract(prediction, y)
+    loss = numeric.mean(numeric.multiply(error, error))
+    gradient = numeric.scale(numeric.matmul(numeric.transpose(x), error), 2.0 / 4.0)
+    weights = numeric.gradient_step(weights, gradient, 0.1)
+    i = i + 1
+}
+
+values = numeric.tolist(weights)
+print("loss:", math.floor(loss * 1000000 + 0.5) / 1000000)
+print("slope near 2:", math.abs(values[0][0] - 2.0) < 0.001)
+print("intercept near 1:", math.abs(values[1][0] - 1.0) < 0.001)

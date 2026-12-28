@@ -192,6 +192,8 @@ Exit criteria: Tkinter sample runs under xvfb in CI; pygame Pong headless smoke 
 
 ### v2.7.0: Numeric and machine learning
 
+Status (28 December 2026): `numeric` is implemented on `main` (`bibo/numericmodule.py`, `bibo/lib/numeric.bibo`, tests in `tests/test_v27.py`, docs in `docs/numeric-ml.md`): pure-Python 1D/2D fallback, NumPy backend and PyTorch backend paths; array, zeros, ones, shape, dtype, tolist, item, matmul, dot, add, subtract, multiply, scale, transpose, sum, mean, softmax and gradient_step; examples under `examples/numeric`. PyTorch is optional and tested only when installed; NumPy tests skip when NumPy is absent.
+
 Deliverables: `numeric` module, NumPy and optional PyTorch backends, examples, benchmark notes.
 Exit criteria: matrix multiply, linear regression and softmax verified against NumPy; PyTorch test skips when absent; pure-Python fallback passes.
 

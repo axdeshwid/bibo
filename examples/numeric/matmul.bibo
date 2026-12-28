@@ -1,0 +1,19 @@
+# Matrix multiplication, dot product and a gradient step with the numeric module.
+#
+#   bibo run examples/numeric/matmul.bibo
+
+import numeric
+import math
+
+a = numeric.array([[1, 2], [3, 4]])
+b = numeric.array([[5, 6], [7, 8]])
+print("backend:", numeric.backend())
+print("shape:", numeric.shape(a), "dtype:", numeric.dtype(a))
+print("a * b:", numeric.tolist(numeric.matmul(a, b)))
+print("a transposed:", numeric.tolist(numeric.transpose(a)))
+print("dot:", numeric.dot(numeric.array([1, 2, 3]), numeric.array([4, 5, 6])))
+
+parameter = numeric.array([1.0, 2.0, 3.0])
+gradient = numeric.array([0.5, -0.5, 1.0])
+updated = numeric.tolist(numeric.gradient_step(parameter, gradient, 0.1))
+print("updated near [0.95, 2.05, 2.9]:", math.abs(updated[0] - 0.95) < 0.000001, math.abs(updated[1] - 2.05) < 0.000001, math.abs(updated[2] - 2.9) < 0.000001)

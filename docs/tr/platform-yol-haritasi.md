@@ -192,6 +192,8 @@ Durum (28 Aralık 2026): `gui` (Tkinter widget'ları, yerleşim, diyaloglar, zam
 
 ### v2.7.0: Sayısal ve makine öğrenmesi
 
+Durum (28 Aralık 2026): `numeric` `main` üzerinde uygulandı (`bibo/numericmodule.py`, `bibo/lib/numeric.bibo`, testler `tests/test_v27.py`, dokümanlar `docs/tr/sayisal-ml.md`): saf Python 1D/2D yedeği, NumPy ve PyTorch arka uç yolları; array, zeros, ones, shape, dtype, tolist, item, matmul, dot, add, subtract, multiply, scale, transpose, sum, mean, softmax ve gradient_step; örnekler `examples/numeric` altında. PyTorch isteğe bağlıdır ve yalnızca kuruluysa test edilir; NumPy yoksa NumPy testleri atlanır.
+
 Çıktılar: `numeric` modülü, NumPy ve isteğe bağlı PyTorch arka uçları, örnekler, ölçüm notları.
 Çıkış kriteri: matris çarpımı, doğrusal regresyon ve softmax NumPy sonuçlarıyla doğrulanır; PyTorch yoksa test atlanır; saf Python yedeği geçer.
 
