@@ -110,7 +110,7 @@ The VS Code extension stays at 0.8.0.
 ### Checksums and assets
 
 - `BiboSetup.exe` (1467 KB, Windows installer with the 2.9.0 runtime, examples,
-  docs and VS Code extension 0.8.0), SHA-256 `d05e895a850b1dbc80a7fe1e51729368875457d821f0b62a49d6745b77a85fb4`
+  docs and VS Code extension 0.8.0), SHA-256 `755c37b80dbb352d1a5e59bbe1635cde4a622a639e1fbd3278d58b8889247af0`
 - `bibo-0.8.0.vsix` (VS Code extension), SHA-256 `93b281f09b5416af53b9253e0da80b9f041aa628f667bc78b18adf6e8e57d395`
 - `bibo_lang-2.9.0-py3-none-any.whl` (pure-Python wheel), SHA-256 `3132643d0579a96bd961152b5d5558fc7f73c09f49581b77d76d8a1d9539532f`
 - `bibo_lang-2.9.0.tar.gz` (source distribution), SHA-256 `0a85dcc032a65e30706060588bedf3302e922d939be9d093b47864040324c3e0`
