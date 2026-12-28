@@ -1,0 +1,66 @@
+# process: run and manage external programs.
+#
+# Programs are started as argument lists without a shell unless the shell
+# option is explicitly set to true. This module is intended for trusted
+# programs: processes run with the permissions of the current user.
+#
+#   result = process.run(["python", "--version"])
+#   if result["ok"] {
+#       print(result["stdout"])
+#   }
+#
+# Options for run:
+#   cwd      folder path for the child process
+#   env      map of environment variable overrides; null removes a variable
+#   input    text sent to standard input as UTF-8
+#   shell    true to run a command string through the system shell
+#   text     false to return stdout and stderr as byte lists (default true)
+#   timeout  seconds before the child is killed; timed_out becomes true
+
+fn run(argv, options = {}) {
+    # Run a program until it exits and return status, ok, timed_out, stdout, stderr.
+    return _process_run(argv, options)
+}
+
+
+fn start(argv, options = {}) {
+    # Start a program in the background and return a process handle.
+    # Options: cwd, env, shell.
+    return _process_start(argv, options)
+}
+
+
+fn wait(handle, timeout = null) {
+    # Wait for a started process. timeout is seconds or null; returns the result map.
+    return _process_wait(handle, timeout)
+}
+
+
+fn poll(handle) {
+    # Return the exit status when the process ended, or null while it is running.
+    return _process_poll(handle)
+}
+
+
+fn kill(handle) {
+    # Kill a running process.
+    return _process_kill(handle)
+}
+
+
+fn pid(handle) {
+    # Operating system process id of a started process.
+    return _process_pid(handle)
+}
+
+
+fn release(handle) {
+    # Drop a process handle after the process has ended.
+    return _process_release(handle)
+}
+
+
+fn which(program) {
+    # Full path of a program on PATH, or null when it is not installed.
+    return _process_which(program)
+}

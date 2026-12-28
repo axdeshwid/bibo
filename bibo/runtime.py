@@ -1586,6 +1586,32 @@ BUILTINS: 'dict[str, Callable[["VM", list[Any], int, int, str], Any]]' = {
     "_py_describe": _lazy_module_builtin("pymodule", "builtin_describe"),
     "_py_bytes": _lazy_module_builtin("pymodule", "builtin_bytes"),
     "_py_tuple": _lazy_module_builtin("pymodule", "builtin_tuple"),
+    # Private helpers for the process module (loaded lazily).
+    "_process_run": _lazy_module_builtin("processmodule", "builtin_run"),
+    "_process_start": _lazy_module_builtin("processmodule", "builtin_start"),
+    "_process_wait": _lazy_module_builtin("processmodule", "builtin_wait"),
+    "_process_poll": _lazy_module_builtin("processmodule", "builtin_poll"),
+    "_process_kill": _lazy_module_builtin("processmodule", "builtin_kill"),
+    "_process_pid": _lazy_module_builtin("processmodule", "builtin_pid"),
+    "_process_release": _lazy_module_builtin("processmodule", "builtin_release"),
+    "_process_which": _lazy_module_builtin("processmodule", "builtin_which"),
+    # Private helpers for the net module (loaded lazily).
+    "_net_tcp_listen": _lazy_module_builtin("netmodule", "builtin_tcp_listen"),
+    "_net_tcp_accept": _lazy_module_builtin("netmodule", "builtin_tcp_accept"),
+    "_net_tcp_connect": _lazy_module_builtin("netmodule", "builtin_tcp_connect"),
+    "_net_local_port": _lazy_module_builtin("netmodule", "builtin_local_port"),
+    "_net_send": _lazy_module_builtin("netmodule", "builtin_send"),
+    "_net_recv": _lazy_module_builtin("netmodule", "builtin_recv"),
+    "_net_recv_text": _lazy_module_builtin("netmodule", "builtin_recv_text"),
+    "_net_set_timeout": _lazy_module_builtin("netmodule", "builtin_set_timeout"),
+    "_net_close": _lazy_module_builtin("netmodule", "builtin_close"),
+    "_net_tls_context": _lazy_module_builtin("netmodule", "builtin_tls_context"),
+    "_net_tls_wrap": _lazy_module_builtin("netmodule", "builtin_tls_wrap"),
+    "_net_tls_accept": _lazy_module_builtin("netmodule", "builtin_tls_accept"),
+    "_net_tls_connect": _lazy_module_builtin("netmodule", "builtin_tls_connect"),
+    "_net_udp_socket": _lazy_module_builtin("netmodule", "builtin_udp_socket"),
+    "_net_udp_send": _lazy_module_builtin("netmodule", "builtin_udp_send"),
+    "_net_udp_recv": _lazy_module_builtin("netmodule", "builtin_udp_recv"),
 }
 
 

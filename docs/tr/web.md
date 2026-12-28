@@ -275,7 +275,9 @@ fn profile(req) {
 
 Oturum klasörünü gizli tut ve sırrı kaynak kontrolüne koyma. Notes örneği
 sırrı dördüncü komut satırı argümanından okur, verilmezse rastgele üretir.
-Üretim için üretim çerçevesi ve sunucusu kullan.
+Herkese açık bir dağıtımda üretim moduyla (`tls_cert` ve `tls_key`) veya ters
+vekil arkasında (`behind_proxy`) HTTPS sun ve oturum sırrını kaynak
+kontrolünden uzak tut.
 
 ## Gövde sınırları
 
@@ -374,7 +376,51 @@ handler'ı yoksa istemci yalnızca `500 - Internal server error` görür; yerel
 sunucu gerçek mesajı kendi çıktı günlüğüne yazar. `web.serve(app, port, host,
 threaded)` varsayılan olarak `127.0.0.1` adresine bağlanır; yerel test için
 `host = "0.0.0.0"` ve `threaded = true` kullanılabilir, ancak handler çağrıları
-yine sırayla çalışır ve sunucu düz HTTP'dir.
+yine sırayla çalışır ve sunucu düz HTTP'dir. Beşinci argüman olarak bir
+seçenek map'i verilince aşağıdaki üretim sunucusu devreye girer.
+
+## Üretim modu
+
+`web.serve(app, port = 8000, host = "127.0.0.1", threaded = false, options = {})`
+`options` boşken küçük öğrenme sunucusunu korur. Herhangi bir seçenek
+`bibo/webserver.py` içindeki üretim sunucusunu seçer:
+
+| Seçenek | Varsayılan | Anlamı |
+|---|---|---|
+| `parallel` | `false` | `true` handler çağrılarını thread'lerde eşzamanlı çalıştırır (thread'li sunucuyu açar). |
+| `keep_alive` | `true` | `Content-Length` ile HTTP/1.1 kalıcı bağlantıları sunar. |
+| `tls_cert`, `tls_key` | yok | PEM sertifika ve anahtar yolları; ikisi birlikte HTTPS açar. |
+| `request_timeout` | `15` | Yavaş istemcinin bağlantısı kesilmeden önce saniye. |
+| `behind_proxy` | `false` | Ters vekilden gelen ilk `X-Forwarded-For` değerine ve `X-Forwarded-Proto` (`http` veya `https`) başlığına güvenir. |
+| `access_log` | `true` | Sunucu çıktısına `ACCESS METHOD path status bytes ms client` satırları yazar. |
+| `graceful_timeout` | `15` | SIGINT, SIGTERM veya SIGBREAK sonrası etkin isteklerin bitmesi için beklenecek saniye. |
+
+```bibo
+import web
+
+app = web.app({"GET /": home, "GET /health": health})
+web.serve(app, 8443, "0.0.0.0", false, {
+    "parallel": true,
+    "tls_cert": "cert.pem",
+    "tls_key": "key.pem",
+    "behind_proxy": false,
+    "request_timeout": 20,
+    "graceful_timeout": 15
+})
+```
+
+- `parallel: true` ile handler'lar tek süreçteki thread'lerde aynı anda
+  çalışabilir. Paylaşılan durumu SQLite veya imzalı oturum dosyalarında tutun
+  ya da kendiniz koruyun; henüz paylaşımsız worker havuzu yok.
+- `behind_proxy` yalnızca Bibo'nun önünde güvenilen bir ters vekil varken
+  açılmalıdır; yoksa istemciler `X-Forwarded-For` ve `X-Forwarded-Proto`
+  başlıklarını taklit edebilir.
+- Düzgün kapanma yeni bağlantı kabul etmeyi durdurur, etkin isteklerin
+  `graceful_timeout` içinde bitmesini bekler ve boşaltma sırasında biten
+  yanıtlara `Connection: close` ekler.
+- Çok süreçli worker denetimi ve WSGI adaptörü v2.4.0'ın kalan işleridir; o
+  zamana kadar tek süreç istekleri karşılar ve çok yüksek trafikli siteler
+  ters vekil ya da `py` ile harici sunucu kullanmalıdır.
 
 ## Sunucu açmadan istek deneme
 
@@ -500,10 +546,12 @@ anlatılıyor.
 
 ## Sınırlar
 
-- Sunucu öğrenme, yerel araçlar ve prototipler içindir. Varsayılan olarak tek
-  iş parçacıklıdır; isteğe bağlı `threaded = true` kipi bile handler çağrılarını
-  sıraya sokar. Üretim sunucusu değildir: HTTPS, WSGI/ASGI, ters vekil ve
-  süreç yöneticisi yoktur.
+- Varsayılan sunucu öğrenme, yerel araçlar ve prototipler içindir. Tek iş
+  parçacıklıdır; isteğe bağlı `threaded = true` kipi bile handler çağrılarını
+  sıraya sokar. Üretim modu tek süreçte HTTPS, paralel istek thread'leri,
+  HTTP/1.1 keep-alive, istek zaman aşımları, proxy başlıkları, erişim günlükleri
+  ve düzgün kapanma ekler. Çok süreçli worker denetimi ve WSGI adaptörü hâlâ
+  v2.4.0 için planlıdır; süreç yöneticisi henüz yoktur.
 - Kullanıcı hesabı sistemi, giriş sayfaları, hız sınırlama ve yönetim paneli
   yoktur. `web.password_hash` / `web.verify_password` ve CSRF yardımcıları
   kendi uygulaman için yapı taşlarıdır; eksiksiz bir kimlik doğrulama
@@ -518,7 +566,9 @@ anlatılıyor.
   kullanıcının erişebildiği her dosyayı okuyabilir, yazabilir ve silebilir;
   güvenilmeyen Bibo programlarını işletim sistemi düzeyinde sandbox olmadan
   çalıştırma.
-- Herkese açık üretim sitesi için olgun bir çerçeve ve sunucu kullan.
+- Çok yüksek trafikli herkese açık siteler için worker denetimi ve WSGI
+  adaptörü gelene kadar üretim modunun önüne ters vekil koyun ya da `py` ile
+  harici sunucu kullanın.
 
 ## Nasıl yapıldı?
 

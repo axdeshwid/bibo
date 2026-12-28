@@ -1,0 +1,16 @@
+# One-shot client for examples/net/echo_server.bibo.
+#
+#   bibo run examples/net/echo_client.bibo 9000
+
+import net
+
+port = 9000
+if len(args) > 0 {
+    port = num(args[0])
+}
+
+connection = net.tcp_connect("127.0.0.1", port, 5)
+net.set_timeout(connection, 5)
+net.send(connection, "hello from Bibo")
+print(net.recv_text(connection, 4096))
+net.close(connection)

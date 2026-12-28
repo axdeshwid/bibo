@@ -1,0 +1,24 @@
+# Minimal TCP echo server. Run it, then try examples/net/echo_client.bibo.
+#
+#   bibo run examples/net/echo_server.bibo 9000
+
+import net
+
+port = 9000
+if len(args) > 0 {
+    port = num(args[0])
+}
+
+listener = net.tcp_listen("127.0.0.1", port)
+print("echo server on", net.local_port(listener))
+while true {
+    connection = net.tcp_accept(listener, 1)
+    if connection != null {
+        net.set_timeout(connection, 5)
+        data = net.recv_text(connection, 4096)
+        if data != null {
+            net.send(connection, data)
+        }
+        net.close(connection)
+    }
+}

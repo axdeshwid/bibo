@@ -1,0 +1,112 @@
+# net: TCP and UDP sockets plus TLS.
+#
+# Handles wrap listeners, connections and TLS contexts. Text is sent as UTF-8
+# and binary data crosses the boundary as lists of byte values 0-255.
+#
+#   listener = net.tcp_listen("127.0.0.1", 0)
+#   port = net.local_port(listener)
+#   connection = net.tcp_accept(listener, 5)
+#   if connection != null {
+#       net.send(connection, "hello")
+#       print(net.recv_text(connection))
+#       net.close(connection)
+#   }
+#   net.close(listener)
+#
+# This module gives full network access with the current user's permissions;
+# it is meant for trusted programs.
+
+fn tcp_listen(host, port, backlog = 128) {
+    # Listen for TCP connections on host and port (0 picks a free port).
+    return _net_tcp_listen(host, port, backlog)
+}
+
+
+fn tcp_accept(listener, timeout = null) {
+    # Accept one connection; timeout is seconds or null. Returns null on timeout.
+    return _net_tcp_accept(listener, timeout)
+}
+
+
+fn tcp_connect(host, port, timeout = null) {
+    # Open a TCP connection to host and port. timeout applies to the connection attempt.
+    return _net_tcp_connect(host, port, timeout)
+}
+
+
+fn local_port(handle) {
+    # Local port number of a listener or socket.
+    return _net_local_port(handle)
+}
+
+
+fn send(connection, data) {
+    # Send text (UTF-8) or a list of byte values; returns the number of bytes sent.
+    return _net_send(connection, data)
+}
+
+
+fn recv(connection, max_bytes = 65536) {
+    # Receive up to max_bytes and return a list of byte values, or null at end of stream.
+    return _net_recv(connection, max_bytes)
+}
+
+
+fn recv_text(connection, max_bytes = 65536) {
+    # Receive up to max_bytes and return UTF-8 text, or null at end of stream.
+    return _net_recv_text(connection, max_bytes)
+}
+
+
+fn set_timeout(connection, seconds) {
+    # Set the socket timeout in seconds, or null for blocking operations.
+    return _net_set_timeout(connection, seconds)
+}
+
+
+fn close(handle) {
+    # Close a connection or listener and release its handle.
+    return _net_close(handle)
+}
+
+
+fn tls_context(options = {}) {
+    # Create a TLS context. Server options: cert, key. Client options: cafile, verify.
+    return _net_tls_context(options)
+}
+
+
+fn tls_wrap(context, connection, server_side = false, server_hostname = null) {
+    # Wrap an open TCP connection with TLS and return the new connection handle.
+    return _net_tls_wrap(context, connection, server_side, server_hostname)
+}
+
+
+fn tls_accept(listener, context, timeout = null) {
+    # Accept a TCP connection and complete a server-side TLS handshake.
+    return _net_tls_accept(listener, context, timeout)
+}
+
+
+fn tls_connect(host, port, context, server_hostname = null, timeout = null) {
+    # Connect to host and complete a client-side TLS handshake.
+    return _net_tls_connect(host, port, context, server_hostname, timeout)
+}
+
+
+fn udp_socket(host = "127.0.0.1", port = 0) {
+    # Bind a UDP socket and return its handle.
+    return _net_udp_socket(host, port)
+}
+
+
+fn udp_send(handle, host, port, data) {
+    # Send a UDP datagram and return the number of bytes sent.
+    return _net_udp_send(handle, host, port, data)
+}
+
+
+fn udp_recv(handle, max_bytes = 65536) {
+    # Receive a UDP datagram as a map with data, host and port.
+    return _net_udp_recv(handle, max_bytes)
+}

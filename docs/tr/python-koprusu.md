@@ -230,16 +230,18 @@ py.call(w, "writeframes", [py.bytes([16, 39, 16, 39])])
 py.call(w, "close", [])
 ```
 
-Diğer biçimler için bugün FFmpeg'i `py.load("subprocess")` ile çağırın (özel
-`process` modülü v2.4.0'da geliyor):
+Diğer biçimler için v2.4.0 ile eklenen `process` modülüyle FFmpeg'i çağırın
+(bkz. [`docs/tr/surec-ve-ag.md`](surec-ve-ag.md)):
 
 ```bibo
-import py
+import process
 
-subprocess = py.load("subprocess")
-result = py.call(subprocess, "run", [["ffmpeg", "-version"]], {"capture_output": true, "text": true})
-print(py.attr(result, "returncode"))
-print(py.attr(result, "stdout"))
+ffmpeg = process.which("ffmpeg")
+if ffmpeg != null {
+    result = process.run([ffmpeg, "-version"])
+    print(result["ok"])
+    print(result["stdout"])
+}
 ```
 
 Mikrofon, hoparlör ve kamera kareleri aynı köprüyle isteğe bağlı `sounddevice`,
@@ -303,12 +305,13 @@ v2.8.0'da planlandı.
 
 ### Üretim web
 
-Dahili `web.serve` v2.3.0'da öğrenme sunucusu olarak kalır. Üretim modu (TLS,
-worker süreçleri, keep-alive, zaman aşımları, erişim günlükleri, düzgün kapanma
-ve WSGI adaptörü) v2.4.0'da planlandı ve
-[`docs/tr/platform-yol-haritasi.md`](platform-yol-haritasi.md) içinde
-belirtildi. O zamana kadar dahili sunucuyu yerel araçlar ve prototipler için
-kullanın.
+Varsayılan `web.serve` öğrenme sunucusu olarak kalır. Bir seçenek map'i vermek
+v2.4.0 ile eklenen üretim modunu seçer: TLS, paralel istek thread'leri,
+HTTP/1.1 keep-alive, istek zaman aşımları, proxy başlıkları, erişim günlükleri
+ve düzgün kapanma. Ayrıntılar [`docs/tr/web.md`](web.md#üretim-modu)
+dosyasında. Çok süreçli worker denetimi ve WSGI adaptörü
+[`docs/tr/platform-yol-haritasi.md`](platform-yol-haritasi.md) içindeki kalan
+v2.4.0 işleridir.
 
 ## İsteğe bağlı paketler
 
@@ -330,4 +333,4 @@ kullanın.
 - Bırakılan tanıtıcılar tekrar kullanılamaz; Python nesneleri onlara başvurdukça tanıtıcıları yaşatın (örneğin Tk geri çağrıları).
 - Geri çağrı olarak kullanılan Bibo fonksiyonları yalnızca konumsal argüman alır.
 - İsteğe bağlı paketler Bibo'yu çalıştıran aynı Python yorumlayıcısına kurulmalıdır. Kurulum aracı Python 3.10+ kontrolü yapar, paket kurmaz.
-- Yol haritasındaki üretim web sunucusu, `native` modülü, proje şablonları ve profiler v2.3.0'ın parçası değildir.
+- Yol haritasındaki `native` modülü, GUI/medya/sayısal yardımcılar, proje şablonları, mobil paketleme ve profiler henüz uygulanmadı; üretim web modu tek süreçte paralel thread'leri kapsar.

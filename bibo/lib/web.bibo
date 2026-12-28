@@ -760,15 +760,24 @@ fn handle(application, method, path, body = "", headers = {}) {
 }
 
 
-fn serve(application, port = 8000, host = "127.0.0.1", threaded = false) {
-    # Start a local development web server and keep running until Ctrl+C.
-    # The defaults bind only to 127.0.0.1. Pass host="0.0.0.0" to listen on
-    # other interfaces and threaded=true to accept concurrent connections.
-    # This server is plain HTTP and is not meant to be exposed to the internet.
+fn serve(application, port = 8000, host = "127.0.0.1", threaded = false, options = {}) {
+    # Start a web server and keep running until Ctrl+C, SIGTERM or SIGINT.
+    # With no options this is the small learning server: plain HTTP, bound to
+    # 127.0.0.1 by default, serializing handler calls even when threaded=true.
+    #
+    # Passing an options map enables the production mode:
+    #   parallel          true to run handler calls concurrently in threads
+    #   keep_alive        true for HTTP/1.1 persistent connections (default true)
+    #   tls_cert/tls_key  certificate and key paths to serve HTTPS
+    #   request_timeout   seconds before a slow client is dropped (default 15)
+    #   behind_proxy      true to trust X-Forwarded-For and X-Forwarded-Proto
+    #   access_log        true for ACCESS log lines (default true)
+    #   graceful_timeout  seconds to drain active requests on shutdown (default 15)
     _yes(_is_app(application), "serve needs an app created by web.app.")
     _yes(type(host) == "string" and host != "", "serve needs a host string such as '127.0.0.1'.")
     _yes(type(threaded) == "bool", "serve needs threaded to be true or false.")
-    _web_serve(application, port, dispatch, host, threaded)
+    _yes(_is_map(options), "serve needs options as a map.")
+    _web_serve(application, port, dispatch, host, threaded, options)
 }
 
 

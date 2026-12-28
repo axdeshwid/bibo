@@ -128,7 +128,7 @@ def _parse_multipart(raw: bytes, content_type: str) -> tuple[dict[str, str], dic
     return form, files
 
 
-def make_request(method: str, target: str, body, headers: dict[str, str], client: str = "local") -> dict:
+def make_request(method: str, target: str, body, headers: dict[str, str], client: str = "local", scheme: str = "http") -> dict:
     """Build the request map Bibo handlers receive."""
     if isinstance(body, (bytes, bytearray)):
         raw = bytes(body)
@@ -160,7 +160,7 @@ def make_request(method: str, target: str, body, headers: dict[str, str], client
         "files": files,
         "client": client,
         "host": headers.get("host", ""),
-        "scheme": "http",
+        "scheme": scheme,
     }
 
 
@@ -667,18 +667,33 @@ def _read_limited(stream, limit: int, line: int, col: int) -> bytes:
 
 
 def builtin_serve(engine, args, line: int, col: int, name: str):
-    _check_argc(name, args, line, col, 5)
+    name = "web.serve"
+    _check_argc(name, args, line, col, 6)
     app = args[0]
     port = args[1]
     dispatch = args[2]
     host = _need_string(args[3], "a server host", line, col).strip()
     threaded = args[4]
+    options = args[5]
+    if not isinstance(options, dict):
+        raise BiboRuntimeError("web.serve needs options as a map.", line, col)
+    production_options = None
+    if options:
+        from . import webserver
+
+        production_options = webserver.validate_options(options, line, col)
     if type(port) is not int or isinstance(port, bool) or not (1 <= port <= 65535):
         raise BiboRuntimeError("web.serve needs a port number from 1 to 65535.", line, col)
     if not host or any(char.isspace() for char in host) or _has_header_break(host):
         raise BiboRuntimeError("web.serve needs a host name or IP address such as '127.0.0.1'.", line, col)
     if not isinstance(threaded, bool):
         raise BiboRuntimeError("The threaded server option must be true or false.", line, col)
+    if production_options is not None:
+        from . import webserver
+
+        return webserver.serve_production(
+            engine, app, dispatch, host, port, threaded, production_options, line, col
+        )
     from http.server import BaseHTTPRequestHandler, HTTPServer, ThreadingHTTPServer
     from socketserver import TCPServer
 

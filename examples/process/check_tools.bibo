@@ -1,0 +1,22 @@
+# Check optional external tools with process.which and process.run.
+#
+#   bibo run examples/process/check_tools.bibo
+
+import process
+import text
+
+for tool in ["python", "ffmpeg", "git"] {
+    path = process.which(tool)
+    if path == null {
+        print(tool + ": not found")
+    } else {
+        print(tool + ": " + path)
+    }
+}
+
+if process.which("git") != null {
+    result = process.run(["git", "--version"])
+    if result["ok"] {
+        print(text.trim(result["stdout"]))
+    }
+}

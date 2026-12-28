@@ -164,10 +164,14 @@ Bibo source
 
 ### v2.3.0: Python interoperability and optional ecosystem (in progress)
 
+Status (28 December 2026): implemented on `main` and pushed (`c413f92`, test fix `489c8c2`); the release tag, CHANGELOG entry, blog post and release assets are not cut yet.
+
 Deliverables: `py` module, both-engine tests, bilingual docs, runnable examples for Tkinter GUI, ctypes, WAV audio, NumPy math and pygame headless smoke, LSP module docs, README counts updated.
 Exit criteria: all existing tests pass; new tests pass on both engines; examples run on this machine; optional tests skip cleanly when a package is missing; no new mandatory dependency.
 
 ### v2.4.0: Process, network and production web
+
+Status (28 December 2026): `process`, `net` and the core production web mode are implemented on `main` (`bibo/processmodule.py`, `bibo/netmodule.py`, `bibo/webserver.py`, tests in `tests/test_v24.py`, docs in `docs/process-net.md` and `docs/web.md`): TLS, parallel request threads, HTTP/1.1 keep-alive, request timeouts, proxy headers, structured access logs and graceful shutdown on SIGINT/SIGTERM/SIGBREAK. Multi-process worker supervision, the WSGI adapter and load benchmarks remain.
 
 Deliverables: `process`, `net`, `web` production options, TLS, keep-alive, worker supervision, WSGI adapter, load test and benchmarks, docs.
 Exit criteria: concurrency, TLS, graceful shutdown, 1,000-request load test and WSGI server test pass; learning server behavior unchanged.

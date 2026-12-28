@@ -312,8 +312,9 @@ fn profile(req) {
 
 Keep the session folder private and the secret out of source control. The
 notes example reads the secret from its fourth command-line argument and makes
-a random one when it is omitted. For production, use a production framework
-and server.
+a random one when it is omitted. For a public deployment, serve over HTTPS with
+production mode (`tls_cert` and `tls_key`) or a reverse proxy (`behind_proxy`),
+and keep the session secret out of source control.
 
 ## Body limits
 
@@ -413,6 +414,50 @@ the server. Without a custom 500 handler the client only receives
 output log. `web.serve(app, port, host, threaded)` binds to `127.0.0.1` by
 default; `host = "0.0.0.0"` and `threaded = true` are available for local
 testing, but handler calls are still serialized and the server is plain HTTP.
+Passing an options map as the fifth argument selects the production server
+described below.
+
+## Production mode
+
+`web.serve(app, port = 8000, host = "127.0.0.1", threaded = false, options = {})`
+keeps the small learning server when `options` is empty. Any option switches to
+the production server in `bibo/webserver.py`:
+
+| Option | Default | Meaning |
+|---|---|---|
+| `parallel` | `false` | `true` runs handler calls concurrently in threads (implies a threaded server). |
+| `keep_alive` | `true` | Serve HTTP/1.1 persistent connections with `Content-Length`. |
+| `tls_cert`, `tls_key` | none | PEM certificate and key paths; both together enable HTTPS. |
+| `request_timeout` | `15` | Seconds before a slow client is dropped. |
+| `behind_proxy` | `false` | Trust the first `X-Forwarded-For` value and `X-Forwarded-Proto` (`http` or `https`) from a reverse proxy. |
+| `access_log` | `true` | Write `ACCESS METHOD path status bytes ms client` lines to the server output. |
+| `graceful_timeout` | `15` | Seconds to let active requests finish after SIGINT, SIGTERM or SIGBREAK. |
+
+```bibo
+import web
+
+app = web.app({"GET /": home, "GET /health": health})
+web.serve(app, 8443, "0.0.0.0", false, {
+    "parallel": true,
+    "tls_cert": "cert.pem",
+    "tls_key": "key.pem",
+    "behind_proxy": false,
+    "request_timeout": 20,
+    "graceful_timeout": 15
+})
+```
+
+- With `parallel: true`, handlers can run at the same time on threads of one
+  process. Keep shared state in SQLite or signed session files, or guard it
+  yourself; there is no shared-nothing worker pool yet.
+- Only enable `behind_proxy` when a trusted reverse proxy sits in front of Bibo;
+  otherwise clients can spoof `X-Forwarded-For` and `X-Forwarded-Proto`.
+- A graceful shutdown stops accepting connections, lets active requests finish
+  within `graceful_timeout`, and sends `Connection: close` on responses that
+  finish during the drain.
+- Multi-process worker supervision and a WSGI adapter are the remaining
+  v2.4.0 work; until then a single process serves requests and very high
+  traffic sites should use a reverse proxy or an external server through `py`.
 
 ## Trying requests without a server
 
@@ -551,10 +596,12 @@ releases are added.
 
 ## Limitations
 
-- The server is meant for learning, local tools and prototypes. It is
-  single-threaded by default and its optional `threaded = true` mode still
-  serializes handler calls. It is not a production web server: no HTTPS, no
-  WSGI/ASGI, no reverse proxy support and no process manager.
+- The default server is meant for learning, local tools and prototypes. It is
+  single-threaded and its optional `threaded = true` mode still serializes
+  handler calls. Production mode adds HTTPS, parallel request threads,
+  HTTP/1.1 keep-alive, request timeouts, proxy headers, access logs and
+  graceful shutdown in one process. Multi-process worker supervision and a
+  WSGI adapter are still planned for v2.4.0; there is no process manager yet.
 - No user account system, login pages, rate limiting or admin panel.
   `web.password_hash` / `web.verify_password` and the CSRF helpers are
   building blocks for your own app, not a full auth framework.
@@ -567,7 +614,9 @@ releases are added.
 - Bibo code runs with the permissions of the user running it. `files.*` can
   read, write and remove any file that user can access, so do not run
   untrusted Bibo programs without an operating-system sandbox.
-- For a public production site, use a mature framework and server.
+- For very high-traffic public sites, put a reverse proxy in front of
+  production mode or use an external server through `py` until worker
+  supervision and the WSGI adapter arrive.
 
 ## How it is built
 

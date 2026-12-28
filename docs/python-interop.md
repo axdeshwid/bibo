@@ -232,16 +232,18 @@ py.call(w, "writeframes", [py.bytes([16, 39, 16, 39])])
 py.call(w, "close", [])
 ```
 
-For other formats, call FFmpeg through `py.load("subprocess")` today (the
-dedicated `process` module arrives in v2.4.0):
+For other formats, call FFmpeg through the `process` module added for v2.4.0
+(see [`docs/process-net.md`](process-net.md)):
 
 ```bibo
-import py
+import process
 
-subprocess = py.load("subprocess")
-result = py.call(subprocess, "run", [["ffmpeg", "-version"]], {"capture_output": true, "text": true})
-print(py.attr(result, "returncode"))
-print(py.attr(result, "stdout"))
+ffmpeg = process.which("ffmpeg")
+if ffmpeg != null {
+    result = process.run([ffmpeg, "-version"])
+    print(result["ok"])
+    print(result["stdout"])
+}
 ```
 
 Microphones, speakers and camera frames use optional `sounddevice`, `pygame.mixer`
@@ -304,11 +306,12 @@ scheduled for v2.8.0.
 
 ### Production web
 
-The built-in `web.serve` remains a learning server in v2.3.0. Production mode
-(TLS, worker processes, keep-alive, timeouts, access logs, graceful shutdown
-and a WSGI adapter) is scheduled for v2.4.0 and specified in
-[`docs/platform-roadmap.md`](platform-roadmap.md). Until then, use the built-in
-server for local tools and prototypes.
+The default `web.serve` remains a learning server. Passing an options map
+selects the production mode added for v2.4.0: TLS, parallel request threads,
+HTTP/1.1 keep-alive, request timeouts, proxy headers, access logs and graceful
+shutdown. See [`docs/web.md`](web.md#production-mode). Multi-process worker
+supervision and the WSGI adapter are the remaining v2.4.0 items in
+[`docs/platform-roadmap.md`](platform-roadmap.md).
 
 ## Optional packages
 
@@ -333,5 +336,6 @@ server for local tools and prototypes.
 - Bibo functions used as callbacks accept positional arguments only.
 - Optional packages must be installed in the same Python interpreter that runs
   Bibo. The installer checks Python 3.10+ but does not install packages.
-- The production web server, `native` module, project templates and profiler
-  described in the roadmap are not part of v2.3.0 yet.
+- The `native` module, GUI/media/numeric helpers, project templates, mobile
+  packaging and profiler described in the roadmap are not implemented yet;
+  production web mode covers one process with parallel threads.

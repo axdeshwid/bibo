@@ -2689,7 +2689,7 @@ class TestStandardLibrary(unittest.TestCase):
     def test_every_standard_library_file_is_importable(self):
         lib_dir = PROJECT_ROOT / "bibo" / "lib"
         modules = sorted(path.stem for path in lib_dir.glob("*.bibo"))
-        self.assertEqual(modules, ["files", "json", "lists", "maps", "math", "py", "random", "sqlite", "text", "time", "web"])
+        self.assertEqual(modules, ["files", "json", "lists", "maps", "math", "net", "process", "py", "random", "sqlite", "text", "time", "web"])
         for module in modules:
             with self.subTest(module=module):
                 self.assertEqual(run_source(f"import {module}\nprint(type({module}))"), "module\n")
