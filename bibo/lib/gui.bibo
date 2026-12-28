@@ -1,0 +1,238 @@
+# gui: small desktop interfaces with Tkinter through the py module.
+#
+# The wrappers cover the widgets most small tools need: windows, labels,
+# buttons, entries, text boxes, list boxes, canvases, frames, packing and grid
+# layout, dialogs and timers. Every function returns or accepts an opaque
+# handle from the py module.
+#
+#   root = gui.window("Bibo", 320, 120)
+#   gui.pack(gui.label(root, "Hello"))
+#   gui.pack(gui.button(root, "Close", quit_app))
+#   gui.run(root)
+#
+# Tkinter is bundled with most Python installs. gui uses only the standard
+# library and works on both engines.
+
+import py
+
+
+fn available() {
+    # True when the Tkinter module can be imported.
+    return py.available("tkinter")
+}
+
+
+fn window(title = "Bibo", width = null, height = null) {
+    # Create a Tk window and return its handle. Optional width and height set the initial size.
+    tk = py.load("tkinter")
+    root = py.call(tk, "Tk", [])
+    py.call(root, "title", [title])
+    if width != null and height != null {
+        py.call(root, "geometry", [str(width) + "x" + str(height)])
+    }
+    return root
+}
+
+
+fn hide(widget) {
+    # Withdraw a window from the screen without destroying it.
+    py.call(widget, "withdraw", [])
+}
+
+
+fn show(widget) {
+    # Show a hidden window or widget again.
+    py.call(widget, "deiconify", [])
+}
+
+
+fn set_title(window_handle, title) {
+    # Change a window title.
+    py.call(window_handle, "title", [title])
+}
+
+
+fn set_size(window_handle, width, height) {
+    # Resize a window to width x height pixels.
+    py.call(window_handle, "geometry", [str(width) + "x" + str(height)])
+}
+
+
+fn label(parent, text = "") {
+    # Create a text label inside parent.
+    return py.call(py.load("tkinter"), "Label", [parent], {"text": text})
+}
+
+
+fn button(parent, text, command) {
+    # Create a button inside parent. command is a Bibo function with no parameters.
+    return py.call(py.load("tkinter"), "Button", [parent], {"text": text, "command": command})
+}
+
+
+fn entry(parent, value = "", on_change = null) {
+    # Create a single-line entry. on_change, when given, is bound to KeyRelease and receives the event.
+    widget = py.call(py.load("tkinter"), "Entry", [parent])
+    if value != "" {
+        py.call(widget, "insert", [0, value])
+    }
+    if on_change != null {
+        py.call(widget, "bind", ["<KeyRelease>", on_change])
+    }
+    return widget
+}
+
+
+fn text(parent, content = "", height = 5, width = 40) {
+    # Create a multi-line text box, optionally filled with content.
+    widget = py.call(py.load("tkinter"), "Text", [parent], {"height": height, "width": width})
+    if content != "" {
+        py.call(widget, "insert", ["1.0", content])
+    }
+    return widget
+}
+
+
+fn listbox(parent, items = [], height = null) {
+    # Create a list box and insert items.
+    options = {}
+    if height != null {
+        options["height"] = height
+    }
+    widget = py.call(py.load("tkinter"), "Listbox", [parent], options)
+    for item in items {
+        py.call(widget, "insert", ["end", item])
+    }
+    return widget
+}
+
+
+fn canvas(parent, width, height) {
+    # Create a drawing canvas of the given size in pixels.
+    return py.call(py.load("tkinter"), "Canvas", [parent], {"width": width, "height": height})
+}
+
+
+fn frame(parent) {
+    # Create a container frame inside parent.
+    return py.call(py.load("tkinter"), "Frame", [parent])
+}
+
+
+fn pack(widget, padx = 0, pady = 0, side = "top", fill = "none", expand = false) {
+    # Pack a widget into its parent with simple layout options.
+    py.call(widget, "pack", [], {
+        "side": side,
+        "fill": fill,
+        "expand": expand,
+        "padx": padx,
+        "pady": pady
+    })
+}
+
+
+fn grid(widget, row, column, padx = 0, pady = 0, sticky = "") {
+    # Place a widget in a grid cell.
+    options = {"row": row, "column": column, "padx": padx, "pady": pady}
+    if sticky != "" {
+        options["sticky"] = sticky
+    }
+    py.call(widget, "grid", [], options)
+}
+
+
+fn get_text(widget) {
+    # Read text from an Entry, Text, Label or Button handle.
+    kind = py.call(widget, "winfo_class", [])
+    if kind == "Entry" {
+        return py.call(widget, "get", [])
+    }
+    if kind == "Text" {
+        return py.call(widget, "get", ["1.0", "end-1c"])
+    }
+    if kind == "Label" or kind == "Button" {
+        return py.call(widget, "cget", ["text"])
+    }
+    error("gui.get_text supports Entry, Text, Label and Button widgets, but got " + kind + ".")
+}
+
+
+fn set_text(widget, value) {
+    # Replace the text of an Entry, Text, Label or Button handle.
+    kind = py.call(widget, "winfo_class", [])
+    if kind == "Entry" {
+        py.call(widget, "delete", [0, "end"])
+        py.call(widget, "insert", [0, value])
+        return null
+    }
+    if kind == "Text" {
+        py.call(widget, "delete", ["1.0", "end"])
+        py.call(widget, "insert", ["1.0", value])
+        return null
+    }
+    if kind == "Label" or kind == "Button" {
+        py.call(widget, "configure", [], {"text": value})
+        return null
+    }
+    error("gui.set_text supports Entry, Text, Label and Button widgets, but got " + kind + ".")
+}
+
+
+fn on_click(widget, command) {
+    # Set or replace the command called when a button is pressed.
+    py.call(widget, "configure", [], {"command": command})
+}
+
+
+fn invoke(widget) {
+    # Press a button programmatically (useful for keyboard shortcuts and smoke tests).
+    return py.call(widget, "invoke", [])
+}
+
+
+fn after(widget, milliseconds, callback) {
+    # Call a Bibo function after milliseconds on the Tk event loop.
+    return py.call(widget, "after", [milliseconds, callback])
+}
+
+
+fn update(widget) {
+    # Process pending Tk events without entering the main loop.
+    py.call(widget, "update", [])
+}
+
+
+fn destroy(widget) {
+    # Destroy a widget or close a window.
+    py.call(widget, "destroy", [])
+}
+
+
+fn run(window_handle) {
+    # Start the Tk event loop for a window; it returns when the window is closed.
+    py.call(window_handle, "mainloop", [])
+}
+
+
+fn info(title, message) {
+    # Show an information dialog.
+    py.call(py.load("tkinter.messagebox"), "showinfo", [title, message])
+}
+
+
+fn alert(title, message) {
+    # Show a warning dialog.
+    py.call(py.load("tkinter.messagebox"), "showwarning", [title, message])
+}
+
+
+fn error_box(title, message) {
+    # Show an error dialog.
+    py.call(py.load("tkinter.messagebox"), "showerror", [title, message])
+}
+
+
+fn confirm(title, message) {
+    # Ask a yes/no question and return true for yes and false for no.
+    return py.call(py.load("tkinter.messagebox"), "askyesno", [title, message])
+}

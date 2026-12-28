@@ -185,6 +185,8 @@ Durum (28 Aralık 2026): `native` `main` üzerinde uygulandı (`bibo/nativemodul
 
 ### v2.6.0: GUI, grafik, ses ve video
 
+Durum (28 Aralık 2026): `gui` (Tkinter widget'ları, yerleşim, diyaloglar, zamanlayıcılar), `media` (WAV okuma/yazma/ton, FFmpeg sarmalayıcıları, prob ayrıştırıcı) ve `game` (`vec2`, `vec3`, matrisler, sabit adımlı biriktirici ve döngü) `main` üzerinde uygulandı; `math` trigonometri fonksiyonları eklendi, testler `tests/test_v26.py`, örnekler `examples/gui`, `examples/media`, `examples/game`, dokümanlar `docs/tr/gui-medya-oyun.md` içinde. Çizim hâlâ `py` ile yüklenen pygame/ModernGL/Panda3D üzerinden; özel oyun şablonları v2.8.0 ile gelecek.
+
 Çıktılar: `gui`, `media`, `game` modülleri, örnekler ve şablonlar, başsız test modları, dokümanlar.
 Çıkış kriteri: Tkinter örneği CI'da xvfb altında çalışır; pygame Pong başsız duman testi geçer; WAV tonu doğrulanır; FFmpeg sarmalayıcısı FFmpeg varsa test edilir, yoksa ipucuyla atlanır.
 

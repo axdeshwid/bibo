@@ -1,0 +1,56 @@
+# A small Tkinter counter built with the gui module.
+#
+#   bibo run examples/gui/click_counter.bibo
+#   bibo run examples/gui/click_counter.bibo --smoke
+#
+# The smoke mode hides the window, presses the button twice and exits.
+
+import gui
+
+smoke = false
+if len(args) > 0 {
+    if args[0] == "--smoke" {
+        smoke = true
+    }
+}
+
+if not gui.available() {
+    print("Tkinter is not installed")
+    exit(0)
+}
+
+root = gui.window("Bibo counter", 260, 140)
+if smoke {
+    gui.hide(root)
+}
+
+clicks = {"n": 0}
+label = gui.label(root, "Clicks: 0")
+
+fn add_click() {
+    clicks["n"] = clicks["n"] + 1
+    gui.set_text(label, "Clicks: " + str(clicks["n"]))
+}
+
+fn reset_count() {
+    clicks["n"] = 0
+    gui.set_text(label, "Clicks: 0")
+}
+
+button = gui.button(root, "Click me", add_click)
+reset = gui.button(root, "Reset", reset_count)
+
+gui.pack(label, 12, 8)
+gui.pack(button, 12, 4)
+gui.pack(reset, 12, 8)
+
+if smoke {
+    gui.invoke(button)
+    gui.invoke(button)
+    print(gui.get_text(label))
+    gui.invoke(reset)
+    print(gui.get_text(label))
+    gui.destroy(root)
+} else {
+    gui.run(root)
+}

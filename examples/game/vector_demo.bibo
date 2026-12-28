@@ -1,0 +1,29 @@
+# Vectors, matrices and a short fixed-timestep loop with the game module.
+#
+#   bibo run examples/game/vector_demo.bibo
+
+import game
+import math
+
+position = game.vec3(1, 2, 3)
+velocity = game.vec3(2, 0, -1)
+print("position + velocity:", game.vec3_add(position, velocity))
+print("dot:", game.vec3_dot(position, velocity))
+print("cross:", game.vec3_cross(game.vec3(1, 0, 0), game.vec3(0, 1, 0)))
+
+model = game.mat4_multiply(game.mat4_translate(0, 5, 0), game.mat4_rotate_z(90))
+moved = game.mat4_transform_vec3(model, game.vec3(1, 0, 0))
+print("transformed:", math.abs(moved[0]) < 0.000001, math.abs(moved[1] - 6) < 0.000001)
+
+step = game.accumulate(0, 0.125, 0.05)
+print("fixed steps:", step["steps"], "remaining:", math.round(step["accumulator"] * 1000) / 1000)
+
+state = {"updates": 0, "renders": 0}
+fn update(dt) {
+    state["updates"] = state["updates"] + 1
+}
+fn render(alpha) {
+    state["renders"] = state["renders"] + 1
+}
+frames = game.loop(update, render, {"max_frames": 3, "fps": 0})
+print("loop frames:", frames, "renders:", state["renders"])

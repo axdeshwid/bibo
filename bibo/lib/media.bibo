@@ -1,0 +1,189 @@
+# media: WAV audio helpers and FFmpeg process wrappers.
+#
+# WAV reading, writing and tone generation use the Python standard library
+# (wave, struct) and need no extra packages. FFmpeg wrappers build argument
+# lists and run the FFmpeg executable through the process module: install
+# FFmpeg or pass its path with the ffmpeg option. No shell is used.
+#
+#   import media
+#   media.wav_tone("tone.wav", 440, 0.5)
+#   info = media.wav_read("tone.wav")
+#   print(info["frames"], info["seconds"])
+#
+#   if media.available() {
+#       print(media.probe("video.mp4"))
+#   }
+
+import maps
+import process
+
+
+fn ffmpeg_path() {
+    # Path of FFmpeg on PATH, or null when it is not installed.
+    return process.which("ffmpeg")
+}
+
+
+fn available() {
+    # True when FFmpeg can be found on PATH.
+    return ffmpeg_path() != null
+}
+
+
+fn wav_write(path, samples, options = {}) {
+    # Write mono or interleaved samples in -1..1 as 16-bit PCM WAV.
+    # Options: sample_rate (44100), channels (1).
+    return _media_wav_write(path, samples, options)
+}
+
+
+fn wav_read(path) {
+    # Read an 8-bit or 16-bit PCM WAV as normalized samples in -1..1.
+    return _media_wav_read(path)
+}
+
+
+fn wav_tone(path, frequency = 440, seconds = 0.5, options = {}) {
+    # Generate a sine or square tone and write it as 16-bit PCM WAV.
+    # Options: sample_rate (44100), channels (1), amplitude (0.5), shape ("sine" or "square").
+    return _media_wav_tone(path, frequency, seconds, options)
+}
+
+
+fn parse_probe(text) {
+    # Parse FFmpeg -i output into ok, duration, width, height, video_codec and audio_codec.
+    return _media_parse_probe(text)
+}
+
+
+fn _resolve_ffmpeg(options) {
+    executable = maps.get(options, "ffmpeg", null)
+    if executable == null {
+        executable = process.which("ffmpeg")
+    }
+    if executable == null {
+        error("media needs FFmpeg: install ffmpeg or pass the ffmpeg option.")
+    }
+    if type(executable) != "string" or executable == "" {
+        error("media option 'ffmpeg' must be the FFmpeg executable path.")
+    }
+    return executable
+}
+
+
+fn _run_options(options) {
+    result = {"text": true}
+    timeout = maps.get(options, "timeout", null)
+    if timeout != null {
+        result["timeout"] = timeout
+    }
+    return result
+}
+
+
+fn ffmpeg_run(args, options = {}) {
+    # Run FFmpeg with an argument list and return the process.run result map.
+    # Options: ffmpeg (executable path), timeout (seconds).
+    if type(args) != "list" {
+        error("media.ffmpeg_run needs args as a list of text arguments.")
+    }
+    executable = _resolve_ffmpeg(options)
+    return process.run([executable] + args, _run_options(options))
+}
+
+
+fn probe(input_path, options = {}) {
+    # Inspect a media file with ffmpeg -i and return parse_probe fields plus status.
+    if type(input_path) != "string" or input_path == "" {
+        error("media.probe needs an input path.")
+    }
+    executable = _resolve_ffmpeg(options)
+    result = process.run([executable, "-hide_banner", "-i", input_path], _run_options(options))
+    info = parse_probe(result["stderr"] + "\n" + result["stdout"])
+    info["status"] = result["status"]
+    return info
+}
+
+
+fn _common_args(options) {
+    args = ["-hide_banner", "-nostdin"]
+    if maps.get(options, "overwrite", true) {
+        append(args, "-y")
+    }
+    return args
+}
+
+
+fn _extra_args(options, args) {
+    extra = maps.get(options, "args", [])
+    if type(extra) != "list" {
+        error("media option 'args' must be a list of text arguments.")
+    }
+    for item in extra {
+        if type(item) != "string" {
+            error("media option 'args' items must be text.")
+        }
+        append(args, item)
+    }
+}
+
+
+fn transcode(input_path, output_path, options = {}) {
+    # Transcode input_path to output_path. Extra FFmpeg arguments go in options["args"].
+    if type(input_path) != "string" or input_path == "" {
+        error("media.transcode needs an input path.")
+    }
+    if type(output_path) != "string" or output_path == "" {
+        error("media.transcode needs an output path.")
+    }
+    args = _common_args(options)
+    append(args, "-i")
+    append(args, input_path)
+    _extra_args(options, args)
+    append(args, output_path)
+    return ffmpeg_run(args, options)
+}
+
+
+fn thumbnail(input_path, output_path, at_seconds = 0, options = {}) {
+    # Write one video frame at at_seconds (0 means the first frame) as an image.
+    if type(input_path) != "string" or input_path == "" {
+        error("media.thumbnail needs an input path.")
+    }
+    if type(output_path) != "string" or output_path == "" {
+        error("media.thumbnail needs an output path.")
+    }
+    if type(at_seconds) != "number" or at_seconds < 0 {
+        error("media.thumbnail needs at_seconds as a non-negative number.")
+    }
+    args = _common_args(options)
+    append(args, "-i")
+    append(args, input_path)
+    if at_seconds > 0 {
+        append(args, "-ss")
+        append(args, str(at_seconds))
+    }
+    append(args, "-frames:v")
+    append(args, "1")
+    _extra_args(options, args)
+    append(args, output_path)
+    return ffmpeg_run(args, options)
+}
+
+
+fn extract_audio(input_path, output_path, options = {}) {
+    # Copy the audio stream of input_path into output_path without video.
+    if type(input_path) != "string" or input_path == "" {
+        error("media.extract_audio needs an input path.")
+    }
+    if type(output_path) != "string" or output_path == "" {
+        error("media.extract_audio needs an output path.")
+    }
+    args = _common_args(options)
+    append(args, "-i")
+    append(args, input_path)
+    append(args, "-vn")
+    _extra_args(options, args)
+    append(args, output_path)
+    return ffmpeg_run(args, options)
+}

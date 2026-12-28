@@ -1,0 +1,387 @@
+# game: vectors, 4x4 matrices and a fixed-timestep game loop.
+#
+# Vectors are plain lists: [x, y] for vec2 and [x, y, z] for vec3. Matrices are
+# row-major lists of 16 numbers; transform_vec3 treats the vector as a column
+# (w = 1) and divides by w when it is neither 0 nor 1. Angles are in degrees.
+#
+#   forward = game.vec3_normalize(game.vec3(0, 0, -1))
+#   model = game.mat4_multiply(game.mat4_translate(1, 2, 3), game.mat4_rotate_y(90))
+#   point = game.mat4_transform_vec3(model, game.vec3(1, 0, 0))
+#
+# The loop helper uses the time module for real-time pacing; accumulate is pure
+# and useful for deterministic tests and replays. For drawing and input, load
+# pygame, ModernGL or Panda3D through the py module.
+
+import math
+import maps
+import time
+
+
+fn clamp(value, low, high) {
+    # Limit a number to the low..high range.
+    if value < low {
+        return low
+    }
+    if value > high {
+        return high
+    }
+    return value
+}
+
+
+fn lerp(a, b, t) {
+    # Linear interpolation between a and b; t is not clamped.
+    return a + (b - a) * t
+}
+
+
+# --- vec2 --------------------------------------------------------------------
+
+fn vec2(x, y) {
+    # Create a two-dimensional vector [x, y].
+    return [x, y]
+}
+
+
+fn vec2_add(a, b) {
+    # Component-wise sum of two vec2 values.
+    return [a[0] + b[0], a[1] + b[1]]
+}
+
+
+fn vec2_sub(a, b) {
+    # Component-wise difference a - b.
+    return [a[0] - b[0], a[1] - b[1]]
+}
+
+
+fn vec2_scale(v, factor) {
+    # Multiply every component by factor.
+    return [v[0] * factor, v[1] * factor]
+}
+
+
+fn vec2_dot(a, b) {
+    # Dot product a . b.
+    return a[0] * b[0] + a[1] * b[1]
+}
+
+
+fn vec2_length(v) {
+    # Euclidean length of a vec2 value.
+    return math.sqrt(v[0] * v[0] + v[1] * v[1])
+}
+
+
+fn vec2_normalize(v) {
+    # Unit vector in the same direction; the zero vector stays zero.
+    length = vec2_length(v)
+    if length == 0 {
+        return [0, 0]
+    }
+    return [v[0] / length, v[1] / length]
+}
+
+
+fn vec2_lerp(a, b, t) {
+    # Linear interpolation between two vec2 values.
+    return [lerp(a[0], b[0], t), lerp(a[1], b[1], t)]
+}
+
+
+fn vec2_distance(a, b) {
+    # Distance between two points.
+    return vec2_length(vec2_sub(a, b))
+}
+
+
+# --- vec3 --------------------------------------------------------------------
+
+fn vec3(x, y, z) {
+    # Create a three-dimensional vector [x, y, z].
+    return [x, y, z]
+}
+
+
+fn vec3_add(a, b) {
+    # Component-wise sum of two vec3 values.
+    return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+}
+
+
+fn vec3_sub(a, b) {
+    # Component-wise difference a - b.
+    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+}
+
+
+fn vec3_scale(v, factor) {
+    # Multiply every component by factor.
+    return [v[0] * factor, v[1] * factor, v[2] * factor]
+}
+
+
+fn vec3_dot(a, b) {
+    # Dot product a . b.
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+
+
+fn vec3_cross(a, b) {
+    # Cross product a x b (right-handed).
+    return [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0]
+    ]
+}
+
+
+fn vec3_length(v) {
+    # Euclidean length of a vec3 value.
+    return math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
+}
+
+
+fn vec3_normalize(v) {
+    # Unit vector in the same direction; the zero vector stays zero.
+    length = vec3_length(v)
+    if length == 0 {
+        return [0, 0, 0]
+    }
+    return [v[0] / length, v[1] / length, v[2] / length]
+}
+
+
+fn vec3_lerp(a, b, t) {
+    # Linear interpolation between two vec3 values.
+    return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]
+}
+
+
+fn vec3_distance(a, b) {
+    # Distance between two points.
+    return vec3_length(vec3_sub(a, b))
+}
+
+
+# --- mat4 --------------------------------------------------------------------
+
+fn mat4_identity() {
+    # The 4x4 identity matrix in row-major order.
+    return [
+        1, 0, 0, 0,
+        0, 1, 0, 0,
+        0, 0, 1, 0,
+        0, 0, 0, 1
+    ]
+}
+
+
+fn mat4_multiply(a, b) {
+    # Matrix product a * b (apply b first, then a).
+    result = []
+    row = 0
+    while row < 4 {
+        column = 0
+        while column < 4 {
+            value = 0
+            k = 0
+            while k < 4 {
+                value = value + a[row * 4 + k] * b[k * 4 + column]
+                k = k + 1
+            }
+            append(result, value)
+            column = column + 1
+        }
+        row = row + 1
+    }
+    return result
+}
+
+
+fn mat4_translate(x, y, z) {
+    # Translation matrix.
+    return [
+        1, 0, 0, x,
+        0, 1, 0, y,
+        0, 0, 1, z,
+        0, 0, 0, 1
+    ]
+}
+
+
+fn mat4_scale(x, y, z) {
+    # Scale matrix.
+    return [
+        x, 0, 0, 0,
+        0, y, 0, 0,
+        0, 0, z, 0,
+        0, 0, 0, 1
+    ]
+}
+
+
+fn mat4_rotate_x(degrees) {
+    # Rotation around the X axis in degrees.
+    radians = degrees * 0.017453292519943295
+    c = math.cos(radians)
+    s = math.sin(radians)
+    return [
+        1, 0, 0, 0,
+        0, c, 0 - s, 0,
+        0, s, c, 0,
+        0, 0, 0, 1
+    ]
+}
+
+
+fn mat4_rotate_y(degrees) {
+    # Rotation around the Y axis in degrees.
+    radians = degrees * 0.017453292519943295
+    c = math.cos(radians)
+    s = math.sin(radians)
+    return [
+        c, 0, s, 0,
+        0, 1, 0, 0,
+        0 - s, 0, c, 0,
+        0, 0, 0, 1
+    ]
+}
+
+
+fn mat4_rotate_z(degrees) {
+    # Rotation around the Z axis in degrees.
+    radians = degrees * 0.017453292519943295
+    c = math.cos(radians)
+    s = math.sin(radians)
+    return [
+        c, 0 - s, 0, 0,
+        s, c, 0, 0,
+        0, 0, 1, 0,
+        0, 0, 0, 1
+    ]
+}
+
+
+fn mat4_perspective(fov_degrees, aspect, near, far) {
+    # OpenGL-style perspective projection for a vertical field of view in degrees.
+    if fov_degrees <= 0 or fov_degrees >= 180 {
+        error("game.mat4_perspective needs a field of view between 0 and 180 degrees.")
+    }
+    if aspect <= 0 {
+        error("game.mat4_perspective needs a positive aspect ratio.")
+    }
+    if near <= 0 or far <= near {
+        error("game.mat4_perspective needs 0 < near < far.")
+    }
+    f = 1.0 / math.tan(fov_degrees * 0.017453292519943295 / 2.0)
+    return [
+        f / aspect, 0, 0, 0,
+        0, f, 0, 0,
+        0, 0, (far + near) / (near - far), (2.0 * far * near) / (near - far),
+        0, 0, -1, 0
+    ]
+}
+
+
+fn mat4_transform_vec3(matrix, vector) {
+    # Transform a point or direction by a 4x4 matrix; divides by w when needed.
+    if len(matrix) != 16 or len(vector) != 3 {
+        error("game.mat4_transform_vec3 needs a 4x4 matrix and a vec3 value.")
+    }
+    x = vector[0]
+    y = vector[1]
+    z = vector[2]
+    tx = matrix[0] * x + matrix[1] * y + matrix[2] * z + matrix[3]
+    ty = matrix[4] * x + matrix[5] * y + matrix[6] * z + matrix[7]
+    tz = matrix[8] * x + matrix[9] * y + matrix[10] * z + matrix[11]
+    w = matrix[12] * x + matrix[13] * y + matrix[14] * z + matrix[15]
+    if w != 0 and w != 1 {
+        tx = tx / w
+        ty = ty / w
+        tz = tz / w
+    }
+    return [tx, ty, tz]
+}
+
+
+# --- fixed timestep loop ------------------------------------------------------
+
+fn accumulate(accumulator, frame_delta, fixed_step, max_delta = 0.25) {
+    # Add one frame delta to the accumulator and return {accumulator, steps}.
+    # frame_delta is clamped to 0..max_delta so a long pause does not cause a spiral of updates.
+    if fixed_step <= 0 {
+        error("game.accumulate needs fixed_step to be greater than zero.")
+    }
+    if max_delta < 0 {
+        error("game.accumulate needs max_delta to be zero or greater.")
+    }
+    if frame_delta < 0 {
+        frame_delta = 0
+    }
+    if frame_delta > max_delta {
+        frame_delta = max_delta
+    }
+    total = accumulator + frame_delta
+    steps = math.floor(total / fixed_step)
+    if steps < 0 {
+        steps = 0
+        total = 0
+    }
+    return {"accumulator": total - steps * fixed_step, "steps": steps}
+}
+
+
+fn loop(update, render, options = {}) {
+    # Run a real-time fixed-timestep loop until max_frames is reached or a callback exits.
+    # Options: fixed_step (1/60), max_delta (0.25), fps (60, 0 for uncapped),
+    # max_frames (null for endless). update(dt) runs once per fixed step;
+    # render(alpha) runs once per frame with alpha from 0 to 1.
+    fixed_step = maps.get(options, "fixed_step", 1.0 / 60.0)
+    max_delta = maps.get(options, "max_delta", 0.25)
+    fps = maps.get(options, "fps", 60)
+    max_frames = maps.get(options, "max_frames", null)
+    if type(fixed_step) != "number" or fixed_step <= 0 {
+        error("game.loop option 'fixed_step' must be a positive number of seconds.")
+    }
+    if type(max_delta) != "number" or max_delta < 0 {
+        error("game.loop option 'max_delta' must be zero or greater.")
+    }
+    if type(fps) != "number" or fps < 0 {
+        error("game.loop option 'fps' must be zero or a positive number.")
+    }
+    if max_frames != null {
+        if type(max_frames) != "number" or max_frames < 1 or math.floor(max_frames) != max_frames {
+            error("game.loop option 'max_frames' must be a positive whole number or null.")
+        }
+    }
+    accumulator = 0.0
+    last = time.clock()
+    frames = 0
+    while true {
+        now = time.clock()
+        frame_delta = now - last
+        last = now
+        result = accumulate(accumulator, frame_delta, fixed_step, max_delta)
+        accumulator = result["accumulator"]
+        steps = result["steps"]
+        i = 0
+        while i < steps {
+            update(fixed_step)
+            i = i + 1
+        }
+        render(accumulator / fixed_step)
+        frames = frames + 1
+        if max_frames != null and frames >= max_frames {
+            break
+        }
+        if fps > 0 {
+            wait = (1.0 / fps) - (time.clock() - now)
+            if wait > 0 {
+                time.sleep(wait)
+            }
+        }
+    }
+    return frames
+}

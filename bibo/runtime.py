@@ -1635,6 +1635,21 @@ BUILTINS: 'dict[str, Callable[["VM", list[Any], int, int, str], Any]]' = {
     "_native_errno": _lazy_module_builtin("nativemodule", "builtin_errno"),
     "_native_set_errno": _lazy_module_builtin("nativemodule", "builtin_set_errno"),
     "_native_release": _lazy_module_builtin("nativemodule", "builtin_release"),
+    # Private helpers for the media module (loaded lazily).
+    "_media_wav_write": _lazy_module_builtin("mediamodule", "builtin_wav_write"),
+    "_media_wav_read": _lazy_module_builtin("mediamodule", "builtin_wav_read"),
+    "_media_wav_tone": _lazy_module_builtin("mediamodule", "builtin_wav_tone"),
+    "_media_parse_probe": _lazy_module_builtin("mediamodule", "builtin_parse_probe"),
+    # Private helpers for the math module trigonometry (loaded lazily).
+    "_math_sin": _lazy_module_builtin("mathmodule", "builtin_sin"),
+    "_math_cos": _lazy_module_builtin("mathmodule", "builtin_cos"),
+    "_math_tan": _lazy_module_builtin("mathmodule", "builtin_tan"),
+    "_math_asin": _lazy_module_builtin("mathmodule", "builtin_asin"),
+    "_math_acos": _lazy_module_builtin("mathmodule", "builtin_acos"),
+    "_math_atan": _lazy_module_builtin("mathmodule", "builtin_atan"),
+    "_math_atan2": _lazy_module_builtin("mathmodule", "builtin_atan2"),
+    "_math_degrees": _lazy_module_builtin("mathmodule", "builtin_degrees"),
+    "_math_radians": _lazy_module_builtin("mathmodule", "builtin_radians"),
 }
 
 

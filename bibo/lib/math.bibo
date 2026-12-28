@@ -196,3 +196,57 @@ fn idiv(a, b) {
     }
     return floor(a / b)
 }
+
+
+fn sin(x) {
+    # Sine of an angle in radians.
+    return _math_sin(_number(x, "sin"))
+}
+
+
+fn cos(x) {
+    # Cosine of an angle in radians.
+    return _math_cos(_number(x, "cos"))
+}
+
+
+fn tan(x) {
+    # Tangent of an angle in radians.
+    return _math_tan(_number(x, "tan"))
+}
+
+
+fn asin(x) {
+    # Arcsine in radians; x must be between -1 and 1.
+    return _math_asin(_number(x, "asin"))
+}
+
+
+fn acos(x) {
+    # Arccosine in radians; x must be between -1 and 1.
+    return _math_acos(_number(x, "acos"))
+}
+
+
+fn atan(x) {
+    # Arctangent in radians.
+    return _math_atan(_number(x, "atan"))
+}
+
+
+fn atan2(y, x) {
+    # Angle in radians of the point (x, y), using the signs of both values.
+    return _math_atan2(_number(y, "atan2"), _number(x, "atan2"))
+}
+
+
+fn degrees(radians) {
+    # Convert radians to degrees.
+    return _math_degrees(_number(radians, "degrees"))
+}
+
+
+fn radians(degrees) {
+    # Convert degrees to radians.
+    return _math_radians(_number(degrees, "radians"))
+}

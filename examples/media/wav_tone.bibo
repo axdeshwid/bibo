@@ -1,0 +1,16 @@
+# Generate a WAV tone with media.wav_tone and inspect it with media.wav_read.
+#
+#   bibo run examples/media/wav_tone.bibo tone.wav
+
+import media
+
+path = "tone.wav"
+if len(args) > 0 {
+    path = args[0]
+}
+
+written = media.wav_tone(path, 440, 0.25, {"sample_rate": 22050, "shape": "sine", "amplitude": 0.4})
+info = media.wav_read(path)
+print("wrote", written["path"], written["frames"], "frames")
+print("read", info["frames"], info["sample_rate"], "Hz", info["channels"], "channel", info["seconds"], "seconds")
+print("first sample near zero:", media.wav_read(path)["samples"][0] == 0.0)

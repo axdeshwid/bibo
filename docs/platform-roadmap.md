@@ -185,6 +185,8 @@ Exit criteria: call libc and kernel32 functions, use structures and callbacks, l
 
 ### v2.6.0: GUI, graphics, audio and video
 
+Status (28 December 2026): `gui` (Tkinter widgets, layouts, dialogs, timers), `media` (WAV read/write/tone, FFmpeg wrappers, probe parser) and `game` (`vec2`, `vec3`, matrices, fixed-timestep accumulator and loop) are implemented on `main` with trigonometric additions to `math`, tests in `tests/test_v26.py`, examples under `examples/gui`, `examples/media`, `examples/game`, and docs in `docs/gui-media-game.md`. Rendering remains through pygame/ModernGL/Panda3D loaded with `py`; dedicated game templates arrive with v2.8.0.
+
 Deliverables: `gui`, `media`, `game` modules, examples and templates, headless test modes, docs.
 Exit criteria: Tkinter sample runs under xvfb in CI; pygame Pong headless smoke passes; WAV tone verified; FFmpeg wrapper tested when FFmpeg exists and skips with a hint otherwise.
 

@@ -1,0 +1,24 @@
+# Probe a media file with FFmpeg through the media module.
+#
+#   bibo run examples/media/ffmpeg_probe.bibo clip.mp4
+
+import media
+
+if not media.available() {
+    print("FFmpeg is not installed on PATH. Install it or pass an ffmpeg path from Bibo code.")
+    exit(0)
+}
+
+if len(args) == 0 {
+    print("usage: bibo run examples/media/ffmpeg_probe.bibo <file>")
+    exit(0)
+}
+
+info = media.probe(args[0])
+if info["ok"] {
+    print("duration:", info["duration"], "seconds")
+    print("video:", info["video_codec"], info["width"], "x", info["height"])
+    print("audio:", info["audio_codec"])
+} else {
+    print("could not read media info")
+}

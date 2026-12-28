@@ -77,7 +77,10 @@ BUILTIN_DOCS = {
 
 STDLIB_MODULE_DOCS = {
     "files": "Read, write, copy and remove files and folders (UTF-8 text and raw byte lists).",
+    "game": "Vectors, 4x4 matrices and a fixed-timestep loop: vec2, vec3, mat4, accumulate, loop.",
+    "gui": "Tkinter desktop widgets: windows, labels, buttons, entries, text, list boxes, canvases, dialogs and timers.",
     "json": "Parse and stringify JSON text.",
+    "media": "WAV audio read/write and tones, FFmpeg wrappers: ffmpeg_run, probe, transcode, thumbnail, extract_audio.",
     "lists": "Helpers for lists: sum, min, max, sort, map, filter, reduce, zip and more.",
     "maps": "Helpers for maps: keys, values, items, remove.",
     "math": "Numbers and calculations: sqrt, power, floor, ceil, round, gcd, factorial and more.",
