@@ -206,6 +206,8 @@ Exit criteria: every template is created, runs and passes its smoke test; doctor
 
 ### v2.9.0: Debugger, profiler and hardening
 
+Status (28 December 2026): `bibo debug` and `bibo profile` are implemented on `main` (`bibo/debugger.py`, VM hooks in `bibo/vm.py`, CLI wiring in `bibo/__main__.py`, tests in `tests/test_v29.py`, docs in `docs/debug-profile.md`). The debugger runs on the reference VM with line breakpoints in the main file, `step`, `next`, `continue`, `print`, `locals`, `globals`, `bt`, `list`, `clear`, `breakpoints`, `help` and `quit`; breakpoints and stepping also work in imported modules. The profiler reports calls, total time, self time and average time per Bibo function, with `--sort`, `--limit`, `--json` and table output. The fuzz corpus grew from 20 to 38 seeds covering bitwise operators, slices, sets, closures, unpacking, chained comparisons, augmented assignment, f-strings, `finally` flows, error traces, higher-order functions, `math` and `numeric`; `tools/fuzz.py --iterations 40 --seed 7` passed 78 cases and CI runs 120 generated/mutated cases per push. Audit notes: VM hooks are `None` by default and add one `None` check per instruction without timing work on normal runs; debugger/profiler use only the standard library, never print or store credentials, and `quit`/exit codes are covered by tests; `process` keeps `shell=false` by default, `native` documents its unsandboxed trust model, and the web server keeps safe defaults from v2.0/v2.4. The C shim template and driver control tool (both with a user-space mock and tests that compile them when a compiler exists) complete the v2.5.0 systems workflow.
+
 Deliverables: `bibo debug`, `bibo profile`, extended fuzz corpus, performance and security audits, final capability matrix.
 Exit criteria: breakpoints and stepping work on the VM; profiler reports per-function time and calls; all tests green on Windows, Linux and macOS; docs contain no "cannot" claim that lacks an example or a documented external prerequisite.
 
@@ -228,8 +230,8 @@ Exit criteria: breakpoints and stepping work on the VM; profiler reports per-fun
 | Worker model shares state incorrectly | Shared-nothing docs, SQLite and signed session files, startup warning for in-memory globals, tests with multiple workers |
 | Optional dependency drift | `available` checks, version pins in docs, install hints, tests with and without packages |
 | Mobile/desktop packaging needs large external SDKs | Templates and doctor checks, mocked command tests, documented prerequisites, no automatic downloads |
-| Kernel drivers are unsafe and OS-specific | C driver + Bibo control tool path, no pure-Bibo kernel mode claim, separate signed sample outside the core repo |
-| Bridge callbacks run on foreign threads | Documented; tests pass callbacks on the same thread; future thread-safe engine pool tracked for v2.9 |
+| Kernel drivers are unsafe and OS-specific | C driver skeleton and Bibo control tool example in `examples/native/driver`, no pure-Bibo kernel mode claim, signing and installation stay outside the repository |
+| Bridge callbacks run on foreign threads | Documented; tests pass callbacks on the same thread; a thread-safe engine pool remains future work and is not part of the v2.9.0 slice |
 
 ## 9. Capability matrix after v2.9.0
 
@@ -242,6 +244,7 @@ Exit criteria: breakpoints and stepping work on the VM; profiler reports per-fun
 | Heavy ML | Possible through handles to NumPy/PyTorch/JAX | NumPy, PyTorch or another backend; GPU runtime if wanted |
 | Systems programming | User-space native code fully possible through `native`; kernel drivers via C driver + Bibo control tool | C compiler and OS SDK for compiled shims or drivers |
 | High-traffic web | Built-in production server with TLS, workers, keep-alive, graceful shutdown; external WSGI servers supported | Certificates; Gunicorn/Waitress for external process management |
+| Debugging, profiling, testing | Built-in VM debugger (`bibo debug`), function profiler (`bibo profile`), differential fuzzer with 38-seed corpus, project templates, `bibo doctor`, `bibo build` | Developer-only; debugger and profiler run on the reference VM |
 | Zero mandatory dependencies | Preserved | None for the core |
 
 ## 10. Immediate v2.3.0 implementation plan

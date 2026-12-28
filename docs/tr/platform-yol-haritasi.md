@@ -206,6 +206,8 @@ Durum (28 Aralık 2026): `bibo new`, `bibo doctor` ve `bibo build desktop|mobile
 
 ### v2.9.0: Debugger, profiler ve sağlamlaştırma
 
+Durum (28 Aralık 2026): `bibo debug` ve `bibo profile` `main` üzerinde uygulandı (`bibo/debugger.py`, `bibo/vm.py` kancaları, `bibo/__main__.py` CLI bağlantısı, testler `tests/test_v29.py`, dokümanlar `docs/tr/hata-ayiklama-profiler.md`). Hata ayıklayıcı referans VM'de ana dosyada satır kesme noktaları, `step`, `next`, `continue`, `print`, `locals`, `globals`, `bt`, `list`, `clear`, `breakpoints`, `help` ve `quit` komutlarıyla çalışır; kesme noktaları ve adımlama içe aktarılan modüllerde de çalışır. Profiler Bibo fonksiyonu başına çağrı, toplam süre, kendi süresi ve ortalama süreyi `--sort`, `--limit`, `--json` ve tablo çıktısıyla raporlar. Fuzz corpus'u 20 tohumdan 38 tohuma çıktı: bit düzeyi işlemler, dilimler, kümeler, closure'lar, açma, zincirleme karşılaştırmalar, artırılmış atama, f-string'ler, `finally` akışları, hata izleri, üst mertebeden fonksiyonlar, `math` ve `numeric`. `tools/fuzz.py --iterations 40 --seed 7` 78 durumu geçti; CI her push'ta 120 üretilmiş/değiştirilmiş durum çalıştırır. Denetim notları: VM kancaları varsayılan olarak `None`'dır ve normal çalıştırmada komut başına yalnızca bir `None` kontrolü ekler, zamanlama yapmaz; hata ayıklayıcı ve profiler yalnızca standart kütüphaneyi kullanır, kimlik bilgisi yazdırmaz veya saklamaz, `quit` ve çıkış kodları testlerle kapsanmıştır; `process` varsayılan olarak `shell=false` kullanır, `native` sandbox'sız güven modelini belgeler, web sunucusu v2.0/v2.4 güvenli varsayılanlarını korur. C yapıştırıcı şablonu ve sürücü kontrol aracı (ikisi de kullanıcı alanı taklidi ve derleyici varsa derleyen testlerle) v2.5.0 sistem iş akışını tamamlar.
+
 Çıktılar: `bibo debug`, `bibo profile`, genişletilmiş fuzz corpus'u, performans ve güvenlik denetimleri, son yetenek matrisi.
 Çıkış kriteri: kesme noktaları ve adımlama VM'de çalışır; profiler fonksiyon başına süre ve çağrı raporlar; tüm testler Windows, Linux ve macOS'ta yeşildir; dokümanlarda örneği veya belgelenmiş harici ön koşulu olmayan "yapılamaz" iddiası kalmaz.
 
@@ -228,8 +230,8 @@ Durum (28 Aralık 2026): `bibo new`, `bibo doctor` ve `bibo build desktop|mobile
 | Worker modeli durumu yanlış paylaşır | Paylaşımsız dokümantasyon, SQLite ve imzalı oturum dosyaları, bellek içi global uyarısı, çok worker'lı testler |
 | İsteğe bağlı bağımlılık kayması | `available` kontrolleri, dokümanlarda sürüm sabitleme, kurulum ipuçları, paketli ve paketsiz testler |
 | Mobil/masaüstü paketleme büyük SDK ister | Şablonlar ve doctor kontrolleri, sahte komut testleri, belgelenmiş ön koşullar, otomatik indirme yok |
-| Çekirdek sürücüleri güvensiz ve işletim sistemine özgü | C sürücü + Bibo kontrol aracı yolu, saf Bibo çekirdek modu iddiası yok, imzalı örnek çekirdek reponun dışında |
-| Köprü geri çağrıları yabancı thread'de çalışır | Belgelenir; testler aynı thread'de geri çağrı geçirir; thread güvenli motor havuzu v2.9 takibine alınır |
+| Çekirdek sürücüleri güvensiz ve işletim sistemine özgü | `examples/native/driver` içinde C sürücü iskeleti ve Bibo kontrol aracı örneği, saf Bibo çekirdek modu iddiası yok, imzalama ve kurulum depo dışında kalır |
+| Köprü geri çağrıları yabancı thread'de çalışır | Belgelenir; testler aynı thread'de geri çağrı geçirir; thread güvenli motor havuzu gelecek işi olarak kalır ve v2.9.0 diliminin parçası değildir |
 
 ## 9. v2.9.0 sonrası yetenek matrisi
 
@@ -242,6 +244,7 @@ Durum (28 Aralık 2026): `bibo new`, `bibo doctor` ve `bibo build desktop|mobile
 | Ağır makine öğrenmesi | NumPy/PyTorch/JAX tanıtıcılarıyla mümkün | NumPy, PyTorch veya başka arka uç; istenirse GPU çalışma zamanı |
 | Sistem programlama | Kullanıcı alanı yerel kod `native` ile tamamen mümkün; çekirdek sürücüleri C sürücü + Bibo kontrol aracıyla | Derlenmiş yapıştırıcı veya sürücü için C derleyicisi ve işletim sistemi SDK'sı |
 | Yüksek trafikli web | TLS, worker, keep-alive ve düzgün kapanmalı dahili üretim sunucusu; harici WSGI sunucuları destekli | Sertifikalar; harici süreç yönetimi için Gunicorn/Waitress |
+| Hata ayıklama, profiler, test | Yerleşik VM hata ayıklayıcı (`bibo debug`), fonksiyon profiler'ı (`bibo profile`), 38 tohumlu diferansiyel fuzzer, proje şablonları, `bibo doctor`, `bibo build` | Yalnızca geliştirici araçları; hata ayıklayıcı ve profiler referans VM'de çalışır |
 | Zorunlu bağımlılık yok | Korunur | Çekirdek için hiçbiri |
 
 ## 10. Hemen v2.3.0 uygulama planı

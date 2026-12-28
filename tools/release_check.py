@@ -291,7 +291,7 @@ def main(argv: list[str] | None = None) -> int:
     match = re.search(r"yaklaşık ([\d.]+) satır", read("README.tr.md"))
     check.ok(match is not None and int(match.group(1).replace(".", "")) == rounded, f"README.tr.md Python line count is about {rounded}")
     check.ok(
-        len(py_files) == 32 and "thirty-two small Python files" in readme and "otuz iki küçük Python dosyası" in read("README.tr.md"),
+        len(py_files) == 33 and "thirty-three small Python files" in readme and "otuz üç küçük Python dosyası" in read("README.tr.md"),
         f"READMEs name the {len(py_files)} core Python files correctly",
         f"bibo/*.py={len(py_files)}",
     )

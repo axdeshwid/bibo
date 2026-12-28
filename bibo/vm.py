@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from time import perf_counter
 from typing import Any, Callable, TextIO
 
 from . import ast_nodes as ast
@@ -213,6 +214,10 @@ class VM:
         # The Code object that is running right now, used to report the right
         # file when an error comes from an imported module.
         self._active_code: Code | None = None
+        # Optional hooks used by bibo debug and bibo profile. None means no
+        # extra work in the instruction loop.
+        self.debugger: Any = None
+        self.profiler: Any = None
 
     # --- output helpers -----------------------------------------------------
     def write(self, text: str) -> None:
@@ -273,7 +278,7 @@ class VM:
         for child in code.functions:
             VM._set_code_source(child, filename, source)
 
-    def load_module(self, name: str, line: int, col: int) -> Module:
+    def load_module(self, name: str, line: int, col: int, call_depth: int = 0) -> Module:
         """Load a module once, run its top-level code, and return its public names."""
         path = self.find_module(name, line, col)
         cached = self.modules.get(path)
@@ -307,7 +312,7 @@ class VM:
             code = compile_program(program, echo=False)
             self._set_code_source(code, str(path), source)
             try:
-                self.run_code(code, None, module_globals)
+                self.run_code(code, None, module_globals, base_call_depth=call_depth)
             except BiboError as error:
                 self._attach_module_source(error, path, source)
                 raise
@@ -352,16 +357,21 @@ class VM:
         local_values: list[Any] = [UNBOUND] * code.nlocals
         local_values[: len(args)] = args
         frame = Frame(local_values, func.closure)
-        return self.run_code(code, frame, func.globals)
+        base_depth = len(self.profiler.stack) if self.profiler is not None else 0
+        return self.run_code(code, frame, func.globals, base_call_depth=base_depth)
 
     def run_code(
-        self, code: Code, frame: Frame | None, globals_dict: dict[str, Any] | None = None
+        self,
+        code: Code,
+        frame: Frame | None,
+        globals_dict: dict[str, Any] | None = None,
+        base_call_depth: int = 0,
     ) -> Any:
         """Run code and remember which module's file it came from if it fails."""
         previous_code = self._active_code
         self._active_code = code
         try:
-            return self._run_loop(code, frame, globals_dict)
+            return self._run_loop(code, frame, globals_dict, base_call_depth)
         except BiboError as error:
             active = self._active_code
             if error.filename is None and active is not None and active.filename is not None:
@@ -372,7 +382,11 @@ class VM:
             self._active_code = previous_code
 
     def _run_loop(
-        self, code: Code, frame: Frame | None, globals_dict: dict[str, Any] | None = None
+        self,
+        code: Code,
+        frame: Frame | None,
+        globals_dict: dict[str, Any] | None = None,
+        base_call_depth: int = 0,
     ) -> Any:
         ops = code.ops
         positions = code.positions
@@ -399,9 +413,27 @@ class VM:
         stack_base = 0
 
         try_handlers: list[tuple[Any, ...]] = []
-        call_depth = 0
+        call_depth = base_call_depth
+        debugger = self.debugger
+        profiler = self.profiler
+        debug_last: list[int] = []
         while ip < total:
             try:
+                if debugger is not None and ops[ip][0] != HALT:
+                    debug_position = positions[ip]
+                    if call_depth >= len(debug_last):
+                        debug_last.extend([-1] * (call_depth + 1 - len(debug_last)))
+                    if debug_last[call_depth] != debug_position[0]:
+                        debug_last[call_depth] = debug_position[0]
+                        debugger.on_line(
+                            debug_position[0],
+                            local_values,
+                            local_names,
+                            global_values,
+                            self._active_code,
+                            call_stack,
+                            call_depth,
+                        )
                 op, arg = ops[ip]
                 ip += 1
 
@@ -520,6 +552,8 @@ class VM:
                         functions = callee_code.functions
                         global_values = callee.globals
                         self._active_code = callee_code
+                        if profiler is not None:
+                            profiler.on_call(callee.name, perf_counter())
                         total = len(ops)
                         ip = 0
                     elif isinstance(callee, BuiltinFunction):
@@ -576,6 +610,8 @@ class VM:
                         result = consts[arg]
                     if not call_stack:
                         return result
+                    if profiler is not None:
+                        profiler.on_return(perf_counter())
                     (
                         self._active_code, local_values, frame, parent_frame, ip, stack_base,
                         global_values, total,
@@ -587,6 +623,8 @@ class VM:
                     functions = code.functions
                     local_names = code.local_names
                     call_depth -= 1
+                    if debugger is not None and len(debug_last) > call_depth + 1:
+                        del debug_last[call_depth + 1:]
                     del stack[stack_base:]
                     append(result)
 
@@ -1335,12 +1373,12 @@ class VM:
                     append(self.read_member(target, arg, *positions[ip - 1]))
 
                 elif op == IMPORT:
-                    append(self.load_module(arg, *positions[ip - 1]))
+                    append(self.load_module(arg, *positions[ip - 1], call_depth))
 
                 elif op == IMPORT_FROM:
                     module_name, member_name = arg
                     line, col = positions[ip - 1]
-                    loaded = self.load_module(module_name, line, col)
+                    loaded = self.load_module(module_name, line, col, call_depth)
                     append(loaded.get_member(member_name, line, col))
 
                 elif op == HALT:
@@ -1372,6 +1410,11 @@ class VM:
                         error.trace.append((caller_name, call_line, 0))
                 del call_stack[saved_call_depth:]
                 call_depth = saved_call_depth
+                if profiler is not None:
+                    while len(profiler.stack) > saved_call_depth:
+                        profiler.stack.pop()
+                if debugger is not None and len(debug_last) > saved_call_depth + 1:
+                    del debug_last[saved_call_depth + 1:]
                 del stack[saved_stack_len:]
                 # A catch handler gets a string-compatible error value with
                 # fields; a finally handler gets the original error object so
@@ -1395,6 +1438,11 @@ class VM:
                 ) = try_handlers.pop()
                 del call_stack[saved_call_depth:]
                 call_depth = saved_call_depth
+                if profiler is not None:
+                    while len(profiler.stack) > saved_call_depth:
+                        profiler.stack.pop()
+                if debugger is not None and len(debug_last) > saved_call_depth + 1:
+                    del debug_last[saved_call_depth + 1:]
                 del stack[saved_stack_len:]
                 append(stop)
                 ip = handler_ip

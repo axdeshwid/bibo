@@ -29,6 +29,9 @@ Usage:
   bibo new <kind> <folder>               Create a project from a template (--list shows kinds)
   bibo doctor [--json] [--strict]        Check Python, optional packages and external tools
   bibo build <desktop|mobile> [folder]   Plan or build a desktop/mobile package (--dry-run, --name, --tool, --release)
+  bibo debug [--break LINE] <file.bibo>  Step through a program on the reference VM
+  bibo profile [--sort S] [--limit N] [--json] <file.bibo>
+                                         Report calls and time per function (reference VM)
   bibo --vm <file.bibo> [arguments...]   Run with the reference stack VM
   bibo --emit-python <file.bibo>         Print the generated Python code and exit
   bibo                                   Start the interactive shell (REPL)
@@ -528,6 +531,208 @@ def _run_build_command(arguments: list[str]) -> int:
     return code
 
 
+DEBUG_USAGE = """Debug a Bibo program on the reference VM.
+
+Usage:
+  bibo debug [--break LINE] <file.bibo> [arguments...]
+
+Commands at the (bibo) prompt:
+  break <line>, clear <line>, breakpoints, run, continue, step, next,
+  print <name>, locals, globals, bt, list, quit
+"""
+
+PROFILE_USAGE = """Profile Bibo function calls on the reference VM.
+
+Usage:
+  bibo profile [--sort total|self|calls|name] [--limit N] [--json] <file.bibo> [arguments...]
+
+Options:
+  --sort    Sort rows by total time (default), self time, calls or name
+  --limit   Show at most N functions (0 shows all, default 20)
+  --json    Print a JSON report with calls, total_ms, self_ms and average_ms
+"""
+
+
+def _read_script_file(first: str) -> "tuple[str | None, str | None]":
+    if not os.path.isfile(first):
+        return None, f"Error: file not found: {first}"
+    try:
+        with open(first, "rb") as handle:
+            data = handle.read()
+    except OSError as error:
+        return None, f"Error: could not read '{first}': {error}"
+    if data.startswith(b"\xef\xbb\xbf"):
+        data = data[3:]
+    try:
+        source = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return None, f"Error: '{first}' is not valid UTF-8. Save it with UTF-8 encoding."
+    if "\r" in source:
+        source = source.replace("\r\n", "\n").replace("\r", "\n")
+    return source, None
+
+
+def _run_debug_command(arguments: list[str]) -> int:
+    from .debugger import debug_program
+
+    initial_breakpoints: list[int] = []
+    index = 0
+    while index < len(arguments):
+        argument = arguments[index]
+        if argument in ("-h", "--help"):
+            print(DEBUG_USAGE, end="")
+            return 0
+        if argument in ("-b", "--break"):
+            if index + 1 >= len(arguments):
+                print("Error: --break needs a line number.", file=sys.stderr)
+                return 2
+            try:
+                line = int(arguments[index + 1])
+            except ValueError:
+                print("Error: --break needs a line number.", file=sys.stderr)
+                return 2
+            if line < 1:
+                print("Error: --break needs a positive line number.", file=sys.stderr)
+                return 2
+            initial_breakpoints.append(line)
+            index += 2
+            continue
+        if argument == "--":
+            index += 1
+            break
+        if argument.startswith("-"):
+            print(f"Error: unknown option for 'bibo debug': {argument}", file=sys.stderr)
+            return 2
+        break
+    if index >= len(arguments):
+        print("Error: missing file name.\n", file=sys.stderr)
+        print(DEBUG_USAGE, file=sys.stderr)
+        return 2
+    first = arguments[index]
+    script_args = arguments[index + 1:]
+    source, error_message = _read_script_file(first)
+    if source is None:
+        print(error_message, file=sys.stderr)
+        return 2
+    try:
+        from .lexer import Lexer
+        from .parser import Parser
+
+        program = Parser(Lexer(source).tokenize()).parse()
+        line_count = len(source.split("\n"))
+        for line in initial_breakpoints:
+            if line > line_count:
+                print(
+                    f"Error: breakpoint line {line} is outside the file (1-{line_count}).",
+                    file=sys.stderr,
+                )
+                return 2
+        main_path = Path(os.path.abspath(first))
+        return debug_program(
+            program,
+            source,
+            main_path,
+            os.path.dirname(str(main_path)),
+            script_args,
+            sys.stdin,
+            sys.stdout,
+            initial_breakpoints,
+        )
+    except BiboError as error:
+        error_source = error.source if error.source is not None else source
+        error_file = error.filename if error.filename is not None else first
+        print(format_error(error, error_source, error_file), file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("\nStopped (Ctrl+C).", file=sys.stderr)
+        return 130
+
+
+def _run_profile_command(arguments: list[str]) -> int:
+    from .debugger import profile_program
+
+    as_json = False
+    sort = "total"
+    limit = 20
+    index = 0
+    while index < len(arguments):
+        argument = arguments[index]
+        if argument in ("-h", "--help"):
+            print(PROFILE_USAGE, end="")
+            return 0
+        if argument == "--json":
+            as_json = True
+            index += 1
+            continue
+        if argument == "--sort":
+            if index + 1 >= len(arguments):
+                print("Error: --sort needs total, self, calls or name.", file=sys.stderr)
+                return 2
+            sort = arguments[index + 1]
+            if sort not in ("total", "self", "calls", "name"):
+                print("Error: --sort must be total, self, calls or name.", file=sys.stderr)
+                return 2
+            index += 2
+            continue
+        if argument == "--limit":
+            if index + 1 >= len(arguments):
+                print("Error: --limit needs a whole number.", file=sys.stderr)
+                return 2
+            try:
+                limit = int(arguments[index + 1])
+            except ValueError:
+                print("Error: --limit needs a whole number.", file=sys.stderr)
+                return 2
+            if limit < 0:
+                print("Error: --limit must be zero or greater.", file=sys.stderr)
+                return 2
+            index += 2
+            continue
+        if argument == "--":
+            index += 1
+            break
+        if argument.startswith("-"):
+            print(f"Error: unknown option for 'bibo profile': {argument}", file=sys.stderr)
+            return 2
+        break
+    if index >= len(arguments):
+        print("Error: missing file name.\n", file=sys.stderr)
+        print(PROFILE_USAGE, file=sys.stderr)
+        return 2
+    first = arguments[index]
+    script_args = arguments[index + 1:]
+    source, error_message = _read_script_file(first)
+    if source is None:
+        print(error_message, file=sys.stderr)
+        return 2
+    try:
+        from .lexer import Lexer
+        from .parser import Parser
+
+        program = Parser(Lexer(source).tokenize()).parse()
+        main_path = Path(os.path.abspath(first))
+        return profile_program(
+            program,
+            source,
+            main_path,
+            os.path.dirname(str(main_path)),
+            script_args,
+            sys.stdin,
+            sys.stdout,
+            sort,
+            limit,
+            as_json,
+        )
+    except BiboError as error:
+        error_source = error.source if error.source is not None else source
+        error_file = error.filename if error.filename is not None else first
+        print(format_error(error, error_source, error_file), file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("\nStopped (Ctrl+C).", file=sys.stderr)
+        return 130
+
+
 def main(argv: list[str] | None = None) -> int:
     # Make sure Unicode characters never crash output on redirected Windows
     # streams whose encoding may not cover them.
@@ -567,6 +772,10 @@ def main(argv: list[str] | None = None) -> int:
         return _run_doctor_command(args[1:])
     if args[0] == "build":
         return _run_build_command(args[1:])
+    if args[0] == "debug":
+        return _run_debug_command(args[1:])
+    if args[0] == "profile":
+        return _run_profile_command(args[1:])
     if args[0] in ("run", "serve"):
         args = args[1:]
         if not args:
