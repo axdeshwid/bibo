@@ -358,6 +358,37 @@ class BuildTests(unittest.TestCase):
             self.assertEqual(bad_briefcase.returncode, 3)
             self.assertIn("Briefcase failed with exit code 3.", bad_briefcase.stderr)
 
+    def test_missing_tool_messages_without_mocks_in_path(self):
+        from unittest import mock
+
+        from bibo import devtools
+
+        with tempfile.TemporaryDirectory() as folder:
+            project = Path(folder) / "missing-tools"
+            cli("new", "mobile", str(project))
+            with mock.patch("bibo.devtools.importlib.util.find_spec", return_value=None):
+                planned_code, planned = devtools.build_desktop(project, name="Demo", dry_run=True)
+                real_code, real = devtools.build_desktop(project, name="Demo")
+            self.assertEqual(planned_code, 0)
+            self.assertIn("PyInstaller is not installed. Install it with: python -m pip install pyinstaller", planned)
+            self.assertEqual(real_code, 2)
+            self.assertEqual(real, "Error: PyInstaller is not installed. Install it with: python -m pip install pyinstaller\n")
+
+            (project / "pyproject.toml").write_text("[project]\nname = \"demo\"\n", encoding="utf-8")
+            with mock.patch("bibo.devtools.shutil.which", return_value=None):
+                plan_code, plan = devtools.build_mobile(project, dry_run=True)
+                debug_code, debug = devtools.build_mobile(project)
+                br_plan_code, br_plan = devtools.build_mobile(project, tool="briefcase", dry_run=True)
+                br_code, br = devtools.build_mobile(project, tool="briefcase", release=True)
+            self.assertEqual(plan_code, 0)
+            self.assertIn("Buildozer: missing", plan)
+            self.assertEqual(debug_code, 2)
+            self.assertIn("Error: Buildozer is not installed. Install it with: python -m pip install buildozer", debug)
+            self.assertEqual(br_plan_code, 0)
+            self.assertIn("Briefcase: missing", br_plan)
+            self.assertEqual(br_code, 2)
+            self.assertIn("Error: Briefcase is not installed. Install it with: python -m pip install briefcase", br)
+
     def test_help_lists_new_commands(self):
         result = cli("--help")
         self.assertEqual(result.returncode, 0)

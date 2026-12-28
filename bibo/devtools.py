@@ -792,7 +792,7 @@ def _project_data_files(folder: Path) -> "list[Path]":
     return found
 
 
-def _desktop_plan(folder: Path, name: "str | None", windowed: bool) -> "tuple[list[str], Path, str]":
+def _desktop_plan(folder: Path, name: "str | None", windowed: bool) -> "tuple[list[str], Path, str, bool]":
     folder = Path(folder).resolve()
     main_bibo = folder / "main.bibo"
     if not main_bibo.is_file():
@@ -831,14 +831,14 @@ def _desktop_plan(folder: Path, name: "str | None", windowed: bool) -> "tuple[li
     note = (
         "PyInstaller is available"
         if pyinstaller_available
-        else "PyInstaller is missing (python -m pip install pyinstaller)"
+        else "PyInstaller is not installed. Install it with: python -m pip install pyinstaller"
     )
-    return command, launcher, note
+    return command, launcher, note, pyinstaller_available
 
 
 def build_desktop(folder: Path, name: "str | None" = None, dry_run: bool = False, windowed: bool = False) -> "tuple[int, str]":
     folder = Path(folder).resolve()
-    command, launcher, note = _desktop_plan(folder, name, windowed)
+    command, launcher, note, pyinstaller_available = _desktop_plan(folder, name, windowed)
     if dry_run:
         return 0, (
             f"Desktop build plan for {folder}\n"
@@ -846,7 +846,7 @@ def build_desktop(folder: Path, name: "str | None" = None, dry_run: bool = False
             f"{note}\n"
             f"Command: {_format_command(command)}\n"
         )
-    if "missing" in note:
+    if not pyinstaller_available:
         return 2, f"Error: {note}\n"
     completed = subprocess.run(command, cwd=str(folder))
     if completed.returncode != 0:
