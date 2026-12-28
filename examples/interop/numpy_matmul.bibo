@@ -1,0 +1,18 @@
+# Matrix multiply with NumPy when it is installed.
+#
+#   bibo run examples/interop/numpy_matmul.bibo
+
+import py
+
+if not py.available("numpy") {
+    print("NumPy is not installed. Install it with: python -m pip install numpy")
+    exit(0)
+}
+
+np = py.load("numpy")
+builtins = py.load("builtins")
+a = py.call(np, "array", [[[[1, 2], [3, 4]], [[5, 6], [7, 8]]]])
+print("A shape:", py.attr(a, "shape"))
+product = py.call(np, "matmul", [a, py.attr(a, "T")])
+print("A @ A.T:", py.call(product, "tolist", []))
+print("sum:", py.call(builtins, "int", [py.call(product, "sum", [])]))

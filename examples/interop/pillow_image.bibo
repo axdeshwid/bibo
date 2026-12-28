@@ -1,0 +1,16 @@
+# Create a small PNG with Pillow when it is installed.
+#
+#   bibo run examples/interop/pillow_image.bibo
+
+import py
+
+if not py.available("PIL") {
+    print("Pillow is not installed. Install it with: python -m pip install pillow")
+    exit(0)
+}
+
+image = py.load("PIL.Image")
+img = py.call(image, "new", ["RGB", py.tuple([64, 64]), py.tuple([15, 118, 110])])
+py.call(img, "save", ["pillow_image.png"])
+print("saved pillow_image.png", py.attr(img, "size"), py.attr(img, "mode"))
+py.call(img, "close", [])

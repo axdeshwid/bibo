@@ -1572,6 +1572,20 @@ BUILTINS: 'dict[str, Callable[["VM", list[Any], int, int, str], Any]]' = {
     "_sqlite_busy_timeout": _lazy_module_builtin("sqlitemodule", "builtin_busy_timeout"),
     "_sqlite_last_id": _lazy_module_builtin("sqlitemodule", "builtin_last_id"),
     "_sqlite_close": _lazy_module_builtin("sqlitemodule", "builtin_close"),
+    # Private helpers for the py module (loaded lazily).
+    "_py_import": _lazy_module_builtin("pymodule", "builtin_import"),
+    "_py_available": _lazy_module_builtin("pymodule", "builtin_available"),
+    "_py_attr": _lazy_module_builtin("pymodule", "builtin_attr"),
+    "_py_set_attr": _lazy_module_builtin("pymodule", "builtin_set_attr"),
+    "_py_call": _lazy_module_builtin("pymodule", "builtin_call"),
+    "_py_invoke": _lazy_module_builtin("pymodule", "builtin_invoke"),
+    "_py_item": _lazy_module_builtin("pymodule", "builtin_item"),
+    "_py_set_item": _lazy_module_builtin("pymodule", "builtin_set_item"),
+    "_py_callback": _lazy_module_builtin("pymodule", "builtin_callback"),
+    "_py_release": _lazy_module_builtin("pymodule", "builtin_release"),
+    "_py_describe": _lazy_module_builtin("pymodule", "builtin_describe"),
+    "_py_bytes": _lazy_module_builtin("pymodule", "builtin_bytes"),
+    "_py_tuple": _lazy_module_builtin("pymodule", "builtin_tuple"),
 }
 
 

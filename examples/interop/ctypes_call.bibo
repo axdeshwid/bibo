@@ -1,0 +1,15 @@
+# Call a C function from the system C library through ctypes.
+#
+#   bibo run examples/interop/ctypes_call.bibo
+
+import py
+
+ct = py.load("ctypes")
+os = py.load("os")
+libname = "msvcrt"
+if py.attr(os, "name") != "nt" {
+    libname = py.call(py.load("ctypes.util"), "find_library", ["c"])
+}
+lib = py.call(ct, "CDLL", [libname])
+text = [66, 105, 98, 111, 0]
+print("strlen('Bibo') =", py.call(lib, "strlen", [py.bytes(text)]))

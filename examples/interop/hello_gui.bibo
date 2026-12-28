@@ -1,0 +1,47 @@
+# Desktop GUI with Tkinter through the py bridge.
+#
+#   bibo run examples/interop/hello_gui.bibo
+#   bibo run examples/interop/hello_gui.bibo --smoke
+#
+# The smoke mode hides the window, clicks the button through Tk itself and exits.
+
+import py
+
+smoke = false
+if len(args) > 0 {
+    if args[0] == "--smoke" {
+        smoke = true
+    }
+}
+
+tk = py.load("tkinter")
+root = py.call(tk, "Tk", [])
+py.call(root, "title", ["Bibo GUI"])
+if smoke {
+    py.call(root, "withdraw", [])
+}
+
+name = py.call(tk, "StringVar", [root])
+py.call(name, "set", ["Bibo"])
+entry = py.call(tk, "Entry", [root], {"textvariable": name})
+output = py.call(tk, "Label", [root], {"text": ""})
+
+
+fn greet() {
+    value = py.call(name, "get", [])
+    py.call(output, "configure", [], {"text": "Merhaba, " + value + "!"})
+}
+
+
+button = py.call(tk, "Button", [root], {"text": "Selamla", "command": greet})
+py.call(entry, "pack", [], {"padx": 8, "pady": 8})
+py.call(button, "pack", [], {"padx": 8, "pady": 4})
+py.call(output, "pack", [], {"padx": 8, "pady": 8})
+
+if smoke {
+    py.call(button, "invoke", [])
+    print(py.call(output, "cget", ["text"]))
+    py.call(root, "destroy", [])
+} else {
+    py.call(root, "mainloop", [])
+}

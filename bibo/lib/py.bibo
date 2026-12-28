@@ -1,0 +1,95 @@
+# py: Python interoperability and optional ecosystem access.
+#
+# Bibo runs on Python 3.10+, so Python modules can be loaded and called when a
+# program explicitly imports this module. Python modules, classes, instances
+# and callables stay as opaque handles; py.call and py.invoke convert their
+# results back to Bibo values.
+#
+#   tk = py.load("tkinter")
+#   root = py.call(tk, "Tk", [])
+#   py.call(root, "title", ["Hello from Bibo"])
+#
+# Values convert automatically: None, booleans, numbers and text map directly;
+# Python lists and tuples become Bibo lists, bytes become byte lists, sets
+# become Bibo sets, string-keyed dicts become Bibo maps and other values become
+# handles. Bibo functions passed as arguments become Python callbacks.
+#
+# This module has the full permissions of the Python process and is meant for
+# trusted programs. Release handles you no longer need with py.release.
+
+fn load(module_name) {
+    # Import a Python module by name and return an opaque handle.
+    return _py_import(module_name)
+}
+
+
+fn available(module_name) {
+    # True when the optional Python module can be imported.
+    return _py_available(module_name)
+}
+
+
+fn attr(target, attribute) {
+    # Read an attribute from a handle. Callables come back as handles.
+    return _py_attr(target, attribute)
+}
+
+
+fn set_attr(target, attribute, value) {
+    # Set an attribute on a handle after converting value to Python.
+    return _py_set_attr(target, attribute, value)
+}
+
+
+fn call(target, method_name, args = [], kwargs = {}) {
+    # Call a method or function on a handle. kwargs is a map of named arguments.
+    return _py_call(target, method_name, args, kwargs)
+}
+
+
+fn invoke(callable_value, args = [], kwargs = {}) {
+    # Call a handle or Bibo function directly with positional and keyword arguments.
+    return _py_invoke(callable_value, args, kwargs)
+}
+
+
+fn item(target, key) {
+    # Read target[key] from a handle (map, list, sequence or custom object).
+    return _py_item(target, key)
+}
+
+
+fn set_item(target, key, value) {
+    # Set target[key] = value on a handle.
+    return _py_set_item(target, key, value)
+}
+
+
+fn callback(function_value) {
+    # Wrap a Bibo function as a Python callable handle.
+    return _py_callback(function_value)
+}
+
+
+fn release(handle) {
+    # Drop a handle and let Python release the underlying object.
+    return _py_release(handle)
+}
+
+
+fn describe(handle) {
+    # Short type description for a handle, useful in error messages and debugging.
+    return _py_describe(handle)
+}
+
+
+fn bytes(byte_list) {
+    # Wrap a list of 0-255 byte values as a Python bytes-like handle for APIs such as wave.writeframes.
+    return _py_bytes(byte_list)
+}
+
+
+fn tuple(items) {
+    # Wrap a list of values as a Python tuple handle for APIs that require tuples (for example Pillow colors).
+    return _py_tuple(items)
+}

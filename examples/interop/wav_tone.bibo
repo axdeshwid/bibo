@@ -1,0 +1,37 @@
+# Generate a short square-wave WAV file with the standard library.
+#
+#   bibo run examples/interop/wav_tone.bibo tone.wav
+
+import py
+
+path = "tone.wav"
+if len(args) > 0 {
+    path = args[0]
+}
+
+rate = 22050
+count = 11025
+wave = py.load("wave")
+w = py.call(wave, "open", [path, "wb"])
+py.call(w, "setnchannels", [1])
+py.call(w, "setsampwidth", [2])
+py.call(w, "setframerate", [rate])
+
+frames = []
+i = 0
+while i < count {
+    half_period = 25
+    sample = -12000
+    if (i / half_period) % 2 < 1 {
+        sample = 12000
+    }
+    append(frames, sample & 255)
+    append(frames, (sample >> 8) & 255)
+    i = i + 1
+}
+py.call(w, "writeframes", [py.bytes(frames)])
+py.call(w, "close", [])
+
+r = py.call(wave, "open", [path, "rb"])
+print("wrote", path, py.call(r, "getnframes", []), "frames at", py.call(r, "getframerate", []), "Hz")
+py.call(r, "close", [])

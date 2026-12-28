@@ -81,6 +81,7 @@ STDLIB_MODULE_DOCS = {
     "lists": "Helpers for lists: sum, min, max, sort, map, filter, reduce, zip and more.",
     "maps": "Helpers for maps: keys, values, items, remove.",
     "math": "Numbers and calculations: sqrt, power, floor, ceil, round, gcd, factorial and more.",
+    "py": "Python interoperability: load Python modules, call them with py.call and pass Bibo functions as callbacks.",
     "random": "Random numbers and choices.",
     "sqlite": "SQLite databases with parameterized queries, transactions and BLOB support.",
     "text": "String helpers: upper, lower, trim, split, join, replace and more.",

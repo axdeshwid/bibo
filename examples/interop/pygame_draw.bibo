@@ -1,0 +1,37 @@
+# Draw shapes with pygame and save a BMP. Pass --headless to use SDL's dummy driver.
+#
+#   bibo run examples/interop/pygame_draw.bibo --headless
+
+import py
+
+if not py.available("pygame") {
+    print("pygame is not installed. Install it with: python -m pip install pygame")
+    exit(0)
+}
+
+headless = false
+if len(args) > 0 {
+    if args[0] == "--headless" {
+        headless = true
+    }
+}
+
+os = py.load("os")
+if headless {
+    env = py.attr(os, "environ")
+    py.set_item(env, "SDL_VIDEODRIVER", "dummy")
+    py.set_item(env, "SDL_AUDIODRIVER", "dummy")
+    py.set_item(env, "PYGAME_HIDE_SUPPORT_PROMPT", "1")
+}
+
+pd = py.load("pygame")
+py.call(pd, "init", [])
+display = py.load("pygame.display")
+surface = py.call(display, "set_mode", [[320, 200]])
+py.call(surface, "fill", [[16, 24, 32]])
+draw = py.load("pygame.draw")
+py.call(draw, "rect", [surface, [240, 180, 60], [40, 40, 160, 100]])
+py.call(draw, "circle", [surface, [80, 200, 160], [240, 100], 30])
+py.call(py.load("pygame.image"), "save", [surface, "pygame_draw.bmp"])
+print("saved pygame_draw.bmp", py.call(surface, "get_size", []))
+py.call(pd, "quit", [])
