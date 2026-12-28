@@ -10,14 +10,14 @@ them.
 |---|---|---|
 | `dist/BiboSetup.exe` | `python tools/build_installer.py` | Windows installer with the runtime, VS Code extension and Start Menu shortcut |
 | `dist/bibo-0.8.0.vsix` | `python tools/build_vscode_extension.py` (also called by the installer builder) | VS Code extension with syntax highlighting, run/REPL commands and the language server client |
-| `dist/bibo_lang-2.2.0-py3-none-any.whl` | `python tools/build_package.py` | Pure-Python wheel with the `bibo` console script, runtime, standard library and tools |
-| `dist/bibo_lang-2.2.0.tar.gz` | `python tools/build_package.py` | Source distribution for `pip install` from source |
+| `dist/bibo_lang-2.9.0-py3-none-any.whl` | `python tools/build_package.py` | Pure-Python wheel with the `bibo` console script, runtime, standard library and tools |
+| `dist/bibo_lang-2.9.0.tar.gz` | `python tools/build_package.py` | Source distribution for `pip install` from source |
 
 The wheel and source distribution can be installed without cloning the
 repository:
 
 ```bash
-pip install bibo_lang-2.2.0-py3-none-any.whl
+pip install bibo_lang-2.9.0-py3-none-any.whl
 bibo --version
 ```
 
@@ -39,7 +39,7 @@ available on the release machine, publish the two files from `dist/`:
 
 ```bash
 python -m pip install --upgrade twine
-twine upload dist/bibo_lang-2.2.0-py3-none-any.whl dist/bibo_lang-2.2.0.tar.gz
+twine upload dist/bibo_lang-2.9.0-py3-none-any.whl dist/bibo_lang-2.9.0.tar.gz
 ```
 
 For Trusted Publishing, add a GitHub Actions workflow on release tags with
@@ -57,7 +57,7 @@ Ready-to-submit manifests live under `packaging/`:
 - `packaging/scoop/bibo.json` (URL, hash, silent installer arguments and
   `checkver`/`autoupdate` from the GitHub release).
 
-The manifests point at the `v2.2.0` release asset and its SHA-256. Update the
+The manifests point at the `v2.9.0` release asset and its SHA-256. Update the
 version, URL and hash in the next release, or let `wingetcreate update` and
 Scoop's `checkver` propose an update. Submitting to the public winget catalog
 requires a fork of `microsoft/winget-pkgs` and a pull request from the

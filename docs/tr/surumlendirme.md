@@ -2,7 +2,7 @@
 
 Bibo, `1.0.0` sürümünden itibaren [Semantic Versioning 2.0.0](https://semver.org/)
 kurallarını uygular. Sürümler `MAJOR.MINOR.PATCH` biçimindedir (örneğin
-`2.2.0`). Güncel sürüm hattı `2.2.x`'tir.
+`2.9.0`). Güncel sürüm hattı `2.9.x`'tir.
 
 Kural basit: **sürüm numarası kaç commit olduğunu ya da değişikliğin ne kadar
 heyecan verici olduğunu değil, geriye dönük uyumluluğu anlatır.**
@@ -68,6 +68,7 @@ sürümünü gerektirmez.
 |---|---|---|
 | `1.0.0` -> `1.1.0` | MINOR | Blog, site tasarımı, kurulum sihirbazı, dosya ikonu ve repo düzeni; mevcut dil kodu uyumlu kaldı. |
 | `1.1.0` -> `2.0.0` | MAJOR | Oturum sırrı ve dosya biçimi değişti; `web.fetch` sınırları; varsayılan 500 sayfası; SQLite BLOB dönüş tipi; kurulumun yabancı dolu klasörü reddetmesi. |
+| `2.2.0` -> `2.9.0` | MINOR | Python köprüsü ve sistem modülleri (`py`, `process`, `net`, `native`), üretim `web.serve`, `gui`/`media`/`game`/`numeric`, proje araçları (`bibo new`, `bibo doctor`, `bibo build`), VM hata ayıklayıcı/profiler ve genişletilmiş fuzzing; mevcut programlar ve varsayılanlar uyumlu kaldı. |
 | `2.1.0` -> `2.2.0` | MINOR | `bibo lint`, hazır assertion'lı proje test dosyaları, paket klasörleri ve noktalı import'lar, tarayıcı oyun alanı ve wheel/sdist paketleme; mevcut import'lar ve programlar uyumlu kaldı. |
 | `2.0.0` -> `2.1.0` | MINOR | Yapılandırılmış hata değerleri ve `raise`, ikili `files` yardımcıları, `bibo fmt`, `bibo lsp`, REPL devamları, fuzzing ve lint CI; mevcut programlar ve catch metin davranışı uyumlu kaldı. |
 | Varsayılanlı isteğe bağlı parametre alan yeni `web` yardımcısı | MINOR | Eklemeli, eski çağrılar çalışmaya devam ediyor. |

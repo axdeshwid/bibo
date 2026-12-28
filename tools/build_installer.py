@@ -68,6 +68,14 @@ TOP_LEVEL_FILES = (
     "docs/testing-guide.md",
     "docs/examples.md",
     "docs/website.md",
+    "docs/python-interop.md",
+    "docs/process-net.md",
+    "docs/native-ffi.md",
+    "docs/gui-media-game.md",
+    "docs/numeric-ml.md",
+    "docs/project-tools.md",
+    "docs/debug-profile.md",
+    "docs/platform-roadmap.md",
     "tools/vscode/package.json",
 )
 

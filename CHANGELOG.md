@@ -2,6 +2,97 @@
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-12-28
+
+This release rolls up the platform milestones v2.3.0 to v2.9.0 into one
+backward-compatible minor release. Existing Bibo programs keep working; all new
+modules, commands and options are additive or opt-in.
+
+### Added
+
+- **Python bridge (`py`, v2.3.0):** `bibo/pymodule.py` and `bibo/lib/py.bibo`
+  load Python modules and attributes, call functions and methods with positional
+  or keyword arguments, read and write items and attributes, convert values
+  automatically, pass Bibo functions as callbacks and manage opaque handles.
+  Optional packages such as Tkinter, pygame, Pillow, NumPy and `ctypes` are
+  usable from Bibo; the `python -S` launcher enables site-packages lazily.
+- **Processes and networking (v2.4.0):** `process` runs external programs
+  without a shell by default with arguments, captured output, timeouts, working
+  directory and environment; `net` provides TCP and UDP sockets, TLS clients and
+  servers, address helpers and socket timeouts.
+- **Production web server options (v2.4.0):** `web.serve` accepts an options map
+  for TLS certificates, parallel request threads, multi-process workers sharing
+  one listening socket, HTTP/1.1 keep-alive, request timeouts, trusted proxy
+  headers, structured access logs, graceful shutdown and startup warnings.
+  `web.wsgi(app)` exposes a Bibo app as a WSGI callable and
+  `tools/bench_web.py` measures throughput.
+- **Native C libraries (`native`, v2.5.0):** `bibo/nativemodule.py` and
+  `bibo/lib/native.bibo` load shared libraries and DLLs, declare typed functions
+  and call them, and support structs, pointers, fixed arrays, byte buffers,
+  Bibo callbacks, raw values, memory addresses and `errno`.
+- **C shim and driver workflow (v2.5.0):** `examples/native/shim/` provides a
+  copyable C shim template with build commands and a Bibo demo;
+  `examples/native/driver/` contains a shared ioctl protocol, a Linux misc
+  device kernel module skeleton, a user-space mock library and the
+  `device_control.bibo` tool (ioctl on Linux, DeviceIoControl on Windows,
+  `--mock` for development). The tests compile the shim and mock when a C
+  compiler is available.
+- **GUI, media and game helpers (v2.6.0):** `gui` wraps Tkinter windows, widgets,
+  packing, events and dialogs; `media` reads and writes WAV files with the
+  standard library and probes, converts and extracts audio/video through
+  FFmpeg; `game` adds vec2, vec3, mat4, perspective projection, accumulation and
+  a fixed-timestep loop; `math` gains `sin`, `cos`, `tan`, `asin`, `acos`,
+  `atan`, `atan2`, `degrees` and `radians`.
+- **Numeric arrays and small ML (`numeric`, v2.7.0):** `bibo/numericmodule.py`
+  and `bibo/lib/numeric.bibo` provide `array`, `zeros`, `ones`, `shape`,
+  `dtype`, `tolist`, `item`, `matmul`, `dot`, `add`, `subtract`, `multiply`,
+  `scale`, `transpose`, `sum`, `mean`, `softmax` and `gradient_step` with
+  `python` (1D/2D fallback), `numpy` (default when installed) and optional
+  `torch` backends, `float64`/`float32`/`int64`/`int32` dtypes and clear shape,
+  dtype and backend errors.
+- **Project tools (v2.8.0):** `bibo new` creates `cli`, `web`, `api`, `gui`,
+  `game2d`, `game3d`, `mobile` and `ml` projects; `bibo doctor` reports the
+  Python version, optional packages and external tools with install hints and
+  supports `--json` and `--strict`; `bibo build desktop` wraps PyInstaller and
+  bundles the project's `.bibo` modules and `bibo/lib`, and
+  `bibo build mobile` wraps Buildozer or Briefcase with `--dry-run` and
+  `--release`.
+- **Debugger, profiler and fuzzing (v2.9.0):** `bibo debug` runs programs on the
+  reference VM with line breakpoints, `run`, `continue`, `step`, `next`,
+  `print`, `locals`, `globals`, `bt`, `list`, `clear`, `breakpoints`, `help` and
+  `quit`, including imported module functions; `bibo profile` reports calls,
+  total time, self time and average time per Bibo function with `--sort`,
+  `--limit` and `--json`; `tests/fuzz_corpus.json` grew from 20 to 38 seeds.
+- **Documentation and examples:** bilingual guides for Python interop, process
+  and net, native FFI, GUI/media/game, numeric/ML and project tools, plus
+  runnable examples under `examples/interop/`, `examples/native/`,
+  `examples/gui/`, `examples/media/`, `examples/game/` and `examples/numeric/`.
+
+### Changed
+
+- `bibo --help` lists the new `new`, `doctor`, `build`, `debug` and `profile`
+  commands; new modules are documented by the language server and included in
+  the standard library module list.
+- `tools/fuzz.py` runs the extended corpus in the CI fuzz job; project templates
+  are covered by tests that create, run and test every template.
+- README, README.tr, testing guides, the platform roadmap and capability matrix
+  now describe the platform workflows and their external prerequisites.
+
+### Fixed
+
+- The missing-PyInstaller message for `bibo build desktop` now matches the
+  documented install hint.
+
+### Tests
+
+- 797 tests in total (84 new tests since 2.2.0: `tests/test_v23.py` to
+  `tests/test_v29.py`), 33 Python files and about 19,700 lines of Python in
+  `bibo/`. CI runs Ubuntu 3.10 to 3.14, Windows 3.10/3.13/3.14, macOS,
+  differential fuzzing, lint and type checks, benchmarks, packaging and the VS
+  Code Extension Host test.
+- Assets for this release: `BiboSetup.exe`, `bibo-0.8.0.vsix`,
+  `bibo_lang-2.9.0-py3-none-any.whl` and `bibo_lang-2.9.0.tar.gz`.
+
 ## [2.2.0] - 2026-12-27
 
 ### Added
