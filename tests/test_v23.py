@@ -219,31 +219,35 @@ class PyBridgeStdlibDemoTests(unittest.TestCase):
 import py
 
 tk = py.load("tkinter")
+available = true
+root = null
 try {
     root = py.call(tk, "Tk", [])
 } catch err {
+    available = false
     print("tk unavailable")
-    exit(0)
 }
-py.call(root, "title", ["Bibo interop"])
-py.call(root, "withdraw", [])
-state = {"clicks": 0}
+if available {
+    py.call(root, "title", ["Bibo interop"])
+    py.call(root, "withdraw", [])
+    state = {"clicks": 0}
 
-fn on_click() {
-    state["clicks"] = state["clicks"] + 1
-    print("clicked", state["clicks"])
+    fn on_click() {
+        state["clicks"] = state["clicks"] + 1
+        print("clicked", state["clicks"])
+    }
+
+    label = py.call(tk, "Label", [root], {"text": "Hello from Bibo"})
+    button = py.call(tk, "Button", [root], {"text": "Click", "command": on_click})
+    py.call(button, "invoke", [])
+    py.call(button, "invoke", [])
+    print(py.call(label, "cget", ["text"]))
+    canvas = py.call(tk, "Canvas", [root], {"width": 40, "height": 40})
+    line = py.call(canvas, "create_line", [[0, 0, 20, 20]])
+    print(type(line))
+    py.call(root, "destroy", [])
+    print("gui ok")
 }
-
-label = py.call(tk, "Label", [root], {"text": "Hello from Bibo"})
-button = py.call(tk, "Button", [root], {"text": "Click", "command": on_click})
-py.call(button, "invoke", [])
-py.call(button, "invoke", [])
-print(py.call(label, "cget", ["text"]))
-canvas = py.call(tk, "Canvas", [root], {"width": 40, "height": 40})
-line = py.call(canvas, "create_line", [[0, 0, 20, 20]])
-print(type(line))
-py.call(root, "destroy", [])
-print("gui ok")
 """
         output = both_output(self, source)
         if output == "tk unavailable\n":
