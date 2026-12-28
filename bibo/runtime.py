@@ -1540,6 +1540,7 @@ BUILTINS: 'dict[str, Callable[["VM", list[Any], int, int, str], Any]]' = {
     "_web_request": _lazy_web_builtin("builtin_request"),
     "_web_fetch": _lazy_web_builtin("builtin_fetch"),
     "_web_serve": _lazy_web_builtin("builtin_serve"),
+    "_web_wsgi": _lazy_web_builtin("builtin_wsgi"),
     "_web_render": _lazy_web_builtin("builtin_render"),
     "_web_render_file": _lazy_web_builtin("builtin_render_file"),
     "_web_cookie": _lazy_web_builtin("builtin_cookie"),

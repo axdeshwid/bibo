@@ -3,15 +3,20 @@
 The simple ``web.serve(app, port, host, threaded)`` call keeps its original
 learning-server behavior in ``websupport.builtin_serve``. Passing an options
 map selects this module instead, with TLS, parallel handler calls, HTTP/1.1
-keep-alive, request timeouts, proxy header handling, structured access logs
-and graceful shutdown.
+keep-alive, request timeouts, proxy header handling, structured access logs,
+graceful shutdown and optional multi-process workers.
 """
 
 from __future__ import annotations
 
+import base64
+import os
 import signal
+import socket
 import ssl
+import subprocess
 import sys
+import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer, ThreadingHTTPServer
@@ -31,6 +36,7 @@ _OPTION_NAMES = (
     "request_timeout",
     "tls_cert",
     "tls_key",
+    "workers",
 )
 _BOOL_DEFAULTS = {
     "access_log": True,
@@ -42,6 +48,10 @@ _NUMBER_DEFAULTS = {
     "graceful_timeout": 15.0,
     "request_timeout": 15.0,
 }
+_MAX_WORKERS = 64
+_WORKER_FLAG = "BIBO_WEB_WORKER"
+_WORKER_FD = "BIBO_WEB_WORKER_FD"
+_WORKER_FILE = "BIBO_WEB_WORKER_FILE"
 
 
 def validate_options(value: Any, line: int, col: int) -> dict:
@@ -75,6 +85,14 @@ def validate_options(value: Any, line: int, col: int) -> dict:
                 f"web.serve option '{key}' must be a positive number of seconds.", line, col
             )
         result[key] = float(item)
+    workers = value.get("workers", 1)
+    if type(workers) is not int or not (1 <= workers <= _MAX_WORKERS):
+        raise BiboRuntimeError(
+            f"web.serve option 'workers' must be a whole number from 1 to {_MAX_WORKERS}.",
+            line,
+            col,
+        )
+    result["workers"] = workers
     for key in ("tls_cert", "tls_key"):
         item = value.get(key)
         if item is not None and (not isinstance(item, str) or not item.strip()):
@@ -98,15 +116,293 @@ class _RequestState:
         self.shutting_down = threading.Event()
 
 
-def serve_production(engine, app, dispatch, host: str, port: int, threaded: bool, options: dict, line: int, col: int):
-    """Run the production server until SIGINT, SIGTERM or KeyboardInterrupt."""
+def _install_stop_handlers(stop_event: threading.Event) -> dict:
+    previous: "dict[Any, Any]" = {}
+    if threading.current_thread() is not threading.main_thread():
+        return previous
+    for signal_name in ("SIGINT", "SIGTERM", "SIGBREAK"):
+        signal_value = getattr(signal, signal_name, None)
+        if signal_value is None:
+            continue
+        try:
+            previous[signal_value] = signal.getsignal(signal_value)
+            signal.signal(signal_value, lambda signum, frame: stop_event.set())
+        except (OSError, ValueError):
+            pass
+    return previous
+
+
+def _restore_stop_handlers(previous: dict) -> None:
+    for signal_value, handler in previous.items():
+        try:
+            signal.signal(signal_value, handler)
+        except (OSError, ValueError):
+            pass
+
+
+def _serve_until_signal(server, state: _RequestState, options: dict) -> None:
+    stop_event = threading.Event()
+    previous_handlers = _install_stop_handlers(stop_event)
+    serve_thread = threading.Thread(
+        target=server.serve_forever, kwargs={"poll_interval": 0.2}, daemon=True
+    )
+    serve_thread.start()
+    try:
+        while not stop_event.wait(0.2):
+            pass
+    except KeyboardInterrupt:
+        pass
+    finally:
+        state.shutting_down.set()
+        try:
+            server.shutdown()
+        except Exception:  # pragma: no cover - shutdown must not mask the exit
+            pass
+        serve_thread.join(timeout=5)
+        deadline = time.monotonic() + options["graceful_timeout"]
+        with state.condition:
+            while state.active > 0:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                state.condition.wait(timeout=min(0.1, remaining))
+        try:
+            server.server_close()
+        except Exception:  # pragma: no cover
+            pass
+        _restore_stop_handlers(previous_handlers)
+
+
+def _make_listening_socket(host: str, port: int, line: int, col: int) -> socket.socket:
+    sock = None
+    try:
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM, flags=socket.AI_PASSIVE)
+        if not infos:
+            raise OSError(f"could not resolve '{host}'")
+        family, socktype, proto, _canonname, address = infos[0]
+        sock = socket.socket(family, socktype, proto)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.bind(address)
+        sock.listen(128)
+        return sock
+    except OSError as error:
+        if sock is not None:
+            try:
+                sock.close()
+            except OSError:
+                pass
+        reason = error.strerror or str(error)
+        raise BiboRuntimeError(
+            f"web.serve could not listen on {host}:{port}: {reason}. Try another port such as 8080 or 8765.",
+            line,
+            col,
+        ) from None
+
+
+def _receive_worker_socket(line: int, col: int) -> socket.socket:
+    if os.name == "nt":
+        path = os.environ.get(_WORKER_FILE, "")
+        if not path:
+            raise BiboRuntimeError(
+                "web.serve worker mode is missing its socket share file.", line, col
+            )
+        deadline = time.time() + 30.0
+        raw = b""
+        while time.time() < deadline:
+            try:
+                with open(path, "rb") as handle:
+                    raw = handle.read()
+                if raw:
+                    break
+            except OSError:
+                raw = b""
+            time.sleep(0.05)
+        if not raw:
+            raise BiboRuntimeError(
+                "web.serve worker could not receive the shared listening socket.", line, col
+            )
+        try:
+            sock = socket.fromshare(base64.b64decode(raw))
+        except Exception as error:  # noqa: BLE001 - surface share failures as Bibo errors
+            raise BiboRuntimeError(
+                f"web.serve worker could not receive the shared listening socket: {error}",
+                line,
+                col,
+            ) from None
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+        return sock
+    raw_fd = os.environ.get(_WORKER_FD, "")
+    try:
+        fd = int(raw_fd)
+    except ValueError:
+        raise BiboRuntimeError(
+            "web.serve worker mode is missing its listening socket descriptor.", line, col
+        ) from None
+    try:
+        return socket.socket(fileno=fd)
+    except OSError as error:
+        raise BiboRuntimeError(
+            f"web.serve worker could not adopt the listening socket: {error}", line, col
+        ) from None
+
+
+def _worker_command(line: int, col: int) -> "list[str]":
+    raw_args = sys.argv[1:]
+    if not raw_args:
+        raise BiboRuntimeError(
+            "web.serve worker mode needs a program started with the bibo command.", line, col
+        )
+    return [sys.executable, "-m", "bibo", *raw_args]
+
+
+def _spawn_worker(command: "list[str]", listen_sock: socket.socket, line: int, col: int):
+    env = os.environ.copy()
+    env[_WORKER_FLAG] = "1"
+    env.pop(_WORKER_FD, None)
+    env.pop(_WORKER_FILE, None)
+    if os.name == "nt":
+        descriptor, share_file = tempfile.mkstemp(prefix="bibo-web-share-", suffix=".bin")
+        os.close(descriptor)
+        try:
+            os.remove(share_file)
+        except OSError:
+            pass
+        env[_WORKER_FILE] = share_file
+        process = subprocess.Popen(
+            command, env=env, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP
+        )
+        try:
+            shared = listen_sock.share(process.pid)
+            with open(share_file, "wb") as handle:
+                handle.write(base64.b64encode(shared))
+        except Exception as error:  # noqa: BLE001
+            try:
+                process.kill()
+                process.wait(timeout=3)
+            except Exception:  # noqa: BLE001
+                pass
+            try:
+                os.remove(share_file)
+            except OSError:
+                pass
+            raise BiboRuntimeError(
+                f"web.serve could not share the listening socket with a worker: {error}",
+                line,
+                col,
+            ) from None
+        return process, share_file
+    env[_WORKER_FD] = str(listen_sock.fileno())
+    process = subprocess.Popen(command, env=env, pass_fds=(listen_sock.fileno(),))
+    return process, None
+
+
+def _supervise_workers(
+    host: str,
+    port: int,
+    options: dict,
+    write_log,
+    line: int,
+    col: int,
+) -> None:
+    command = _worker_command(line, col)
+    listen_sock = _make_listening_socket(host, port, line, col)
+    count = options["workers"]
+    workers: "dict[int, dict[str, Any]]" = {}
+    restart_times: "list[float]" = []
+    scheme_name = "https" if options["tls_cert"] is not None else "http"
+    mode = f"{count} workers" + (", parallel" if options["parallel"] else "")
+
+    def start_one() -> None:
+        process, share_file = _spawn_worker(command, listen_sock, line, col)
+        workers[process.pid] = {"process": process, "share_file": share_file}
+        write_log(f"Bibo web worker {process.pid} started\n")
+
+    def stop_one(process) -> None:
+        if process.poll() is not None:
+            return
+        try:
+            if os.name == "nt":
+                process.send_signal(signal.CTRL_BREAK_EVENT)
+            else:
+                process.terminate()
+        except Exception:  # noqa: BLE001
+            pass
+
+    try:
+        for _ in range(count):
+            start_one()
+        write_log(f"Bibo web server: {scheme_name}://{host}:{port} ({mode})\n")
+        stop_event = threading.Event()
+        previous_handlers = _install_stop_handlers(stop_event)
+        try:
+            while not stop_event.wait(0.2):
+                dead = [
+                    (pid, info) for pid, info in workers.items() if info["process"].poll() is not None
+                ]
+                for pid, info in dead:
+                    code = info["process"].returncode
+                    workers.pop(pid, None)
+                    if info.get("share_file"):
+                        try:
+                            os.remove(info["share_file"])
+                        except OSError:
+                            pass
+                    now = time.monotonic()
+                    restart_times[:] = [item for item in restart_times if now - item < 10.0]
+                    restart_times.append(now)
+                    if len(restart_times) > 10:
+                        write_log(
+                            f"Bibo web worker {pid} exited with code {code}; too many restarts, stopping\n"
+                        )
+                        stop_event.set()
+                        break
+                    write_log(f"Bibo web worker {pid} exited with code {code}; restarting\n")
+                    start_one()
+        finally:
+            for info in workers.values():
+                stop_one(info["process"])
+            deadline = time.monotonic() + options["graceful_timeout"] + 2.0
+            for info in workers.values():
+                process = info["process"]
+                remaining = deadline - time.monotonic()
+                if remaining > 0:
+                    try:
+                        process.wait(timeout=remaining)
+                    except subprocess.TimeoutExpired:
+                        pass
+                if process.poll() is None:
+                    try:
+                        process.kill()
+                        process.wait(timeout=3)
+                    except Exception:  # noqa: BLE001
+                        pass
+            for info in workers.values():
+                if info.get("share_file"):
+                    try:
+                        os.remove(info["share_file"])
+                    except OSError:
+                        pass
+            _restore_stop_handlers(previous_handlers)
+    finally:
+        try:
+            listen_sock.close()
+        except OSError:
+            pass
+
+
+def serve_production(
+    engine, app, dispatch, host: str, port: int, threaded: bool, options: dict, line: int, col: int
+):
+    """Run the production server until SIGINT, SIGTERM or SIGBREAK."""
     use_threads = bool(options["parallel"]) or threaded
     keep_alive = options["keep_alive"]
     request_timeout = options["request_timeout"]
     access_log = options["access_log"]
     behind_proxy = options["behind_proxy"]
     tls_enabled = options["tls_cert"] is not None
-    graceful_timeout = options["graceful_timeout"]
 
     ssl_context = None
     if tls_enabled:
@@ -140,7 +436,9 @@ def serve_production(engine, app, dispatch, host: str, port: int, threaded: bool
         def handle_error(self, request, client_address) -> None:
             error = sys.exc_info()[1]
             if error is not None:
-                write_log(f"Web server connection error from {client_address[0]}: {type(error).__name__}: {error}\n")
+                write_log(
+                    f"Web server connection error from {client_address[0]}: {type(error).__name__}: {error}\n"
+                )
 
     class ProductionThreadingHTTPServer(ThreadingHTTPServer):
         allow_reuse_address = True
@@ -156,7 +454,9 @@ def serve_production(engine, app, dispatch, host: str, port: int, threaded: bool
         def handle_error(self, request, client_address) -> None:
             error = sys.exc_info()[1]
             if error is not None:
-                write_log(f"Web server connection error from {client_address[0]}: {type(error).__name__}: {error}\n")
+                write_log(
+                    f"Web server connection error from {client_address[0]}: {type(error).__name__}: {error}\n"
+                )
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "BiboWeb"
@@ -320,6 +620,24 @@ def serve_production(engine, app, dispatch, host: str, port: int, threaded: bool
         do_OPTIONS = _handle
 
     server_class = ProductionThreadingHTTPServer if use_threads else ProductionHTTPServer
+
+    if os.environ.get(_WORKER_FLAG) == "1":
+        listening = _receive_worker_socket(line, col)
+        server = server_class((host, port), Handler, bind_and_activate=False)
+        server.socket = listening
+        try:
+            server.server_address = listening.getsockname()[:2]
+        except OSError:
+            server.server_address = (host, port)
+        server.server_name = host
+        server.server_port = server.server_address[1]
+        _serve_until_signal(server, state, options)
+        return None
+
+    if options["workers"] > 1:
+        _supervise_workers(host, port, options, write_log, line, col)
+        return None
+
     try:
         server = server_class((host, port), Handler)
     except OSError as error:
@@ -329,58 +647,8 @@ def serve_production(engine, app, dispatch, host: str, port: int, threaded: bool
             line,
             col,
         ) from None
-
-    stop_event = threading.Event()
-    previous_handlers = {}
-
-    def request_stop(signum, frame) -> None:
-        stop_event.set()
-
-    if threading.current_thread() is threading.main_thread():
-        for signal_name in ("SIGINT", "SIGTERM", "SIGBREAK"):
-            signal_value = getattr(signal, signal_name, None)
-            if signal_value is None:
-                continue
-            try:
-                previous_handlers[signal_value] = signal.getsignal(signal_value)
-                signal.signal(signal_value, request_stop)
-            except (OSError, ValueError):
-                pass
-
-    serve_thread = threading.Thread(
-        target=server.serve_forever, kwargs={"poll_interval": 0.2}, daemon=True
-    )
-    serve_thread.start()
     scheme_name = "https" if tls_enabled else "http"
     mode = "parallel" if options["parallel"] else ("threaded" if threaded else "serial")
     write_log(f"Bibo web server: {scheme_name}://{host}:{port} ({mode})\n")
-
-    try:
-        while not stop_event.wait(0.2):
-            pass
-    except KeyboardInterrupt:
-        pass
-    finally:
-        state.shutting_down.set()
-        try:
-            server.shutdown()
-        except Exception:  # pragma: no cover - shutdown must not mask the exit
-            pass
-        serve_thread.join(timeout=5)
-        deadline = time.monotonic() + graceful_timeout
-        with state.condition:
-            while state.active > 0:
-                remaining = deadline - time.monotonic()
-                if remaining <= 0:
-                    break
-                state.condition.wait(timeout=min(0.1, remaining))
-        try:
-            server.server_close()
-        except Exception:  # pragma: no cover
-            pass
-        for signal_value, previous in previous_handlers.items():
-            try:
-                signal.signal(signal_value, previous)
-            except (OSError, ValueError):
-                pass
+    _serve_until_signal(server, state, options)
     return None

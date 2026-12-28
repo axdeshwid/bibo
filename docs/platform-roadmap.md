@@ -171,7 +171,7 @@ Exit criteria: all existing tests pass; new tests pass on both engines; examples
 
 ### v2.4.0: Process, network and production web
 
-Status (28 December 2026): `process`, `net` and the core production web mode are implemented on `main` (`bibo/processmodule.py`, `bibo/netmodule.py`, `bibo/webserver.py`, tests in `tests/test_v24.py`, docs in `docs/process-net.md` and `docs/web.md`): TLS, parallel request threads, HTTP/1.1 keep-alive, request timeouts, proxy headers, structured access logs and graceful shutdown on SIGINT/SIGTERM/SIGBREAK. Multi-process worker supervision, the WSGI adapter and load benchmarks remain.
+Status (28 December 2026): implemented on `main` (`bibo/processmodule.py`, `bibo/netmodule.py`, `bibo/webserver.py`, `tools/bench_web.py`, tests in `tests/test_v24.py`, docs in `docs/process-net.md` and `docs/web.md`): TLS, parallel request threads, multi-process workers with crash restart and graceful signal forwarding, HTTP/1.1 keep-alive, request timeouts, proxy headers, structured access logs, graceful shutdown on SIGINT/SIGTERM/SIGBREAK, the `web.wsgi` callable handle and the HTTP load benchmark. Release tag and assets are not cut yet.
 
 Deliverables: `process`, `net`, `web` production options, TLS, keep-alive, worker supervision, WSGI adapter, load test and benchmarks, docs.
 Exit criteria: concurrency, TLS, graceful shutdown, 1,000-request load test and WSGI server test pass; learning server behavior unchanged.

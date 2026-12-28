@@ -171,7 +171,7 @@ Durum (28 Aralık 2026): `main` üzerinde uygulandı ve push edildi (`c413f92`, 
 
 ### v2.4.0: Süreç, ağ ve üretim web
 
-Durum (28 Aralık 2026): `process`, `net` ve temel üretim web modu `main` üzerinde uygulandı (`bibo/processmodule.py`, `bibo/netmodule.py`, `bibo/webserver.py`, testler `tests/test_v24.py`, dokümanlar `docs/tr/surec-ve-ag.md` ve `docs/tr/web.md`): TLS, paralel istek thread'leri, HTTP/1.1 keep-alive, istek zaman aşımları, proxy başlıkları, yapılandırılmış erişim günlükleri ve SIGINT/SIGTERM/SIGBREAK ile düzgün kapanma. Çok süreçli worker denetimi, WSGI adaptörü ve yük ölçümleri kaldı.
+Durum (28 Aralık 2026): `main` üzerinde uygulandı (`bibo/processmodule.py`, `bibo/netmodule.py`, `bibo/webserver.py`, `tools/bench_web.py`, testler `tests/test_v24.py`, dokümanlar `docs/tr/surec-ve-ag.md` ve `docs/tr/web.md`): TLS, paralel istek thread'leri, çökünce yeniden başlatan ve sinyali düzgün ileten çok süreçli worker'lar, HTTP/1.1 keep-alive, istek zaman aşımları, proxy başlıkları, yapılandırılmış erişim günlükleri, SIGINT/SIGTERM/SIGBREAK ile düzgün kapanma, `web.wsgi` callable tanıtıcısı ve HTTP yük ölçüm aracı. Sürüm etiketi ve varlıkları henüz kesilmedi.
 
 Çıktılar: `process`, `net`, `web` üretim seçenekleri, TLS, keep-alive, worker denetimi, WSGI adaptörü, yük testi ve ölçümler, dokümanlar.
 Çıkış kriteri: eşzamanlılık, TLS, düzgün kapanma, 1.000 istekli yük testi ve WSGI sunucu testi geçer; öğrenme sunucusu davranışı değişmez.

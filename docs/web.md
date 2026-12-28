@@ -426,6 +426,7 @@ the production server in `bibo/webserver.py`:
 | Option | Default | Meaning |
 |---|---|---|
 | `parallel` | `false` | `true` runs handler calls concurrently in threads (implies a threaded server). |
+| `workers` | `1` | Number of worker processes from 1 to 64. Values above 1 start the supervising master mode. |
 | `keep_alive` | `true` | Serve HTTP/1.1 persistent connections with `Content-Length`. |
 | `tls_cert`, `tls_key` | none | PEM certificate and key paths; both together enable HTTPS. |
 | `request_timeout` | `15` | Seconds before a slow client is dropped. |
@@ -455,9 +456,44 @@ web.serve(app, 8443, "0.0.0.0", false, {
 - A graceful shutdown stops accepting connections, lets active requests finish
   within `graceful_timeout`, and sends `Connection: close` on responses that
   finish during the drain.
-- Multi-process worker supervision and a WSGI adapter are the remaining
-  v2.4.0 work; until then a single process serves requests and very high
-  traffic sites should use a reverse proxy or an external server through `py`.
+- **Workers:** `workers: 2` or more starts a supervising master process. The
+  master binds one listening socket, re-runs the current Bibo script in each
+  worker process (sharing the socket through `socket.share` on Windows and an
+  inherited descriptor on POSIX), restarts a worker that exits unexpectedly and
+  forwards SIGINT, SIGTERM or SIGBREAK to every worker for a graceful drain.
+  Workers can share SQLite files and signed session folders; in-memory globals
+  are per worker. Use `parallel: true` inside each worker when threaded
+  concurrency is also wanted.
+- **Benchmark:** `python tools/bench_web.py --workers 4 --requests 1000
+  --concurrency 20` starts a temporary app, sends keep-alive requests and
+  reports throughput, latency percentiles and errors; `--quick --json` is a
+  short machine-readable run.
+
+### WSGI adapter
+
+`web.wsgi(app)` returns a Python WSGI callable handle for the app. Pass it to a
+WSGI server through the `py` module:
+
+```bibo
+import web
+import py
+
+app = web.app({"GET /hello": hello})
+application = web.wsgi(app)
+wsgiref = py.load("wsgiref.simple_server")
+server = py.call(wsgiref, "make_server", ["127.0.0.1", 8080, application])
+py.call(server, "serve_forever", [])
+```
+
+The callable builds a Bibo request from the WSGI environ, dispatches it and
+returns the response with `Content-Length` and the same security headers as the
+built-in server. Calls are serialized with a lock inside one process; use
+several worker processes or an external WSGI server for parallelism. Waitress
+can be used with `py.call(py.load("waitress"), "serve", [application], {...})`
+when it is installed. Gunicorn and uWSGI load applications by import string, so
+they need a small Python launcher module that imports or creates the Bibo
+application; use the built-in `workers` option when a separate Python launcher
+is not wanted.
 
 ## Trying requests without a server
 
@@ -599,9 +635,10 @@ releases are added.
 - The default server is meant for learning, local tools and prototypes. It is
   single-threaded and its optional `threaded = true` mode still serializes
   handler calls. Production mode adds HTTPS, parallel request threads,
-  HTTP/1.1 keep-alive, request timeouts, proxy headers, access logs and
-  graceful shutdown in one process. Multi-process worker supervision and a
-  WSGI adapter are still planned for v2.4.0; there is no process manager yet.
+  multi-process workers, HTTP/1.1 keep-alive, request timeouts, proxy headers,
+  access logs, graceful shutdown and a WSGI callable handle. Worker processes
+  are supervised by the master (restart on crash and graceful signal
+  forwarding); there is no configurable process manager beyond `workers`.
 - No user account system, login pages, rate limiting or admin panel.
   `web.password_hash` / `web.verify_password` and the CSRF helpers are
   building blocks for your own app, not a full auth framework.
@@ -614,9 +651,9 @@ releases are added.
 - Bibo code runs with the permissions of the user running it. `files.*` can
   read, write and remove any file that user can access, so do not run
   untrusted Bibo programs without an operating-system sandbox.
-- For very high-traffic public sites, put a reverse proxy in front of
-  production mode or use an external server through `py` until worker
-  supervision and the WSGI adapter arrive.
+- For very high-traffic public sites, put a TLS-terminating reverse proxy in
+  front of production mode (with `behind_proxy: true`) or use an external WSGI
+  server through the `web.wsgi` handle.
 
 ## How it is built
 

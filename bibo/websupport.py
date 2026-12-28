@@ -846,6 +846,92 @@ def builtin_serve(engine, args, line: int, col: int, name: str):
     return None
 
 
+def builtin_wsgi(engine, args, line: int, col: int, name: str):
+    """Return a Python WSGI callable handle for a Bibo web app."""
+    _check_argc("web.wsgi", args, line, col, 2)
+    app = args[0]
+    dispatch = args[1]
+    from http import HTTPStatus
+
+    from . import pymodule
+
+    lock = threading.Lock()
+
+    def application(environ, start_response):
+        method = str(environ.get("REQUEST_METHOD", "GET")).upper()
+        path = str(environ.get("PATH_INFO", "/") or "/")
+        query = str(environ.get("QUERY_STRING", ""))
+        target = path + ("?" + query if query else "")
+        raw_length = environ.get("CONTENT_LENGTH", "") or "0"
+        try:
+            length = int(raw_length)
+        except (TypeError, ValueError):
+            length = 0
+        if length < 0:
+            length = 0
+        limit = app.get("max_body_size", 2 * 1024 * 1024) if isinstance(app, dict) else None
+        too_large = limit is not None and limit != 0 and length > limit
+        raw = b""
+        stream = environ.get("wsgi.input")
+        if not too_large and length > 0 and stream is not None:
+            try:
+                raw = stream.read(length)
+            except Exception:
+                raw = b""
+        headers = {}
+        for key, value in environ.items():
+            if key.startswith("HTTP_"):
+                headers[key[5:].lower().replace("_", "-")] = str(value)
+        if environ.get("CONTENT_TYPE"):
+            headers["content-type"] = str(environ["CONTENT_TYPE"])
+        if environ.get("CONTENT_LENGTH"):
+            headers["content-length"] = str(environ["CONTENT_LENGTH"])
+        if "host" not in headers:
+            headers["host"] = str(environ.get("SERVER_NAME", ""))
+        client = str(environ.get("REMOTE_ADDR", "local") or "local")
+        scheme = str(environ.get("wsgi.url_scheme", "http"))
+        if scheme not in ("http", "https"):
+            scheme = "http"
+        request = make_request(method, target, raw, headers, client, scheme)
+        if too_large:
+            request["_body_too_large"] = True
+        try:
+            with lock:
+                response = engine.call_function(dispatch, [app, request], line, col)
+            status, response_headers, data = _response_map(response, line, col)
+            detail = response.get("_error_detail") if isinstance(response, dict) else None
+            if detail:
+                engine.write(f"Web handler error ({method} {target}): {detail}\n")
+                engine.flush()
+        except Exception as error:
+            message = getattr(error, "message", None) or str(error)
+            engine.write(f"Web server error ({method} {target}): {message}\n")
+            engine.flush()
+            status = 500
+            response_headers = [("Content-Type", "text/plain; charset=utf-8")]
+            data = b"500 - Internal server error"
+        try:
+            phrase = HTTPStatus(status).phrase
+        except ValueError:
+            phrase = "OK"
+        out_headers = [
+            (key, value) for key, value in response_headers if key.lower() != "content-length"
+        ]
+        names = {key.lower() for key, _value in out_headers}
+        if "x-content-type-options" not in names:
+            out_headers.append(("X-Content-Type-Options", "nosniff"))
+        if "referrer-policy" not in names:
+            out_headers.append(("Referrer-Policy", "same-origin"))
+        out_headers.append(("Content-Length", str(len(data))))
+        start_response(f"{status} {phrase}", out_headers)
+        if method == "HEAD":
+            return [b""]
+        return [data]
+
+    application.__name__ = "bibo_wsgi_application"
+    return pymodule._register(application)
+
+
 def builtin_fetch(engine, args, line: int, col: int, name: str):
     _check_argc(name, args, line, col, 5)
     url = _need_string(args[0], "a URL", line, col)

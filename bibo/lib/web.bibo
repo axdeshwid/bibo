@@ -767,6 +767,7 @@ fn serve(application, port = 8000, host = "127.0.0.1", threaded = false, options
     #
     # Passing an options map enables the production mode:
     #   parallel          true to run handler calls concurrently in threads
+    #   workers           number of worker processes from 1 to 64 (above 1 starts a supervising master)
     #   keep_alive        true for HTTP/1.1 persistent connections (default true)
     #   tls_cert/tls_key  certificate and key paths to serve HTTPS
     #   request_timeout   seconds before a slow client is dropped (default 15)
@@ -778,6 +779,15 @@ fn serve(application, port = 8000, host = "127.0.0.1", threaded = false, options
     _yes(type(threaded) == "bool", "serve needs threaded to be true or false.")
     _yes(_is_map(options), "serve needs options as a map.")
     _web_serve(application, port, dispatch, host, threaded, options)
+}
+
+
+fn wsgi(application) {
+    # Return a Python WSGI callable handle for this app. Pass it to a WSGI
+    # server through the py module, for example wsgiref.simple_server.make_server
+    # or waitress.serve when waitress is installed. Handler calls are serialized.
+    _yes(_is_app(application), "wsgi needs an app created by web.app.")
+    return _web_wsgi(application, dispatch)
 }
 
 

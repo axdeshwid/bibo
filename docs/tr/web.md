@@ -388,6 +388,7 @@ seçenek map'i verilince aşağıdaki üretim sunucusu devreye girer.
 | Seçenek | Varsayılan | Anlamı |
 |---|---|---|
 | `parallel` | `false` | `true` handler çağrılarını thread'lerde eşzamanlı çalıştırır (thread'li sunucuyu açar). |
+| `workers` | `1` | 1 ile 64 arası worker süreci sayısı. 1'den büyük değerler denetleyici master kipini başlatır. |
 | `keep_alive` | `true` | `Content-Length` ile HTTP/1.1 kalıcı bağlantıları sunar. |
 | `tls_cert`, `tls_key` | yok | PEM sertifika ve anahtar yolları; ikisi birlikte HTTPS açar. |
 | `request_timeout` | `15` | Yavaş istemcinin bağlantısı kesilmeden önce saniye. |
@@ -418,9 +419,43 @@ web.serve(app, 8443, "0.0.0.0", false, {
 - Düzgün kapanma yeni bağlantı kabul etmeyi durdurur, etkin isteklerin
   `graceful_timeout` içinde bitmesini bekler ve boşaltma sırasında biten
   yanıtlara `Connection: close` ekler.
-- Çok süreçli worker denetimi ve WSGI adaptörü v2.4.0'ın kalan işleridir; o
-  zamana kadar tek süreç istekleri karşılar ve çok yüksek trafikli siteler
-  ters vekil ya da `py` ile harici sunucu kullanmalıdır.
+- **Worker'lar:** `workers: 2` veya üstü bir denetleyici master süreci başlatır.
+  Master tek dinleme soketi bağlar, geçerli Bibo betiğini her worker sürecinde
+  yeniden çalıştırır (soketi Windows'ta `socket.share`, POSIX'te miras alınan
+  tanımlayıcıyla paylaşır), beklenmedik şekilde çıkan worker'ı yeniden başlatır
+  ve SIGINT, SIGTERM veya SIGBREAK'i düzgün boşaltma için tüm worker'lara
+  iletir. Worker'lar SQLite dosyalarını ve imzalı oturum klasörlerini
+  paylaşabilir; bellek içi global'ler her worker'a özeldir. Thread'li
+  eşzamanlılık da isteniyorsa her worker içinde `parallel: true` kullanın.
+- **Ölçüm:** `python tools/bench_web.py --workers 4 --requests 1000
+  --concurrency 20` geçici bir uygulama başlatır, keep-alive istekleri gönderir
+  ve verim, gecikme yüzdelikleri ile hataları raporlar; `--quick --json` kısa
+  ve makine okunur bir çalıştırmadır.
+
+### WSGI adaptörü
+
+`web.wsgi(app)` uygulama için bir Python WSGI callable tanıtıcısı döndürür. Onu
+`py` modülüyle bir WSGI sunucusuna geçirin:
+
+```bibo
+import web
+import py
+
+app = web.app({"GET /hello": hello})
+application = web.wsgi(app)
+wsgiref = py.load("wsgiref.simple_server")
+server = py.call(wsgiref, "make_server", ["127.0.0.1", 8080, application])
+py.call(server, "serve_forever", [])
+```
+
+Callable, WSGI environ'ından Bibo isteği kurar, dispatch eder ve yanıtı
+`Content-Length` ve dahili sunucuyla aynı güvenlik başlıklarıyla döndürür.
+Çağrılar tek süreç içinde kilitle sıraya sokulur; paralellik için birkaç
+worker süreci veya harici WSGI sunucusu kullanın. Waitress kuruluysa
+`py.call(py.load("waitress"), "serve", [application], {...})` ile
+kullanılabilir. Gunicorn ve uWSGI uygulamaları import dizesiyle yüklediği için
+Bibo uygulamasını oluşturan küçük bir Python başlatıcı modülü gerekir; ayrı
+Python başlatıcı istenmiyorsa dahili `workers` seçeneğini kullanın.
 
 ## Sunucu açmadan istek deneme
 
@@ -549,9 +584,10 @@ anlatılıyor.
 - Varsayılan sunucu öğrenme, yerel araçlar ve prototipler içindir. Tek iş
   parçacıklıdır; isteğe bağlı `threaded = true` kipi bile handler çağrılarını
   sıraya sokar. Üretim modu tek süreçte HTTPS, paralel istek thread'leri,
-  HTTP/1.1 keep-alive, istek zaman aşımları, proxy başlıkları, erişim günlükleri
-  ve düzgün kapanma ekler. Çok süreçli worker denetimi ve WSGI adaptörü hâlâ
-  v2.4.0 için planlıdır; süreç yöneticisi henüz yoktur.
+  HTTP/1.1 keep-alive, istek zaman aşımları, proxy başlıkları, erişim günlükleri,
+  düzgün kapanma ve WSGI callable tanıtıcısı ekler. Worker süreçleri master
+  tarafından denetlenir (çökünce yeniden başlatma ve sinyali düzgün iletme);
+  `workers` dışında yapılandırılabilir bir süreç yöneticisi yoktur.
 - Kullanıcı hesabı sistemi, giriş sayfaları, hız sınırlama ve yönetim paneli
   yoktur. `web.password_hash` / `web.verify_password` ve CSRF yardımcıları
   kendi uygulaman için yapı taşlarıdır; eksiksiz bir kimlik doğrulama
@@ -566,9 +602,9 @@ anlatılıyor.
   kullanıcının erişebildiği her dosyayı okuyabilir, yazabilir ve silebilir;
   güvenilmeyen Bibo programlarını işletim sistemi düzeyinde sandbox olmadan
   çalıştırma.
-- Çok yüksek trafikli herkese açık siteler için worker denetimi ve WSGI
-  adaptörü gelene kadar üretim modunun önüne ters vekil koyun ya da `py` ile
-  harici sunucu kullanın.
+- Çok yüksek trafikli herkese açık siteler için üretim modunun önüne TLS
+  sonlandıran bir ters vekil koyun (`behind_proxy: true` ile) ya da
+  `web.wsgi` tanıtıcısıyla harici WSGI sunucusu kullanın.
 
 ## Nasıl yapıldı?
 

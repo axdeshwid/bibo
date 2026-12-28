@@ -388,6 +388,9 @@ class ProductionServerTests(unittest.TestCase):
             ('web.serve(app, 0, "127.0.0.1", false, {"request_timeout": 0})\n', "option 'request_timeout' must be a positive number"),
             ('web.serve(app, 0, "127.0.0.1", false, {"tls_cert": "cert.pem"})\n', "needs both tls_cert and tls_key"),
             ('web.serve(app, 0, "127.0.0.1", false, {"tls_cert": "", "tls_key": "key.pem"})\n', "option 'tls_cert' must be a non-empty file path"),
+            ('web.serve(app, 0, "127.0.0.1", false, {"workers": 0})\n', "option 'workers' must be a whole number from 1 to 64"),
+            ('web.serve(app, 0, "127.0.0.1", false, {"workers": "2"})\n', "option 'workers' must be a whole number from 1 to 64"),
+            ('web.serve(app, 0, "127.0.0.1", false, {"workers": 65})\n', "option 'workers' must be a whole number from 1 to 64"),
         ]
         for tail, needle in cases:
             with self.subTest(tail=tail):
@@ -680,6 +683,313 @@ web.serve(app, port, "127.0.0.1", false, {"parallel": true, "graceful_timeout": 
                 if process.poll() is None:
                     process.kill()
                     process.communicate()
+
+
+class WorkerAndWsgiTests(unittest.TestCase):
+    def _start_server(self, folder: str, script_text: str, extra_args=(), backend: str = "python"):
+        script = Path(folder) / "server.bibo"
+        script.write_text(
+            script_text.replace("CERT_PATH", json.dumps(str(CERT_FILE))).replace("KEY_PATH", json.dumps(str(KEY_FILE))),
+            encoding="utf-8",
+        )
+        command = [sys.executable, "-m", "bibo"]
+        if backend == "vm":
+            command.append("--vm")
+        command += [str(script), *[str(item) for item in extra_args]]
+        env = os.environ.copy()
+        env["PYTHONIOENCODING"] = "utf-8"
+        env["PYTHONUTF8"] = "1"
+        extra = {}
+        if os.name == "nt":
+            extra["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
+        return subprocess.Popen(
+            command,
+            cwd=str(PROJECT_ROOT),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            env=env,
+            **extra,
+        )
+
+    def _wait_http(self, port: int, process, timeout: float = 20.0):
+        end = time.time() + timeout
+        last = None
+        while time.time() < end:
+            if process.poll() is not None:
+                self.fail(f"server exited early with code {process.returncode}: lines={getattr(self, '_debug_lines', '')!r}")
+            try:
+                connection = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
+                connection.request("GET", "/")
+                response = connection.getresponse()
+                response.read()
+                connection.close()
+                return
+            except Exception as error:  # noqa: BLE001 - server may still be starting
+                last = error
+                time.sleep(0.05)
+        self.fail(f"server did not start on port {port}: {last!r}")
+
+    def _interrupt(self, process):
+        if os.name == "nt":
+            process.send_signal(signal.CTRL_BREAK_EVENT)
+        else:
+            process.send_signal(signal.SIGTERM)
+
+    def _collect_reader(self, process):
+        lines = []
+
+        def reader():
+            for line in process.stdout:
+                lines.append(line.rstrip("\r\n"))
+
+        thread = threading.Thread(target=reader, daemon=True)
+        thread.start()
+        return lines, thread
+
+    def _wait_for(self, predicate, timeout=10.0, interval=0.05):
+        end = time.time() + timeout
+        while time.time() < end:
+            value = predicate()
+            if value:
+                return value
+            time.sleep(interval)
+        return None
+
+    def test_worker_processes_parallel_requests_restart_and_shutdown(self):
+        script = """
+import web
+import time
+port = num(args[0])
+
+fn home(req) {
+    return web.text("ok")
+}
+
+fn slow(req) {
+    time.sleep(0.6)
+    return web.text("slow")
+}
+
+app = web.app({"GET /": home, "GET /slow": slow})
+web.serve(app, port, "127.0.0.1", false, {"workers": 2, "access_log": false, "graceful_timeout": 3})
+"""
+        with tempfile.TemporaryDirectory() as folder:
+            port = free_port()
+            process = self._start_server(folder, script, [port])
+            lines, reader = self._collect_reader(process)
+            worker_pids = []
+            try:
+                end = time.time() + 20
+                while time.time() < end:
+                    if process.poll() is not None:
+                        self.fail(f"worker server exited early: {lines!r}")
+                    if sum(1 for line in lines if " started" in line) >= 2:
+                        break
+                    time.sleep(0.05)
+                else:
+                    self.fail(f"workers did not start: {lines!r}")
+                self._wait_http(port, process)
+
+                results = []
+                errors = []
+
+                def fetch_slow():
+                    try:
+                        connection = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                        connection.request("GET", "/slow")
+                        response = connection.getresponse()
+                        results.append((response.status, response.read()))
+                        connection.close()
+                    except Exception as error:  # noqa: BLE001
+                        errors.append(error)
+
+                started = time.perf_counter()
+                threads = [threading.Thread(target=fetch_slow) for _ in range(2)]
+                for thread in threads:
+                    thread.start()
+                for thread in threads:
+                    thread.join(timeout=10)
+                elapsed = time.perf_counter() - started
+                self.assertFalse(errors, msg=repr(errors))
+                self.assertEqual(results, [(200, b"slow"), (200, b"slow")])
+                self.assertLess(elapsed, 0.95, msg=f"worker requests took {elapsed:.2f}s")
+
+                for line in lines:
+                    if "worker " in line and " started" in line:
+                        worker_pids.append(int(line.split("worker ")[1].split()[0]))
+                self.assertGreaterEqual(len(worker_pids), 2)
+                victim = worker_pids[0]
+                if os.name == "nt":
+                    os.kill(victim, signal.SIGTERM)
+                else:
+                    os.kill(victim, signal.SIGKILL)
+
+                def restarted():
+                    if not any(f"worker {victim} exited" in line for line in lines):
+                        return False
+                    new_pids = {
+                        int(line.split("worker ")[1].split()[0])
+                        for line in lines
+                        if "worker " in line and " started" in line
+                    }
+                    return new_pids - set(worker_pids)
+
+                new_pids = self._wait_for(restarted, timeout=10.0)
+                self.assertTrue(new_pids, msg=f"worker was not restarted: {lines!r}")
+
+                connection = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                connection.request("GET", "/")
+                response = connection.getresponse()
+                self.assertEqual((response.status, response.read()), (200, b"ok"))
+                connection.close()
+
+                self._interrupt(process)
+                try:
+                    process.wait(timeout=15)
+                except subprocess.TimeoutExpired:
+                    pass
+                reader.join(timeout=8)
+                if reader.is_alive():
+                    all_pids = {
+                        int(line.split("worker ")[1].split()[0])
+                        for line in lines
+                        if "worker " in line and " started" in line
+                    }
+                    for pid in all_pids:
+                        try:
+                            os.kill(pid, signal.SIGTERM)
+                        except Exception:
+                            pass
+                    reader.join(timeout=5)
+                stderr_text = ""
+                if process.poll() is not None and not reader.is_alive():
+                    stderr_text = process.stderr.read()
+                self.assertFalse(reader.is_alive(), msg=f"worker processes kept stdout open after shutdown: {lines!r}")
+                self.assertEqual(process.returncode, 0, msg=f"logs: {lines!r} stderr: {stderr_text!r}")
+                self.assertTrue(any("(2 workers)" in line for line in lines), msg=repr(lines))
+                self.assertTrue(any(f"worker {victim} exited with code" in line for line in lines), msg=repr(lines))
+            finally:
+                if process.poll() is None:
+                    process.kill()
+                    process.wait(timeout=5)
+                for line in lines:
+                    if "worker " in line and " started" in line:
+                        try:
+                            os.kill(int(line.split("worker ")[1].split()[0]), signal.SIGTERM)
+                        except Exception:
+                            pass
+                if not reader.is_alive():
+                    try:
+                        process.stdout.close()
+                    except Exception:
+                        pass
+                    try:
+                        process.stderr.close()
+                    except Exception:
+                        pass
+
+    def test_bench_web_quick_json(self):  # noqa: D102
+        for backend in ("python", "vm"):
+            with self.subTest(backend=backend):
+                proc = subprocess.run(
+                    [
+                        sys.executable,
+                        str(PROJECT_ROOT / "tools" / "bench_web.py"),
+                        "--quick",
+                        "--json",
+                        "--backend",
+                        backend,
+                    ],
+                    cwd=str(PROJECT_ROOT),
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    timeout=60,
+                )
+                self.assertEqual(proc.returncode, 0, msg=f"stdout={proc.stdout!r} stderr={proc.stderr!r}")
+                data = json.loads(proc.stdout)
+                self.assertEqual(data["requests"], 40)
+                self.assertEqual(data["errors"], 0)
+                self.assertEqual(data["workers"], 2)
+                self.assertEqual(data["backend"], backend)
+                self.assertGreater(data["requests_per_second"], 0)
+                self.assertIn("p95", data["latency_ms"])
+
+    def test_wsgi_adapter_with_wsgiref(self):
+        script = """
+import web
+import py
+port = num(args[0])
+
+fn home(req) {
+    return web.text("ok")
+}
+
+fn hello(req) {
+    return web.json({"path": req["path"], "query": req["query"], "method": req["method"]})
+}
+
+fn echo(req) {
+    return web.json({"body": req["body"], "json": req["json"], "scheme": req["scheme"]})
+}
+
+fn head(req) {
+    return web.text("header-only")
+}
+
+app = web.app({"GET /": home, "GET /hello": hello, "POST /echo": echo, "HEAD /head": head})
+application = web.wsgi(app)
+wsgiref = py.load("wsgiref.simple_server")
+server = py.call(wsgiref, "make_server", ["127.0.0.1", port, application])
+print("WSGI READY")
+py.call(server, "serve_forever", [])
+"""
+        for backend in ("python", "vm"):
+            with self.subTest(backend=backend):
+                with tempfile.TemporaryDirectory() as folder:
+                    port = free_port()
+                    process = self._start_server(folder, script, [port], backend=backend)
+                    try:
+                        self._wait_http(port, process)
+                        connection = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                        connection.request("GET", "/hello?name=Bibo")
+                        response = connection.getresponse()
+                        self.assertEqual(response.status, 200)
+                        self.assertEqual(
+                            json.loads(response.read()),
+                            {"path": "/hello", "query": {"name": "Bibo"}, "method": "GET"},
+                        )
+                        self.assertEqual(response.getheader("X-Content-Type-Options"), "nosniff")
+                        connection.request(
+                            "POST", "/echo", body='{"x": 1}', headers={"Content-Type": "application/json"}
+                        )
+                        response = connection.getresponse()
+                        self.assertEqual(response.status, 200)
+                        self.assertEqual(
+                            json.loads(response.read()),
+                            {"body": '{"x": 1}', "json": {"x": 1}, "scheme": "http"},
+                        )
+                        connection.request("HEAD", "/head")
+                        response = connection.getresponse()
+                        self.assertEqual(response.status, 200)
+                        self.assertEqual(response.read(), b"")
+                        self.assertEqual(response.getheader("Content-Length"), "11")
+                        connection.close()
+                    finally:
+                        if process.poll() is None:
+                            process.terminate()
+                            try:
+                                process.communicate(timeout=8)
+                            except subprocess.TimeoutExpired:
+                                process.kill()
+                                process.communicate()
+
+    def test_wsgi_requires_app_both_engines(self):
+        source = 'import web\nweb.wsgi(5)\n'
+        result = both_error(self, source)
+        self.assertIn("wsgi needs an app created by web.app.", result[3])
 
 
 if __name__ == "__main__":
