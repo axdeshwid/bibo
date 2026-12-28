@@ -178,6 +178,8 @@ Exit criteria: concurrency, TLS, graceful shutdown, 1,000-request load test and 
 
 ### v2.5.0: Native systems and FFI
 
+Status (28 December 2026): `native` is implemented on `main` (`bibo/nativemodule.py`, `bibo/lib/native.bibo`, tests in `tests/test_v25.py`, docs in `docs/native-ffi.md`): library loading, function declarations with return and argument types, structs, pointers, arrays, buffers, callbacks, raw value read/write and errno on both engines. C stub template and a driver control-tool example remain.
+
 Deliverables: `native` module, C stub template, driver control-tool example, docs.
 Exit criteria: call libc and kernel32 functions, use structures and callbacks, load a shared library, run a user-space device query example; tests pass on Windows and Linux.
 

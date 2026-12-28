@@ -1,0 +1,28 @@
+# Call C library functions and use a C structure through the native module.
+#
+#   bibo run examples/native/ffi_demo.bibo
+
+import native
+import py
+
+os = py.load("os")
+libname = "msvcrt"
+if py.attr(os, "name") != "nt" {
+    libname = py.call(py.load("ctypes.util"), "find_library", ["c"])
+}
+
+lib = native.load(libname)
+strlen = native.function(lib, "strlen", "size_t", ["string"])
+print("strlen('Bibo') =", native.call(strlen, ["Bibo"]))
+
+memset = native.function(lib, "memset", "pointer", ["pointer", "int", "size_t"])
+buffer = native.buffer(4)
+native.call(memset, [buffer, 65, 4])
+print("buffer:", native.bytes(buffer))
+
+Point = native.struct({"x": "int", "y": "int", "label": "string"})
+point = native.new(Point)
+native.set(point, "x", 12)
+native.set(point, "y", -4)
+native.set(point, "label", "origin")
+print("point:", native.get(point, "x"), native.get(point, "y"), native.get(point, "label"), native.address(point) > 0)

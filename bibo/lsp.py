@@ -81,6 +81,7 @@ STDLIB_MODULE_DOCS = {
     "lists": "Helpers for lists: sum, min, max, sort, map, filter, reduce, zip and more.",
     "maps": "Helpers for maps: keys, values, items, remove.",
     "math": "Numbers and calculations: sqrt, power, floor, ceil, round, gcd, factorial and more.",
+    "native": "Call C libraries with ctypes: function declarations, structs, pointers, arrays, buffers, callbacks and raw memory.",
     "net": "TCP/UDP sockets and TLS: tcp_listen, tcp_accept, tcp_connect, send, recv, tls_connect and related helpers.",
     "process": "Run and manage external programs: run, start, wait, poll, kill, pid, release, which.",
     "py": "Python interoperability: load Python modules, call them with py.call and pass Bibo functions as callbacks.",

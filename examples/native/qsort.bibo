@@ -1,0 +1,46 @@
+# Sort ints with the C library qsort and a Bibo comparator callback.
+#
+#   bibo run examples/native/qsort.bibo
+
+import native
+import py
+
+os = py.load("os")
+libname = "msvcrt"
+if py.attr(os, "name") != "nt" {
+    libname = py.call(py.load("ctypes.util"), "find_library", ["c"])
+}
+
+fn compare(left, right) {
+    a = native.read_value("int", left)
+    b = native.read_value("int", right)
+    if a < b {
+        return 0 - 1
+    }
+    if a > b {
+        return 1
+    }
+    return 0
+}
+
+lib = native.load(libname)
+array = native.buffer(16)
+base = native.address(array)
+values = [40, 10, 30, 20]
+i = 0
+for value in values {
+    native.write_value("int", base + i * 4, value)
+    i = i + 1
+}
+
+comparator = native.callback("int", ["pointer", "pointer"], compare)
+qsort = native.function(lib, "qsort", "void", ["pointer", "size_t", "size_t", "pointer"])
+native.call(qsort, [array, 4, 4, comparator])
+
+sorted_values = []
+i = 0
+while i < 4 {
+    append(sorted_values, native.read_value("int", base + i * 4))
+    i = i + 1
+}
+print(sorted_values)

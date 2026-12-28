@@ -1,0 +1,138 @@
+# native: call C libraries through the Python ctypes standard library.
+#
+# Load a library, declare a function with its return type and argument types,
+# then call it with native.call. Structures, pointers, arrays, buffers,
+# callbacks and raw memory reads are available for systems and native work.
+#
+#   lib = native.load("msvcrt")                       # "libc.so.6" on Linux
+#   strlen = native.function(lib, "strlen", "size_t", ["string"])
+#   print(native.call(strlen, ["Bibo"]))
+#
+# This module runs native code with the full permissions of the process. A
+# wrong type or address can crash the interpreter; declarations must match the
+# C library. It is meant for trusted programs and has no sandbox.
+
+fn load(path = null) {
+    # Open a shared library by name or path; null opens the current process on supported systems.
+    return _native_load(path)
+}
+
+
+fn function(library, symbol, restype = "int", argtypes = []) {
+    # Declare a C function: return type name or void, and a list of argument types.
+    return _native_function(library, symbol, restype, argtypes)
+}
+
+
+fn call(function_handle, args = []) {
+    # Call a declared C function with a list of arguments and return the converted result.
+    return _native_call(function_handle, args)
+}
+
+
+fn struct(fields) {
+    # Define a C structure type from an ordered map of field names to types.
+    return _native_struct(fields)
+}
+
+
+fn pointer(type_spec) {
+    # Build a pointer type to another type, or "void" for an untyped pointer.
+    return _native_pointer(type_spec)
+}
+
+
+fn array(type_spec, count) {
+    # Build a fixed-size C array type.
+    return _native_array(type_spec, count)
+}
+
+
+fn new(type_handle) {
+    # Allocate a zeroed instance of a struct or array type.
+    return _native_new(type_handle)
+}
+
+
+fn get(object_handle, field) {
+    # Read a field from a struct handle.
+    return _native_get(object_handle, field)
+}
+
+
+fn set(object_handle, field, value) {
+    # Write a field on a struct handle.
+    return _native_set(object_handle, field, value)
+}
+
+
+fn item(array_handle, index) {
+    # Read one item from an array or buffer handle.
+    return _native_item(array_handle, index)
+}
+
+
+fn set_item(array_handle, index, value) {
+    # Write one item on an array or buffer handle.
+    return _native_set_item(array_handle, index, value)
+}
+
+
+fn address(object_handle) {
+    # Memory address of a buffer, struct, array, callback, function or library handle.
+    return _native_address(object_handle)
+}
+
+
+fn buffer(data) {
+    # Allocate a byte buffer: a positive size for zeroed bytes or text/byte list for contents.
+    return _native_buffer(data)
+}
+
+
+fn bytes(buffer_handle, length = null) {
+    # Read the raw bytes of a buffer or array as a list of values 0-255.
+    return _native_bytes(buffer_handle, length)
+}
+
+
+fn write(buffer_handle, offset, data) {
+    # Write text or a byte list into a buffer, array or struct at a byte offset.
+    return _native_write(buffer_handle, offset, data)
+}
+
+
+fn read_value(type_spec, pointer_address) {
+    # Read a numeric, boolean, char or pointer value from a raw memory address.
+    return _native_read_value(type_spec, pointer_address)
+}
+
+
+fn write_value(type_spec, pointer_address, value) {
+    # Write a numeric, boolean, char or pointer value to a raw memory address.
+    return _native_write_value(type_spec, pointer_address, value)
+}
+
+
+fn callback(restype, argtypes, function_value) {
+    # Wrap a Bibo function as a C function pointer for callbacks such as qsort comparators.
+    return _native_callback(restype, argtypes, function_value)
+}
+
+
+fn errno() {
+    # Current C errno value captured by calls on libraries loaded with native.load.
+    return _native_errno()
+}
+
+
+fn set_errno(value) {
+    # Set the C errno value.
+    return _native_set_errno(value)
+}
+
+
+fn release(handle) {
+    # Drop a handle. Never release a callback while native code still holds its pointer.
+    return _native_release(handle)
+}

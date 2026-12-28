@@ -178,6 +178,8 @@ Durum (28 Aralık 2026): `process`, `net` ve temel üretim web modu `main` üzer
 
 ### v2.5.0: Yerel sistemler ve FFI
 
+Durum (28 Aralık 2026): `native` `main` üzerinde uygulandı (`bibo/nativemodule.py`, `bibo/lib/native.bibo`, testler `tests/test_v25.py`, dokümanlar `docs/tr/yerel-ffi.md`): kütüphane yükleme, dönüş ve argüman türleriyle fonksiyon bildirimi, yapılar, işaretçiler, diziler, tamponlar, geri çağrılar, ham değer okuma/yazma ve errno iki motorda. C yapıştırıcı şablonu ve sürücü kontrol aracı örneği kaldı.
+
 Çıktılar: `native` modülü, C şablonu, sürücü kontrol aracı örneği, dokümanlar.
 Çıkış kriteri: libc ve kernel32 fonksiyonlarını çağırma, yapı ve geri çağrı kullanımı, paylaşılan kütüphane yükleme, kullanıcı alanı aygıt sorgu örneği; testler Windows ve Linux'ta geçer.
 

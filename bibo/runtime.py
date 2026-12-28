@@ -1612,6 +1612,28 @@ BUILTINS: 'dict[str, Callable[["VM", list[Any], int, int, str], Any]]' = {
     "_net_udp_socket": _lazy_module_builtin("netmodule", "builtin_udp_socket"),
     "_net_udp_send": _lazy_module_builtin("netmodule", "builtin_udp_send"),
     "_net_udp_recv": _lazy_module_builtin("netmodule", "builtin_udp_recv"),
+    # Private helpers for the native module (loaded lazily).
+    "_native_load": _lazy_module_builtin("nativemodule", "builtin_load"),
+    "_native_function": _lazy_module_builtin("nativemodule", "builtin_function"),
+    "_native_call": _lazy_module_builtin("nativemodule", "builtin_call"),
+    "_native_struct": _lazy_module_builtin("nativemodule", "builtin_struct"),
+    "_native_pointer": _lazy_module_builtin("nativemodule", "builtin_pointer"),
+    "_native_array": _lazy_module_builtin("nativemodule", "builtin_array"),
+    "_native_new": _lazy_module_builtin("nativemodule", "builtin_new"),
+    "_native_get": _lazy_module_builtin("nativemodule", "builtin_get"),
+    "_native_set": _lazy_module_builtin("nativemodule", "builtin_set"),
+    "_native_item": _lazy_module_builtin("nativemodule", "builtin_item"),
+    "_native_set_item": _lazy_module_builtin("nativemodule", "builtin_set_item"),
+    "_native_address": _lazy_module_builtin("nativemodule", "builtin_address"),
+    "_native_buffer": _lazy_module_builtin("nativemodule", "builtin_buffer"),
+    "_native_bytes": _lazy_module_builtin("nativemodule", "builtin_bytes"),
+    "_native_write": _lazy_module_builtin("nativemodule", "builtin_write"),
+    "_native_read_value": _lazy_module_builtin("nativemodule", "builtin_read_value"),
+    "_native_write_value": _lazy_module_builtin("nativemodule", "builtin_write_value"),
+    "_native_callback": _lazy_module_builtin("nativemodule", "builtin_callback"),
+    "_native_errno": _lazy_module_builtin("nativemodule", "builtin_errno"),
+    "_native_set_errno": _lazy_module_builtin("nativemodule", "builtin_set_errno"),
+    "_native_release": _lazy_module_builtin("nativemodule", "builtin_release"),
 }
 
 
