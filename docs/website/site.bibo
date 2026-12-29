@@ -1643,7 +1643,7 @@ fn build_site(output) {
     clean_output(output)
 
     # CSS, JavaScript, images, preview scripts and the showcase source files.
-    for name in ["site.css", "site.js", "dev-counter.js", "playground.js", "logo.svg", "favicon.svg", "release-v1.0.0-card.png", "release-v2.0.0-card.png", "release-v2.1.0-card.png", "release-v2.2.0-card.png", "social-card.png", "release.css", "release-theme.js"] {
+    for name in ["site.css", "site.js", "dev-counter.js", "playground.js", "logo.svg", "favicon.svg", "release-v1.0.0-card.png", "release-v2.0.0-card.png", "release-v2.1.0-card.png", "release-v2.2.0-card.png", "release-v2.9.0-card.png", "social-card.png", "release.css", "release-theme.js"] {
         files.copy("docs/website/assets/" + name, output + "/assets/" + name)
     }
     for name in files.list_dir("docs/website/assets/fonts") {

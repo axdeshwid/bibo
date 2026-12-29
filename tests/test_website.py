@@ -185,7 +185,8 @@ class WebsiteTests(unittest.TestCase):
         for asset in (
             "site.css", "site.js", "dev-counter.js", "playground.js", "playground-sources.json", "logo.svg",
             "favicon.svg", "release-v1.0.0-card.png", "release-v2.0.0-card.png", "release-v2.1.0-card.png",
-            "release-v2.2.0-card.png", "social-card.png", "release.css", "release-theme.js",
+            "release-v2.2.0-card.png", "release-v2.9.0-card.png", "social-card.png", "release.css",
+            "release-theme.js",
         ):
             self.assertTrue((self.output / "assets" / asset).is_file(), asset)
         self.assertEqual(local_link_problems(self.output), [])
