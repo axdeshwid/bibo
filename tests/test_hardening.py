@@ -507,7 +507,9 @@ for name in ["a.html", "self.html"] {{
                     self.assertEqual(webtemplate.render_file(f"t{index}.html", {}, str(root)), f"t{index}")
                 self.assertLessEqual(len(webtemplate._TEMPLATE_CACHE), 3)
                 expected = [os.path.realpath(str(root / f"t{i}.html")) for i in (3, 4, 5)]
-                self.assertEqual(list(webtemplate._TEMPLATE_CACHE), expected)
+                # Windows may spell the same temp directory with an 8.3 alias.
+                actual = [os.path.realpath(path) for path in webtemplate._TEMPLATE_CACHE]
+                self.assertEqual(actual, expected)
         finally:
             webtemplate._TEMPLATE_CACHE_LIMIT = old_limit
             webtemplate._TEMPLATE_CACHE.clear()

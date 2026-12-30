@@ -206,7 +206,7 @@ class IdeHelperTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder) / "Bibo"
             project, main_path = create_project(root, "ilk-projem")
-            self.assertEqual(project, (root / "ilk-projem").resolve())
+            self.assertEqual(project, root / "ilk-projem")
             self.assertEqual(main_path, project / "main.bibo")
             self.assertEqual(main_path.read_text(encoding="utf-8"), PROJECT_STARTER)
             with self.assertRaises(FileExistsError):
