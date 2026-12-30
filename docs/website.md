@@ -1,6 +1,6 @@
 # Project website
 
-Bibo has a static website at **https://axdeshwid.github.io/bibo/**.
+Bibo has a static website at [Bibo](https://axdeshwid.github.io/bibo/).
 
 The website is built by Bibo itself. `docs/website/site.bibo` is a Bibo program
 that reads this repository, fills the templates in `docs/website/templates/` with
@@ -14,21 +14,29 @@ names. Every page has a language switch in the navigation bar; the
 Turkish pages use their own templates in `docs/website/templates/tr/` and
 share the same data, assets, previews and copied showcase sources.
 
-The whole site uses Bibo's own developer-blog design system from
+The main site and the blog share a design system in
 `docs/website/assets/release.css`. Main pages extend `base.html` and load
-`release.css` plus `site.css`: a compact sticky header with the Bibo logo and
-pill navigation, a circular theme switch, Manrope body text, Space Grotesk
-display headings, teal and mint accents, rounded cards, dark syntax-colored
-code blocks and a dark teal footer. `release-theme.js` stores the
+`release.css` plus `site.css`. The home page pairs the Bibo island illustration
+with links to the playground and the tagged release. Shared navigation and
+footer templates keep both languages and all article pages in sync. On narrow
+screens the navigation opens with a button and closes with Escape. With
+JavaScript disabled the links remain visible. `release-theme.js` stores the
 Light/Dark/System choice once for the main site and the blog. Every page also
 starts with a slim development counter strip showing days, hours, minutes and
 seconds since 25 December 2026 (UTC+3); `dev-counter.js` updates it every
 second from the `data-start` timestamp, and `site.bibo` renders a build-time
 fallback so the counter still shows sensible values without JavaScript.
 
+The homepage uses the v2.9.0 release figures while the site-building preview
+measures the local source tree. The test count comes from the release notes in
+the changelog. The greeting opens at `playground.html#hello`. On desktop the
+editable source and output sit side by side. They stack on small screens.
+Use Ctrl+Enter or Command+Enter to run, and Reset to restore the example.
+A failed runtime download offers a retry without losing the edited code.
+
 ## What the site shows
 
-- **Home:** current version, project numbers, a short web sample, speed and
+- **Home:** current version, release figures, a runnable greeting, speed and
   ease highlights, website previews and the latest release (English at
   `index.html`, Turkish at `tr/index.html`).
 - **Playground (`playground.html`, `tr/playground.html`):** a browser editor
@@ -39,8 +47,8 @@ fallback so the counter still shows sensible values without JavaScript.
 - **Releases (`timeline.html`):** every entry read from `CHANGELOG.md`.
 - **Blog (`blog/index.html`, `tr/blog/index.html`):** a separate blog landing
   page with the Bibo Blog header and theme switch, a short hero
-  (`[ Bibo Blog ]` kicker, Space Grotesk headline and Manrope summary), three
-  pill links and a card-based **Latest posts** list. The list is generated from
+  (`[ Bibo Blog ]` kicker, Manrope headline and Manrope summary), three
+  quick links and a chronological **Latest posts** list. The list is generated from
   `blog_posts()` in `site.bibo`; it currently shows **Bibo 2.2.0: linter, project tests, packages and a
   playground** (`27 Dec 2026`), **Bibo 2.1.0: formatter, language server and
   structured errors** (`27 Dec 2026`), **Bibo 2.0.0: a security and reliability
@@ -49,9 +57,9 @@ fallback so the counter still shows sensible values without JavaScript.
   includes Open Graph and Twitter `summary_large_image` tags, a canonical URL,
   JSON-LD `BlogPosting` data and an RSS discovery link.
 - **Release posts (`blog/YYYY/MM/DD/Slug/`, `tr/blog/YYYY/MM/DD/Slug/`):**
-  date-based posts with a soft teal hero band, a Space Grotesk title, a short
+  date-based posts with a soft teal hero band, a Manrope title, a short
   summary, an author line, a readable Manrope article with syntax-colored code,
-  and a dark teal footer. The fonts are self-hosted in `assets/fonts/`
+  and the shared footer. The fonts are self-hosted in `assets/fonts/`
   (Manrope and Space Grotesk woff2 files with their OFL license texts),
   `assets/release-theme.js` switches the theme and saves it in local storage,
   and the footer icons are in `assets/icons/`. The v1.0.0 post uses
@@ -76,11 +84,11 @@ fallback so the counter still shows sensible values without JavaScript.
   the version that introduced the web feature, not the current release: the
   v0.8.0 first web module, the v0.9.0 Bibo Notes website, the v0.10.0
   `bibo-website` entry and the v0.12.0 `web-hardening` entry are all included
-  in v1.0.0. The home page version pill, footer and timeline latest badge are
+  in v1.0.0. The home page download label, footer and timeline latest badge are
   read from `bibo/__init__.py` when the site is built.
   The v0.10.0 preview explains the build pipeline itself (repository ->
   `site.bibo` -> templates -> `_site/`) with real template and output
-  samples, and its code browser lists `docs/website/site.bibo` and the seven
+  samples, and its code browser lists `docs/website/site.bibo` and the nine
   main HTML templates. The v0.12.0 preview shows body limits, CSRF tokens,
   `for-else` and password helpers, with the notes app, `web.bibo` and
   `files.bibo` as sources. The Turkish pages translate the showcase
@@ -107,21 +115,21 @@ browser, so they work on GitHub Pages without a server. The real apps live in
   Turkish showcase text, `page_values()` and the `link_values()` helpers for
   English, Turkish and 404 pages. `build_site()` writes both language trees and
   lists both in `sitemap.xml`.
-- `docs/website/templates/`: every page template: `base.html`, `index.html`,
+- `docs/website/templates/`: every page template: `base.html`, `navigation.html`, `footer.html`, `index.html`,
   `timeline.html`, `showcase.html`, `comparisons.html`, `learn.html`,
   `404.html`, `blog-index.html`, `release-v1.0.0.html`,
   `release-v2.0.0.html`, `release-v2.1.0.html`, `release-v2.2.0.html`, `release-redirect.html`, `dev-counter.html`, `playground.html`, the
-  Turkish templates in `tr/` (`base.html`, `index.html`, `timeline.html`,
+  Turkish templates in `tr/` (`base.html`, `navigation.html`, `footer.html`, `index.html`, `timeline.html`,
   `showcase.html`, `comparisons.html`, `learn.html`, `404.html`,
   `blog-index.html`, `release-v1.0.0.html`, `release-v2.0.0.html`,
   `release-v2.1.0.html`, `release-v2.2.0.html`, `dev-counter.html`, `playground.html`), and the preview pages
   `previews/hello-site.html`, `previews/notes.html`,
   `previews/bibo-website.html` and `previews/web-hardening.html`. The blog
   index and release post templates are full standalone documents (they do not
-  extend `base.html`) so the blog keeps its own header, theme switch and
-  footer; `release-redirect.html` is the small redirect page used by the
+  extend `base.html`) and use the shared navigation, theme switch and
+  footer. `release-redirect.html` is the small redirect page used by the
   `/releases/v1.0.0.html` URLs.
-- `docs/website/assets/`: shared CSS, JavaScript, logo, favicon, the
+- `docs/website/assets/`: shared CSS, JavaScript, logo, favicon, `bibo-island.webp`, the
   `release-v1.0.0-card.png`, `release-v2.0.0-card.png`, `release-v2.1.0-card.png`, `release-v2.2.0-card.png` and
   `social-card.png` social cards, `release.css` (the shared Bibo header, theme variables, fonts,
   blog landing cards, release post hero and dark teal footer), `site.css`

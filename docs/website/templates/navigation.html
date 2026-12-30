@@ -1,0 +1,27 @@
+    <nav class="blog-nav site-main-nav">
+        <div class="blog-brand">
+            <a href="{% if active == "blog" or active == "release" %}{{ blog_href }}{% else %}{{ home_href }}{% endif %}"><img src="{{ assets }}logo.svg" width="44" height="44" alt=""><span>Bibo{% if active == "blog" or active == "release" %} Blog{% endif %}.</span></a>
+        </div>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Navigation"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+        <ul class="blog-nav-links" id="primary">
+            <li><a href="{{ home_href }}"{% if active == "home" %} aria-current="page"{% endif %}>Home</a></li>
+            <li><a href="{{ learn_href }}"{% if active == "learn" %} aria-current="page"{% endif %}>Learn</a></li>
+            <li><a href="{{ playground_href }}"{% if active == "playground" %} aria-current="page"{% endif %}>Playground</a></li>
+            <li><a href="{{ showcase_href }}"{% if active == "showcase" %} aria-current="page"{% endif %}>Showcase</a></li>
+            <li><a href="{{ comparisons_href }}"{% if active == "comparisons" %} aria-current="page"{% endif %}>Compare</a></li>
+            <li><a href="{{ timeline_href }}"{% if active == "timeline" %} aria-current="page"{% endif %}>Releases</a></li>
+            <li><a href="{{ blog_href }}"{% if active == "blog" or active == "release" %} aria-current="page"{% endif %}>Blog</a></li>
+        </ul>
+        <div class="nav-tools">
+            <a href="{{ github }}" aria-label="GitHub"><img src="{{ assets }}icons/github.svg" alt="" width="24" height="24"></a>
+            <a href="{{ lang_href }}" hreflang="{{ alternate_lang }}" lang="{{ alternate_lang }}" aria-label="{{ alternate_lang }} · {{ lang_label }}"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2c-5 5-5 15 0 20 5-5 5-15 0-20Z"/></svg>{{ alternate_lang }}</a>
+            <div class="theme-menu">
+                <button type="button" class="theme-button" data-theme-button aria-haspopup="true" aria-expanded="false" aria-controls="theme-menu" aria-label="Theme"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"/></svg></button>
+                <ul class="theme-choice" id="theme-menu" data-theme-menu role="menu">
+                    <li><button type="button" role="menuitemradio" data-theme-choice="light">Light</button></li>
+                    <li><button type="button" role="menuitemradio" data-theme-choice="dark">Dark</button></li>
+                    <li><button type="button" role="menuitemradio" data-theme-choice="system">System</button></li>
+                </ul>
+            </div>
+        </div>
+    </nav>

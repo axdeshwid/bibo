@@ -3,15 +3,14 @@
 <section class="section">
     <div class="wrap">
         <div class="section-head">
-            <p class="eyebrow">Learn Bibo</p>
-            <h1>A five-minute tour of the language.</h1>
-            <p>Everything here runs with <code>bibo run file.bibo</code> (or <code>python -m bibo file.bibo</code> from a source checkout). The full guides are in <a href="{{ github }}/blob/main/README.md" rel="noopener">README.md</a>, <a href="{{ github }}/blob/main/docs/web.md" rel="noopener">docs/web.md</a> and the Turkish guides in docs/tr/.</p>
+            <h1>Learn Bibo</h1>
+            <p>Copy an example into <code>main.bibo</code> and run <code>bibo run main.bibo</code>, or try the first one in the <a href="playground.html">Playground</a>.</p>
         </div>
         <div class="snippet-grid">
 {% for snippet in snippets %}
             <div class="snippet">
                 <div class="snippet-head"><span>{{ snippet.title }}</span><button class="copy-button" data-copy type="button">Copy</button></div>
-                <pre><code>{{ snippet.code }}</code></pre>
+                <pre tabindex="0"><code>{{ snippet.code }}</code></pre>
             </div>
 {% endfor %}
         </div>

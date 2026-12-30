@@ -24,32 +24,12 @@
     <script type="application/ld+json">{{ jsonld | raw }}</script>
     <link rel="icon" href="{{ assets }}favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="{{ assets }}release.css">
-    <script src="{{ assets }}release-theme.js" defer></script>
+    <script src="{{ assets }}release-theme.js"></script>
 </head>
 <body>
     {% include "tr/dev-counter.html" %}
     <a class="skip-link" href="#main-content">İçeriğe geç</a>
-    <nav class="blog-nav">
-        <div class="blog-brand">
-            <a href="{{ blog_href }}"><img src="{{ assets }}logo.svg" alt=""><span>Bibo Blog</span></a>
-        </div>
-        <ul class="blog-nav-links">
-            <li><a href="{{ home_href }}">Ana Sayfa</a></li>
-            <li><a href="{{ timeline_href }}">Sürümler</a></li>
-            <li><a href="{{ showcase_href }}">Web vitrini</a></li>
-            <li><a href="{{ learn_href }}">Öğren</a></li>
-            <li><a href="{{ github }}" rel="noopener">GitHub</a></li>
-            <li><a href="{{ lang_href }}" hreflang="{{ alternate_lang }}" lang="{{ alternate_lang }}">{{ lang_label }}</a></li>
-            <li class="theme-menu">
-                <button type="button" class="theme-button" data-theme-button aria-haspopup="true" aria-expanded="false" aria-controls="theme-menu" aria-label="Tema">◐</button>
-                <ul class="theme-choice" id="theme-menu" data-theme-menu role="menu">
-                    <li><button type="button" role="menuitemradio" data-theme-choice="light">Açık</button></li>
-                    <li><button type="button" role="menuitemradio" data-theme-choice="dark">Koyu</button></li>
-                    <li><button type="button" role="menuitemradio" data-theme-choice="system">Sistem</button></li>
-                </ul>
-            </li>
-        </ul>
-    </nav>
+    {% include "tr/navigation.html" %}
 
     <main id="main-content">
         <header class="post-hero" id="bibo-{{ release_version }}-surumu">
@@ -68,7 +48,7 @@
                     <p>Bibo {{ release_version }}, Bibo projelerini yazmayı, denetlemeyi, test etmeyi ve denemeyi kolaylaştıran geriye dönük uyumlu bir minor sürüm. Bir lint aracı, proje test çalıştırıcısı, noktalı içe aktarmalı paket klasörleri, tarayıcı oyun alanı ve saf Python tekerlek ile kaynak paketleri ekliyor.</p>
                     <p>{{ release_version }} sürümünü release sayfasından alabilir ya da yeni bir terminalde sürümünü kontrol edebilirsin:</p>
 
-<pre><code>$ bibo --version
+<pre tabindex="0"><code>$ bibo --version
 Bibo {{ release_version }}</code></pre>
 
                     <p>İlk kez kuruyorsan <a href="{{ latest_download }}/BiboSetup.exe"><code>BiboSetup.exe</code></a> dosyasını indir; tüm değişiklikler için <a href="{{ releases }}/tag/v{{ release_version }}">{{ release_version }} sürüm notlarına</a> bak.</p>
@@ -76,12 +56,12 @@ Bibo {{ release_version }}</code></pre>
                     <h2 id="lint-ve-proje-testleri">Lint ve proje testleri</h2>
                     <p><code>bibo lint</code> kullanılmayan içe aktarmaları (W001), kullanılmayan yerel değişkenleri (W002), return/break/continue/raise sonrası ulaşılamayan kodu (W003), hazır fonksiyonları gölgeleyen yerel adları (W004) ve map literalindeki yinelenen anahtarları (W005) bildirir. Dosya, klasör, <code>--stdin</code> ve <code>--json</code> destekler; dil sunucusu aynı uyarıları tanılama olarak yayınlar.</p>
 
-<pre><code>$ bibo lint examples/hello.bibo
+<pre tabindex="0"><code>$ bibo lint examples/hello.bibo
 $ bibo lint --json src/</code></pre>
 
                     <p>Bir Bibo projesinde <code>bibo test</code> artık <code>tests/test_*.bibo</code> dosyalarını bulup yeni <code>test(name, fn)</code>, <code>assert</code>, <code>assert_true</code>, <code>assert_false</code>, <code>assert_equal</code>, <code>assert_not_equal</code> ve <code>fail(message)</code> hazır fonksiyonlarıyla çalıştırır. Her test kendi try/except bloğunda çalışır, böylece bir hata diğerlerini gizlemez. Deponun Python test paketi <code>bibo test</code> ile değişmeden çalışmaya devam eder.</p>
 
-<pre><code>import calc
+<pre tabindex="0"><code>import calc
 
 fn test_add() {
     assert_equal(calc.add(2, 3), 5)
@@ -93,7 +73,7 @@ test("toplama", test_add)</code></pre>
                     <p>Yerel klasörler artık paket olabilir. <code>pkg/__init__.bibo</code> paket modülüdür ve <code>import pkg.mathx</code>, <code>pkg/mathx.bibo</code> (ya da <code>pkg/mathx/__init__.bibo</code>) dosyasını yükler. Takma ad verilmezse noktalı import son parçayı bağlar; yani <code>import pkg.mathx</code> <code>mathx</code> adını bağlar. Başka adlar için <code>import pkg.mathx as m</code> ya da <code>from pkg.mathx import double</code> kullan. Döngüsel içe aktarmalar yine reddedilir ve <code>_</code> ile başlayan özel adlar gizli kalır.</p>
 
                     <h2 id="tarayici-oyun-alani">Tarayıcı oyun alanı</h2>
-                    <p>Sitede yeni bir <a href="{{ root_prefix }}playground.html">Oyun alanı</a> sayfası var; küçük Bibo programları sabitlenmiş bir Pyodide sürümüyle tamamen tarayıcıda çalışır. Site Bibo kaynaklarını statik JSON olarak paketler, yani sunucu bileşeni yoktur; ilk çalıştırma Python çalışma zamanını jsDelivr'den indirir, sonra Çalıştır düğmesi ve Ctrl+Enter kodu yerinde çalıştırır. Oyun alanının dosya sistemine erişimi yoktur; bu yüzden dosyalar, SQLite ve web uygulamaları için yerel <code>bibo</code> doğru araç olmaya devam eder.</p>
+                    <p>Sitede yeni bir <a href="{{ playground_href }}">Oyun alanı</a> sayfası var; küçük Bibo programları sabitlenmiş bir Pyodide sürümüyle tamamen tarayıcıda çalışır. Site Bibo kaynaklarını statik JSON olarak paketler, yani sunucu bileşeni yoktur; ilk çalıştırma Python çalışma zamanını jsDelivr'den indirir, sonra Çalıştır düğmesi ve Ctrl+Enter kodu yerinde çalıştırır. Oyun alanının dosya sistemine erişimi yoktur; bu yüzden dosyalar, SQLite ve web uygulamaları için yerel <code>bibo</code> doğru araç olmaya devam eder.</p>
 
                     <h2 id="paketleme-ve-ci">Paketleme ve CI</h2>
                     <p><code>tools/build_package.py</code> yalnızca standart kütüphaneyle saf Python tekerleği (<code>bibo_lang-{{ release_version }}-py3-none-any.whl</code>) ve kaynak dağıtımı (<code>bibo_lang-{{ release_version }}.tar.gz</code>) üretir. Tekerlek <code>bibo</code> komutunu kurar; çalışma zamanını, standart kütüphaneyi ve yeni araçları içerir. CI, bu iki dosyayı üretip tekerleği temiz bir sanal ortama kurup <code>bibo --version</code> kontrolü yapan ve artifact olarak yükleyen bir paket işi kazanır. Test paketinde artık 713 test var.</p>
@@ -105,45 +85,6 @@ test("toplama", test_add)</code></pre>
         </article>
     </main>
 
-    <footer class="blog-footer">
-        <div class="footer-wrap">
-            <div class="footer-row">
-                <div>
-                    <h4>Yardım al!</h4>
-                    <ul>
-                        <li><a href="{{ github }}/blob/main/README.tr.md" rel="noopener">Dokümantasyon</a></li>
-                        <li><a href="{{ learn_href }}">Bibo'yu öğren</a></li>
-                        <li><a href="{{ github }}/issues" rel="noopener">Hata bildir</a></li>
-                    </ul>
-                </div>
-                <div>
-                    <h4>Proje</h4>
-                    <ul>
-                        <li><a href="{{ releases }}/tag/v{{ release_version }}" rel="noopener">Sürüm notları</a></li>
-                        <li><a href="{{ timeline_href }}">Tüm sürümler</a></li>
-                        <li><a href="{{ github }}/blob/main/CHANGELOG.md" rel="noopener">Değişiklik günlüğü</a></li>
-                        <li><a href="{{ github }}/blob/main/LICENSE" rel="noopener">Lisans (MIT)</a></li>
-                        <li><a href="{{ github }}" rel="noopener">Kaynak kod</a></li>
-                    </ul>
-                </div>
-                <div>
-                    <h4>Sosyal</h4>
-                    <div class="social-row">
-                        <a href="{{ home_href }}" aria-label="Site"><img src="{{ assets }}logo.svg" alt="Site"></a>
-                        <a href="{{ github }}" rel="noopener" aria-label="GitHub"><img src="{{ assets }}icons/github.svg" alt="GitHub"></a>
-                        <a href="https://bsky.app/profile/bibo-lang.bsky.social" rel="me noopener" aria-label="Bluesky"><img src="{{ assets }}icons/bluesky.svg" alt="Bluesky"></a>
-                    </div>
-                    <h4 class="footer-subhead">Sürümler</h4>
-                    <ul>
-                        <li><a href="{{ timeline_href }}">Sürüm zaman çizelgesi</a></li>
-                        <li><a href="{{ releases }}/tag/v{{ release_version }}" rel="noopener">Bibo {{ release_version }}</a></li>
-                    </ul>
-                </div>
-            </div>
-            <div class="footer-attribution">
-                Bibo'nun kendisiyle üretildi. <a href="{{ github }}" rel="noopener">Kaynak kodu GitHub'da</a>.
-            </div>
-        </div>
-    </footer>
+    {% include "tr/footer.html" %}
 </body>
 </html>

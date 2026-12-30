@@ -3,65 +3,57 @@
 <section class="hero">
     <div class="wrap hero-grid">
         <div>
-            <div class="pill-row">
-                <span class="pill accent">v{{ version }}</span>
-                <span class="pill">Python 3.10+</span>
-                <span class="pill amber">Bağımlılık yok</span>
-            </div>
-            <p class="eyebrow">Herkese açık geliştirilen bir programlama dili</p>
-            <h1>Baştan sona <span>okuyabileceğin küçük bir dil.</span></h1>
-            <p class="lead">Bibo, Python ile sıfırdan yazılmış bir dil: lexer, parser, bytecode VM, hızlı Python arka ucu, şablonlar, SQLite ve web araç seti; hepsi yaklaşık {{ stats.py_lines_s }} satır. İnceleyecek kadar küçük, bir site yapacak kadar gerçek. Bu siteyi Bibo'nun kendisi üretiyor.</p>
+            <h1>Küçük bir dil. <span>Gerçek projeler.</span></h1>
+            <p class="lead">Bibo, Python ile yazılmış bir programlama dili. Kodun nasıl çalıştığını öğren, betikler yaz ve yalnızca standart kütüphaneyle web uygulamaları geliştir.</p>
             <div class="button-row">
-                <a class="button" href="showcase.html">Web vitrinini keşfet</a>
-                <a class="button secondary" href="{{ releases }}/latest" rel="noopener">v{{ version }} sürümünü indir</a>
-                <a class="button secondary" href="comparisons.html">Hız ve kolaylık karşılaştırmaları</a>
+                <a class="button" href="{{ playground_href }}"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3 21 12 5 21Z"/></svg>Bibo'yu dene</a>
+                <a class="button secondary" href="{{ releases }}/latest"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>v{{ version }} indir</a>
             </div>
+            <p class="requirements">Python 3.10+ <span>·</span> Ek bağımlılık yok</p>
         </div>
-        <div>
-            <div class="window code-window">
-                <div class="window-bar"><span class="window-dot red"></span><span class="window-dot yellow"></span><span class="window-dot green"></span><span class="window-title">app.bibo</span></div>
-<pre><code><span class="kw">fn</span> <span class="fn">hello</span>(req) {
-    name = web.<span class="fn">input</span>(req, <span class="str">"name"</span>, <span class="str">"world"</span>)
-    body = web.<span class="fn">render</span>(<span class="str">"&lt;h1&gt;Merhaba, &#123;&#123; name &#125;&#125;!&lt;/h1&gt;"</span>, {<span class="str">"name"</span>: name})
-    <span class="kw">return</span> web.<span class="fn">html</span>(web.<span class="fn">page</span>(<span class="str">"Ana Sayfa"</span>, body))
-}
-
-app = web.<span class="fn">app</span>({
-    <span class="str">"GET /"</span>: hello,
-    <span class="str">"GET /api/hello"</span>: hello
-})
-web.<span class="fn">serve</span>(app, <span class="num">8080</span>)</code></pre>
-                <div class="output"><strong>$ bibo run app.bibo</strong>
-Bibo web server: http://127.0.0.1:8080</div>
-            </div>
-        </div>
+        <img class="island" src="{{ assets }}bibo-island.webp" alt="" width="1536" height="1024" fetchpriority="high">
     </div>
 </section>
 
 <section class="wrap" aria-label="Proje sayıları">
     <div class="stats">
         <div class="stat"><strong>{{ stats.py_lines_s }}</strong><span>satır Python</span></div>
-        <div class="stat"><strong>{{ stats.py_files }}</strong><span>çekirdek Python dosyası</span></div>
-        <div class="stat"><strong>{{ stats.lib_lines_s }}</strong><span>satır Bibo standart kütüphanesi</span></div>
+        <div class="stat"><strong>{{ stats.py_files }}</strong><span>Python dosyası</span></div>
+        <div class="stat"><strong>{{ stats.lib_files }}</strong><span>kütüphane modülü</span></div>
         <div class="stat"><strong>{{ tests }}</strong><span>otomatik test</span></div>
         <div class="stat"><strong>0</strong><span>bağımlılık</span></div>
+    </div>
+</section>
+
+<section class="wrap first-program">
+    <h2>İlk programını oku</h2>
+    <div class="workspace">
+        <div>
+            <div class="bar"><i class="dots" aria-hidden="true"></i>hello.bibo</div>
+            <pre><code><span>name = <b>"Ada"</b></span>
+<span><em>print</em>(<b>"Bibo'dan merhaba!"</b>)</span>
+<span><em>print</em>(<b>"Tanıştığımıza sevindim, "</b> + name + <b>"!"</b>)</span></code></pre>
+        </div>
+        <div>
+            <a class="bar" href="{{ playground_href }}#hello"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3 21 12 5 21Z"/></svg>Oyun alanında aç<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6m0-6-6 6M4 14v6h6m-6 0 6-6"/></svg></a>
+            <pre>Bibo'dan merhaba!
+Tanıştığımıza sevindim, Ada!</pre>
+        </div>
     </div>
 </section>
 
 <section class="section">
     <div class="wrap">
         <div class="section-head">
-            <p class="eyebrow">Neden Bibo</p>
-            <h2>Sihrin arkasına saklanmadan, anlaşılmak için tasarlandı.</h2>
-            <p>Bibo öğrenmek, küçük script'ler yazmak ve eksiksiz küçük siteler yapmak için. Her katman açıp okuyabileceğin düz Python ve düz Bibo; bu sitenin kendisi de Bibo ile yazıldı.</p>
+            <h2>Neden Bibo?</h2>
         </div>
         <div class="feature-grid">
-            <div class="card"><span class="icon">01</span><h3>Tasarımı gereği okunabilir</h3><p>Tüm uygulama {{ stats.py_files }} küçük Python dosyası ve {{ stats.lib_files }} Bibo standart kütüphane modülü. Parser üreteci yok, gizli paket yok.</p></div>
+            <div class="card"><span class="icon">01</span><h3>Okunabilir kaynak kodu</h3><p>Dilin çekirdeği {{ stats.py_files }} Python dosyasından oluşuyor. Standart kütüphanedeki {{ stats.lib_files }} modülün kaynak kodunu Bibo ile okuyabilirsin.</p></div>
             <div class="card"><span class="icon">02</span><h3>Anlaşılır hatalar</h3><p>Hatalar dosyayı, satırı, sütunu, kaynak satırını ve işareti gösterir. Yazım hatalarında <code>Did you mean 'total'?</code> gibi öneriler, yakalanmayan hatalarda çağrı yerleri çıkar.</p></div>
-            <div class="card"><span class="icon">03</span><h3>İki motor, tek dil</h3><p>Referans yığın VM'i <code>--vm</code> ile, hızlı Python arka ucu varsayılan olarak çalışır. <code>--emit-python</code> hızlı arka ucun tam olarak ne ürettiğini gösterir.</p></div>
-            <div class="card"><span class="icon">04</span><h3>Eksiksiz web araç seti</h3><p>Rota map'leri, URL parametreleri, statik dosyalar, kalıtımlı şablonlar, oturumlar, flash mesajları, ara katmanlar, yüklemeler, gövde sınırları, CSRF ve özel hata sayfaları.</p></div>
+            <div class="card"><span class="icon">03</span><h3>İki motor, tek dil</h3><p>Bibo varsayılan olarak Python kodu üretip çalıştırır. Üretilen kodu <code>--emit-python</code> ile inceleyebilir, aynı programı <code>--vm</code> ile sanal makinede çalıştırabilirsin.</p></div>
+            <div class="card"><span class="icon">04</span><h3>Eksiksiz web araç seti</h3><p>Rotalarını tanımla, şablonlardan HTML üret ve oturumları yönet. Formlar, dosya yükleme ve özel hata sayfaları için hazır araçlar var.</p></div>
             <div class="card"><span class="icon">05</span><h3>SQLite ve JSON dahil</h3><p><code>sqlite</code>, <code>json</code> ve <code>web</code> modülleri Python'un yerleşik desteğiyle hiçbir paket kurmadan gerçek veri saklar ve JSON okur.</p></div>
-            <div class="card"><span class="icon">06</span><h3>Öğrenmek için</h3><p>Girinti kuralı yerine süslü parantez, türlere hoşgörülü işlemler, satırları doğal biçimde sürdüren bir REPL ve tek Bibo komutuyla yeniden üretilen bir site.</p></div>
+            <div class="card"><span class="icon">06</span><h3>Öğrenmek için</h3><p>Etkileşimli kabukta ifadeleri tek tek dene. Ardından örnekleri değiştir ve bu siteyi tek bir Bibo komutuyla yeniden oluştur.</p></div>
         </div>
     </div>
 </section>
@@ -69,9 +61,8 @@ Bibo web server: http://127.0.0.1:8080</div>
 <section class="section" id="website-evolution">
     <div class="wrap">
         <div class="section-head">
-            <p class="eyebrow">Sitenin evrimi</p>
-            <h2>Küçük bir rota map'inden eksiksiz bir not defteri sitesine.</h2>
-            <p>Her web sürümü burada tarayıcı önizlemesi ve gerçek kaynak koduyla duruyor. Önizlemeler statik demolardır; gerçek uygulamalar Bibo ve SQLite ile çalışır. Bu sayfanın kendisi Bibo'nun şablon motoruyla <code>docs/website/templates/</code> içinden üretiliyor.</p>
+            <h2>Web vitrinini keşfet</h2>
+            <p>Baştan sona Bibo ile üretilen bu sitede basit bir istekten tam bir not uygulamasına uzanan örnekleri incele. Her önizlemenin kaynak koduna ulaşabilirsin.</p>
         </div>
         <div class="showcase-grid">
 {% for showcase in showcases %}
@@ -84,8 +75,7 @@ Bibo web server: http://127.0.0.1:8080</div>
                     <span class="version{% if showcase.current %} current{% endif %}">{{ showcase.version }}{% if showcase.current %} · güncel{% endif %}</span>
                     <h3>{{ showcase.title }}</h3>
                     <p>{{ showcase.summary }}</p>
-                    <div class="tag-list">{% for tag in showcase.tags8 %}<span class="tag">{{ tag }}</span>{% endfor %}</div>
-                    <div class="button-row"><a class="button small" href="{{ root_prefix }}{{ showcase.preview }}">Canlı önizlemeyi aç</a><a class="button small secondary" href="showcase.html#{{ showcase.slug }}">Kod ve ayrıntılar</a></div>
+                    <div class="button-row"><a class="button small" href="{{ root_prefix }}{{ showcase.preview }}"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3h7v7M21 3 10 14M9 5H4v15h15v-5"/></svg>Önizlemeyi aç</a><a class="button small secondary" href="showcase.html#{{ showcase.slug }}">Kaynak kodu</a></div>
                 </div>
             </article>
 {% endfor %}
@@ -97,9 +87,8 @@ Bibo web server: http://127.0.0.1:8080</div>
 <section class="section">
     <div class="wrap">
         <div class="section-head">
-            <p class="eyebrow">Hız ve kolaylık</p>
-            <h2>Dürüst sayılar, görünür gelişme.</h2>
-            <p>Benchmark'lar bibo launcher'ı ile yeni süreçlerde, başlangıç dahil çalıştırılır. Hızlı arka uç en iyi benchmark'ta ({{ best_benchmark_tr }}) v0.6.0'a göre {{ best_speedup_s }} kat daha hızlı ve tüm test grubunda CPython süresinin {{ best_ratio_s }} ile {{ worst_ratio_s }} katı arasında çalışıyor. CPython'un ekosistemi hâlâ daha büyük ve başka programlarda sıklıkla daha hızlı.</p>
+            <h2>Hız ve kolaylık</h2>
+            <p>Her program yeni bir süreçte çalışır. Ölçümler başlatma süresini de kapsar. Bu örneklerde Bibo’nun çalışma süresi, CPython süresinin {{ best_ratio_s }} ile {{ worst_ratio_s }} katı arasında değişiyor. Sonuçlar programa ve bilgisayara göre farklılık gösterebilir.</p>
         </div>
         <div class="compare-grid">
             <div class="compare-card">
@@ -110,12 +99,12 @@ Bibo web server: http://127.0.0.1:8080</div>
             <div class="compare-card">
                 <h3>Kolaylık</h3>
                 <p class="big-number">{{ ease.bibo_total }} <small>satır, aynı küçük web uygulaması için Python {{ ease.python_total }} satır</small></p>
-                <p>Bibo {{ ease.bibo_code }} kod satırı kullanıyor; Python standart kütüphane sürümü {{ ease.python_code }}. Şablonlar değerleri varsayılan olarak kaçırıyor ve tek <code>web.input</code> çağrısı params, query, form ve JSON okur. <a href="comparisons.html">Tam karşılaştırma</a></p>
+                <p>Boşluk ve yorumları çıkardığında Bibo örneği {{ ease.bibo_code }}, Python örneği {{ ease.python_code }} satır. Tek bir <code>web.input</code> çağrısıyla form ve JSON verilerini okuyabilirsin. <a href="comparisons.html">Tam karşılaştırma</a></p>
             </div>
         </div>
         <div class="table-wrap mt-2">
             <table>
-                <thead><tr><th>Benchmark</th><th class="num">v0.6.0 VM</th><th class="num">güncel hızlı</th><th class="num">CPython 3.11</th><th class="num">v0.6'ya göre</th><th class="num">CPython süresine oranı</th></tr></thead>
+                <thead><tr><th>Benchmark</th><th class="num">v0.6.0 VM</th><th class="num">Bibo (Python)</th><th class="num">CPython 3.11</th><th class="num">v0.6'ya göre</th><th class="num">CPython süresine oranı</th></tr></thead>
                 <tbody>
 {% for row in quick_rows %}
                     <tr><td>{{ row.display_tr }}</td><td class="num">{{ row.v06_s }} sn</td><td class="num"><strong>{{ row.v09_s }} sn</strong></td><td class="num">{{ row.cpython_s }} sn</td><td class="num"><strong>{{ row.speedup_s }}x</strong></td><td class="num">{{ row.ratio_s }}x {{ row.ratio_note_tr }}</td></tr>
@@ -123,20 +112,19 @@ Bibo web server: http://127.0.0.1:8080</div>
                 </tbody>
             </table>
         </div>
-        <p class="muted mt-1" style="font-size:.86rem">En iyi duvar saati süreleri, Windows, Python 3.11.6, süreç başlangıcı dahil; hızlı arka uç satırları bibo launcher'ını kullanır. Medyan ve MAD değerleri repodaki tools/benchmarks/results/ klasöründe.</p>
+        <p class="muted mt-1">Windows ve Python 3.11.6 ile ölçülen en kısa süreler. Başlatma süresi ölçüme dahildir. Medyan ve MAD değerleri repodaki tools/benchmarks/results/ klasöründe.</p>
     </div>
 </section>
 
 <section class="section" id="latest-release">
     <div class="wrap">
         <div class="section-head">
-            <p class="eyebrow">Son sürüm</p>
-            <h2>Bibo v{{ version }}</h2>
-            <p>{{ latest_date }} · dilden web araç setine kadar her şey tek sürümde.</p>
+            <h2>Son sürüm</h2>
+            <p>{{ latest_date }} · Python köprüsü, grafik arayüzler, sayısal diziler ve VM hata ayıklayıcısı.</p>
             {{ testing_note | raw }}
         </div>
-        <div class="release" open style="box-shadow:var(--shadow)">
-            <details open>
+        <div class="release">
+            <details>
                 <summary><span class="ver">v{{ version }}</span><span class="date">{{ latest_date }}</span></summary>
                 <div class="release-body">{{ latest_html | raw }}</div>
             </details>
@@ -145,9 +133,24 @@ Bibo web server: http://127.0.0.1:8080</div>
             <a class="button" href="{{ latest_download }}/BiboSetup.exe" rel="noopener">BiboSetup.exe indir</a>
             <a class="button secondary" href="{{ latest_download }}/{{ vsix_name }}" rel="noopener">VS Code eklentisi</a>
             <a class="button secondary" href="{{ releases }}/latest" rel="noopener">Sürüm sayfası</a>
-            <a class="button secondary" href="blog/">Bibo Blog</a>
             <a class="button secondary" href="timeline.html">Tüm sürümler</a>
         </div>
+    </div>
+</section>
+
+<section class="section updates">
+    <div class="wrap">
+        <div class="blog-list-head">
+            <h2>Bibo Blog</h2>
+            <a href="blog/">Tüm yazılar</a>
+        </div>
+{% for post in recent_posts %}
+        <a class="post-row" href="{{ post.href }}">
+            <span>{{ post.title }}</span>
+            <span class="date">{{ post.date }}</span>
+            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg>
+        </a>
+{% endfor %}
     </div>
 </section>
 {% endblock %}

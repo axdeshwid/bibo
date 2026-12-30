@@ -7,12 +7,15 @@
 #   POST http://127.0.0.1:8000/api/echo with JSON {"text": "hi"}
 
 import web
+import demo_layout
 
 
 fn home(req) {
     name = web.input(req, "name", "world")
     body = web.render("<h1>Hello, {{ name }}!</h1><p>This page was rendered safely with Bibo templates.</p>", {"name": name})
-    return web.html(web.page("Bibo web demo", body))
+    body = body + "<form><input name='name' placeholder='Your name' aria-label='Your name'>" +
+        "<button>Greet me</button></form><a href='/api/greet'>Open the JSON example</a>"
+    return web.html(demo_layout.page("Bibo web demo", body))
 }
 
 

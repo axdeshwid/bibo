@@ -15,7 +15,61 @@
     if (!codeArea || !output || !status || !runButton) {
         return;
     }
-    var example = codeArea.value;
+    var tr = document.documentElement.lang === "tr";
+    var original = codeArea.value;
+    var hello = [
+        'name = "Ada"',
+        tr ? 'print("Bibo\'dan merhaba!")' : 'print("Hello from Bibo!")',
+        tr ? 'print("Tanıştığımıza sevindim, " + name + "!")' : 'print("Nice to meet you, " + name + "!")'
+    ].join("\n");
+    var example = location.hash === "#hello" ? hello : original;
+    codeArea.value = example;
+
+    // Keep the native text selection, IME, undo and keyboard behaviour.
+    // The paint layer is text-only, even when the program contains HTML.
+    var editor = codeArea.closest(".editor");
+    var paint = editor.querySelector(".paint");
+    var gutter = document.createElement("pre");
+    gutter.className = "lines";
+    gutter.setAttribute("aria-hidden", "true");
+    editor.prepend(gutter);
+
+    function syncScroll() {
+        paint.scrollTop = gutter.scrollTop = codeArea.scrollTop;
+        paint.scrollLeft = codeArea.scrollLeft;
+    }
+
+    function highlight() {
+        var value = codeArea.value;
+        if (value.length > 50000) {
+            editor.classList.remove("highlight");
+            return;
+        }
+        var tokens = /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|(?:#|\/\/)[^\n]*|\b(?:fn|return|if|else|elif|for|in|while|print|import|as|true|false|break|continue|and|or|not|try|catch|finally|raise|from)\b/g;
+        var parts = document.createDocumentFragment();
+        var offset = 0;
+        for (var match of value.matchAll(tokens)) {
+            parts.append(value.slice(offset, match.index));
+            var token = match[0];
+            var tag = /^["']/.test(token) ? "b" : /^[#/]/.test(token) ? "i" : "em";
+            var node = document.createElement(tag);
+            node.textContent = token;
+            parts.append(node);
+            offset = match.index + token.length;
+        }
+        parts.append(value.slice(offset) + "\n");
+        paint.replaceChildren(parts);
+        gutter.textContent = value.split("\n").map(function (_, i) { return i + 1; }).join("\n") + "\n";
+        editor.classList.add("highlight");
+        syncScroll();
+    }
+
+    codeArea.addEventListener("input", highlight);
+    codeArea.addEventListener("scroll", syncScroll);
+    new ResizeObserver(syncScroll).observe(codeArea);
+    highlight();
+
+    var runLabel = runButton.innerHTML;
     var pyodide = null;
     var loading = null;
     var PYODIDE_VERSION = "0.27.7";
@@ -53,6 +107,7 @@
         if (loading) {
             return loading;
         }
+        runButton.disabled = true;
         setStatus(root.dataset.loading || "Loading Python...");
         loading = new Promise(function (resolve, reject) {
             var script = document.createElement("script");
@@ -63,7 +118,7 @@
                     reject(new Error("Pyodide loader was not found."));
                     return;
                 }
-                window.loadPyodide({ indexURL: PYODIDE_BASE }).then(function (runtime) {
+                return window.loadPyodide({ indexURL: PYODIDE_BASE }).then(function (runtime) {
                     return fetch(root.dataset.bundle, { cache: "force-cache" })
                         .then(function (response) {
                             if (!response.ok) {
@@ -91,14 +146,18 @@
         });
         loading.catch(function (error) {
             loading = null;
-            setStatus("Could not start the playground");
-            output.textContent = error.message || String(error);
+            runButton.disabled = false;
+            runButton.textContent = tr ? "Yeniden dene" : "Retry";
+            setStatus(tr ? "Yüklenemedi" : "Load failed");
+            output.textContent = tr
+                ? "Python veya Bibo kaynakları yüklenemedi. Bağlantını kontrol edip yeniden dene."
+                : "Could not load Python or Bibo. Check your connection and retry.";
         });
         return loading;
     }
 
     function runCode() {
-        if (!pyodide) {
+        if (!pyodide || runButton.disabled) {
             return;
         }
         setStatus(root.dataset.running || "Running...");
@@ -121,33 +180,28 @@
     if (resetButton) {
         resetButton.addEventListener("click", function () {
             codeArea.value = example;
+            highlight();
             output.textContent = "";
             codeArea.focus();
         });
     }
-    runButton.addEventListener("click", function () {
+    function execute() {
+        if (runButton.disabled) return;
         if (pyodide) {
             runCode();
         } else {
             loadRuntime().then(function () {
-                if (pyodide) {
-                    runCode();
-                }
-            }).catch(function () {});
+                runButton.innerHTML = runLabel;
+                setReady();
+                runCode();
+            }, function () {});
         }
-    });
+    }
+    runButton.addEventListener("click", execute);
     codeArea.addEventListener("keydown", function (event) {
         if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
             event.preventDefault();
-            if (pyodide) {
-                runCode();
-            } else {
-                loadRuntime().then(function () {
-                    if (pyodide) {
-                        runCode();
-                    }
-                }).catch(function () {});
-            }
+            execute();
         }
     });
 

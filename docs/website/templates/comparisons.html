@@ -3,9 +3,8 @@
 <section class="section">
     <div class="wrap">
         <div class="section-head">
-            <p class="eyebrow">Bibo vs Python</p>
-            <h1>Speed and ease, side by side.</h1>
-            <p>Honest measurements and the same small web app in both languages. Bibo is not trying to replace Python; it is a small, readable language for learning and small projects.</p>
+            <h1>Bibo vs Python</h1>
+            <p>Compare execution times and see how much code the same web app takes in each language.</p>
         </div>
         <div class="compare-grid">
             <div class="compare-card"><h3>Speed improvement</h3><p class="big-number">{{ best_speedup_s }}x <small>faster than v0.6.0 on {{ best_benchmark }} (best benchmark)</small></p><p>The fast backend compiles Bibo to Python source. The v1.0 work adds typed locals, pure-integer twins for recursive and loop functions, shared depth checks, known leaf factory calls, typed lists and maps with inline lookup/store paths, fast top-level locals and a launcher that skips Python's <code>runpy</code> and <code>site</code> startup work.</p></div>
@@ -18,7 +17,7 @@
                 <thead><tr><th>Benchmark</th><th class="num">v0.6.0 VM</th><th class="num">current VM</th><th class="num">current fast backend</th><th class="num">CPython 3.11</th><th class="num">Faster than v0.6</th><th class="num">Fast time vs CPython</th></tr></thead>
                 <tbody>
 {% for row in rows %}
-                    <tr><td>{{ row.display }}</td><td class="num">{{ row.v06_s }} s</td><td class="num">{{ row.vm_s }} s</td><td class="num" style="white-space:nowrap"><span class="bar" style="width:{{ row.bar_width_s }}%"></span><strong>{{ row.v09_s }} s</strong></td><td class="num">{{ row.cpython_s }} s</td><td class="num"><strong>{{ row.speedup_s }}x</strong></td><td class="num">{{ row.ratio_s }}x {{ row.ratio_note }}</td></tr>
+                    <tr><td>{{ row.display }}</td><td class="num">{{ row.v06_s }} s</td><td class="num">{{ row.vm_s }} s</td><td class="num" style="white-space:nowrap"><span class="duration" aria-hidden="true" style="--ratio:{{ row.bar_width_s }}%"></span><strong>{{ row.v09_s }} s</strong></td><td class="num">{{ row.cpython_s }} s</td><td class="num"><strong>{{ row.speedup_s }}x</strong></td><td class="num">{{ row.ratio_s }}x {{ row.ratio_note }}</td></tr>
 {% endfor %}
                 </tbody>
             </table>

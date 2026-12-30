@@ -4,88 +4,14 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Safer forms and smaller surprises | Bibo</title>
-    <style>
-        :root { color-scheme: light; }
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-            color: #16202b;
-            background: #fffdf8;
-            line-height: 1.55;
-        }
-        .banner {
-            display: flex;
-            flex-wrap: wrap;
-            gap: .5rem;
-            align-items: center;
-            justify-content: space-between;
-            padding: .55rem .9rem;
-            background: #16202b;
-            color: #dbe7ef;
-            font-size: .78rem;
-        }
-        .banner a { color: #7dd3fc; font-weight: 700; text-decoration: none; }
-        main { max-width: 52rem; margin: 0 auto; padding: 2rem 1rem 3rem; }
-        .eyebrow {
-            margin: 0 0 .4rem;
-            font-size: .72rem;
-            letter-spacing: .12em;
-            text-transform: uppercase;
-            font-weight: 800;
-            color: #0b5b55;
-        }
-        h1 { margin: 0 0 .5rem; font-size: clamp(1.8rem, 6vw, 2.6rem); letter-spacing: -.04em; }
-        h2 { margin: 2rem 0 .6rem; font-size: 1.1rem; letter-spacing: -.02em; }
-        p { color: #5e6b7a; margin: .5rem 0; }
-        .lead { font-size: 1.02rem; color: #33404f; }
-        .cards {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-            gap: .8rem;
-            margin: 1.2rem 0;
-        }
-        .card {
-            padding: .9rem 1rem;
-            background: #fbf7ef;
-            border: 1px solid #dfd8ca;
-            border-radius: .8rem;
-        }
-        .card strong { display: block; color: #0b5b55; margin-bottom: .25rem; }
-        .card span { display: block; color: #5e6b7a; font-size: .9rem; }
-        code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-        code { background: #f1ece2; padding: .1rem .3rem; border-radius: .3rem; font-size: .88em; }
-        pre {
-            margin: 0;
-            padding: .85rem;
-            overflow: auto;
-            background: #131c26;
-            color: #dbe7ef;
-            border-radius: .65rem;
-            font-size: .8rem;
-            line-height: 1.5;
-        }
-        .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: .9rem; }
-        .panel-label { margin: 0 0 .35rem; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #5e6b7a; }
-        .links { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.5rem; }
-        .links a {
-            display: inline-block;
-            padding: .55rem .9rem;
-            border-radius: .6rem;
-            background: #0f766e;
-            color: #fff;
-            font-weight: 700;
-            font-size: .88rem;
-            text-decoration: none;
-        }
-        .links a.secondary { background: #e8e2d6; color: #16202b; }
-        footer { margin-top: 2rem; color: #7a8794; font-size: .82rem; }
-    </style>
+    <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../../assets/release.css">
+    <link rel="stylesheet" href="../../assets/preview.css">
 </head>
 <body>
     <div class="banner">
         <span><strong>Hardened web forms, still plain Bibo.</strong> Body limits, CSRF tokens and empty-loop branches ship in the notes example.</span>
-        <a href="../../showcase.html">Back to the web showcase</a>
+        <a target="_top" href="../../showcase.html">Back to the web showcase</a>
     </div>
     <main>
         <p class="eyebrow">v{{ version }} &middot; website showcase</p>
@@ -157,7 +83,7 @@ if web.verify_password(password, stored) {
             <a href="../../code/v12/notes_site.bibo">notes_site.bibo</a>
             <a href="../../code/v12/web.bibo">web.bibo</a>
             <a href="../../code/v12/files.bibo">files.bibo</a>
-            <a class="secondary" href="../../showcase.html">All showcase entries</a>
+            <a class="secondary" target="_top" href="../../showcase.html">All showcase entries</a>
         </div>
     </main>
     <footer>Built by Bibo v{{ version }} from docs/website/templates/previews/web-hardening.html.</footer>

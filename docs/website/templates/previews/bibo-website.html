@@ -4,89 +4,14 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>This website builds itself | Bibo</title>
-    <style>
-        :root { color-scheme: light; }
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-            color: #16202b;
-            background: #fffdf8;
-            line-height: 1.55;
-        }
-        .banner {
-            display: flex;
-            flex-wrap: wrap;
-            gap: .5rem;
-            align-items: center;
-            justify-content: space-between;
-            padding: .55rem .9rem;
-            background: #16202b;
-            color: #dbe7ef;
-            font-size: .78rem;
-        }
-        .banner a { color: #7dd3fc; font-weight: 700; text-decoration: none; }
-        main { max-width: 52rem; margin: 0 auto; padding: 2rem 1rem 3rem; }
-        .eyebrow {
-            margin: 0 0 .4rem;
-            font-size: .72rem;
-            letter-spacing: .12em;
-            text-transform: uppercase;
-            font-weight: 800;
-            color: #0b5b55;
-        }
-        h1 { margin: 0 0 .5rem; font-size: clamp(1.8rem, 6vw, 2.6rem); letter-spacing: -.04em; }
-        h2 { margin: 2rem 0 .6rem; font-size: 1.1rem; letter-spacing: -.02em; }
-        p { color: #5e6b7a; margin: .5rem 0; }
-        .lead { font-size: 1.02rem; color: #33404f; }
-        .flow {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-            gap: .8rem;
-            margin: 1.2rem 0;
-        }
-        .step {
-            padding: .9rem 1rem;
-            background: #fbf7ef;
-            border: 1px solid #dfd8ca;
-            border-radius: .8rem;
-        }
-        .step strong { display: block; color: #0b5b55; margin-bottom: .25rem; }
-        .step span { display: block; color: #5e6b7a; font-size: .9rem; }
-        code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-        code { background: #f1ece2; padding: .1rem .3rem; border-radius: .3rem; font-size: .88em; }
-        pre {
-            margin: 0;
-            padding: .85rem;
-            overflow: auto;
-            background: #131c26;
-            color: #dbe7ef;
-            border-radius: .65rem;
-            font-size: .8rem;
-            line-height: 1.5;
-        }
-        .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: .9rem; }
-        .panel-label { margin: 0 0 .35rem; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #5e6b7a; }
-        .command { margin: .8rem 0 1.2rem; }
-        .links { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.5rem; }
-        .links a {
-            display: inline-block;
-            padding: .55rem .9rem;
-            border-radius: .6rem;
-            background: #0f766e;
-            color: #fff;
-            font-weight: 700;
-            font-size: .88rem;
-            text-decoration: none;
-        }
-        .links a.secondary { background: #e8e2d6; color: #16202b; }
-        footer { margin-top: 2rem; color: #7a8794; font-size: .82rem; }
-    </style>
+    <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../../assets/release.css">
+    <link rel="stylesheet" href="../../assets/preview.css">
 </head>
 <body>
     <div class="banner">
         <span><strong>This page is built by Bibo itself.</strong> The whole site is generated from this repository on every push to main.</span>
-        <a href="../../showcase.html">Back to the web showcase</a>
+        <a target="_top" href="../../showcase.html">Back to the web showcase</a>
     </div>
     <main>
         <p class="eyebrow">v{{ version }} &middot; website showcase</p>
@@ -114,7 +39,7 @@
 &lt;strong&gt;{{ open_braces }} tests {{ close_braces }}&lt;/strong&gt;</pre>
             </div>
             <div>
-                <p class="panel-label">_site/index.html (rendered excerpt)</p>
+                <p class="panel-label">Example output for the local working tree</p>
                 <pre>&lt;div class="stat"&gt;
   &lt;strong&gt;{{ py_lines }}&lt;/strong&gt;
   &lt;span&gt;lines of Python&lt;/span&gt;
@@ -122,15 +47,15 @@
 &lt;strong&gt;{{ tests }}&lt;/strong&gt;</pre>
             </div>
         </div>
-        <p>The values in the right panel are counted from the repository when the site is built, so the numbers on the home page, the timeline and the comparisons page do not go stale by hand.</p>
+        <p>This example uses the Python line count in the local source tree. The homepage shows the tagged release so that its numbers match the download.</p>
 
         <h2>What is in the showcase</h2>
-        <p>The code browser below this preview lists the real sources: <code>docs/website/site.bibo</code> (the build program) and the main templates <code>base.html</code>, <code>index.html</code>, <code>timeline.html</code>, <code>showcase.html</code>, <code>comparisons.html</code>, <code>learn.html</code> and <code>404.html</code>. Future website releases are added to <code>showcase_entries()</code> in <code>site.bibo</code> and to <code>docs/website/templates/</code>.</p>
+        <p>The code browser below this preview lists the real sources: <code>docs/website/site.bibo</code> (the build program) and the main templates <code>base.html</code>, <code>navigation.html</code>, <code>footer.html</code>, <code>index.html</code>, <code>timeline.html</code>, <code>showcase.html</code>, <code>comparisons.html</code>, <code>learn.html</code> and <code>404.html</code>. Future website releases are added to <code>showcase_entries()</code> in <code>site.bibo</code> and to <code>docs/website/templates/</code>.</p>
         <div class="links">
             <a href="../../code/v10/site.bibo">Read site.bibo</a>
             <a href="../../code/v10/base.html">Read base.html</a>
             <a class="secondary" href="../../code/v10/index.html">Read index.html</a>
-            <a class="secondary" href="../../showcase.html">Back to showcase</a>
+            <a class="secondary" target="_top" href="../../showcase.html">Back to showcase</a>
         </div>
         <footer>Bibo {{ version }} &middot; generated by docs/website/site.bibo</footer>
     </main>

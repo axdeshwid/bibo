@@ -3,11 +3,13 @@
 <section class="section" style="padding-bottom:0">
     <div class="wrap">
         <div class="section-head">
-            <p class="eyebrow">Web vitrini</p>
-            <h1>Her web yeniliğini ve kodunu gör.</h1>
-            <p>Her kart, o web özelliğini tanıtan sürümle etiketlenir: v0.8.0'daki sade site, v0.9.0'daki Bibo Notes, v0.10.0'daki kendini üreten site ve v0.12.0'daki web sıkılaştırması. Hepsi v{{ version }} sürümünde var; her kartta canlı tarayıcı önizlemesi ve gerçek kaynak dosyaları bulunur. Gelecekteki web sürümleri <code>docs/website/site.bibo</code> içindeki <code>showcase_entries()</code> listesine ve <code>docs/website/templates/</code> klasörüne eklenir.</p>
+            <h1>Web vitrini</h1>
+            <p>Bibo ile geliştirilen dört web projesini keşfet. Önizlemeleri dene ve her örneğin kaynak koduna göz at.</p>
         </div>
-        <div class="callout"><div><strong>Gerçek siteleri nasıl çalıştırırsın?</strong><p>Bibo klasöründen: v0.8 örneği için <code>bibo serve examples/web/hello_site.bibo 8080</code>, v0.9 not defteri sitesi için <code>bibo serve examples/web/notes_site.bibo 8080</code>, bu siteyi üretmek için <code>bibo run docs/website/site.bibo build _site</code>. Sonra bir web örneği için <code>http://127.0.0.1:8080/</code> adresini aç.</p></div></div>
+        <nav class="project-links" aria-label="Örnekler">
+{% for entry in entries %}            <a href="#{{ entry.slug }}">{{ entry.title }}</a>
+{% endfor %}        </nav>
+        <details class="release"><summary>Gerçek siteleri nasıl çalıştırırsın?</summary><div class="release-body"><p>Bibo klasöründen: v0.8 örneği için <code>bibo serve examples/web/hello_site.bibo 8080</code>, v0.9 not defteri sitesi için <code>bibo serve examples/web/notes_site.bibo 8080</code>, bu siteyi üretmek için <code>bibo run docs/website/site.bibo build _site</code>. Sonra bir web örneği için <code>http://127.0.0.1:8080/</code> adresini aç.</p></div></details>
     </div>
 </section>
 {% for entry in entries %}

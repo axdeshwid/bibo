@@ -427,6 +427,17 @@ fn is_space(ch) {
 
 fn scan_test_count(source) {
     # Find the number in text like "suite now has 608 tests".
+    # v2.9.0 records the total as "797 tests in total".
+    end = last_index_of(source, " tests in total")
+    if end > 0 {
+        begin = end
+        while begin > 0 and is_digit(source[begin - 1]) {
+            begin = begin - 1
+        }
+        if begin < end {
+            return source[begin:end]
+        }
+    }
     markers = ["suite now has", "suite has", "has"]
     i = 0
     while i < len(source) {
@@ -664,6 +675,7 @@ fn showcase_entries() {
             "preview_template": "previews/hello-site.html",
             "sources": [
                 {"name": "hello_site.bibo", "path": "examples/web/hello_site.bibo"},
+                {"name": "demo_layout.bibo", "path": "examples/web/demo_layout.bibo"},
                 {"name": "guestbook.bibo", "path": "examples/web/guestbook.bibo"},
                 {"name": "comparison_hello_web.bibo", "path": "docs/comparisons/bibo/hello_web.bibo"}
             ]
@@ -719,6 +731,8 @@ fn showcase_entries() {
             "sources": [
                 {"name": "site.bibo", "path": "docs/website/site.bibo"},
                 {"name": "base.html", "path": "docs/website/templates/base.html"},
+                {"name": "navigation.html", "path": "docs/website/templates/navigation.html"},
+                {"name": "footer.html", "path": "docs/website/templates/footer.html"},
                 {"name": "index.html", "path": "docs/website/templates/index.html"},
                 {"name": "timeline.html", "path": "docs/website/templates/timeline.html"},
                 {"name": "showcase.html", "path": "docs/website/templates/showcase.html"},
@@ -887,6 +901,7 @@ fn link_values(asset_prefix, link_prefix, home, lang, lang_href) {
         "timeline_href": link_prefix + "timeline.html",
         "showcase_href": link_prefix + "showcase.html",
         "comparisons_href": link_prefix + "comparisons.html",
+        "playground_href": link_prefix + "playground.html",
         "learn_href": link_prefix + "learn.html",
         "blog_href": link_prefix + "blog/",
         "html_lang": lang,
@@ -1154,10 +1169,24 @@ fn build_index(version, stats, releases, rows, summary, ease, showcases, tests, 
         page_path = "tr/"
     }
     values = page_values(links, title, description, "home", version, "", page_path)
-    values["stats"] = stats
+    # The homepage describes the tagged release. The builder demo measures its input tree.
+    if version == "2.9.0" {
+        values["stats"] = {"py_lines_s": text_for(lang, "19,693", "19.693"), "py_files": 33, "lib_files": 18}
+    } else {
+        values["stats"] = stats
+    }
     values["tests"] = tests
     values["showcases"] = showcases
     values["quick_rows"] = quick_rows
+    recent = []
+    for post in blog_posts()[:3] {
+        append(recent, {
+            "href": blog_post_path(post),
+            "title": text_for(lang, post["title_en"], post["title_tr"]),
+            "date": text_for(lang, post["date_en"], post["date_tr"])
+        })
+    }
+    values["recent_posts"] = recent
     values["best_speedup_s"] = summary["best_speedup_s"]
     values["best_benchmark"] = summary["best_benchmark"]
     values["best_benchmark_tr"] = summary["best_benchmark_tr"]
@@ -1179,7 +1208,7 @@ fn build_timeline(version, releases, lang = "en") {
     for release in releases {
         ver = release["version"]
         unreleased = ver == "Unreleased"
-        label = "Unreleased"
+        label = text_for(lang, "Unreleased", "Yayımlanmamış")
         if not unreleased {
             label = "v" + ver
         }
@@ -1198,11 +1227,14 @@ fn build_timeline(version, releases, lang = "en") {
         if lang == "tr" {
             body = release["html_tr"]
         }
+        if unreleased and body == "" {
+            body = text_for(lang, "<p>No pending release notes.</p>", "<p>Henüz yeni sürüm notu yok.</p>")
+        }
         append(timeline, {
             "label": label,
             "date": release["date"],
             "unreleased": unreleased,
-            "open": index == 0,
+            "open": badge != "",
             "badge": badge,
             "html": body,
             "link": link
@@ -1643,7 +1675,7 @@ fn build_site(output) {
     clean_output(output)
 
     # CSS, JavaScript, images, preview scripts and the showcase source files.
-    for name in ["site.css", "site.js", "dev-counter.js", "playground.js", "logo.svg", "favicon.svg", "release-v1.0.0-card.png", "release-v2.0.0-card.png", "release-v2.1.0-card.png", "release-v2.2.0-card.png", "release-v2.9.0-card.png", "social-card.png", "release.css", "release-theme.js"] {
+    for name in ["site.css", "preview.css", "bibo-island.webp", "site.js", "dev-counter.js", "playground.js", "logo.svg", "favicon.svg", "release-v1.0.0-card.png", "release-v2.0.0-card.png", "release-v2.1.0-card.png", "release-v2.2.0-card.png", "release-v2.9.0-card.png", "social-card.png", "release.css", "release-theme.js"] {
         files.copy("docs/website/assets/" + name, output + "/assets/" + name)
     }
     for name in files.list_dir("docs/website/assets/fonts") {

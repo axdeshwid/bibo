@@ -24,32 +24,12 @@
     <script type="application/ld+json">{{ jsonld | raw }}</script>
     <link rel="icon" href="{{ assets }}favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="{{ assets }}release.css">
-    <script src="{{ assets }}release-theme.js" defer></script>
+    <script src="{{ assets }}release-theme.js"></script>
 </head>
 <body>
     {% include "dev-counter.html" %}
     <a class="skip-link" href="#main-content">Skip to content</a>
-    <nav class="blog-nav">
-        <div class="blog-brand">
-            <a href="{{ blog_href }}"><img src="{{ assets }}logo.svg" alt=""><span>Bibo Blog</span></a>
-        </div>
-        <ul class="blog-nav-links">
-            <li><a href="{{ home_href }}">Home</a></li>
-            <li><a href="{{ timeline_href }}">Releases</a></li>
-            <li><a href="{{ showcase_href }}">Showcase</a></li>
-            <li><a href="{{ learn_href }}">Learn</a></li>
-            <li><a href="{{ github }}" rel="noopener">GitHub</a></li>
-            <li><a href="{{ lang_href }}" hreflang="{{ alternate_lang }}" lang="{{ alternate_lang }}">{{ lang_label }}</a></li>
-            <li class="theme-menu">
-                <button type="button" class="theme-button" data-theme-button aria-haspopup="true" aria-expanded="false" aria-controls="theme-menu" aria-label="Theme">◐</button>
-                <ul class="theme-choice" id="theme-menu" data-theme-menu role="menu">
-                    <li><button type="button" data-theme-choice="light">Light</button></li>
-                    <li><button type="button" data-theme-choice="dark">Dark</button></li>
-                    <li><button type="button" data-theme-choice="system">System</button></li>
-                </ul>
-            </li>
-        </ul>
-    </nav>
+    {% include "navigation.html" %}
 
     <main id="main-content">
         <header class="post-hero" id="announcing-bibo-{{ release_version }}">
@@ -69,7 +49,7 @@
 
                     <p>If you already have Bibo installed, you can get {{ release_version }} with the new installer from the release page, or check your version in a new terminal:</p>
 
-<pre><code>$ bibo --version
+<pre tabindex="0"><code>$ bibo --version
 Bibo {{ release_version }}</code></pre>
 
                     <p>If you don't have it yet, download <a href="{{ latest_download }}/BiboSetup.exe"><code>BiboSetup.exe</code></a> from the release page, and check out the <a href="{{ releases }}/tag/v{{ release_version }}">detailed release notes for {{ release_version }}</a>.</p>
@@ -81,13 +61,13 @@ Bibo {{ release_version }}</code></pre>
                     <h3 id="a-fast-launcher">A fast launcher</h3>
                     <p>Bibo {{ release_version }} adds the fast <code>bibo/launcher.py</code> entry point. <code>bibo.cmd</code> and the benchmark harness run the CLI with it, so small scripts start in about 0.055 seconds instead of paying extra startup work.</p>
                     <p>The <code>bibo</code> module command keeps working as a fallback and is reported as a separate reference row. To run a program through the launcher:</p>
-<pre><code>$ bibo run examples\hello.bibo
+<pre tabindex="0"><code>$ bibo run examples\hello.bibo
 Hello, Bibo!</code></pre>
 
                     <h3 id="speed-work-on-the-fast-backend">Speed work on the fast backend</h3>
                     <p>Bibo {{ release_version }} finishes the speed work on the fast backend. Pure-integer twins share one depth check across self-calls in the same statement, and top-level calls to a leaf function returned by a known factory skip the generic type, arity and depth checks.</p>
                     <p>Every compute benchmark now runs in 0.8x to 1.1x of the reference runtime through the launcher, while error lines, columns, traces and recursion limits stay identical to the reference VM. A tiny example:</p>
-<pre><code><span class="tok-kw">fn</span> <span class="tok-fn">fib</span>(n) {
+<pre tabindex="0"><code><span class="tok-kw">fn</span> <span class="tok-fn">fib</span>(n) {
     <span class="tok-kw">if</span> n &lt; <span class="tok-num">2</span> { <span class="tok-kw">return</span> n }
     <span class="tok-kw">return</span> <span class="tok-fn">fib</span>(n - <span class="tok-num">1</span>) + <span class="tok-fn">fib</span>(n - <span class="tok-num">2</span>)
 }
@@ -97,7 +77,7 @@ Hello, Bibo!</code></pre>
                     <h3 id="a-complete-web-toolkit">A complete web toolkit</h3>
                     <p>The web toolkit is included with no extra packages: route maps, templates with inheritance and escaping, static files, sessions, flash messages, middleware, multipart uploads, CSRF helpers, body limits, password helpers and SQLite.</p>
                     <p>Templates gain a <code>&#123;% for item in items %&#125;...&#123;% else %&#125;...&#123;% endfor %&#125;</code> branch for empty loops, and Bibo Notes uses the new body limit, CSRF and password helpers in its forms. A complete app stays small:</p>
-<pre><code><span class="tok-kw">fn</span> <span class="tok-fn">hello</span>(req) {
+<pre tabindex="0"><code><span class="tok-kw">fn</span> <span class="tok-fn">hello</span>(req) {
     name = web.<span class="tok-fn">input</span>(req, <span class="tok-str">"name"</span>, <span class="tok-str">"world"</span>)
     body = web.<span class="tok-fn">render</span>(<span class="tok-str">"&lt;h1&gt;Hello, &#123;&#123; name &#125;&#125;!&lt;/h1&gt;"</span>, {<span class="tok-str">"name"</span>: name})
     <span class="tok-kw">return</span> web.<span class="tok-fn">html</span>(web.<span class="tok-fn">page</span>(<span class="tok-str">"Home"</span>, body))
@@ -109,7 +89,7 @@ web.<span class="tok-fn">serve</span>(app, <span class="tok-num">8080</span>)</c
                     <h3 id="a-website-built-with-bibo-itself">A website built with Bibo itself</h3>
                     <p>The project website is generated by <a href="{{ github }}/blob/main/docs/website/site.bibo"><code>docs/website/site.bibo</code></a>. It reads the changelog, benchmark JSON, examples and templates, then writes every static page, including this release announcement.</p>
                     <p>The site is bilingual: English pages live at the root and a full Turkish edition lives under <code>tr/</code>. Building it takes one command:</p>
-<pre><code>$ bibo run docs/website/site.bibo build _site</code></pre>
+<pre tabindex="0"><code>$ bibo run docs/website/site.bibo build _site</code></pre>
 
                     <h3 id="vs-code-extension-0-5-0">VS Code extension 0.5.0</h3>
                     <p>The VS Code extension has its own version number and ships in the installer and as a standalone <code>.vsix</code> file. Opening a <code>.bibo</code> file gives you:</p>
@@ -131,45 +111,6 @@ web.<span class="tok-fn">serve</span>(app, <span class="tok-num">8080</span>)</c
         </article>
     </main>
 
-    <footer class="blog-footer">
-        <div class="footer-wrap">
-            <div class="footer-row">
-                <div>
-                    <h4>Get help!</h4>
-                    <ul>
-                        <li><a href="{{ github }}/blob/main/README.md" rel="noopener">Documentation</a></li>
-                        <li><a href="{{ learn_href }}">Learn Bibo</a></li>
-                        <li><a href="{{ github }}/issues" rel="noopener">Report an issue</a></li>
-                    </ul>
-                </div>
-                <div>
-                    <h4>Project</h4>
-                    <ul>
-                        <li><a href="{{ releases }}/tag/v{{ release_version }}" rel="noopener">Release notes</a></li>
-                        <li><a href="{{ timeline_href }}">All releases</a></li>
-                        <li><a href="{{ github }}/blob/main/CHANGELOG.md" rel="noopener">Changelog</a></li>
-                        <li><a href="{{ github }}/blob/main/LICENSE" rel="noopener">License (MIT)</a></li>
-                        <li><a href="{{ github }}" rel="noopener">Source code</a></li>
-                    </ul>
-                </div>
-                <div>
-                    <h4>Social</h4>
-                    <div class="social-row">
-                        <a href="{{ home_href }}" aria-label="Website"><img src="{{ assets }}logo.svg" alt="Website"></a>
-                        <a href="{{ github }}" rel="noopener" aria-label="GitHub"><img src="{{ assets }}icons/github.svg" alt="GitHub"></a>
-                        <a href="https://bsky.app/profile/bibo-lang.bsky.social" rel="me noopener" aria-label="Bluesky"><img src="{{ assets }}icons/bluesky.svg" alt="Bluesky"></a>
-                    </div>
-                    <h4 class="footer-subhead">Releases</h4>
-                    <ul>
-                        <li><a href="{{ timeline_href }}">Release timeline</a></li>
-                        <li><a href="{{ releases }}/tag/v{{ release_version }}" rel="noopener">Bibo {{ release_version }}</a></li>
-                    </ul>
-                </div>
-            </div>
-            <div class="footer-attribution">
-                Built with Bibo itself. <a href="{{ github }}" rel="noopener">Source code on GitHub</a>.
-            </div>
-        </div>
-    </footer>
+    {% include "footer.html" %}
 </body>
 </html>

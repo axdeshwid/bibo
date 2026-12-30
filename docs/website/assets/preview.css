@@ -1,0 +1,52 @@
+/* Self-contained browser previews use only local assets. */
+:root { color-scheme: light dark; }
+body { line-height: 1.65; }
+.banner, .preview-banner {
+    display: flex;
+    justify-content: space-between;
+    gap: .4rem 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: .7rem 5%;
+    font-size: .88rem;
+    background: var(--sky);
+    color: var(--ink);
+}
+.banner a, .preview-banner a { font-weight: 750; }
+main, footer { max-width: 1050px; width: 90%; margin: 2.5rem auto; }
+main:has(#greeting) { max-width: 740px; }
+main footer { width: 100%; }
+h1 { font-size: clamp(2rem, 5vw, 3.5rem); }
+h2 { font-size: clamp(1.4rem, 3vw, 2.15rem); margin: 1.4em 0 .55em; }
+p { margin: .7rem 0; }
+.lead { max-width: 70ch; font-size: 1.12rem; }
+.eyebrow, .panel-label, .method { color: var(--link); font-size: .9rem; font-weight: 750; }
+form, .links { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.5rem; }
+input { flex: 1 1 12rem; min-width: 0; padding: .65rem 1rem; background: var(--paper); border: 1px solid var(--muted); border-radius: 7px; }
+button, .links a { padding: .65rem 1.2rem; border-radius: 7px; font-weight: 750; background: #006e62; color: white; text-decoration: none; }
+button:hover, .links a:hover { background: #00554d; }
+.links .secondary { color: var(--link); background: var(--soft); }
+.panel, .card, .step { border-top: 1px solid var(--line); padding-block: 1rem; }
+.panel { margin-top: 1.2rem; }
+.panel h2 { font-size: 1.05rem; margin: 0 0 .5em; }
+#html-result { font-size: 1.5rem; font-weight: 800; }
+pre { padding: 1.1rem; border-radius: 8px; }
+.routes { padding: 0; list-style: none; }
+.routes li { margin-bottom: .65rem; }
+.method { display: inline-block; min-width: 3.5rem; }
+.flow, .cards, .columns { display: grid; gap: 1.5rem; grid-template-columns: repeat(2,minmax(0,1fr)); margin: 1.5rem 0; }
+.cards { grid-template-columns: repeat(3,minmax(0,1fr)); }
+:is(.step,.card) strong { display: block; font-size: 1.15rem; margin-bottom: .55rem; color: var(--link); }
+footer, .note { color: var(--muted); font-size: .9rem; }
+@media (max-width: 760px) {
+    .flow, .cards, .columns { grid-template-columns: minmax(0,1fr); gap: .5rem; }
+    main { margin: 1rem auto; }
+    .banner, .preview-banner { font-size: .78rem; }
+    .lead { font-size: 1rem; }
+}
+@media (max-height: 410px) {
+    .banner, .preview-banner { display: none; }
+    main { margin: 1.25rem auto; }
+    h1 { font-size: 1.85rem; }
+    form { margin-top: 1rem; }
+}

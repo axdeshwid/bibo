@@ -1,0 +1,39 @@
+    <footer class="blog-footer">
+        <div class="footer-wrap">
+            <div class="footer-row">
+                <div>
+                    <a class="footer-brand" href="{{ home_href }}"><img src="{{ assets }}logo.svg" alt="">Bibo.</a>
+                    <p>Python ile yazılmış, öğrenmesi kolay bir programlama dili.</p>
+                    <p>v{{ version }} &middot; {{ year }}{% if footer_note %} &middot; {{ footer_note }}{% endif %}</p>
+                    <p><a href="{{ github }}/blob/main/docs/website/site.bibo">docs/website/site.bibo</a></p>
+                </div>
+                <div>
+                    <h3>Yardım</h3>
+                    <ul>
+                        <li><a href="{{ github }}/blob/main/README.tr.md" rel="noopener">Dokümantasyon</a></li>
+                        <li><a href="{{ learn_href }}">Bibo'yu öğren</a></li>
+                        <li><a href="{{ github }}/issues" rel="noopener">Hata bildir</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h3>Proje</h3>
+                    <ul>
+                        <li><a href="{{ blog_href }}">Bibo Blog</a></li>
+                        <li><a href="{{ timeline_href }}">Sürüm zaman çizelgesi</a></li>
+                        <li><a href="{{ showcase_href }}">Web vitrini</a></li>
+                        <li><a href="{{ comparisons_href }}">Karşılaştırmalar</a></li>
+                        <li><a href="{{ github }}/blob/main/CHANGELOG.md" rel="noopener">Değişiklik günlüğü</a></li>
+                    </ul>
+                    <h3 class="footer-subhead">Sosyal</h3>
+                    <div class="social-row">
+                        <a href="{{ github }}" rel="noopener" aria-label="GitHub"><img src="{{ assets }}icons/github.svg" alt="GitHub"></a>
+                        <a href="https://bsky.app/profile/bibo-lang.bsky.social" rel="me noopener" aria-label="Bluesky"><img src="{{ assets }}icons/bluesky.svg" alt="Bluesky"></a>
+                    </div>
+                </div>
+            </div>
+            <div class="footer-attribution">
+                <a href="{{ feed_href }}">RSS</a> · <a href="{{ root_prefix }}playground.html" lang="en">Playground (EN)</a> ·
+                Bibo'nun kendisiyle üretildi. <a href="{{ github }}" rel="noopener">Kaynak kodu GitHub'da</a>.
+            </div>
+        </div>
+    </footer>

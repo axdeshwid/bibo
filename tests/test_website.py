@@ -39,6 +39,7 @@ SPEED_LABELS = [
 
 EXPECTED_SOURCES = {
     "v08/hello_site.bibo": "examples/web/hello_site.bibo",
+    "v08/demo_layout.bibo": "examples/web/demo_layout.bibo",
     "v08/guestbook.bibo": "examples/web/guestbook.bibo",
     "v08/comparison_hello_web.bibo": "docs/comparisons/bibo/hello_web.bibo",
     "v09/notes_site.bibo": "examples/web/notes_site.bibo",
@@ -51,6 +52,8 @@ EXPECTED_SOURCES = {
     "v09/app.js": "examples/web/notes_static/app.js",
     "v10/site.bibo": "docs/website/site.bibo",
     "v10/base.html": "docs/website/templates/base.html",
+    "v10/navigation.html": "docs/website/templates/navigation.html",
+    "v10/footer.html": "docs/website/templates/footer.html",
     "v10/index.html": "docs/website/templates/index.html",
     "v10/timeline.html": "docs/website/templates/timeline.html",
     "v10/showcase.html": "docs/website/templates/showcase.html",
@@ -123,7 +126,9 @@ def parse_changelog_sections() -> list[tuple[str, str, str]]:
 
 
 def section_test_count(body: str) -> str:
-    match = re.search(r"(?:suite now has|suite has|has)\s+(\d+)\s+tests", body)
+    match = re.search(r"(\d+) tests in total", body)
+    if not match:
+        match = re.search(r"(?:suite now has|suite has|has)\s+(\d+)\s+tests", body)
     return match.group(1) if match else ""
 
 
@@ -183,7 +188,7 @@ class WebsiteTests(unittest.TestCase):
         self.assertTrue((self.output / "sitemap.xml").is_file())
         self.assertTrue((self.output / "robots.txt").is_file())
         for asset in (
-            "site.css", "site.js", "dev-counter.js", "playground.js", "playground-sources.json", "logo.svg",
+            "site.css", "site.js", "bibo-island.webp", "dev-counter.js", "playground.js", "playground-sources.json", "logo.svg",
             "favicon.svg", "release-v1.0.0-card.png", "release-v2.0.0-card.png", "release-v2.1.0-card.png",
             "release-v2.2.0-card.png", "release-v2.9.0-card.png", "social-card.png", "release.css",
             "release-theme.js",
@@ -204,6 +209,17 @@ class WebsiteTests(unittest.TestCase):
         self.assertIn('href="/bibo/showcase.html"', self.pages["404.html"])
         self.assertIn('href="/bibo/assets/site.css"', self.pages["404.html"])
         playground = self.pages["playground.html"]
+        self.assertIn('src="assets/bibo-island.webp"', index)
+        self.assertIn('href="playground.html#hello"', index)
+        self.assertIn('href="playground.html#hello"', self.pages["tr/index.html"])
+        self.assertIn('href="playground.html" aria-current="page"', self.pages["tr/playground.html"])
+        self.assertIn('id="hello"', playground)
+        self.assertIn('<pre tabindex="0"><code>', self.pages["learn.html"])
+        self.assertIn('aria-label="tr · Türkçe"', index)
+        self.assertIn('aria-label="en · English"', self.pages["tr/index.html"])
+        self.assertIn('id="hello"', self.pages["tr/playground.html"])
+        self.assertEqual(index.count('class="post-row"'), 3)
+        self.assertEqual(self.pages["tr/index.html"].count('class="post-row"'), 3)
         self.assertIn("data-playground", playground)
         self.assertIn('id="playground-code"', playground)
         self.assertIn('data-playground-run', playground)

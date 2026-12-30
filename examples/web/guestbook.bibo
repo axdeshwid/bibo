@@ -8,6 +8,7 @@
 import files
 import text as txt
 import web
+import demo_layout
 
 
 message_file = "guestbook.txt"
@@ -31,11 +32,11 @@ fn messages_html() {
 
 
 fn home(req) {
-    body = "<h1>Guestbook</h1>" +
+    body = "<h1>Guestbook</h1><p>Leave a message for the next visitor.</p>" +
         "<form method='post' action='/add'>" +
-        "<input name='message' placeholder='Your message'> <button>Send</button>" +
+        "<input name='message' aria-label='Your message' required placeholder='Your message'> <button>Send</button>" +
         "</form>" + messages_html()
-    return web.html(web.page("Guestbook", body))
+    return web.html(demo_layout.page("Guestbook", body))
 }
 
 

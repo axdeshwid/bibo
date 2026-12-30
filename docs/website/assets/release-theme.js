@@ -34,6 +34,30 @@
     }
 
     applyTheme(storedChoice());
+    root.classList.add("js");
+    document.addEventListener("DOMContentLoaded", function () {
+        var toggle = document.querySelector(".nav-toggle");
+        var menu = document.getElementById("primary");
+        if (!toggle || !menu) return;
+        function closeMenu() {
+            toggle.setAttribute("aria-expanded", "false");
+        }
+        toggle.addEventListener("click", function () {
+            toggle.setAttribute("aria-expanded", toggle.getAttribute("aria-expanded") !== "true");
+        });
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") {
+                closeMenu();
+                toggle.focus();
+            }
+        });
+        document.addEventListener("click", function (event) {
+            if (!toggle.contains(event.target)) closeMenu();
+        });
+        document.addEventListener("focusin", function (event) {
+            if (!menu.contains(event.target) && event.target !== toggle) closeMenu();
+        });
+    });
 
     document.addEventListener("DOMContentLoaded", function () {
         var button = document.querySelector("[data-theme-button]");

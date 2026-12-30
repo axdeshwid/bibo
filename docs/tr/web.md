@@ -626,3 +626,16 @@ anlatılıyor.
 Python ile hız ve kolaylık karşılaştırması için
 [`docs/tr/karsilastirma.md`](karsilastirma.md) ve
 [`docs/comparisons.md`](../../docs/comparisons.md) sayfalarına bak.
+
+## Bibo sitesi ve oyun alanı
+
+Ana sayfa ve blog her iki dilde de ortak menü ve alt bilgi şablonlarını
+kullanır. Dar ekranda menüyü düğmeyle açabilir, Escape ile kapatabilirsin.
+JavaScript kapalıysa bağlantılar açık kalır. Tema tercihini tarayıcı saklar.
+Ana sayfadaki sayılar yayımlanan v2.9.0 sürümüne aittir. Site üretimi
+örneğindeki satır sayısı ise derleme sırasında yerel kaynaklardan hesaplanır.
+
+İlk programı `tr/playground.html#hello` adresinde açıp düzenleyebilirsin.
+Kodu Ctrl+Enter veya Command+Enter ile çalıştır. Dar ekranda çıktı kodun
+altına geçer. **Örneği sıfırla** başlangıç kodunu geri getirir. Python
+yüklenemezse kodunu kaybetmeden yeniden deneyebilirsin.

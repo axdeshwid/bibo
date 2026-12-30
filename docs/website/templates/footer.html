@@ -1,0 +1,39 @@
+    <footer class="blog-footer">
+        <div class="footer-wrap">
+            <div class="footer-row">
+                <div>
+                    <a class="footer-brand" href="{{ home_href }}"><img src="{{ assets }}logo.svg" alt="">Bibo.</a>
+                    <p>A small programming language written in Python.</p>
+                    <p>v{{ version }} &middot; {{ year }}{% if footer_note %} &middot; {{ footer_note }}{% endif %}</p>
+                    <p><a href="{{ github }}/blob/main/docs/website/site.bibo">docs/website/site.bibo</a></p>
+                </div>
+                <div>
+                    <h3>Get help</h3>
+                    <ul>
+                        <li><a href="{{ github }}/blob/main/README.md" rel="noopener">Documentation</a></li>
+                        <li><a href="{{ learn_href }}">Learn Bibo</a></li>
+                        <li><a href="{{ github }}/issues" rel="noopener">Report an issue</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h3>Project</h3>
+                    <ul>
+                        <li><a href="{{ blog_href }}">Bibo Blog</a></li>
+                        <li><a href="{{ timeline_href }}">Release timeline</a></li>
+                        <li><a href="{{ showcase_href }}">Web showcase</a></li>
+                        <li><a href="{{ comparisons_href }}">Comparisons</a></li>
+                        <li><a href="{{ github }}/blob/main/CHANGELOG.md" rel="noopener">Changelog</a></li>
+                    </ul>
+                    <h3 class="footer-subhead">Social</h3>
+                    <div class="social-row">
+                        <a href="{{ github }}" rel="noopener" aria-label="GitHub"><img src="{{ assets }}icons/github.svg" alt="GitHub"></a>
+                        <a href="https://bsky.app/profile/bibo-lang.bsky.social" rel="me noopener" aria-label="Bluesky"><img src="{{ assets }}icons/bluesky.svg" alt="Bluesky"></a>
+                    </div>
+                </div>
+            </div>
+            <div class="footer-attribution">
+                <a href="{{ feed_href }}">RSS</a> ·
+                Built with Bibo itself. <a href="{{ github }}" rel="noopener">Source code on GitHub</a>.
+            </div>
+        </div>
+    </footer>

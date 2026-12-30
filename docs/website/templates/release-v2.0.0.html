@@ -24,32 +24,12 @@
     <script type="application/ld+json">{{ jsonld | raw }}</script>
     <link rel="icon" href="{{ assets }}favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="{{ assets }}release.css">
-    <script src="{{ assets }}release-theme.js" defer></script>
+    <script src="{{ assets }}release-theme.js"></script>
 </head>
 <body>
     {% include "dev-counter.html" %}
     <a class="skip-link" href="#main-content">Skip to content</a>
-    <nav class="blog-nav">
-        <div class="blog-brand">
-            <a href="{{ blog_href }}"><img src="{{ assets }}logo.svg" alt=""><span>Bibo Blog</span></a>
-        </div>
-        <ul class="blog-nav-links">
-            <li><a href="{{ home_href }}">Home</a></li>
-            <li><a href="{{ timeline_href }}">Releases</a></li>
-            <li><a href="{{ showcase_href }}">Showcase</a></li>
-            <li><a href="{{ learn_href }}">Learn</a></li>
-            <li><a href="{{ github }}" rel="noopener">GitHub</a></li>
-            <li><a href="{{ lang_href }}" hreflang="{{ alternate_lang }}" lang="{{ alternate_lang }}">{{ lang_label }}</a></li>
-            <li class="theme-menu">
-                <button type="button" class="theme-button" data-theme-button aria-haspopup="true" aria-expanded="false" aria-controls="theme-menu" aria-label="Theme">◐</button>
-                <ul class="theme-choice" id="theme-menu" data-theme-menu role="menu">
-                    <li><button type="button" role="menuitemradio" data-theme-choice="light">Light</button></li>
-                    <li><button type="button" role="menuitemradio" data-theme-choice="dark">Dark</button></li>
-                    <li><button type="button" role="menuitemradio" data-theme-choice="system">System</button></li>
-                </ul>
-            </li>
-        </ul>
-    </nav>
+    {% include "navigation.html" %}
 
     <main id="main-content">
         <header class="post-hero" id="bibo-{{ release_version }}-release">
@@ -70,7 +50,7 @@
 
                     <p>You can get {{ release_version }} from the release page or check your version in a new terminal:</p>
 
-<pre><code>$ bibo --version
+<pre tabindex="0"><code>$ bibo --version
 Bibo {{ release_version }}</code></pre>
 
                     <p>Download <a href="{{ latest_download }}/BiboSetup.exe"><code>BiboSetup.exe</code></a> if you are new, or read the <a href="{{ releases }}/tag/v{{ release_version }}">release notes for {{ release_version }}</a> for the complete list.</p>
@@ -105,45 +85,6 @@ Bibo {{ release_version }}</code></pre>
         </article>
     </main>
 
-    <footer class="blog-footer">
-        <div class="footer-wrap">
-            <div class="footer-row">
-                <div>
-                    <h4>Get help!</h4>
-                    <ul>
-                        <li><a href="{{ github }}/blob/main/README.md" rel="noopener">Documentation</a></li>
-                        <li><a href="{{ learn_href }}">Learn Bibo</a></li>
-                        <li><a href="{{ github }}/issues" rel="noopener">Report an issue</a></li>
-                    </ul>
-                </div>
-                <div>
-                    <h4>Project</h4>
-                    <ul>
-                        <li><a href="{{ releases }}/tag/v{{ release_version }}" rel="noopener">Release notes</a></li>
-                        <li><a href="{{ timeline_href }}">All releases</a></li>
-                        <li><a href="{{ github }}/blob/main/CHANGELOG.md" rel="noopener">Changelog</a></li>
-                        <li><a href="{{ github }}/blob/main/LICENSE" rel="noopener">License (MIT)</a></li>
-                        <li><a href="{{ github }}" rel="noopener">Source code</a></li>
-                    </ul>
-                </div>
-                <div>
-                    <h4>Social</h4>
-                    <div class="social-row">
-                        <a href="{{ home_href }}" aria-label="Website"><img src="{{ assets }}logo.svg" alt="Website"></a>
-                        <a href="{{ github }}" rel="noopener" aria-label="GitHub"><img src="{{ assets }}icons/github.svg" alt="GitHub"></a>
-                        <a href="https://bsky.app/profile/bibo-lang.bsky.social" rel="me noopener" aria-label="Bluesky"><img src="{{ assets }}icons/bluesky.svg" alt="Bluesky"></a>
-                    </div>
-                    <h4 class="footer-subhead">Releases</h4>
-                    <ul>
-                        <li><a href="{{ timeline_href }}">Release timeline</a></li>
-                        <li><a href="{{ releases }}/tag/v{{ release_version }}" rel="noopener">Bibo {{ release_version }}</a></li>
-                    </ul>
-                </div>
-            </div>
-            <div class="footer-attribution">
-                Built with Bibo itself. <a href="{{ github }}" rel="noopener">Source code on GitHub</a>.
-            </div>
-        </div>
-    </footer>
+    {% include "footer.html" %}
 </body>
 </html>
