@@ -580,6 +580,13 @@ class FuzzToolTests(unittest.TestCase):
         self.assertEqual(code, 0, out.getvalue())
         self.assertIn("Fuzz passed", out.getvalue())
 
+        # Catch handlers can observe columns even when only output is compared.
+        for statement in ("if n == 1 { print(n) }", "value = n + 1"):
+            source = f"try {{\n    {statement}\n}} catch err {{ print(err.line, err.col) }}\n"
+            with self.subTest(statement=statement):
+                self.assertIsNone(fuzz.compare(source))
+                self.assertEqual(fuzz.execute(source, "vm"), ("ok", f"2 {5 + statement.index('n')}\n"))
+
 
 if __name__ == "__main__":
     unittest.main()

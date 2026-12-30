@@ -943,6 +943,31 @@ fn blog_posts() {
     # template pair and a social card image.
     return [
         {
+            "version": "2.10.0",
+            "slug": "Bibo-2.10.0",
+            "date": "2026-12-30",
+            "year": "2026",
+            "month": "12",
+            "day": "30",
+            "date_en": "Dec. 30, 2026",
+            "date_tr": "30 Aralık 2026",
+            "month_label_en": "Dec 2026",
+            "month_label_tr": "Ara 2026",
+            "tag_en": "Release",
+            "tag_tr": "Sürüm",
+            "title_en": "Bibo 2.10.0 brings the editor and manual to your desktop",
+            "title_tr": "Bibo 2.10.0 ile editör ve kılavuz masaüstünde",
+            "summary_en": "Start a project, step through your first program and look up a function without leaving the new Bibo IDE.",
+            "summary_tr": "Yeni Bibo IDE ile bir proje oluştur, ilk programını adım adım çalıştır ve editörden çıkmadan kılavuza göz at.",
+            "description_en": "Bibo 2.10.0 adds a desktop IDE, offline guides, Python API docs, REPL commands and runtime improvements.",
+            "description_tr": "Bibo 2.10.0 ile masaüstü IDE, çevrimdışı kılavuz, Python API belgeleri, REPL komutları ve performans iyileştirmeleri geliyor.",
+            "card": "release-v2.10.0-card.png",
+            "rss_date": "Wed, 30 Dec 2026 03:30:00 GMT",
+            "template_en": "release-v2.10.0.html",
+            "template_tr": "tr/release-v2.10.0.html",
+            "redirect": false
+        },
+        {
             "version": "2.2.0",
             "slug": "Bibo-2.2.0",
             "date": "2026-12-27",
@@ -1169,9 +1194,9 @@ fn build_index(version, stats, releases, rows, summary, ease, showcases, tests, 
         page_path = "tr/"
     }
     values = page_values(links, title, description, "home", version, "", page_path)
-    # The homepage describes the tagged release. The builder demo measures its input tree.
-    if version == "2.9.0" {
-        values["stats"] = {"py_lines_s": text_for(lang, "19,693", "19.693"), "py_files": 33, "lib_files": 18}
+    # Keep the homepage on the tagged release while the builder demo counts local files.
+    if version == "2.10.0" {
+        values["stats"] = {"py_lines_s": text_for(lang, "28,747", "28.747"), "py_files": 38, "lib_files": 18}
     } else {
         values["stats"] = stats
     }
@@ -1675,7 +1700,7 @@ fn build_site(output) {
     clean_output(output)
 
     # CSS, JavaScript, images, preview scripts and the showcase source files.
-    for name in ["site.css", "preview.css", "bibo-island.webp", "site.js", "dev-counter.js", "playground.js", "logo.svg", "favicon.svg", "release-v1.0.0-card.png", "release-v2.0.0-card.png", "release-v2.1.0-card.png", "release-v2.2.0-card.png", "release-v2.9.0-card.png", "social-card.png", "release.css", "release-theme.js"] {
+    for name in ["site.css", "preview.css", "bibo-island.webp", "site.js", "dev-counter.js", "playground.js", "logo.svg", "favicon.svg", "release-v1.0.0-card.png", "release-v2.0.0-card.png", "release-v2.1.0-card.png", "release-v2.2.0-card.png", "release-v2.9.0-card.png", "release-v2.10.0-card.png", "social-card.png", "release.css", "release-theme.js"] {
         files.copy("docs/website/assets/" + name, output + "/assets/" + name)
     }
     for name in files.list_dir("docs/website/assets/fonts") {

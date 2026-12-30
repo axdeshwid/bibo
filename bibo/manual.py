@@ -992,6 +992,7 @@ def build_static_site(catalog: DocCatalog, output_dir: Path, force: bool = False
 
 def default_docs_dir() -> Optional[Path]:
     candidates = [
+        Path(__file__).resolve().parent / "manual_data" / "docs",
         Path(__file__).resolve().parent.parent / "docs",
         Path.cwd() / "docs",
     ]

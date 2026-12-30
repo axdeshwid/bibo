@@ -2,6 +2,25 @@
 
 ## [Unreleased]
 
+## [2.10.0] - 2026-12-30
+
+### Added
+
+- Open the Bibo IDE with `bibo ide`. Create a project, edit multiple files, search a folder and debug code with breakpoints, stepping and a variables view.
+- Browse the offline manual with `bibo docs`, search it with `bibo docs --search` or inspect the Python API with `bibo docs api`. Both the Windows installer and Python packages include the guides.
+- Start the interactive shell with `bibo repl`. Use `:help`, `:vars` and `:quit` to explore the session.
+
+### Changed
+
+- Windows Setup adds Start Menu shortcuts for the console, IDE, manual and API browser. The VS Code extension remains at 0.8.0.
+- Startup loads fewer modules. The fast backend, template rendering, SQLite row conversion, web request handling and VM operations have new fast paths. Benchmark tooling compares runs against saved baselines.
+- The bilingual website, playground, blog and web examples share a new design. The browser editor preserves code when a runtime download needs a retry.
+- The test suite now has 873 tests.
+
+### Fixed
+
+- A missing global in an optimized comparison or arithmetic expression now points to the variable itself in the VM, including when a catch handler reads the error column.
+
 ## [2.9.0] - 2026-12-28
 
 This release rolls up the platform milestones v2.3.0 to v2.9.0 into one

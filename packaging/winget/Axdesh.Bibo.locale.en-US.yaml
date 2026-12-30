@@ -1,5 +1,5 @@
 PackageIdentifier: Axdesh.Bibo
-PackageVersion: 2.9.0
+PackageVersion: 2.10.0
 PackageLocale: en-US
 Publisher: Axdesh
 PublisherUrl: https://github.com/axdeshwid
@@ -19,6 +19,6 @@ Tags:
   - learning
   - compiler
   - python
-ReleaseNotesUrl: https://github.com/axdeshwid/bibo/releases/tag/v2.9.0
+ReleaseNotesUrl: https://github.com/axdeshwid/bibo/releases/tag/v2.10.0
 ManifestType: defaultLocale
 ManifestVersion: 1.10.0

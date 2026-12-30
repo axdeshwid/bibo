@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title }}</title>
+    <meta name="description" content="{{ description }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ title }}">
+    <meta name="twitter:description" content="{{ description }}">
+    <meta name="twitter:image" content="{{ og_image }}">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:image" content="{{ og_image }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="{{ og_image_alt }}">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="{{ page_url }}">
+    <meta property="og:locale" content="en_US">
+    <meta name="theme-color" content="#0f766e">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <link rel="alternate" type="application/rss+xml" title="Bibo Blog (RSS)" href="{{ feed_href }}">
+    <script type="application/ld+json">{{ jsonld | raw }}</script>
+    <link rel="icon" href="{{ assets }}favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ assets }}release.css">
+    <script src="{{ assets }}release-theme.js"></script>
+</head>
+<body>
+    {% include "dev-counter.html" %}
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    {% include "navigation.html" %}
+
+    <main id="main-content">
+        <header class="post-hero" id="bibo-{{ release_version }}-release">
+            <div class="post-wrap">
+                <a class="post-back" href="{{ blog_href }}">&larr; Bibo Blog</a>
+                <p class="post-kicker">Release &middot; {{ release_date }}</p>
+                <h1 class="post-title">{{ post_title }}</h1>
+                <p class="post-dek">{{ summary }}</p>
+                <div class="publish-date-author">{{ release_date }} &middot; The Bibo Team</div>
+            </div>
+        </header>
+
+        <article class="post-section">
+            <div class="post-wrap">
+                <div class="post">
+                    <p>Version 2.10.0 puts an editor, debugger and terminal in one window. If you already have a Bibo project, choose <strong>Open Folder</strong> to work with the files where they are.</p>
+                    <h2 id="first-project">Run a first project</h2>
+                    <p>On Windows, download <a href="{{ latest_download }}/BiboSetup.exe">BiboSetup.exe</a> and open <strong>Bibo IDE</strong> from the Start menu. You can also start it from a terminal with Python 3.10 or later and Tkinter.</p>
+<pre tabindex="0"><code>bibo --version
+bibo ide</code></pre>
+                    <p>Select <strong>New Project</strong>, give it a name and press F5. The starter prints <code>Hello, Bibo!</code> in Output. Put the cursor on the print statement, press F9 to set a breakpoint, then F8 to debug. Use F10 to step to the next line.</p>
+                    <h2 id="offline">Work offline</h2>
+                    <p>The manual and Python API reference are available from the editor. From a terminal, search the guides, inspect a module or start an interactive session.</p>
+<pre tabindex="0"><code>bibo docs --search sqlite
+bibo docs api runtime
+bibo repl</code></pre>
+                    <p>Type <code>:vars</code> to see your session variables and <code>:help</code> for the other commands. Use <code>:quit</code> to leave the shell.</p>
+                    <h2 id="runtime">What changed under the hood</h2>
+                    <p>Bibo delays imports until needed, reuses parsed templates and reduces repeated work in web requests and SQLite queries. The test suite covers 873 cases. The VS Code extension remains at 0.8.0.</p>
+                    <p><a href="{{ releases }}/tag/v{{ release_version }}">Get the packages and checksums</a> or read the <a href="{{ github }}/blob/main/docs/ide.md">IDE guide</a>.</p>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    {% include "footer.html" %}
+</body>
+</html>

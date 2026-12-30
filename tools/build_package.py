@@ -41,6 +41,12 @@ def package_files() -> list[tuple[str, bytes]]:
             continue
         relative = path.relative_to(ROOT).as_posix()
         files.append((relative, path.read_bytes()))
+    # Keep the manual next to the installed package, separate from site-packages/docs.
+    guides = [ROOT / "README.md", ROOT / "README.tr.md"]
+    guides.extend(sorted((ROOT / "docs").glob("*.md")))
+    guides.extend(sorted((ROOT / "docs" / "tr").glob("*.md")))
+    for guide in guides:
+        files.append(("bibo/manual_data/" + guide.relative_to(ROOT).as_posix(), guide.read_bytes()))
     return files
 
 

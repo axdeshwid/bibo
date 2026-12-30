@@ -184,7 +184,8 @@ def _try_fuse(
             if a[0] == bc.LOAD_LOCAL and b[0] == bc.LOAD_CONST:
                 return (4, bc.LOCAL_CONST_CMP_JUMP, (sub, a[1], b[1], target), i + 2)
             if a[0] == bc.LOAD_GLOBAL and b[0] == bc.LOAD_CONST:
-                return (4, bc.GLOBAL_CONST_CMP_JUMP, (sub, a[1], b[1], target), i + 2)
+                # Keep the load position for name errors and the operator position for type errors.
+                return (4, bc.GLOBAL_CONST_CMP_JUMP, (sub, a[1], b[1], positions[i], target), i + 2)
             if a[0] == bc.LOAD_LOCAL and b[0] == bc.LOAD_LOCAL:
                 return (4, bc.LOCAL_LOCAL_CMP_JUMP, (sub, a[1], b[1], target), i + 2)
             if a[0] == bc.LOAD_GLOBAL and b[0] == bc.LOAD_GLOBAL:
@@ -198,8 +199,8 @@ def _try_fuse(
             sub, slot, k = arg0
             return (2, bc.LOCAL_CONST_CMP_JUMP, (sub, slot, k, target), i)
         if op0 == bc.GLOBAL_CONST_BINOP and arg0[0] in _CMP_SUBS:
-            sub, name, k = arg0
-            return (2, bc.GLOBAL_CONST_CMP_JUMP, (sub, name, k, target), i)
+            sub, name, k, load_pos = arg0
+            return (2, bc.GLOBAL_CONST_CMP_JUMP, (sub, name, k, load_pos, target), i)
         if op0 == bc.LOCAL_LOCAL_BINOP and arg0[0] in _CMP_SUBS:
             sub, slot_a, slot_b = arg0
             return (2, bc.LOCAL_LOCAL_CMP_JUMP, (sub, slot_a, slot_b, target), i)
@@ -260,7 +261,7 @@ def _try_fuse(
             if a[0] == bc.LOAD_LOCAL and b[0] == bc.LOAD_CONST:
                 return (3, bc.LOCAL_CONST_BINOP, (sub, a[1], b[1]), i + 2)
             if a[0] == bc.LOAD_GLOBAL and b[0] == bc.LOAD_CONST:
-                return (3, bc.GLOBAL_CONST_BINOP, (sub, a[1], b[1]), i + 2)
+                return (3, bc.GLOBAL_CONST_BINOP, (sub, a[1], b[1], positions[i]), i + 2)
             if a[0] == bc.LOAD_LOCAL and b[0] == bc.LOAD_LOCAL:
                 return (3, bc.LOCAL_LOCAL_BINOP, (sub, a[1], b[1]), i + 2)
             if a[0] == bc.LOAD_GLOBAL and b[0] == bc.LOAD_GLOBAL:

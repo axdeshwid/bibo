@@ -817,7 +817,7 @@ Bibo's web style is intentionally different from Python frameworks: no classes a
 Run `bibo` (or `python -m bibo` in the source folder) with no arguments, or run `bibo repl` explicitly, to open the REPL. It runs each line as you type it and prints expression results:
 
 ```text
-Bibo 2.9.0 - interactive shell
+Bibo 2.10.0 - interactive shell
 Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit, or type :help.
 Try: print("Hello!")   or   2 + 3 * 4   or   import math
 Tip: blocks use { }, indentation is free, and a line ending in an

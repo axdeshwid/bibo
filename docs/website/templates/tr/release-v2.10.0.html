@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title }}</title>
+    <meta name="description" content="{{ description }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ title }}">
+    <meta name="twitter:description" content="{{ description }}">
+    <meta name="twitter:image" content="{{ og_image }}">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:image" content="{{ og_image }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="{{ og_image_alt }}">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="{{ page_url }}">
+    <meta property="og:locale" content="tr_TR">
+    <meta name="theme-color" content="#0f766e">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <link rel="alternate" type="application/rss+xml" title="Bibo Blog Türkçe (RSS)" href="{{ feed_href }}">
+    <script type="application/ld+json">{{ jsonld | raw }}</script>
+    <link rel="icon" href="{{ assets }}favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ assets }}release.css">
+    <script src="{{ assets }}release-theme.js"></script>
+</head>
+<body>
+    {% include "tr/dev-counter.html" %}
+    <a class="skip-link" href="#main-content">İçeriğe geç</a>
+    {% include "tr/navigation.html" %}
+
+    <main id="main-content">
+        <header class="post-hero" id="bibo-{{ release_version }}-surumu">
+            <div class="post-wrap">
+                <a class="post-back" href="{{ blog_href }}">&larr; Bibo Blog</a>
+                <p class="post-kicker">Sürüm &middot; {{ release_date }}</p>
+                <h1 class="post-title">{{ post_title }}</h1>
+                <p class="post-dek">{{ summary }}</p>
+                <div class="publish-date-author">{{ release_date }} &middot; Bibo Ekibi</div>
+            </div>
+        </header>
+
+        <article class="post-section">
+            <div class="post-wrap">
+                <div class="post">
+                    <p>Artık kodunu yazdığın pencerede hata ayıklayabilir ve terminali kullanabilirsin. Mevcut bir projen varsa <strong>Open Folder</strong> ile klasörünü seçerek kaldığın yerden devam edebilirsin.</p>
+                    <h2 id="ilk-proje">İlk projeni çalıştır</h2>
+                    <p>Windows’ta <a href="{{ latest_download }}/BiboSetup.exe">BiboSetup.exe</a> dosyasını indirip kur. Başlat menüsünden <strong>Bibo IDE</strong> kısayolunu aç. Python 3.10 veya üzeri ve Tkinter kuruluysa terminalden de başlayabilirsin.</p>
+<pre tabindex="0"><code>bibo --version
+bibo ide</code></pre>
+                    <p><strong>New Project</strong> ile bir proje oluştur ve F5’e bas. Output panelinde <code>Hello, Bibo!</code> yazısını göreceksin. Yazdırma satırına gelip F9 ile kesme noktası ekle. F8 ile hata ayıklamayı başlat, F10 ile bir sonraki satıra geç.</p>
+                    <h2 id="kilavuz">İnternet olmadan çalış</h2>
+                    <p>Kılavuzu ve Python API belgelerini editörden açabilirsin. Terminalde ise aşağıdaki komutlarla kılavuzda arama yapabilir, bir modülü inceleyebilir ve etkileşimli oturum başlatabilirsin.</p>
+<pre tabindex="0"><code>bibo docs --search sqlite --lang tr
+bibo docs api runtime
+bibo repl</code></pre>
+                    <p>Oturumdaki değişkenleri görmek için <code>:vars</code>, komutları listelemek için <code>:help</code> yaz. Çıkmak için <code>:quit</code> kullan.</p>
+                    <h2 id="performans">Çalışma zamanındaki değişiklikler</h2>
+                    <p>Bibo artık bazı modülleri ihtiyaç duyduğunda yüklüyor. Şablonları yeniden kullanıyor, web isteklerinde ve SQLite sorgularında tekrarlanan işlemleri azaltıyor. Test paketinde 873 test var. VS Code eklentisi 0.8.0 sürümünde kaldı.</p>
+                    <p><a href="{{ releases }}/tag/v{{ release_version }}">Paketlere ve doğrulama değerlerine</a> ulaşabilir veya <a href="{{ github }}/blob/main/docs/tr/ide.md">IDE kılavuzunu</a> okuyabilirsin.</p>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    {% include "tr/footer.html" %}
+</body>
+</html>

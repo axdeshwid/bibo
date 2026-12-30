@@ -632,7 +632,7 @@ Python ile hız ve kolaylık karşılaştırması için
 Ana sayfa ve blog her iki dilde de ortak menü ve alt bilgi şablonlarını
 kullanır. Dar ekranda menüyü düğmeyle açabilir, Escape ile kapatabilirsin.
 JavaScript kapalıysa bağlantılar açık kalır. Tema tercihini tarayıcı saklar.
-Ana sayfadaki sayılar yayımlanan v2.9.0 sürümüne aittir. Site üretimi
+Ana sayfadaki sayılar yayımlanan v2.10.0 sürümüne aittir. Site üretimi
 örneğindeki satır sayısı ise derleme sırasında yerel kaynaklardan hesaplanır.
 
 İlk programı `tr/playground.html#hello` adresinde açıp düzenleyebilirsin.

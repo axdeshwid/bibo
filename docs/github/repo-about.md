@@ -7,7 +7,7 @@ and topics. Update this file at the same time so it stays in sync.
 ## Description (About)
 
 ```text
-Bibo: small language written from scratch in Python. Lexer, parser, compiler, VM, fast backend, web toolkit, SQLite, REPL, formatter, LSP. No dependencies. v2.2.0. Site (built by Bibo itself): https://axdeshwid.github.io/bibo/ Grammar: https://github.com/axdeshwid/bibo-grammar
+Bibo is a small programming language built from scratch in Python. Desktop IDE, offline manual, REPL, debugger, web toolkit, SQLite, compiler and VM. v2.10.0. Site (built by Bibo itself): https://axdeshwid.github.io/bibo/ · Grammar https://github.com/axdeshwid/bibo-grammar
 ```
 
 ## Website

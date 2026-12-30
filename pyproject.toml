@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bibo-lang"
-version = "2.9.0"
+version = "2.10.0"
 description = "Bibo - a small, beginner-friendly programming language written from scratch in Python"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -29,7 +29,7 @@ bibo = "bibo.__main__:main"
 packages = ["bibo"]
 
 [tool.setuptools.package-data]
-bibo = ["lib/*.bibo", "assets/*.png", "assets/*.ico", "assets/icons/*.png"]
+bibo = ["lib/*.bibo", "assets/*.png", "assets/*.ico", "assets/icons/*.png", "manual_data/*.md", "manual_data/docs/*.md", "manual_data/docs/tr/*.md"]
 
 [tool.mypy]
 python_version = "3.10"

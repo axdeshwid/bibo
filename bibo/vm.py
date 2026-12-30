@@ -732,13 +732,13 @@ class VM:
 
 
                 elif op == GLOBAL_CONST_CMP_JUMP:
-                    sub, name, k, target = arg
+                    sub, name, k, load_pos, target = arg
                     try:
                         left = global_values[name]
                     except KeyError:
                         raise BiboRuntimeError(
                             undefined_variable_message(name, global_values),
-                            *positions[ip - 1],
+                            *load_pos,
                         ) from None
                     right = consts[k]
                     if type(left) is int and type(right) is int:
@@ -1013,13 +1013,13 @@ class VM:
                         ip = arg
 
                 elif op == GLOBAL_CONST_BINOP:
-                    sub, name, k = arg
+                    sub, name, k, load_pos = arg
                     try:
                         left = global_values[name]
                     except KeyError:
                         raise BiboRuntimeError(
                             undefined_variable_message(name, global_values),
-                            *positions[ip - 1],
+                            *load_pos,
                         ) from None
                     right = consts[k]
                     if type(left) is int and type(right) is int:

@@ -27,7 +27,7 @@ seconds since 25 December 2026 (UTC+3); `dev-counter.js` updates it every
 second from the `data-start` timestamp, and `site.bibo` renders a build-time
 fallback so the counter still shows sensible values without JavaScript.
 
-The homepage uses the v2.9.0 release figures while the site-building preview
+The homepage uses the v2.10.0 release figures while the site-building preview
 measures the local source tree. The test count comes from the release notes in
 the changelog. The greeting opens at `playground.html#hello`. On desktop the
 editable source and output sit side by side. They stack on small screens.
