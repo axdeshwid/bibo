@@ -5,7 +5,9 @@ Bibo etkileşimli bir hata ayıklayıcı (`bibo debug`), fonksiyon profiler'ı
 ayıklayıcı ve profiler, satır ve çağrı olayları kesin olsun diye programları
 referans yığın sanal makinesinde çalıştırır; hızlı Python arka ucu etkilenmez
 ve normal çalıştırmalarda varsayılan olarak kalır. İki komut da yalnızca Python
-standart kütüphanesine ihtiyaç duyar.
+standart kütüphanesine ihtiyaç duyar. [Bibo IDE](ide.md) (`bibo ide`) bu
+debugger'ı Debugger sekmesinde kenar kesme noktaları ve hızlı komut
+düğmeleriyle çalıştırır.
 
 ## Hata ayıklayıcı: `bibo debug`
 

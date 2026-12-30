@@ -814,11 +814,11 @@ Bibo's web style is intentionally different from Python frameworks: no classes a
 
 ### The interactive shell (REPL)
 
-Run `bibo` (or `python -m bibo` in the source folder) with no arguments to open the REPL. It runs each line as you type it and prints expression results:
+Run `bibo` (or `python -m bibo` in the source folder) with no arguments, or run `bibo repl` explicitly, to open the REPL. It runs each line as you type it and prints expression results:
 
 ```text
-Bibo 2.2.0 - interactive shell
-Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit.
+Bibo 2.9.0 - interactive shell
+Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit, or type :help.
 Try: print("Hello!")   or   2 + 3 * 4   or   import math
 Tip: blocks use { }, indentation is free, and a line ending in an
      operator such as + or = continues on the next line.
@@ -849,7 +849,7 @@ bibo> math.floor(2.9)
 bibo>
 ```
 
-The REPL keeps reading with the `... ` prompt while `(`, `[` or `{` is unclosed, and when a line ends with an operator (`+`, `**`, `+=` and so on), `and`, `or`, `not`, `in`, `else`, `elif`, `catch` or `finally`. A finished top-level `if` can be extended with `elif` or `else` on the next line, and a finished `try` can be followed by `catch` or `finally`; when the next line is a new statement, the waiting block runs first. Put `} else {` or `} catch err {` on the closing-brace line to run immediately. When Python's `readline` module is available, command history is saved to `~/.bibo_history`. `exit()` in the REPL closes the shell and returns its exit code.
+The REPL keeps reading with the `... ` prompt while `(`, `[` or `{` is unclosed, and when a line ends with an operator (`+`, `**`, `+=` and so on), `and`, `or`, `not`, `in`, `else`, `elif`, `catch` or `finally`. A finished top-level `if` can be extended with `elif` or `else` on the next line, and a finished `try` can be followed by `catch` or `finally`; when the next line is a new statement, the waiting block runs first. Put `} else {` or `} catch err {` on the closing-brace line to run immediately. Type `:help` for the REPL commands, `:vars` to list variables and functions defined in the session, and `:quit` (or `:exit`) to leave; `exit()` closes the shell and returns its exit code. When Python's `readline` module is available, Tab completes keywords, built-ins and session names, and command history is saved to `~/.bibo_history`. The [Bibo IDE](ide.md) (`bibo ide`) runs the same REPL in its Terminal tab and adds history navigation even on Windows.
 
 ### Error messages
 

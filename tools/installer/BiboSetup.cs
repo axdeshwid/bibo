@@ -903,17 +903,54 @@ namespace BiboSetup
 
     internal static class Shortcuts
     {
+        public static string ShortcutFolder()
+        {
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Bibo");
+        }
+
         public static string ShortcutPath()
+        {
+            return Path.Combine(ShortcutFolder(), "Bibo Console.lnk");
+        }
+
+        public static string LegacyShortcutPath()
         {
             return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Bibo.lnk");
         }
 
-        public static void Create(string installDir)
+        private static string FindPythonWindowless()
+        {
+            string path = Environment.GetEnvironmentVariable("PATH") ?? "";
+            string[] parts = path.Split(';');
+            foreach (string raw in parts)
+            {
+                string part = raw.Trim().Trim('"');
+                if (part.Length == 0)
+                    continue;
+                try
+                {
+                    string candidate = Path.Combine(part, "pythonw.exe");
+                    if (File.Exists(candidate))
+                        return candidate;
+                }
+                catch (ArgumentException)
+                {
+                }
+            }
+            return null;
+        }
+
+        private static void CreateShortcut(
+            string lnk,
+            string target,
+            string arguments,
+            string workingDirectory,
+            string description,
+            string iconLocation)
         {
             Type shellType = Type.GetTypeFromProgID("WScript.Shell");
             if (shellType == null)
                 throw new InvalidOperationException("Windows Script Host is not available.");
-            string lnk = ShortcutPath();
             string parent = Path.GetDirectoryName(lnk);
             if (!string.IsNullOrEmpty(parent))
                 Directory.CreateDirectory(parent);
@@ -927,13 +964,17 @@ namespace BiboSetup
                 {
                     Type shortcutType = shortcut.GetType();
                     shortcutType.InvokeMember("TargetPath", BindingFlags.SetProperty, null, shortcut,
-                                              new object[] { Path.Combine(installDir, "bibo.cmd") });
+                                              new object[] { target });
+                    if (!string.IsNullOrEmpty(arguments))
+                        shortcutType.InvokeMember("Arguments", BindingFlags.SetProperty, null, shortcut,
+                                                  new object[] { arguments });
                     shortcutType.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, shortcut,
-                                              new object[] { Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) });
+                                              new object[] { workingDirectory });
                     shortcutType.InvokeMember("Description", BindingFlags.SetProperty, null, shortcut,
-                                              new object[] { "Bibo interactive shell" });
-                    shortcutType.InvokeMember("IconLocation", BindingFlags.SetProperty, null, shortcut,
-                                              new object[] { Path.Combine(installDir, "uninstall.exe") + ",0" });
+                                              new object[] { description });
+                    if (!string.IsNullOrEmpty(iconLocation))
+                        shortcutType.InvokeMember("IconLocation", BindingFlags.SetProperty, null, shortcut,
+                                                  new object[] { iconLocation });
                     shortcutType.InvokeMember("Save", BindingFlags.InvokeMethod, null, shortcut, null);
                 }
                 finally
@@ -947,11 +988,49 @@ namespace BiboSetup
             }
         }
 
+        public static void Create(string installDir)
+        {
+            string folder = ShortcutFolder();
+            Directory.CreateDirectory(folder);
+            string legacy = LegacyShortcutPath();
+            if (File.Exists(legacy))
+                File.Delete(legacy);
+
+            string cmd = Path.Combine(installDir, "bibo.cmd");
+            string icon = Path.Combine(installDir, "uninstall.exe") + ",0";
+            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            CreateShortcut(Path.Combine(folder, "Bibo Console.lnk"), cmd, "", home,
+                           "Bibo interactive shell (REPL)", icon);
+            string pythonw = FindPythonWindowless();
+            if (pythonw != null)
+                CreateShortcut(Path.Combine(folder, "Bibo IDE.lnk"), pythonw, "-m bibo ide", installDir,
+                               "Bibo IDE: editor, shell, runner and debugger", icon);
+            else
+                CreateShortcut(Path.Combine(folder, "Bibo IDE.lnk"), cmd, "ide", home,
+                               "Bibo IDE: editor, shell, runner and debugger", icon);
+            CreateShortcut(Path.Combine(folder, "Bibo Manuals.lnk"), cmd, "docs", home,
+                           "Bibo offline manual with search", icon);
+            CreateShortcut(Path.Combine(folder, "Bibo Module Docs.lnk"), cmd, "docs api", home,
+                           "Bibo Python API reference", icon);
+        }
+
         public static void Remove()
         {
-            string lnk = ShortcutPath();
-            if (File.Exists(lnk))
-                File.Delete(lnk);
+            string folder = ShortcutFolder();
+            try
+            {
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, true);
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+            string legacy = LegacyShortcutPath();
+            if (File.Exists(legacy))
+                File.Delete(legacy);
         }
     }
 

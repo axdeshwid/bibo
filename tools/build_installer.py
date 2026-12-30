@@ -75,6 +75,8 @@ TOP_LEVEL_FILES = (
     "docs/numeric-ml.md",
     "docs/project-tools.md",
     "docs/debug-profile.md",
+    "docs/offline-docs.md",
+    "docs/ide.md",
     "docs/platform-roadmap.md",
     "tools/vscode/package.json",
 )

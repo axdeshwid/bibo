@@ -103,5 +103,8 @@ bibo serve examples/web/notes_site.bibo 8080
 - Example programs with outputs: [`examples.md`](examples.md)
 - Testing guide: [`testing-guide.md`](testing-guide.md)
 - Speed and ease comparison with Python: [`comparisons.md`](comparisons.md)
+- Offline manual, terminal search, static export and Python API docs: [`offline-docs.md`](offline-docs.md) (`bibo docs`, `bibo docs api`)
+- Bibo IDE: editor, shell, runner and debugger in one Tkinter window: [`ide.md`](ide.md) (`bibo ide`)
+- Command-line debugger, profiler and fuzzing: [`debug-profile.md`](debug-profile.md)
 - Turkish beginner guide: [`tr/getting-started.md`](tr/getting-started.md)
 - All runnable examples: [`examples/`](../examples/)

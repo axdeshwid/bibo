@@ -29,7 +29,7 @@ bibo = "bibo.__main__:main"
 packages = ["bibo"]
 
 [tool.setuptools.package-data]
-bibo = ["lib/*.bibo"]
+bibo = ["lib/*.bibo", "assets/*.png", "assets/*.ico", "assets/icons/*.png"]
 
 [tool.mypy]
 python_version = "3.10"

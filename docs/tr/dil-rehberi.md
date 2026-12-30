@@ -814,11 +814,11 @@ Bibo'nun web tarzı Python çerçevelerinden bilerek farklı: sınıf ve dekorat
 
 ### Etkileşimli kabuk (REPL)
 
-`bibo` komutunu (ya da kaynak klasörde `python -m bibo` komutunu) argümansız çalıştırınca REPL açılır. Yazdığın her satırı hemen çalıştırır ve ifadelerin sonucunu ekrana yazar:
+`bibo` komutunu (ya da kaynak klasörde `python -m bibo` komutunu) argümansız çalıştırınca ya da açıkça `bibo repl` yazınca REPL açılır. Yazdığın her satırı hemen çalıştırır ve ifadelerin sonucunu ekrana yazar:
 
 ```text
-Bibo 2.2.0 - interactive shell
-Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit.
+Bibo 2.9.0 - interactive shell
+Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit, or type :help.
 Try: print("Hello!")   or   2 + 3 * 4   or   import math
 Tip: blocks use { }, indentation is free, and a line ending in an
      operator such as + or = continues on the next line.
@@ -849,7 +849,7 @@ bibo> math.floor(2.9)
 bibo>
 ```
 
-REPL, `(`, `[` ya da `{` kapanmamışken ve satır bir işlemle (`+`, `**`, `+=` gibi), `and`, `or`, `not`, `in`, `else`, `elif`, `catch` ya da `finally` ile bittiğinde `... ` istemiyle okumaya devam eder. Tamamlanmış üst düzey bir `if` sonraki satırda `elif` ya da `else` ile, tamamlanmış bir `try` ise `catch` ya da `finally` ile genişletilebilir; sonraki satır yeni bir deyimse bekleyen blok önce çalışır. Hemen çalışmasını istiyorsan `} else {` ya da `} catch err {` kısmını kapanış satırına yaz. Python'un `readline` modülü varsa komut geçmişi `~/.bibo_history` dosyasına kaydedilir. REPL'de `exit()` kabuktan çıkar ve çıkış kodunu döndürür.
+REPL, `(`, `[` ya da `{` kapanmamışken ve satır bir işlemle (`+`, `**`, `+=` gibi), `and`, `or`, `not`, `in`, `else`, `elif`, `catch` ya da `finally` ile bittiğinde `... ` istemiyle okumaya devam eder. Tamamlanmış üst düzey bir `if` sonraki satırda `elif` ya da `else` ile, tamamlanmış bir `try` ise `catch` ya da `finally` ile genişletilebilir; sonraki satır yeni bir deyimse bekleyen blok önce çalışır. Hemen çalışmasını istiyorsan `} else {` ya da `} catch err {` kısmını kapanış satırına yaz. REPL komutları için `:help`, oturumda tanımlanan değişken ve fonksiyonlar için `:vars`, çıkmak için `:quit` (ya da `:exit`) yazabilirsin; `exit()` de kabuktan çıkar ve çıkış kodunu döndürür. Python'un `readline` modülü varsa Tab anahtar kelimeleri, yerleşikleri ve oturum adlarını tamamlar; komut geçmişi `~/.bibo_history` dosyasına kaydedilir. [Bibo IDE](ide.md) (`bibo ide`) aynı REPL'i Terminal sekmesinde çalıştırır ve Windows'ta da geçmişte gezinmeyi sağlar.
 
 ### Hata mesajları
 

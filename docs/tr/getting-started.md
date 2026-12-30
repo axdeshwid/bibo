@@ -116,7 +116,7 @@ Kural basit: dosya adı `.bibo` ile biter. Çalıştırmak için:
 
 ## 5. İnteraktif mod (REPL): dosya oluşturmadan deneme
 
-Dosya adı vermeden çalıştırırsan Bibo seninle sohbet eder gibi çalışır:
+Dosya adı vermeden çalıştırırsan (ya da açıkça `bibo repl` / `.\bibo.cmd repl` yazarsan) Bibo seninle sohbet eder gibi çalışır. REPL içinde `:help` komutları, `:vars` bu oturumda tanımladığın değişken ve fonksiyonları gösterir; `:quit` (ya da `:exit`) çıkar. Python'un `readline` modülü varsa Tab tuşu anahtar kelimeleri, yerleşikleri ve oturum adlarını tamamlar.
 
 ```powershell
 .\bibo.cmd
@@ -462,7 +462,7 @@ Bibo/
 │   ├── github/          # repo ayarları, sürüm notları ve gönderi taslakları (İngilizce)
 │   └── tr/              # Türkçe anlatımlar (başlangıç, test, örnekler, web, karşılaştırma)
 ├── examples/            # hazır örnek programlar (examples/web/ web uygulamaları)
-├── tests/               # otomatik testler (797 test): test_bibo.py, test_v06.py - test_v12.py, test_v23.py - test_v29.py, test_website.py
+├── tests/               # otomatik testler (873 test): test_bibo.py, test_v06.py - test_v12.py, test_v23.py - test_v29.py, test_v210.py, test_docs.py, test_ide.py, test_repl_tools.py, test_website.py
 ├── tools/
 │   ├── benchmarks/      # hız karşılaştırmaları, programlar ve JSON sonuçları
 │   ├── installer/       # BiboSetup.cs (Windows kurulum kaynağı)
@@ -501,8 +501,9 @@ Bibo/
    Bütün örneklerin kodu ve gerçek çıktısı: [`docs/tr/examples.md`](examples.md).
 3. `docs\tr\testing-guide.md` içindeki 13 alıştırmayı çöz.
 4. Dilin tamamı için [`dil-rehberi.md`](dil-rehberi.md) ve "Modüller ve standart kütüphane" bölümü.
-5. Bir şeyin bozulmadığından emin olmak için: `python tools\self_check.py`.
-6. GitHub'daki deponu güncellemek için (istediğinde):
+5. Çevrimdışı kılavuz, terminal araması, statik dışa aktarma ve Python API belgeleri: [`cevrimdisi-kilavuz.md`](cevrimdisi-kilavuz.md) (`bibo docs`, `bibo docs api`). Tkinter editör, kabuk, çalıştırma ve debugger için: [`ide.md`](ide.md) (`bibo ide`). Komut satırı debugger ve profiler: [`hata-ayiklama-profiler.md`](hata-ayiklama-profiler.md).
+6. Bir şeyin bozulmadığından emin olmak için: `python tools\self_check.py`.
+7. GitHub'daki deponu güncellemek için (istediğinde):
 
 ```powershell
 git add -A

@@ -5,22 +5,86 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+from typing import Callable, Iterable, Optional
 
 from . import __version__
 from . import ast_nodes as ast
 from .errors import BiboError, BiboExit, BiboSyntaxError, format_error
-from .lexer import Lexer
+from .lexer import KEYWORDS, Lexer
 from .parser import Parser
+from .runtime import BUILTINS, format_repr
 from .tokens import Token, TokenType
 from .vm import VM
 
 BANNER = (
     f"Bibo {__version__} - interactive shell\n"
-    "Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit.\n"
+    "Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit, or type :help.\n"
     'Try: print("Hello!")   or   2 + 3 * 4   or   import math\n'
     "Tip: blocks use { }, indentation is free, and a line ending in an\n"
     "     operator such as + or = continues on the next line.\n"
 )
+
+REPL_USAGE = """Start the Bibo interactive shell (REPL).
+
+Usage:
+  bibo repl
+  bibo                         (same as 'bibo repl')
+
+In the REPL:
+  :help        show the REPL commands
+  :vars        list variables and functions defined in this session
+  :quit        leave the shell (also :exit; exit() works too)
+  Ctrl+C       cancel the current line or unfinished block
+  Ctrl+D       leave (on Windows: Ctrl+Z, then Enter)
+
+Expressions print their value; statements run immediately. Multi-line blocks
+use { } and keep reading with the '  ... ' continuation prompt. When Python's
+readline module is available, Tab completes keywords, built-ins and session
+names, and history is saved to ~/.bibo_history.
+"""
+
+REPL_COMMANDS_HELP = (
+    "REPL commands:\n"
+    "  :help   show this help\n"
+    "  :vars   list variables and functions defined in this session\n"
+    "  :quit   leave the REPL (also :exit; exit() works too)\n"
+    "Press Ctrl+C to cancel the current line or unfinished block.\n"
+    "Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit.\n"
+)
+
+
+def completion_candidates(text: str, names: Iterable[str]) -> list[str]:
+    """Return completion candidates for the identifier prefix at the end of text."""
+    match = re.search(r"[A-Za-z_][A-Za-z0-9_]*$", text)
+    if match is None:
+        return []
+    prefix = match.group(0)
+    return sorted({str(name) for name in names if str(name).startswith(prefix) and str(name) != prefix})
+
+
+def _session_names(machine: VM) -> set[str]:
+    names = set(KEYWORDS)
+    names.update(name for name in BUILTINS if not name.startswith("_"))
+    names.update(name for name in machine.globals if not str(name).startswith("_"))
+    return names
+
+
+def _session_variables(machine: VM) -> str:
+    rows: list[str] = []
+    for name in sorted(machine.globals):
+        if str(name).startswith("_") or name == "args":
+            continue
+        value = machine.globals[name]
+        if name in machine.builtins and value is machine.builtins[name]:
+            continue
+        try:
+            shown = format_repr(value)
+        except Exception:  # noqa: BLE001
+            shown = repr(value)
+        rows.append(f"  {name} = {shown}")
+    if not rows:
+        return "No variables defined yet.\n"
+    return "\n".join(rows) + "\n"
 
 # A line that ends with one of these tokens is clearly unfinished. The parser
 # already accepts a newline after each of them, so waiting for the next line
@@ -90,7 +154,7 @@ def _pending_kind(program: ast.Program) -> str | None:
     return None
 
 
-def _setup_readline():
+def _setup_readline(name_provider: Optional[Callable[[], Iterable[str]]] = None):
     """Return a readline module for interactive terminals, or None."""
     if sys.stdin is None or not hasattr(sys.stdin, "isatty"):
         return None
@@ -105,6 +169,16 @@ def _setup_readline():
             _readline.read_history_file(str(_HISTORY_FILE))
     except OSError:
         pass
+    if name_provider is not None:
+        def complete(text: str, state: int) -> Optional[str]:
+            matches = completion_candidates(text, name_provider())
+            return matches[state] if state < len(matches) else None
+
+        try:
+            _readline.set_completer(complete)
+            _readline.parse_and_bind("tab: complete")
+        except (AttributeError, OSError):
+            pass
     return _readline
 
 
@@ -122,7 +196,7 @@ def run_repl(stdin=None, stdout=None) -> int:
     stdin = stdin if stdin is not None else sys.stdin
     stdout = stdout if stdout is not None else sys.stdout
     machine = VM(stdout=stdout, stdin=stdin, echo=True, base_dir=Path.cwd())
-    readline_module = _setup_readline() if stdin is sys.stdin else None
+    readline_module = _setup_readline(lambda: _session_names(machine)) if stdin is sys.stdin else None
 
     stdout.write(BANNER)
     buffer: list[str] = []
@@ -205,6 +279,18 @@ def run_repl(stdin=None, stdout=None) -> int:
                     return code
             stdout.write("\n")
             break
+        stripped_line = line.strip()
+        if stripped_line.startswith(":"):
+            command = stripped_line.split()[0].lower()
+            if command in (":quit", ":exit", ":q"):
+                return 0
+            if command in (":help", ":h", ":?"):
+                stdout.write(REPL_COMMANDS_HELP)
+            elif command == ":vars":
+                stdout.write(_session_variables(machine))
+            else:
+                stdout.write(f"Unknown REPL command '{command}'. Type :help for commands.\n")
+            continue
         if readline_module is not None and line.strip():
             try:
                 readline_module.add_history(line.rstrip("\n"))

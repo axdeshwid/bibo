@@ -11,11 +11,15 @@
 
 Bibo, Python ile sıfırdan yazdığım küçük bir programlama dili. Bir dilin nasıl çalıştığını öğrenmek için başladım ve her sürümde biraz daha büyütüyorum.
 
-Uygulama, harici bağımlılık olmadan Python 3.10+ ile yazılmış yaklaşık 19.700 satır: lexer, parser, bytecode derleyici, referans yığın sanal makinesi, hızlı Python arka ucu, `web` ve `sqlite` standart kütüphane motorları, şablon motoru, dil sunucusu, biçimlendirici, REPL ve modül yükleyici. Standart kütüphane `bibo/lib/` içinde Bibo ile yazılmış on çekirdek modülden (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`), Python birlikte çalışabilirliği için `py` ([docs/tr/python-koprusu.md](docs/tr/python-koprusu.md)), harici programlar için `process` ve soketler ile TLS için `net` ([docs/tr/surec-ve-ag.md](docs/tr/surec-ve-ag.md)), C kütüphaneleri için `native` ([docs/tr/yerel-ffi.md](docs/tr/yerel-ffi.md)), masaüstü widget'ları, ses/video ile oyun matematiği için `gui`, `media`, `game` ([docs/tr/gui-medya-oyun.md](docs/tr/gui-medya-oyun.md)) ve diziler, doğrusal cebir ile küçük ML yardımcıları için `numeric` ([docs/tr/sayisal-ml.md](docs/tr/sayisal-ml.md)) modüllerinden oluşuyor; test sayısı 797. Bellek, web, şablon ve SQLite çalışma zamanı benchmark'ları ile CI'da gürültüye dayanıklı bir performans kapısı var. `tools/vscode/` klasöründeki VS Code eklentisinin de Node.js ile çalışan 16 kontrolü, 4 sahte-host aktivasyon kontrolü ve gerçek bir VS Code Extension Host testi var.
+Uygulama, harici bağımlılık olmadan Python 3.10+ ile yazılmış yaklaşık 28.700 satır: lexer, parser, bytecode derleyici, referans yığın sanal makinesi, hızlı Python arka ucu, `web` ve `sqlite` standart kütüphane motorları, şablon motoru, dil sunucusu, biçimlendirici, REPL, çevrimdışı kılavuz ve Python API belgeleri tarayıcısı, Visual Studio'dan esinlenmiş Tkinter IDE ve modül yükleyici. Standart kütüphane `bibo/lib/` içinde Bibo ile yazılmış on çekirdek modülden (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`), Python birlikte çalışabilirliği için `py` ([docs/tr/python-koprusu.md](docs/tr/python-koprusu.md)), harici programlar için `process` ve soketler ile TLS için `net` ([docs/tr/surec-ve-ag.md](docs/tr/surec-ve-ag.md)), C kütüphaneleri için `native` ([docs/tr/yerel-ffi.md](docs/tr/yerel-ffi.md)), masaüstü widget'ları, ses/video ile oyun matematiği için `gui`, `media`, `game` ([docs/tr/gui-medya-oyun.md](docs/tr/gui-medya-oyun.md)) ve diziler, doğrusal cebir ile küçük ML yardımcıları için `numeric` ([docs/tr/sayisal-ml.md](docs/tr/sayisal-ml.md)) modüllerinden oluşuyor; test sayısı 873. Bellek, web, şablon ve SQLite çalışma zamanı benchmark'ları ile CI'da gürültüye dayanıklı bir performans kapısı var. `tools/vscode/` klasöründeki VS Code eklentisinin de Node.js ile çalışan 16 kontrolü, 4 sahte-host aktivasyon kontrolü ve gerçek bir VS Code Extension Host testi var.
 
 **Güncel sürüm: v2.9.0** en son sürüm. v2.3.0 - v2.9.0 kilometre taşlarındaki platform çalışmalarını tek bir geriye dönük uyumlu minor sürümde toplar: `py` ile Python birlikte çalışabilirliği; `process`, `net` ve TLS, paralel istekler, worker'lar, keep-alive ve düzgün kapanma içeren üretim `web.serve`; C yapıştırıcı şablonu ve sürücü kontrol aracı örneğiyle `native` FFI; `gui`, `media` ve `game` ile masaüstü widget'ları, WAV ses, FFmpeg video ve oyun matematiği; `numeric` ile python, numpy ve torch arka uçlu küçük makine öğrenmesi; `bibo new`, `bibo doctor` ve `bibo build` ile proje şablonları, ortam denetimi ve masaüstü/mobil paketleme; `bibo debug`, `bibo profile` ve 38 tohumlu fuzz corpus'u ile hata ayıklama, profiler ve test. Test paketi 797 test içerir ve VS Code eklentisi 0.8.0 değişmedi. Ayrıntılar [CHANGELOG.md](CHANGELOG.md), [v2.9.0 sürüm notları](docs/github/release-v2.9.0-tr.md) ve [sürüm politikası](docs/tr/surumlendirme.md) dosyalarında.
 
 **v2.9.0'daki platform çalışmaları:** `py` modülü Python birlikte çalışabilirliği ekler; Bibo programları Tkinter, pygame, Pillow, NumPy, `ctypes` ve diğer kurulu paketleri kullanabilir. `process` FFmpeg ve Buildozer gibi harici araçları çalıştırır; `net` TCP, UDP ve TLS soketleri ekler; `native` yapılar, işaretçiler, diziler, tamponlar, geri çağrılar ve ham bellek üzerinden C kütüphanelerini çağırır; `gui` Tkinter widget'larını sarar, `media` WAV ses ve FFmpeg süreçlerini yönetir, `game` vektör, matris ve sabit adımlı döngü sağlar, `math` trigonometrik fonksiyonlar kazanır, `numeric` python/numpy/torch dizi arka uçlarıyla `matmul`, `softmax` ve `gradient_step` ekler; `bibo new` sekiz şablondan (`cli`, `web`, `api`, `gui`, `game2d`, `game3d`, `mobile`, `ml`) proje oluşturur, `bibo doctor` isteğe bağlı paketleri ve harici araçları kurulum ipuçlarıyla raporlar, `bibo build desktop|mobile` PyInstaller, Buildozer ve Briefcase paketlerini planlar ya da üretir ([docs/tr/proje-araclari.md](docs/tr/proje-araclari.md)), `bibo debug` referans VM'de kesme noktaları, `step`/`next`/`continue`, değişken inceleme ve geri izleme ile program adımlar, `bibo profile` VM'de Bibo fonksiyonu başına çağrı ve süre raporlar, diferansiyel fuzzer corpus'u 38 tohum içerir ([docs/tr/hata-ayiklama-profiler.md](docs/tr/hata-ayiklama-profiler.md)); `web.serve` ise TLS, paralel istek işleme, çok süreçli worker'lar, HTTP/1.1 keep-alive, istek zaman aşımları, proxy başlıkları, düzgün kapanma ve `web.wsgi` callable tanıtıcısı içeren bir üretim modu için seçenek map'i kabul eder (`tools/bench_web.py` verimi ölçer). Ayrıntılar [docs/tr/python-koprusu.md](docs/tr/python-koprusu.md), [docs/tr/surec-ve-ag.md](docs/tr/surec-ve-ag.md), [docs/tr/yerel-ffi.md](docs/tr/yerel-ffi.md), [docs/tr/gui-medya-oyun.md](docs/tr/gui-medya-oyun.md), [docs/tr/sayisal-ml.md](docs/tr/sayisal-ml.md), [docs/tr/web.md](docs/tr/web.md) ve [platform yol haritası](docs/tr/platform-yol-haritasi.md) dosyalarında.
+
+**v2.9.0 sonrası performans çalışması (yayınlanmadı):** tembel CLI ve `web` importları (launcher başlangıcı yeniden CPython seviyesinde), `append`, `pop`, `len`, `str` ve `type` için hızlı kod üretimi ve doğrudan metin/tam sayı karşılaştırmaları, içe aktarılan Bibo modülleri için sınırlı bytecode önbelleği, şablon ayrıştırma/ifade/birleştirme önbellekleri ve doğrudan noktalı yol aramaları, hızlı SQLite satır map'leri ve ince kütüphane kontrolleri, closure liste indeksleme ve sabit-soldaki ikili ifadeler için birleşik VM opcode'ları ve benchmark karşılaştırma aracı. Plan, taban ölçümler, hedefler ve dilim sonuçları için [docs/tr/performans-plani.md](docs/tr/performans-plani.md) dosyasına bakın.
+
+**main dalındaki belge ve IDE araçları (yayınlanmadı):** `bibo docs` Markdown rehberlerini ve README dosyalarını 127.0.0.1 üzerinde çevrimdışı sunar; Türkçe uyumlu arama, içindekiler, uyumlu açık/koyu görünüm ve statik HTML dışa aktarma (`bibo docs --build DIR`) içerir. `bibo docs --search QUERY` terminalden arar; `bibo docs api [modül]` aynı yerel sunucuda `bibo` paketinin Python modülleri için API sayfaları açar. `bibo ide [dosya.bibo] [--folder KLASÖR]` resmi Bibo logosunu pencere ikonunda, üst çubukta, Karşılama sayfasında, Docs görünümünde ve Hakkında penceresinde taşıyan koyu, Visual Studio'dan esinlenmiş bir Tkinter çalışma alanıdır: özel menü çubuğu ve araç çubuğu, etkinlik çubuğu, `Belgeler/Bibo/<ad>/main.bibo` oluşturup açan New Project, tembel yüklenen klasör ağacı, satır içi dosya/klasör oluşturma, yeniden adlandırma ve silme ile fonksiyon Outline'lı Explorer, proje geneli arama, Ctrl+P hızlı açma, satır numaralı, minimap'li, parantez eşleştirmeli, otomatik girintili, bul/değiştirli, yorum aç/kapatlı ve yakınlaştırılabilir çok sekmeli editör, koyu Problems tablosu, Output paneli, Debug Console, gömülü Terminal (Bibo REPL) ve ilk kesme noktasına otomatik koşan, yüzen debug araç çubuklu, kenar kesme noktalı, adım/devam kontrollü debugger. `bibo repl` açık REPL girişidir; `:help`, `:vars`, `:quit` komutlarını ve readline tamamlamayı destekler. Ayrıntılar [docs/tr/cevrimdisi-kilavuz.md](docs/tr/cevrimdisi-kilavuz.md) ve [docs/tr/ide.md](docs/tr/ide.md) dosyalarında.
 
 Repodaki v0.10.0 ve v0.12.0 gibi sürüm etiketleri tarihseldir: bir web özelliğinin hangi sürümde geldiğini, `docs/github/` içindeki eski sürüm notlarını ve karşılaştırma için saklanan benchmark dosyalarını gösterir. Güncel sürüm değildir; v2.9.0 bu özelliklerin hepsini içerir ve güncel benchmark sonuçları `tools/benchmarks/results/v1.0.0-python.json` ile `v1.0.0-vm.json` dosyalarındadır. VS Code eklentisinin sürümü ayrıdır (0.8.0); dil ve kurulum dosyası `2.9.0` bildirir.
 
@@ -44,7 +48,7 @@ Bibo Python'un ekosistemine sahip değil, ancak launcher ile hızlı arka ucu be
 
 Bibo'yu dillerin nasıl yapıldığını öğrenmek için geliştiriyorum; bu yüzden kodu baştan sona okunabilecek kadar küçük tutuyorum. Bazı tercihler bu hedeften geliyor:
 
-- Uygulama otuz üç küçük Python dosyasından oluşuyor; sade kod var, parser üreteci yok.
+- Uygulama otuz sekiz küçük Python dosyasından oluşuyor; sade kod var, parser üreteci yok.
 - Standart kütüphane Bibo'nun kendisiyle (`bibo/lib/`) yazıldı; programlarınla aynı motorlarda çalışır, aynı zamanda okuma malzemesi olur. Yalnızca `web` ve `sqlite` modüllerinin düşük seviyeli yardımcıları Python standart kütüphanesini kullanır.
 - Bloklar yalnızca `{ }` ile yazılır, girinti önemli değildir. Bir satır işlemden sonra, `( )` / `[ ]` içinde ya da bir map yazımının `{ }` parantezleri içinde alt satıra devam edebilir.
 - Bibo küçük konularda Python'dan daha rahattır: her değer koşul olabilir (`0`, `""`, `[]`, `{}` ve `null` yanlış sayılır), `+` metinle sayıyı birleştirir, `*` metni ve listeyi tekrarlar.
@@ -205,7 +209,7 @@ Python 3.10 veya üzeri gerekir.
 - Python 3.10 veya üzerinin kurulu olup olmadığını kontrol eder (`py -3` ya da `python`); yoksa python.org'u açan bir düğme gösterir;
 - Bibo'yu standart kütüphane, örnekler, Türkçe rehberler ve bu README ile birlikte `%LOCALAPPDATA%\Programs\Bibo` klasörüne çıkarır;
 - Bu klasörü kullanıcı PATH'ine ekler, böylece yeni bir terminalde `bibo` komutu çalışır;
-- Başlat menüsüne "Bibo" kısayolu koyar ve Windows Ayarlar → Yüklü uygulamalar listesine **Bibo Language 1.0.0** olarak kaydeder (`bibo` diye aratınca çıkar), Bibo ikonu ve çalışan bir kaldırma girdisiyle birlikte;
+- Başlat menüsüne bir "Bibo" klasörü koyar; içinde konsol (REPL), IDE, çevrimdışı kılavuz ve Python API belgeleri kısayolları bulunur. Windows Ayarlar → Yüklü uygulamalar listesine **Bibo Language 2.9.0** olarak kaydeder (`bibo` diye aratınca çıkar), Bibo ikonu ve çalışan bir kaldırma girdisiyle birlikte;
 - VS Code kuruluysa (stable ya da Insiders) Bibo eklentisini VS Code'a kurar; böylece `.bibo` dosyaları renklenir ve oynat düğmesiyle çalışır.
 
 Kurduktan sonra **yeni** bir terminal aç ve şunları çalıştır:
@@ -214,6 +218,9 @@ Kurduktan sonra **yeni** bir terminal aç ve şunları çalıştır:
 bibo --version
 bibo examples\hello.bibo
 bibo
+bibo docs
+bibo docs api
+bibo ide examples\hello.bibo
 ```
 
 Kurulum ayrıca `/S` (sessiz), `/D=<klasör>` (başka bir klasöre kur), `/NOPATH`, `/NOSTARTMENU`, `/NOREG` ve `/NOVSCODE` (PATH, kısayol, kayıt defteri ya da VS Code eklentisini atla) seçeneklerini kabul eder. Sessizce kaldırmak için `"%LOCALAPPDATA%\Programs\Bibo\uninstall.exe" /UNINSTALL /S` komutunu çalıştır. Sessiz kurulum başarısız olursa `%TEMP%\BiboSetup-error.log` dosyasına hata yazar ve 1 koduyla çıkar.
@@ -253,6 +260,14 @@ bibo.cmd
 
 # Testleri Bibo'nun kendi komutuyla çalıştır
 bibo.cmd test
+
+# Çevrimdışı kılavuz, terminal araması ve Python API belgeleri
+bibo.cmd docs
+bibo.cmd docs --search "yerel ffi"
+bibo.cmd docs api
+
+# Tkinter editör, kabuk, çalıştırma ve debugger
+bibo.cmd ide examples\hello.bibo
 
 # Hızlı arka ucun ürettiği Python kodunu yazdır
 bibo.cmd run --emit-python examples/hello.bibo
@@ -458,13 +473,18 @@ Bir şey ters giderse lexer, parser ya da motor bir `BiboSyntaxError` veya `Bibo
 Proje klasöründe:
 
 ```bash
-bibo test                                                  # 797 testin hepsi, ~1 dakika (pip ile kuruluysa)
+bibo test                                                  # 873 testin hepsi, ~1 dakika (pip ile kuruluysa)
 .\bibo.cmd test                                            # Windows'ta kurulum yapmadan aynı komut
 bibo new --list                                            # proje şablonları: cli, web, api, gui, game2d, game3d, mobile, ml
 bibo doctor                                                # isteğe bağlı paketler ve harici araçlar, kurulum ipuçlarıyla
 bibo build desktop myapp --dry-run                         # bir proje için PyInstaller komutunu göster
 bibo debug examples/hello.bibo                             # referans VM'de etkileşimli hata ayıklayıcı
 bibo profile examples/recursion.bibo                       # Bibo fonksiyonu başına çağrı ve süre (referans VM)
+bibo docs                                                  # çevrimdışı kılavuzu aramayla 127.0.0.1 üzerinde sun
+bibo docs --search debugger                                # kılavuzu terminalden ara
+bibo docs api                                              # bibo paketi için Python API başvurusu
+bibo ide examples/hello.bibo                               # Tkinter editör, kabuk, çalıştırma ve debugger
+python -m unittest tests.test_docs tests.test_ide tests.test_repl_tools  # kılavuz, IDE ve REPL araç testleri
 bibo test v06 -v                                           # map, try/catch, f-string, dosya testleri ...
 bibo test v07 -v                                           # hızlı arka uç, VM eşdeğerliği, sıra, rastgele ifadeler, CLI
 bibo test v08 -v                                           # web handle/sunucu, şablon, JSON, defter, fetch

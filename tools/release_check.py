@@ -62,6 +62,16 @@ EXPECTED_FILES = [
     "docs/tr/proje-araclari.md",
     "docs/debug-profile.md",
     "docs/tr/hata-ayiklama-profiler.md",
+    "docs/offline-docs.md",
+    "docs/tr/cevrimdisi-kilavuz.md",
+    "docs/ide.md",
+    "docs/tr/ide.md",
+    "bibo/ide_ui.py",
+    "bibo/assets/bibo.ico",
+    "bibo/assets/logo-96.png",
+    "docs/performance-plan.md",
+    "docs/tr/performans-plani.md",
+    "tools/benchmarks/compare_results.py",
     "docs/platform-roadmap.md",
     "docs/tr/platform-yol-haritasi.md",
     "docs/github/release-v2.9.0-tr.md",
@@ -308,7 +318,7 @@ def main(argv: list[str] | None = None) -> int:
     match = re.search(r"yaklaşık ([\d.]+) satır", read("README.tr.md"))
     check.ok(match is not None and int(match.group(1).replace(".", "")) == rounded, f"README.tr.md Python line count is about {rounded}")
     check.ok(
-        len(py_files) == 33 and "thirty-three small Python files" in readme and "otuz üç küçük Python dosyası" in read("README.tr.md"),
+        len(py_files) == 38 and "thirty-eight small Python files" in readme and "otuz sekiz küçük Python dosyası" in read("README.tr.md"),
         f"READMEs name the {len(py_files)} core Python files correctly",
         f"bibo/*.py={len(py_files)}",
     )
@@ -367,8 +377,13 @@ def main(argv: list[str] | None = None) -> int:
         files = listed.stdout.splitlines() if listed.returncode == 0 else []
     else:
         files = []
-    sensitive = ["un" + "alm", "One" + "Drive", "axdesh3" + "@" + "gmail", "ghp" + "_", "github" + "_pat_"]
-    pattern = re.compile("|".join(re.escape(item) for item in sensitive))
+    sensitive = ["un" + "alm", "axdesh3" + "@" + "gmail", "ghp" + "_", "github" + "_pat_"]
+    # Documentation names the sync service. Flag local paths and account names.
+    private_path = (
+        r"(?i:[\\/]OneDrive(?=\W|$)|OneDrive(?:[\\/]| - )|"
+        r"[a-z]:[\\/]+Users[\\/]+(?!(?:me|you)[\\/])[\w.-]+)"
+    )
+    pattern = re.compile("|".join([private_path, *map(re.escape, sensitive)]))
     leaks = []
     for name in files:
         path = ROOT / name

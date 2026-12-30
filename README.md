@@ -11,11 +11,15 @@
 
 Bibo is a small programming language written from scratch in Python. I started it to learn how programming languages work, and I am growing it in public one version at a time.
 
-The implementation is about 19,700 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a reference stack VM, a fast Python backend, `web` and `sqlite` standard library engines, a template engine, a language server, a formatter, a REPL and a module loader. The standard library has ten core modules written in Bibo (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`) plus `py` for Python interoperability ([docs/python-interop.md](docs/python-interop.md)), `process` for external programs and `net` for sockets and TLS ([docs/process-net.md](docs/process-net.md)), `native` for calling C libraries ([docs/native-ffi.md](docs/native-ffi.md)), `gui`, `media` and `game` for desktop widgets, audio/video and game math ([docs/gui-media-game.md](docs/gui-media-game.md)), and `numeric` for arrays, linear algebra and small ML helpers ([docs/numeric-ml.md](docs/numeric-ml.md)). The test suite has 797 tests. Runtime benchmarks cover memory, web, templates and SQLite with a noise-robust performance gate in CI. The VS Code extension in `tools/vscode/` has its own 16 Node.js checks, 4 fake-host activation checks and a real VS Code Extension Host test.
+The implementation is about 28,700 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a reference stack VM, a fast Python backend, `web` and `sqlite` standard library engines, a template engine, a language server, a formatter, a REPL, an offline manual and Python API docs browser, a Visual Studio-inspired Tkinter IDE and a module loader. The standard library has ten core modules written in Bibo (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`) plus `py` for Python interoperability ([docs/python-interop.md](docs/python-interop.md)), `process` for external programs and `net` for sockets and TLS ([docs/process-net.md](docs/process-net.md)), `native` for calling C libraries ([docs/native-ffi.md](docs/native-ffi.md)), `gui`, `media` and `game` for desktop widgets, audio/video and game math ([docs/gui-media-game.md](docs/gui-media-game.md)), and `numeric` for arrays, linear algebra and small ML helpers ([docs/numeric-ml.md](docs/numeric-ml.md)). The test suite has 873 tests. Runtime benchmarks cover memory, web, templates and SQLite with a noise-robust performance gate in CI. The VS Code extension in `tools/vscode/` has its own 16 Node.js checks, 4 fake-host activation checks and a real VS Code Extension Host test.
 
 **Current version: v2.9.0** is the latest release. It is a backward-compatible minor release that rolls up the platform work from the v2.3.0 to v2.9.0 milestones: Python interoperability through `py`; `process`, `net` and a production `web.serve` with TLS, parallel requests, workers, keep-alive and graceful shutdown; `native` FFI with a C shim template and a driver control tool example; desktop widgets, WAV audio, FFmpeg video and game math through `gui`, `media` and `game`; small machine learning with `numeric` (python, numpy and torch backends); project templates, environment checks and desktop/mobile packaging through `bibo new`, `bibo doctor` and `bibo build`; and a VM debugger, function profiler and 38-seed fuzz corpus through `bibo debug`, `bibo profile` and `tools/fuzz.py`. The test suite has 797 tests and VS Code extension 0.8.0 is unchanged. See [CHANGELOG.md](CHANGELOG.md), the [v2.9.0 release notes](docs/github/release-v2.9.0.md) and the [versioning policy](docs/versioning.md).
 
 **Platform work included in v2.9.0:** the `py` module lets Bibo programs use Tkinter, pygame, Pillow, NumPy, `ctypes` and other installed packages; `process` runs external tools such as FFmpeg and Buildozer; `net` adds TCP, UDP and TLS sockets; `native` calls C libraries through structures, pointers, arrays, buffers, callbacks and raw memory; `gui` wraps Tkinter widgets, `media` handles WAV audio and FFmpeg processes, `game` provides vectors, matrices and a fixed-timestep loop, `math` gains trigonometric functions, `numeric` adds python/numpy/torch array backends with `matmul`, `softmax` and `gradient_step`; `bibo new` creates projects from eight templates (`cli`, `web`, `api`, `gui`, `game2d`, `game3d`, `mobile`, `ml`), `bibo doctor` reports optional packages and external tools with install hints, and `bibo build desktop|mobile` plans or runs PyInstaller, Buildozer and Briefcase packages ([docs/project-tools.md](docs/project-tools.md)); `bibo debug` steps through programs on the reference VM with breakpoints, `step`/`next`/`continue`, variable inspection and backtraces, `bibo profile` reports calls and time per Bibo function on the VM, and the differential fuzzer corpus grew to 38 seeds ([docs/debug-profile.md](docs/debug-profile.md)); and `web.serve` accepts an options map for a production mode with TLS, parallel request handling, multi-process workers, HTTP/1.1 keep-alive, request timeouts, proxy headers, graceful shutdown and a `web.wsgi` callable handle (`tools/bench_web.py` measures throughput). See [docs/python-interop.md](docs/python-interop.md), [docs/process-net.md](docs/process-net.md), [docs/native-ffi.md](docs/native-ffi.md), [docs/gui-media-game.md](docs/gui-media-game.md), [docs/numeric-ml.md](docs/numeric-ml.md), [docs/web.md](docs/web.md) and the [platform roadmap](docs/platform-roadmap.md).
+
+**Performance work after v2.9.0 (unreleased):** lazy CLI and `web` imports (launcher startup back to CPython parity), fast codegen paths for `append`, `pop`, `len`, `str` and `type` with direct string and integer comparisons, a bounded bytecode cache for imported Bibo modules, template parse/expression/merge caches with direct dotted-path lookups, fast SQLite row maps and thin library checks, fused VM opcodes for closure list indexing and constant-left binary expressions, and a benchmark comparison tool. See [docs/performance-plan.md](docs/performance-plan.md) for the plan, baseline, targets and slice results.
+
+**Docs and IDE tools on main (unreleased):** `bibo docs` serves the Markdown guides and READMEs offline on 127.0.0.1 with Turkish-aware search, tables of contents, responsive light/dark styling and a static HTML export (`bibo docs --build DIR`); `bibo docs --search QUERY` searches from a terminal and `bibo docs api [module]` opens local Python API pages for the `bibo` package modules on the same loopback server. `bibo ide [file.bibo] [--folder DIR]` is a dark, Visual Studio-inspired Tkinter workspace with the official Bibo logo in the window icon, top bar, Welcome page, Docs view and About dialog: custom menu bar and toolbar, activity bar, New Project that creates `Documents/Bibo/<name>/main.bibo` and opens it, Explorer with lazy folder tree, inline file/folder creation, rename and delete, and function Outline, project-wide search, Ctrl+P quick open, multi-tab editor with line numbers, minimap, bracket matching, auto-indent, find/replace, comment toggle and zoom, dark Problems table, Output panel, Debug Console, integrated Terminal (Bibo REPL), and a debugger that runs to the first breakpoint with a floating debug toolbar, gutter breakpoints and step/continue controls. `bibo repl` is the explicit REPL entry with `:help`, `:vars`, `:quit` and readline completion. See [docs/offline-docs.md](docs/offline-docs.md) and [docs/ide.md](docs/ide.md).
 
 Version labels such as v0.10.0 and v0.12.0 elsewhere in the repository are historical: they mark the release that introduced a web feature, the old release notes in `docs/github/` and the benchmark files kept for comparison. They are not the current version. v2.9.0 includes all of those features, and the latest benchmark results are in `tools/benchmarks/results/v1.0.0-python.json` and `v1.0.0-vm.json`. The VS Code extension is versioned separately (0.8.0); the language and installer report `2.9.0`.
 
@@ -43,7 +47,7 @@ Bibo does not have Python's ecosystem, but through its launcher the fast backend
 
 I am building Bibo to learn how languages are made, so the code is kept small enough to read from start to finish. A few choices follow from that goal:
 
-- The implementation is thirty-three small Python files with plain code and no parser generator.
+- The implementation is thirty-eight small Python files with plain code and no parser generator.
 - The standard library is written in Bibo itself (`bibo/lib/`), so it uses the same engines as your programs and doubles as reading material; only the low-level `web` and `sqlite` helpers use Python's standard library.
 - Blocks use `{ }` only, so indentation does not matter. A line can continue on the next line after an operator, inside `( )` / `[ ]` or inside a map literal.
 - Bibo is less strict than Python in small ways: any value can be a condition (`0`, `""`, `[]`, `{}` and `null` count as false), `+` joins text with numbers, and `*` repeats text and lists.
@@ -204,7 +208,7 @@ Download `BiboSetup.exe` from the [latest release](https://github.com/axdeshwid/
 - checks whether Python 3.10 or newer is available (`py -3` or `python`) and offers a button to open python.org if it is missing;
 - extracts Bibo to `%LOCALAPPDATA%\Programs\Bibo`, including the standard library, examples, Turkish guides and this README;
 - adds that folder to your user PATH, so `bibo` works in a new terminal window;
-- creates a "Bibo" shortcut in the Start Menu and registers **Bibo Language 1.0.0** in Windows Settings -> Installed apps (search for `bibo`), with the Bibo icon and a working uninstall entry;
+- creates a "Bibo" folder in the Start Menu with shortcuts for the console (REPL), the IDE, the offline manual and the Python API docs, and registers **Bibo Language 2.9.0** in Windows Settings -> Installed apps (search for `bibo`), with the Bibo icon and a working uninstall entry;
 - installs the Bibo extension into VS Code when VS Code is found (stable or Insiders), so `.bibo` files get syntax highlighting and a play button.
 
 Open a **new** terminal after installing, then run:
@@ -213,6 +217,9 @@ Open a **new** terminal after installing, then run:
 bibo --version
 bibo examples\hello.bibo
 bibo
+bibo docs
+bibo docs api
+bibo ide examples\hello.bibo
 ```
 
 The installer also takes `/S` (silent), `/D=<folder>` (install somewhere else), `/NOPATH`, `/NOSTARTMENU`, `/NOREG` and `/NOVSCODE` (skip PATH, shortcut, registry or the VS Code extension). To remove it silently, run `"%LOCALAPPDATA%\Programs\Bibo\uninstall.exe" /UNINSTALL /S`. If a silent install fails, it writes `%TEMP%\BiboSetup-error.log` and exits with code 1.
@@ -252,6 +259,14 @@ bibo.cmd
 
 # Run the test suite with Bibo's own command
 bibo.cmd test
+
+# Offline manual, terminal search and Python API docs
+bibo.cmd docs
+bibo.cmd docs --search "native ffi"
+bibo.cmd docs api
+
+# Tkinter editor, shell, runner and debugger
+bibo.cmd ide examples\hello.bibo
 
 # Print the Python code generated by the fast backend
 bibo.cmd run --emit-python examples/hello.bibo
@@ -401,6 +416,8 @@ Bibo/
 │   └── lib/             # standard library written in Bibo (10 modules)
 ├── docs/
 │   ├── web.md           # web module guide (English)
+│   ├── offline-docs.md  # bibo docs, search, static export and bibo docs api
+│   ├── ide.md           # Visual Studio-inspired Bibo IDE: editor, Explorer, search, terminal, linter, debugger
 │   ├── website.md       # the Bibo-built website and how to add a release
 │   ├── examples.md      # every example with its code and output
 │   ├── comparisons.md   # speed and ease comparison hub (English)
@@ -409,7 +426,7 @@ Bibo/
 │   ├── github/          # drafts for repository settings, releases and posts
 │   └── tr/              # Turkish guides (getting started, testing, examples, web, comparison)
 ├── examples/            # sample Bibo programs (examples/web/ for web apps)
-├── tests/               # automated tests: test_bibo.py, test_v06.py to test_v12.py, test_website.py
+├── tests/               # automated tests: test_bibo.py, test_v06.py ... test_v210.py, test_docs.py, test_ide.py, test_repl_tools.py, test_website.py
 ├── tools/
 │   ├── benchmarks/      # speed comparisons, programs and JSON results
 │   ├── installer/       # BiboSetup.cs (Windows installer source)
@@ -457,12 +474,17 @@ When something goes wrong, the lexer, parser or engine raises a `BiboSyntaxError
 From the project root:
 
 ```bash
-bibo test                                                  # all 797 tests, about a minute
+bibo test                                                  # all 873 tests, about a minute
 bibo new --list                                            # project templates: cli, web, api, gui, game2d, game3d, mobile, ml
 bibo doctor                                                # optional packages and external tools with install hints
 bibo build desktop myapp --dry-run                         # show the PyInstaller command for a project
 bibo debug examples/hello.bibo                             # interactive debugger on the reference VM
 bibo profile examples/recursion.bibo                       # calls and time per Bibo function (reference VM)
+bibo docs                                                  # serve the offline manual with search on 127.0.0.1
+bibo docs --search debugger                                # search the manual from the terminal
+bibo docs api                                              # Python API reference for the bibo package
+bibo ide examples/hello.bibo                               # Tkinter editor, shell, runner and debugger
+python -m unittest tests.test_docs tests.test_ide tests.test_repl_tools  # manual, IDE and REPL tool tests
 bibo test v06 -v                                           # tests for maps, try/catch, f-strings, files ...
 bibo test v07 -v                                           # fast backend, VM parity, eval order, fuzzing, CLI options
 bibo test v08 -v                                           # web handle/server, templates, JSON, guestbook, fetch

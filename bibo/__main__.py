@@ -11,7 +11,6 @@ Usage:
 
 import os
 import sys
-from pathlib import Path
 
 from . import __version__
 from .errors import BiboError, BiboExit, format_error
@@ -32,9 +31,11 @@ Usage:
   bibo debug [--break LINE] <file.bibo>  Step through a program on the reference VM
   bibo profile [--sort S] [--limit N] [--json] <file.bibo>
                                          Report calls and time per function (reference VM)
+  bibo docs [options]                    Browse, search or export the offline manual (docs api: Python API)
+  bibo ide [file.bibo]                   Open the Tkinter editor, shell, runner and debugger
+  bibo repl                              Start the interactive shell (REPL); 'bibo' with no arguments does the same
   bibo --vm <file.bibo> [arguments...]   Run with the reference stack VM
   bibo --emit-python <file.bibo>         Print the generated Python code and exit
-  bibo                                   Start the interactive shell (REPL)
   bibo --version                         Show the version
   bibo --help                            Show this help message
 
@@ -408,6 +409,8 @@ Desktop builds use PyInstaller; mobile builds use Buildozer (default) or Briefca
 
 
 def _run_new_command(arguments: list[str]) -> int:
+    from pathlib import Path
+
     from .devtools import KIND_DESCRIPTIONS, KINDS, create_project
 
     if not arguments:
@@ -464,6 +467,8 @@ def _run_doctor_command(arguments: list[str]) -> int:
 
 
 def _run_build_command(arguments: list[str]) -> int:
+    from pathlib import Path
+
     from .devtools import build_desktop, build_mobile
 
     if not arguments:
@@ -573,6 +578,8 @@ def _read_script_file(first: str) -> "tuple[str | None, str | None]":
 
 
 def _run_debug_command(arguments: list[str]) -> int:
+    from pathlib import Path
+
     from .debugger import debug_program
 
     initial_breakpoints: list[int] = []
@@ -649,6 +656,8 @@ def _run_debug_command(arguments: list[str]) -> int:
 
 
 def _run_profile_command(arguments: list[str]) -> int:
+    from pathlib import Path
+
     from .debugger import profile_program
 
     as_json = False
@@ -776,6 +785,30 @@ def main(argv: list[str] | None = None) -> int:
         return _run_debug_command(args[1:])
     if args[0] == "profile":
         return _run_profile_command(args[1:])
+    if args[0] == "docs":
+        from .manual import run_docs_command
+
+        return run_docs_command(args[1:])
+    if args[0] == "ide":
+        from .ide import run_ide
+
+        return run_ide(args[1:])
+    if args[0] == "repl":
+        from .repl import REPL_USAGE, run_repl
+
+        repl_arguments = args[1:]
+        if repl_arguments:
+            if repl_arguments[0] in ("-h", "--help"):
+                print(REPL_USAGE, end="")
+                return 0
+            print(f"Error: unknown option for 'bibo repl': {repl_arguments[0]}", file=sys.stderr)
+            print(REPL_USAGE, file=sys.stderr)
+            return 2
+        try:
+            return run_repl()
+        except KeyboardInterrupt:
+            print()
+            return 0
     if args[0] in ("run", "serve"):
         args = args[1:]
         if not args:
