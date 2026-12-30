@@ -260,6 +260,15 @@ class IdeHelperTests(unittest.TestCase):
         self.assertEqual(cli("ide", "a.bibo", "b.bibo").returncode, 2)
 
 
+def _process_events(root):
+    """Give Tk a bounded event turn even when Aqua keeps posting redraws."""
+    import tkinter as tk
+
+    done = tk.BooleanVar(master=root)
+    root.after(20, done.set, True)
+    root.wait_variable(done)
+
+
 class IdeGuiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -299,11 +308,10 @@ class IdeGuiTests(unittest.TestCase):
     def pump(root, condition=lambda: True, timeout: float = 15.0) -> bool:
         deadline = time.time() + timeout
         while time.time() < deadline:
-            root.update()
+            _process_events(root)
             if condition():
                 return True
-            time.sleep(0.02)
-        root.update()
+        _process_events(root)
         return bool(condition())
 
     def project(self) -> tuple[tempfile.TemporaryDirectory[str], Path, Path]:
@@ -321,7 +329,7 @@ class IdeGuiTests(unittest.TestCase):
     def test_tabs_editor_outline_minimap_and_save(self):
         _folder, root_dir, main = self.project()
         root, ide = self.make_ide(initial_path=main)
-        root.update()
+        _process_events(root)
         self.pump(root, lambda: bool(ide.doc and ide.doc.outline_items))
         self.assertEqual(root.title(), "main.bibo - Bibo IDE")
         self.assertEqual([item.label for item in ide.editor_tabs.items], ["main.bibo"])
@@ -335,16 +343,16 @@ class IdeGuiTests(unittest.TestCase):
 
         util = root_dir / "src" / "util.bibo"
         self.assertTrue(ide.load_file(util))
-        root.update()
+        _process_events(root)
         self.pump(root, lambda: ide.doc is not None and ide.doc.path == util.resolve() and bool(ide.doc.outline_items))
         self.assertEqual([item.label for item in ide.editor_tabs.items], ["main.bibo", "util.bibo"])
         self.assertEqual([item.name for item in ide.outline_items], ["square"])
         self.assertTrue(ide.load_file(main))
-        root.update()
+        _process_events(root)
         self.assertEqual(len(ide.doc_order), 2)
         self.assertEqual(ide.doc.path, main.resolve())
         self.assertTrue(ide.close_document(ide.doc_order[1]))
-        root.update()
+        _process_events(root)
         self.assertEqual([item.label for item in ide.editor_tabs.items], ["main.bibo"])
 
         # Editor features on the active document.
@@ -378,7 +386,7 @@ class IdeGuiTests(unittest.TestCase):
         ide._set_text("x = 1\n")
         ide.dirty = False
         ide.text.insert("end", "y = 2\n")
-        root.update()
+        _process_events(root)
         self.assertTrue(ide.dirty)
         self.assertIn("*", root.title())
         self.assertTrue(ide.editor_tabs.items[0].dirty)
@@ -387,7 +395,7 @@ class IdeGuiTests(unittest.TestCase):
         self.assertEqual(main.read_text(encoding="utf-8"), "x = 1\ny = 2\n")
         # Closing the last editor returns to the Welcome page.
         self.assertTrue(ide.close_document())
-        root.update()
+        _process_events(root)
         self.assertEqual([item.label for item in ide.editor_tabs.items], ["Start"])
         self.assertEqual(ide.welcome_frame.winfo_manager(), "pack")
         self.assertEqual(root.title(), "Bibo IDE")
@@ -395,7 +403,7 @@ class IdeGuiTests(unittest.TestCase):
     def test_find_quick_open_lint_format_and_save_as(self):
         _folder, root_dir, main = self.project()
         root, ide = self.make_ide(initial_path=main)
-        root.update()
+        _process_events(root)
         self.pump(root, lambda: ide.doc is not None and bool(ide.doc.outline_items))
 
         # Find and replace inside the active buffer.
@@ -403,12 +411,12 @@ class IdeGuiTests(unittest.TestCase):
         self.assertTrue(ide.find_bar.visible)
         ide.find_bar.find_var.set("a + b")
         ide.find_bar._find(True)
-        root.update()
+        _process_events(root)
         self.assertEqual(ide.text.get("sel.first", "sel.last"), "a + b")
         self.assertTrue(ide.text.tag_ranges("searchhit"))
         ide.find_bar.replace_var.set("total")
         ide.find_bar._replace_all()
-        root.update()
+        _process_events(root)
         self.assertIn("return total", ide._get_text())
         ide._close_find()
         self.assertFalse(ide.find_bar.visible)
@@ -416,7 +424,7 @@ class IdeGuiTests(unittest.TestCase):
         # Lint warnings and syntax errors populate the Problems panel.
         ide._set_text("import math\nx = 1\nprint(x)\n")
         ide.check_problems()
-        root.update()
+        _process_events(root)
         self.assertEqual([p.code for p in ide.problems], ["W001"])
         self.assertEqual(ide.problem_lines, {1: "warning"})
         self.assertEqual(ide.problems_status_var.get(), "1 problem(s) found.")
@@ -427,23 +435,23 @@ class IdeGuiTests(unittest.TestCase):
         self.assertEqual(str(ide.problems_tree.item(row, "values")[2]), "1")
         ide.problems_tree.selection_set(row)
         ide._on_problem_activate()
-        root.update()
+        _process_events(root)
         self.assertEqual(ide.text.index("insert"), "1.0")
 
         ide._set_text("fn (\n")
         ide.check_problems()
-        root.update()
+        _process_events(root)
         self.assertEqual([p.severity for p in ide.problems], ["error"])
         self.assertEqual(ide.problems_tree.item(ide.problems_tree.get_children()[0], "values")[3], "E001")
         ide.format_code()
-        root.update()
+        _process_events(root)
         self.assertEqual(ide._get_text(), "fn (\n")
         self.assertEqual(ide.problems[0].severity, "error")
 
         ide._set_text("x=1\n")
-        root.update()
+        _process_events(root)
         ide.format_code()
-        root.update()
+        _process_events(root)
         self.assertEqual(ide._get_text(), "x = 1\n")
         self.assertEqual(ide.problems, [])
         self.assertEqual(ide.problems_status_var.get(), "No problems found.")
@@ -455,12 +463,12 @@ class IdeGuiTests(unittest.TestCase):
         self.assertEqual(len(ide.quick_open._filtered), 1)
         self.assertIn("util.bibo", ide.quick_open._filtered[0][0])
         ide.quick_open._choose()
-        root.update()
+        _process_events(root)
         self.assertEqual(ide.doc.path, (root_dir / "src" / "util.bibo").resolve())
 
         # Save As for a new untitled file.
         ide.new_file("print(1)\n")
-        root.update()
+        _process_events(root)
         self.assertEqual(ide.doc.title, "Untitled-1")
         target = root_dir / "saved.bibo"
         with mock.patch.object(ide.filedialog, "asksaveasfilename", return_value=str(target)):
@@ -472,7 +480,7 @@ class IdeGuiTests(unittest.TestCase):
     def test_run_debug_terminal_and_panels(self):
         _folder, root_dir, main = self.project()
         root, ide = self.make_ide(initial_path=main)
-        root.update()
+        _process_events(root)
         self.pump(root, lambda: bool(ide.doc and ide.doc.outline_items))
 
         ide.run_program()
@@ -502,7 +510,7 @@ class IdeGuiTests(unittest.TestCase):
         # Integrated terminal (Bibo REPL child process).
         self.assertTrue(self.pump(root, lambda: "bibo> " in ide.shell_text.get("1.0", "end"), timeout=15))
         ide.show_panel("terminal")
-        root.update()
+        _process_events(root)
         self.assertEqual(ide.current_panel_tab, "terminal")
         ide.shell_entry.insert(0, "print(6 * 7)")
         ide._shell_send()
@@ -510,17 +518,17 @@ class IdeGuiTests(unittest.TestCase):
         self.assertIn("print(6 * 7)", ide.shell_text.get("1.0", "end"))
         self.assertEqual(ide._shell_history, ["print(6 * 7)"])
         ide.toggle_panel()
-        root.update()
+        _process_events(root)
         self.assertFalse(ide.panel_visible)
         self.assertEqual(ide.bottom_container.winfo_manager(), "")
         ide.toggle_panel()
-        root.update()
+        _process_events(root)
         self.assertTrue(ide.panel_visible)
         self.assertEqual(ide.bottom_container.winfo_manager(), "grid")
 
         # Debugging: starts, runs to the breakpoint automatically and stops there.
         ide.load_file(main)
-        root.update()
+        _process_events(root)
         ide.jump_to(5, 1)
         ide.toggle_breakpoint()
         self.assertEqual(ide.breakpoints, {5})
@@ -557,7 +565,7 @@ class IdeGuiTests(unittest.TestCase):
     def test_explorer_search_menus_sidebar_and_unsaved_flow(self):
         _folder, root_dir, main = self.project()
         root, ide = self.make_ide(initial_folder=root_dir)
-        root.update()
+        _process_events(root)
         self.pump(root, lambda: False, 0.2)
         self.assertEqual([item.label for item in ide.editor_tabs.items], ["Start"])
         self.assertEqual(ide.welcome_frame.winfo_manager(), "pack")
@@ -573,7 +581,7 @@ class IdeGuiTests(unittest.TestCase):
         self.assertIn("main.bibo", src_children)
         ide.project_tree.selection_set(src_children["main.bibo"])
         ide._on_tree_activate()
-        root.update()
+        _process_events(root)
         self.assertEqual(ide.doc.path, main.resolve())
         self.assertEqual(ide.welcome_frame.winfo_manager(), "")
 
@@ -581,14 +589,14 @@ class IdeGuiTests(unittest.TestCase):
         ide.show_sidebar_view("search")
         ide.search_entry.insert(0, "return")
         ide._run_search_view()
-        root.update()
+        _process_events(root)
         self.assertEqual(len(ide.search_tree.get_children()), 2)
         self.assertIn("results in 2 files", ide.search_status.cget("text"))
         first_file = ide.search_tree.get_children()[0]
         first_match = ide.search_tree.get_children(first_file)[0]
         ide.search_tree.selection_set(first_match)
         ide._on_search_result_activate()
-        root.update()
+        _process_events(root)
         self.assertIsNotNone(ide.doc)
         self.assertIn(ide.doc.path.name, ("main.bibo", "util.bibo"))
 
@@ -600,17 +608,17 @@ class IdeGuiTests(unittest.TestCase):
         ide.show_sidebar_view("explorer")
         self.assertEqual(ide.current_sidebar, "explorer")
         ide.toggle_sidebar()
-        root.update()
+        _process_events(root)
         self.assertFalse(ide.sidebar_visible)
         self.assertEqual(ide.sidebar.winfo_manager(), "")
         ide.toggle_sidebar()
-        root.update()
+        _process_events(root)
         self.assertEqual(ide.sidebar.winfo_manager(), "grid")
         self.assertIn("Run Active File", [item.label for item in ide._make_menu_items("Run")])
         self.assertIn("Debug on VM", [item.label for item in ide._make_menu_items("Run")])
         self.assertIn("Toggle Side Bar", [item.label for item in ide._make_menu_items("View")])
         ide._open_menu("File", ide.menu_buttons["File"])
-        root.update()
+        _process_events(root)
         self.assertIsNotNone(ide.popup_menu.window)
         ide.popup_menu.close()
         self.assertIsNone(ide.popup_menu.window)
@@ -627,7 +635,7 @@ class IdeGuiTests(unittest.TestCase):
         self.assertEqual(ide.welcome_frame.winfo_manager(), "pack")
 
         self.assertTrue(ide.load_file(main))
-        root.update()
+        _process_events(root)
         ide._set_text("saved by dialog\n")
         ide.dirty = True
         with mock.patch("bibo.ide.ui.show_dialog", return_value="save"):
@@ -638,7 +646,7 @@ class IdeGuiTests(unittest.TestCase):
     def test_explorer_creates_renames_and_deletes_files(self):
         _folder, root_dir, main = self.project()
         root, ide = self.make_ide(initial_path=main)
-        root.update()
+        _process_events(root)
         project = ide.project_folder
         self.assertEqual(project, main.parent.resolve())
 
@@ -650,7 +658,7 @@ class IdeGuiTests(unittest.TestCase):
         ide._inline_entry.delete(0, "end")
         ide._inline_entry.insert(0, "fresh")
         ide._commit_inline_entry()
-        root.update()
+        _process_events(root)
         fresh = project / "fresh.bibo"
         self.assertTrue(fresh.is_file())
         self.assertIsNone(ide._inline_entry)
@@ -659,21 +667,21 @@ class IdeGuiTests(unittest.TestCase):
         self.assertTrue(ide.project_tree.exists(str(fresh.resolve())))
         self.assertIn("Created file fresh.bibo", ide.status_left_var.get())
         self.assertTrue(ide.close_document())
-        root.update()
+        _process_events(root)
 
         # Header action: new folder, then a new file inside that folder.
         ide.new_folder_in_explorer()
         self.assertIsNotNone(ide._inline_entry)
         ide._inline_entry.insert(0, "notes")
         ide._commit_inline_entry()
-        root.update()
+        _process_events(root)
         notes = project / "notes"
         self.assertTrue(notes.is_dir())
         self.assertIn("Created folder notes", ide.status_left_var.get())
         ide.new_file_in_explorer(notes)
         ide._inline_entry.insert(0, "inside.bibo")
         ide._commit_inline_entry()
-        root.update()
+        _process_events(root)
         inside = notes / "inside.bibo"
         self.assertTrue(inside.is_file())
         self.assertEqual(ide.doc.path, inside.resolve())
@@ -684,7 +692,7 @@ class IdeGuiTests(unittest.TestCase):
         ide.new_file_in_explorer(notes)
         ide._inline_entry.insert(0, "cancelled.bibo")
         ide._cancel_inline_entry()
-        root.update()
+        _process_events(root)
         self.assertFalse((notes / "cancelled.bibo").exists())
         self.assertIsNone(ide._inline_entry)
 
@@ -694,12 +702,12 @@ class IdeGuiTests(unittest.TestCase):
         ide._inline_entry.insert(0, "bad/name")
         with mock.patch("bibo.ide.ui.show_dialog", return_value="ok"):
             ide._commit_inline_entry()
-        root.update()
+        _process_events(root)
         self.assertIsNotNone(ide._inline_entry)
         self.assertIsNotNone(ide._inline_state)
         self.assertIn("Explorer:", ide.status_left_var.get())
         ide._cancel_inline_entry()
-        root.update()
+        _process_events(root)
 
         # Rename a file: the open document and tab follow the new path.
         ide.rename_in_explorer(inside)
@@ -708,7 +716,7 @@ class IdeGuiTests(unittest.TestCase):
         ide._inline_entry.delete(0, "end")
         ide._inline_entry.insert(0, "renamed")
         ide._commit_inline_entry()
-        root.update()
+        _process_events(root)
         renamed = notes / "renamed.bibo"
         self.assertFalse(inside.exists())
         self.assertTrue(renamed.is_file())
@@ -722,7 +730,7 @@ class IdeGuiTests(unittest.TestCase):
         ide._inline_entry.delete(0, "end")
         ide._inline_entry.insert(0, "docs")
         ide._commit_inline_entry()
-        root.update()
+        _process_events(root)
         docs = project / "docs"
         self.assertFalse(notes.exists())
         self.assertTrue((docs / "renamed.bibo").is_file())
@@ -735,7 +743,7 @@ class IdeGuiTests(unittest.TestCase):
         self.assertTrue((docs / "renamed.bibo").is_file())
         with mock.patch("bibo.ide.ui.show_dialog", return_value="delete"):
             ide.delete_in_explorer(docs / "renamed.bibo")
-        root.update()
+        _process_events(root)
         self.assertFalse((docs / "renamed.bibo").exists())
         labels = [item.label for item in ide.editor_tabs.items]
         self.assertNotIn("renamed.bibo", labels)
@@ -743,12 +751,12 @@ class IdeGuiTests(unittest.TestCase):
         self.assertEqual(ide.doc.path, main.resolve())
         with mock.patch("bibo.ide.ui.show_dialog", return_value="delete"):
             ide.delete_in_explorer(docs)
-        root.update()
+        _process_events(root)
         self.assertFalse(docs.exists())
 
         # Context menu opens on empty space and the File menu has project creation entries.
         ide._on_tree_context_menu(SimpleNamespace(x=5, y=5, x_root=100, y_root=100))
-        root.update()
+        _process_events(root)
         self.assertIsNotNone(ide.popup_menu.window)
         ide.popup_menu.close()
         file_labels = [item.label for item in ide._make_menu_items("File")]
@@ -759,7 +767,7 @@ class IdeGuiTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             projects_root = Path(folder) / "Bibo"
             root, ide = self.make_ide()
-            root.update()
+            _process_events(root)
             calls: dict[str, object] = {}
             choice: dict[str, object] = {"result": None}
 
@@ -781,7 +789,7 @@ class IdeGuiTests(unittest.TestCase):
 
                 # Save As on an untitled buffer starts in the projects folder and adopts it.
                 ide.new_file("print(1)\n")
-                root.update()
+                _process_events(root)
                 seen: dict[str, str] = {}
 
                 def fake_save(**kwargs):
@@ -790,14 +798,14 @@ class IdeGuiTests(unittest.TestCase):
 
                 with mock.patch.object(ide.filedialog, "asksaveasfilename", side_effect=fake_save):
                     self.assertTrue(ide.save_file())
-                root.update()
+                _process_events(root)
                 self.assertEqual(Path(seen["initialdir"]), projects_root)
                 self.assertEqual(ide.project_folder, projects_root.resolve())
                 self.assertTrue((projects_root / "untitled.bibo").is_file())
 
                 # Cancel in the New Project dialog creates nothing; the validator rejects bad names.
                 ide.new_project()
-                root.update()
+                _process_events(root)
                 self.assertFalse((projects_root / "ilk-projem").exists())
                 validator = calls["validator"]
                 self.assertEqual(calls["title"], "New Project")
@@ -810,7 +818,7 @@ class IdeGuiTests(unittest.TestCase):
                 # New Project creates <root>/<name>/main.bibo and opens it.
                 choice["result"] = "ilk-projem"
                 ide.new_project()
-                root.update()
+                _process_events(root)
                 project = projects_root / "ilk-projem"
                 self.assertTrue((project / "main.bibo").is_file())
                 self.assertIn("Hello, Bibo!", (project / "main.bibo").read_text(encoding="utf-8"))
@@ -823,7 +831,7 @@ class IdeGuiTests(unittest.TestCase):
 
                 # Open Projects Folder switches the workspace back to the projects root.
                 ide.open_projects_folder()
-                root.update()
+                _process_events(root)
                 self.assertEqual(ide.project_folder, projects_root.resolve())
                 self.assertTrue(ide.project_tree.exists(str(project.resolve())))
                 self.assertIn("main.bibo", [item.label for item in ide.editor_tabs.items])
@@ -831,14 +839,14 @@ class IdeGuiTests(unittest.TestCase):
     def test_folder_state_and_zoom(self):
         _folder, root_dir, main = self.project()
         root, ide = self.make_ide(initial_path=main)
-        root.update()
+        _process_events(root)
         initial_size = ide.editor_font_size
         ide.change_font_size(2)
         self.assertEqual(ide.editor_font_size, initial_size + 2)
         ide.reset_font_size()
         self.assertEqual(ide.editor_font_size, 10)
         self.assertTrue(ide.load_file(main))
-        root.update()
+        _process_events(root)
         # Overwrite protection for close flow is handled elsewhere; direct close is silent.
         ide.close()
 
