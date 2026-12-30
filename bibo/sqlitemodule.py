@@ -92,15 +92,11 @@ def builtin_query(engine, args, line: int, col: int, name: str):
             columns = [description[0] for description in (cursor.description or [])]
     except sqlite3.Error as error:
         raise BiboRuntimeError(f"sqlite error: {error}.", line, col) from None
-    result = []
-    for row in rows:
-        item = {}
-        for column, value in zip(columns, row):
-            if isinstance(value, bool):
-                value = int(value)
-            item[column] = value
-        result.append(item)
-    return result
+    if columns:
+        # sqlite3 returns int, float, str, bytes or None (never bool), so a
+        # dict built in C from zip is already the exact Bibo row map.
+        return [dict(zip(columns, row)) for row in rows]
+    return [{} for _row in rows]
 
 
 def _transaction_state(database: Database, expected: bool, line: int, col: int, message: str) -> None:

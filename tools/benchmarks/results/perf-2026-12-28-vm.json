@@ -1,0 +1,264 @@
+{
+  "generated_at": "2026-12-28T18:59:47+00:00",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "machine": "AMD64",
+  "processor": "Intel64 Family 6 Model 167 Stepping 1, GenuineIntel",
+  "python": "3.11.6",
+  "backend": "vm",
+  "repeats": 3,
+  "warmups": 1,
+  "results": [
+    {
+      "label": "fib(25)",
+      "bibo_file": "fib.bibo",
+      "python_file": "fib.py",
+      "bibo": {
+        "best": 1.5456000999984099,
+        "median": 1.6890031999937491,
+        "mad": 0.1434030999953393,
+        "times": [
+          1.689,
+          1.8647,
+          1.5456
+        ]
+      },
+      "cpython": {
+        "best": 0.10821990000840742,
+        "median": 0.1118624000082491,
+        "mad": 0.003642499999841675,
+        "times": [
+          0.1082,
+          0.1119,
+          0.122
+        ]
+      },
+      "bibo_runner": "launcher",
+      "ratio_best": 14.28,
+      "ratio_median": 15.1
+    },
+    {
+      "label": "loop 200000",
+      "bibo_file": "loop.bibo",
+      "python_file": "loop.py",
+      "bibo": {
+        "best": 1.3372369999997318,
+        "median": 1.3540830999991158,
+        "mad": 0.016846099999384023,
+        "times": [
+          1.3372,
+          1.3541,
+          1.4178
+        ]
+      },
+      "cpython": {
+        "best": 0.127503900002921,
+        "median": 0.12848769999982323,
+        "mad": 0.0009837999969022349,
+        "times": [
+          0.1347,
+          0.1275,
+          0.1285
+        ]
+      },
+      "bibo_runner": "launcher",
+      "ratio_best": 10.49,
+      "ratio_median": 10.54
+    },
+    {
+      "label": "loop local 200000",
+      "bibo_file": "loop_local.bibo",
+      "python_file": "loop_local.py",
+      "bibo": {
+        "best": 1.250822199988761,
+        "median": 1.3228342999937013,
+        "mad": 0.02487670000118669,
+        "times": [
+          1.3477,
+          1.3228,
+          1.2508
+        ]
+      },
+      "cpython": {
+        "best": 0.11017059998994227,
+        "median": 0.11362429999280721,
+        "mad": 0.0018533999973442405,
+        "times": [
+          0.1102,
+          0.1155,
+          0.1136
+        ]
+      },
+      "bibo_runner": "launcher",
+      "ratio_best": 11.35,
+      "ratio_median": 11.64
+    },
+    {
+      "label": "for range 200000",
+      "bibo_file": "for_range.bibo",
+      "python_file": "for_range.py",
+      "bibo": {
+        "best": 1.061582599999383,
+        "median": 1.142217200002051,
+        "mad": 0.07319210001151077,
+        "times": [
+          1.2154,
+          1.1422,
+          1.0616
+        ]
+      },
+      "cpython": {
+        "best": 0.10048059999826364,
+        "median": 0.1005653999891365,
+        "mad": 8.47999908728525e-05,
+        "times": [
+          0.1006,
+          0.101,
+          0.1005
+        ]
+      },
+      "bibo_runner": "launcher",
+      "ratio_best": 10.57,
+      "ratio_median": 11.36
+    },
+    {
+      "label": "closures 100000",
+      "bibo_file": "closures.bibo",
+      "python_file": "closures.py",
+      "bibo": {
+        "best": 1.9009447999997064,
+        "median": 2.080969799993909,
+        "mad": 0.10719100000278559,
+        "times": [
+          2.1882,
+          2.081,
+          1.9009
+        ]
+      },
+      "cpython": {
+        "best": 0.10396819999732543,
+        "median": 0.10941129999991972,
+        "mad": 0.004448899999260902,
+        "times": [
+          0.104,
+          0.1139,
+          0.1094
+        ]
+      },
+      "bibo_runner": "launcher",
+      "ratio_best": 18.28,
+      "ratio_median": 19.02
+    },
+    {
+      "label": "string build 4000",
+      "bibo_file": "string_build.bibo",
+      "python_file": "string_build.py",
+      "bibo": {
+        "best": 0.1828255000000354,
+        "median": 0.1862394000054337,
+        "mad": 0.0002955999952973798,
+        "times": [
+          0.1865,
+          0.1862,
+          0.1828
+        ]
+      },
+      "cpython": {
+        "best": 0.08444570000574458,
+        "median": 0.08725690000574104,
+        "mad": 9.57999873207882e-05,
+        "times": [
+          0.0844,
+          0.0874,
+          0.0873
+        ]
+      },
+      "bibo_runner": "launcher",
+      "ratio_best": 2.17,
+      "ratio_median": 2.13
+    },
+    {
+      "label": "map ops 50000",
+      "bibo_file": "map_ops.bibo",
+      "python_file": "map_ops.py",
+      "bibo": {
+        "best": 1.3079739999957383,
+        "median": 1.3321813000075053,
+        "mad": 0.015289899980416521,
+        "times": [
+          1.3322,
+          1.3475,
+          1.308
+        ]
+      },
+      "cpython": {
+        "best": 0.13415330000862014,
+        "median": 0.13507759998901747,
+        "mad": 0.0009242999803973362,
+        "times": [
+          0.1342,
+          0.1351,
+          0.1553
+        ]
+      },
+      "bibo_runner": "launcher",
+      "ratio_best": 9.75,
+      "ratio_median": 9.86
+    },
+    {
+      "label": "startup",
+      "bibo_file": "startup_empty.bibo",
+      "python_file": "startup_empty.py",
+      "bibo": {
+        "best": 0.15544269999372773,
+        "median": 0.15780010000162292,
+        "mad": 0.002357400007895194,
+        "times": [
+          0.1554,
+          0.1672,
+          0.1578
+        ]
+      },
+      "cpython": {
+        "best": 0.07463050000660587,
+        "median": 0.07732349999423604,
+        "mad": 0.0026929999876301736,
+        "times": [
+          0.0746,
+          0.0773,
+          0.0843
+        ]
+      },
+      "bibo_runner": "launcher",
+      "ratio_best": 2.08,
+      "ratio_median": 2.04
+    },
+    {
+      "label": "startup (python -m)",
+      "bibo_file": "startup_empty.bibo",
+      "python_file": "startup_empty.py",
+      "bibo": {
+        "best": 0.1806508000008762,
+        "median": 0.19917750000604428,
+        "mad": 0.010911499994108453,
+        "times": [
+          0.2101,
+          0.1992,
+          0.1807
+        ]
+      },
+      "cpython": {
+        "best": 0.07495229999767616,
+        "median": 0.07932869999785908,
+        "mad": 0.00030450000485870987,
+        "times": [
+          0.075,
+          0.0796,
+          0.0793
+        ]
+      },
+      "bibo_runner": "python -m",
+      "ratio_best": 2.41,
+      "ratio_median": 2.51
+    }
+  ]
+}

@@ -86,6 +86,9 @@ from .bytecode import (
     LOAD_ATTR,
     LOAD_CONST,
     LOAD_FREE,
+    LOAD_FREE_INDEX,
+    STORE_FREE_INDEX,
+    CONST_GLOBAL_BINOP,
     LOAD_GLOBAL_CALL,
     LOAD_LOCAL,
     LOAD_INDEX,
@@ -636,6 +639,42 @@ class VM:
                     else:
                         append(add_values(left, right, *positions[ip - 1]))
 
+                elif op == CONST_GLOBAL_BINOP:
+                    sub, k, name, lookup_pos = arg
+                    try:
+                        right = global_values[name]
+                    except KeyError:
+                        raise BiboRuntimeError(
+                            undefined_variable_message(name, global_values),
+                            *lookup_pos,
+                        ) from None
+                    left = consts[k]
+                    if type(left) is int and type(right) is int:
+                        if sub == ADD:
+                            append(left + right)
+                        elif sub == LT:
+                            append(left < right)
+                        elif sub == LE:
+                            append(left <= right)
+                        elif sub == SUB:
+                            append(left - right)
+                        elif sub == GT:
+                            append(left > right)
+                        elif sub == GE:
+                            append(left >= right)
+                        elif sub == EQ:
+                            append(left == right)
+                        elif sub == NE:
+                            append(left != right)
+                        else:
+                            append(left * right)
+                    else:
+                        try:
+                            append(binops[sub](left, right))
+                        except BiboRuntimeError as error:
+                            error.line, error.col = positions[ip - 1]
+                            raise
+
                 elif op == LOAD_CONST:
                     append(consts[arg])
 
@@ -656,6 +695,41 @@ class VM:
 
                 elif op == JUMP:
                     ip = arg
+                elif op == LOAD_FREE_INDEX:
+                    hops, slot, name, index, free_pos = arg
+                    holder = parent_frame
+                    for _ in range(hops - 1):
+                        holder = holder.parent
+                    target = holder.locals[slot]
+                    if target is UNBOUND:
+                        raise BiboRuntimeError(
+                            f"Variable '{name}' is not defined yet. Assign it before reading it.",
+                            *free_pos,
+                        )
+                    key = consts[index]
+                    if type(target) is list and type(key) is int and 0 <= key < len(target):
+                        append(target[key])
+                    else:
+                        append(index_value(target, key, *positions[ip - 1]))
+
+                elif op == STORE_FREE_INDEX:
+                    hops, slot, name, index, free_pos = arg
+                    value = pop()
+                    holder = parent_frame
+                    for _ in range(hops - 1):
+                        holder = holder.parent
+                    target = holder.locals[slot]
+                    if target is UNBOUND:
+                        raise BiboRuntimeError(
+                            f"Variable '{name}' is not defined yet. Assign it before reading it.",
+                            *free_pos,
+                        )
+                    key = consts[index]
+                    if type(target) is list and type(key) is int and 0 <= key < len(target):
+                        target[key] = value
+                    else:
+                        store_index(target, key, value, *positions[ip - 1])
+
 
                 elif op == GLOBAL_CONST_CMP_JUMP:
                     sub, name, k, target = arg

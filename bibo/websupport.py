@@ -11,35 +11,32 @@ nothing for it.
 
 from __future__ import annotations
 
-import hashlib
-import hmac
-import html as _html
-import json
-import mimetypes
 import os
-import re
-import secrets
-import tempfile
-import threading
 import time
-import urllib.error
-import urllib.parse
-import urllib.request
-from email import policy as _email_policy
-from email.parser import BytesParser
-from http.cookies import SimpleCookie
 
 from .errors import BiboRuntimeError
 from .runtime import _check_argc, format_value
 
-_COOKIE_NAME = re.compile(r"^[A-Za-z0-9_.-]+$")
-_SESSION_ID = re.compile(r"^[a-f0-9]{32}$")
 _SESSION_MAX_AGE = 7 * 24 * 60 * 60
 _SESSION_MIN_MAX_AGE = 60
 _SESSION_MAX_ALLOWED_AGE = 366 * 24 * 60 * 60
 _SECRET_MIN_LENGTH = 32
-_HEADER_NAME = re.compile(r"^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$")
 _SERVER_TIMEOUT = 15
+_COOKIE_CHARS = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-")
+_HEADER_CHARS = frozenset("!#$%&'*+-.^_`|~0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")
+_SESSION_CHARS = frozenset("0123456789abcdef")
+
+
+def _valid_cookie_name(name: str) -> bool:
+    return bool(name) and all(ch in _COOKIE_CHARS for ch in name)
+
+
+def _valid_header_name(name: str) -> bool:
+    return bool(name) and all(ch in _HEADER_CHARS for ch in name)
+
+
+def _valid_session_id(sid: str) -> bool:
+    return len(sid) == 32 and all(ch in _SESSION_CHARS for ch in sid)
 
 
 def _need_string(value, what: str, line: int, col: int) -> str:
@@ -59,7 +56,7 @@ def _header_map(headers, line: int, col: int) -> dict[str, str]:
     for key, value in headers.items():
         if not isinstance(key, str) or not isinstance(value, str):
             raise BiboRuntimeError("web headers must be a map from string names to string values.", line, col)
-        if not _HEADER_NAME.match(key):
+        if not _valid_header_name(key):
             raise BiboRuntimeError("web header names must be valid HTTP header names.", line, col)
         if _has_header_break(value):
             raise BiboRuntimeError("web header values cannot contain line breaks or null characters.", line, col)
@@ -75,6 +72,8 @@ def _pairs_to_map(pairs: list[tuple[str, str]]) -> dict[str, str]:
 
 
 def _parse_json_body(body: str, content_type: str):
+    import json
+
     stripped = body.strip()
     if not stripped:
         return None
@@ -88,6 +87,9 @@ def _parse_json_body(body: str, content_type: str):
 
 
 def _parse_cookies(header: str) -> dict[str, str]:
+    import urllib.parse
+    from http.cookies import SimpleCookie
+
     jar = SimpleCookie()
     try:
         jar.load(header)
@@ -97,6 +99,9 @@ def _parse_cookies(header: str) -> dict[str, str]:
 
 
 def _parse_multipart(raw: bytes, content_type: str) -> tuple[dict[str, str], dict]:
+    from email import policy as _email_policy
+    from email.parser import BytesParser
+
     form: dict[str, str] = {}
     files: dict[str, dict] = {}
     try:
@@ -130,6 +135,8 @@ def _parse_multipart(raw: bytes, content_type: str) -> tuple[dict[str, str], dic
 
 def make_request(method: str, target: str, body, headers: dict[str, str], client: str = "local", scheme: str = "http") -> dict:
     """Build the request map Bibo handlers receive."""
+    import urllib.parse
+
     if isinstance(body, (bytes, bytearray)):
         raw = bytes(body)
         body_text = raw.decode("utf-8", errors="replace")
@@ -188,11 +195,15 @@ def builtin_body_size(engine, args, line: int, col: int, name: str):
 
 
 def builtin_secret_token(engine, args, line: int, col: int, name: str):
+    import secrets
+
     _check_argc(name, args, line, col, 0)
     return secrets.token_urlsafe(32)
 
 
 def builtin_tokens_match(engine, args, line: int, col: int, name: str):
+    import hmac
+
     _check_argc(name, args, line, col, 2)
     left, right = args
     if not isinstance(left, str) or not isinstance(right, str):
@@ -201,6 +212,9 @@ def builtin_tokens_match(engine, args, line: int, col: int, name: str):
 
 
 def builtin_password_hash(engine, args, line: int, col: int, name: str):
+    import hashlib
+    import secrets
+
     _check_argc(name, args, line, col, 2)
     password = _need_string(args[0], "a password", line, col)
     iterations = args[1]
@@ -214,6 +228,9 @@ def builtin_password_hash(engine, args, line: int, col: int, name: str):
 
 
 def builtin_verify_password(engine, args, line: int, col: int, name: str):
+    import hashlib
+    import hmac
+
     _check_argc(name, args, line, col, 2)
     password = _need_string(args[0], "a password", line, col)
     stored = _need_string(args[1], "a stored password hash", line, col)
@@ -233,11 +250,15 @@ def builtin_verify_password(engine, args, line: int, col: int, name: str):
 
 
 def builtin_escape(engine, args, line: int, col: int, name: str):
+    import html as _html
+
     _check_argc(name, args, line, col, 1)
     return _html.escape(format_value(args[0]), quote=True)
 
 
 def builtin_json_encode(engine, args, line: int, col: int, name: str):
+    import json
+
     _check_argc(name, args, line, col, 1)
     try:
         return json.dumps(args[0], ensure_ascii=False)
@@ -246,6 +267,8 @@ def builtin_json_encode(engine, args, line: int, col: int, name: str):
 
 
 def builtin_json_parse(engine, args, line: int, col: int, name: str):
+    import json
+
     _check_argc(name, args, line, col, 1)
     source = args[0]
     if not isinstance(source, str):
@@ -298,9 +321,11 @@ def builtin_render_file(engine, args, line: int, col: int, name: str):
 
 
 def builtin_cookie(engine, args, line: int, col: int, name: str):
+    import urllib.parse
+
     _check_argc(name, args, line, col, 7)
     cookie_name = _need_string(args[0], "a cookie name", line, col).strip()
-    if not _COOKIE_NAME.match(cookie_name):
+    if not _valid_cookie_name(cookie_name):
         raise BiboRuntimeError("A cookie name may only contain letters, digits, '_', '-' and '.'.", line, col)
     value = format_value(args[1])
     max_age = args[2]
@@ -355,10 +380,13 @@ def _check_session_options(secret: str, max_age, line: int, col: int) -> int:
 
 
 def _session_id(token: str, secret: str) -> str | None:
+    import hashlib
+    import hmac
+
     if not token or "." not in token:
         return None
     sid, signature = token.split(".", 1)
-    if not _SESSION_ID.match(sid):
+    if not _valid_session_id(sid):
         return None
     expected = hmac.new(secret.encode("utf-8"), sid.encode("ascii"), hashlib.sha256).hexdigest()
     if not hmac.compare_digest(signature, expected):
@@ -386,6 +414,8 @@ def _remove_quietly(path: str) -> None:
 
 def _cleanup_sessions(root: str, keep_sid: str = "") -> None:
     """Remove expired or malformed session files from the session folder."""
+    import json
+
     now = time.time()
     try:
         entries = list(os.scandir(root))
@@ -416,6 +446,8 @@ def _cleanup_sessions(root: str, keep_sid: str = "") -> None:
 
 
 def builtin_session_load(engine, args, line: int, col: int, name: str):
+    import json
+
     _check_argc(name, args, line, col, 4)
     folder = _need_string(args[0], "a session folder", line, col)
     secret = _need_string(args[1], "a session secret", line, col)
@@ -448,6 +480,12 @@ def builtin_session_load(engine, args, line: int, col: int, name: str):
 
 
 def builtin_session_save(engine, args, line: int, col: int, name: str):
+    import hashlib
+    import hmac
+    import json
+    import secrets
+    import tempfile
+
     _check_argc(name, args, line, col, 8)
     folder = _need_string(args[0], "a session folder", line, col)
     secret = _need_string(args[1], "a session secret", line, col)
@@ -456,7 +494,7 @@ def builtin_session_save(engine, args, line: int, col: int, name: str):
         raise BiboRuntimeError("A session must be a map.", line, col)
     token = _need_string(args[3], "a session token", line, col)
     cookie_name = _need_string(args[4], "a session cookie name", line, col)
-    if not _COOKIE_NAME.match(cookie_name):
+    if not _valid_cookie_name(cookie_name):
         raise BiboRuntimeError("A session cookie name may only contain letters, digits, '_', '-' and '.'.", line, col)
     secure = args[5]
     if not isinstance(secure, bool):
@@ -506,6 +544,8 @@ def builtin_session_save(engine, args, line: int, col: int, name: str):
 
 
 def _static_response(folder: str, relpath: str, line: int, col: int) -> dict:
+    import mimetypes
+
     root = os.path.realpath(folder)
     if not os.path.isdir(root):
         return {
@@ -610,7 +650,7 @@ def _response_map(result, line: int, col: int) -> tuple[int, list[tuple[str, str
     for key, value in headers.items():
         if not isinstance(key, str) or not isinstance(value, str):
             raise BiboRuntimeError("Response headers must map strings to strings.", line, col)
-        if not _HEADER_NAME.match(key):
+        if not _valid_header_name(key):
             raise BiboRuntimeError(
                 f"Response header name '{key}' is not a valid HTTP header name.", line, col
             )
@@ -643,12 +683,26 @@ def _response_map(result, line: int, col: int) -> tuple[int, list[tuple[str, str
     return status, header_list, data
 
 
-class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        scheme = urllib.parse.urlsplit(newurl).scheme.lower()
-        if scheme not in ("http", "https"):
-            raise urllib.error.URLError("redirect to a non-http URL is not allowed")
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+_SAFE_REDIRECT_HANDLER = None
+
+
+def _safe_redirect_handler():
+    """Build the redirect handler class once; urllib stays out of import time."""
+    global _SAFE_REDIRECT_HANDLER
+    if _SAFE_REDIRECT_HANDLER is None:
+        import urllib.error
+        import urllib.parse
+        import urllib.request
+
+        class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, headers, newurl):
+                scheme = urllib.parse.urlsplit(newurl).scheme.lower()
+                if scheme not in ("http", "https"):
+                    raise urllib.error.URLError("redirect to a non-http URL is not allowed")
+                return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+        _SAFE_REDIRECT_HANDLER = _SafeRedirectHandler
+    return _SAFE_REDIRECT_HANDLER
 
 
 def builtin_validate_response(engine, args, line: int, col: int, name: str):
@@ -694,6 +748,7 @@ def builtin_serve(engine, args, line: int, col: int, name: str):
         return webserver.serve_production(
             engine, app, dispatch, host, port, threaded, production_options, line, col
         )
+    import threading
     from http.server import BaseHTTPRequestHandler, HTTPServer, ThreadingHTTPServer
     from socketserver import TCPServer
 
@@ -847,6 +902,8 @@ def builtin_serve(engine, args, line: int, col: int, name: str):
 
 
 def builtin_wsgi(engine, args, line: int, col: int, name: str):
+    import threading
+
     """Return a Python WSGI callable handle for a Bibo web app."""
     _check_argc("web.wsgi", args, line, col, 2)
     app = args[0]
@@ -933,6 +990,10 @@ def builtin_wsgi(engine, args, line: int, col: int, name: str):
 
 
 def builtin_fetch(engine, args, line: int, col: int, name: str):
+    import urllib.error
+    import urllib.parse
+    import urllib.request
+
     _check_argc(name, args, line, col, 5)
     url = _need_string(args[0], "a URL", line, col)
     method = _need_string(args[1], "the method", line, col).strip().upper()
@@ -949,7 +1010,7 @@ def builtin_fetch(engine, args, line: int, col: int, name: str):
     request = urllib.request.Request(
         url, data=body.encode("utf-8") if body else None, headers=headers, method=method
     )
-    handlers = [_SafeRedirectHandler()]
+    handlers = [_safe_redirect_handler()()]
     if (parts.hostname or "").lower() in ("localhost", "127.0.0.1", "::1"):
         # Never send a loopback request through a system HTTP proxy; macOS
         # runners and some desktops configure one that cannot reach localhost.

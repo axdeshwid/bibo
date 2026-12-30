@@ -23,6 +23,8 @@ the fast path never imports `__future__` or `typing` just to define functions.
 import os
 import sys
 
+from . import __version__
+
 if False:  # pragma: no cover - imports for type checkers only
     from pathlib import Path
     from typing import Any
@@ -36,6 +38,7 @@ from .runtime import (
     MAX_CALL_DEPTH,
     BuiltinFunction,
     Module,
+    bibo_type_name,
     build_map,
     build_set,
     call_value,
@@ -161,10 +164,39 @@ _RUNTIME_FUNCTIONS = {
     "unpack": unpack,
     "build_map": build_map,
     "build_set": build_set,
+    "type_name": bibo_type_name,
     "make_function": make_function,
     "depth_error": depth_error,
     "raise_error": raised_error,
 }
+
+
+def _call_direct(engine, callee, args, label, line, col):
+    """Compact call prologue for calls outside loops and not self-recursive.
+
+    It has exactly the same depth counting, TypeError fallback and error
+    parameters as the inline prologue; hot loops keep the inline version.
+    """
+    if type(callee) is _PY_FUNCTION_TYPE:
+        depth = engine.depth + 1
+        if depth <= MAX_CALL_DEPTH:
+            engine.depth = depth
+            try:
+                result = callee(*args)
+            except TypeError as error:
+                if error.__traceback__.tb_next is None:
+                    engine.depth = depth - 1
+                    return call_value(engine, callee, args, label, line, col)
+                engine.depth = depth - 1
+                raise
+            engine.depth = depth - 1
+            return result
+    if isinstance(callee, BuiltinFunction):
+        return callee.func(engine, args, line, col, label or callee.name)
+    return call_value(engine, callee, args, label, line, col)
+
+
+_RUNTIME_FUNCTIONS["call_direct"] = _call_direct
 
 
 def py_identifier(name: str) -> str:
@@ -1322,6 +1354,154 @@ class GeneratedCode:
         self.global_names = global_names
 
 
+# Bytecode cache for imported Bibo modules. The key covers the source text,
+# the Bibo version, the Python version/cache tag and this schema number; bump
+# the schema whenever code generation changes so old cache files are ignored.
+_MODULE_CACHE_SCHEMA = 4
+_MODULE_CACHE_LIMIT = 512
+
+
+def _cache_tag() -> str:
+    return (
+        f"{sys.version_info[0]}.{sys.version_info[1]}.{sys.version_info[2]}|"
+        f"{getattr(sys.implementation, 'cache_tag', '')}"
+    )
+
+
+def _module_cache_dir() -> str:
+    override = os.environ.get("BIBO_CACHE_DIR")
+    if override:
+        return override
+    if os.name == "nt":
+        base = os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local")
+        return os.path.join(base, "Bibo", "Cache")
+    base = os.environ.get("XDG_CACHE_HOME") or os.path.join(os.path.expanduser("~"), ".cache")
+    return os.path.join(base, "bibo")
+
+
+def _module_cache_path(source: str) -> str:
+    import hashlib
+
+    head = f"{_MODULE_CACHE_SCHEMA}|{__version__}|{_cache_tag()}|module\0".encode("utf-8")
+    digest = hashlib.sha256(head + source.encode("utf-8")).hexdigest()
+    return os.path.join(_module_cache_dir(), "mod-" + digest + ".bin")
+
+
+def _encode_line_map(line_map) -> "list[Any]":
+    encoded: "list[Any]" = []
+    for record in line_map:
+        if record is None:
+            encoded.append(None)
+        else:
+            encoded.append(
+                (
+                    record.line,
+                    record.col,
+                    record.func_name,
+                    record.kind,
+                    record.name,
+                    record.is_top,
+                    tuple(record.vars.items()),
+                )
+            )
+    return encoded
+
+
+def _decode_line_map(encoded) -> "list[Any]":
+    decoded: "list[Any]" = []
+    for item in encoded:
+        if item is None:
+            decoded.append(None)
+        else:
+            line, col, func_name, kind, name, is_top, vars_items = item
+            decoded.append(LineRecord(line, col, func_name, kind, name, is_top, dict(vars_items)))
+    return decoded
+
+
+def _load_cached_module(source: str):
+    import marshal
+    import types
+
+    cache_path = _module_cache_path(source)
+    try:
+        with open(cache_path, "rb") as handle:
+            payload = handle.read()
+    except OSError:
+        return None
+    try:
+        data = marshal.loads(payload)
+        if not isinstance(data, tuple) or len(data) != 6:
+            return None
+        schema, version, tag, code, encoded_lines, global_names = data
+        if schema != _MODULE_CACHE_SCHEMA or version != __version__ or tag != _cache_tag():
+            return None
+        if not isinstance(code, types.CodeType) or not isinstance(encoded_lines, list):
+            return None
+        return code, _decode_line_map(encoded_lines), list(global_names)
+    except Exception:  # noqa: BLE001 - a corrupt cache file is simply ignored
+        return None
+
+
+def _save_cached_module(source: str, code, line_map, global_names) -> None:
+    import marshal
+
+    cache_dir = _module_cache_dir()
+    temporary = None
+    try:
+        os.makedirs(cache_dir, exist_ok=True)
+        if os.name != "nt":
+            try:
+                os.chmod(cache_dir, 0o700)
+            except OSError:
+                pass
+        cache_path = _module_cache_path(source)
+        payload = marshal.dumps(
+            (
+                _MODULE_CACHE_SCHEMA,
+                __version__,
+                _cache_tag(),
+                code,
+                _encode_line_map(line_map),
+                tuple(global_names),
+            )
+        )
+        temporary = f"{cache_path}.{os.getpid()}.tmp"
+        with open(temporary, "wb") as handle:
+            handle.write(payload)
+        os.replace(temporary, cache_path)
+        temporary = None
+        names = [name for name in os.listdir(cache_dir) if name.startswith("mod-") and name.endswith(".bin")]
+        if len(names) > _MODULE_CACHE_LIMIT:
+            ranked = sorted(
+                ((os.path.getmtime(os.path.join(cache_dir, name)), name) for name in names),
+                key=lambda pair: pair[0],
+            )
+            for _mtime, name in ranked[: len(names) - _MODULE_CACHE_LIMIT // 2]:
+                try:
+                    os.remove(os.path.join(cache_dir, name))
+                except OSError:
+                    pass
+    except OSError:
+        if temporary is not None:
+            try:
+                os.remove(temporary)
+            except OSError:
+                pass
+
+
+def _bind_code_filename(code, filename: str):
+    """Return a copy of a cached code tree whose co_filename is this module's."""
+    import types
+
+    if code.co_filename == filename:
+        return code
+    consts = tuple(
+        _bind_code_filename(item, filename) if isinstance(item, types.CodeType) else item
+        for item in code.co_consts
+    )
+    return code.replace(co_filename=filename, co_consts=consts)
+
+
 class PythonCodeGen:
     def __init__(self, program: ast.Program, echo: bool = False, module: bool = False) -> None:
         self.program = program
@@ -1361,7 +1541,15 @@ class PythonCodeGen:
             and counts.get(stmt.name) == 1
             and stmt.name not in BUILTINS
         }
+        # Built-ins that nothing in the program reassigns and that no local
+        # scope shadows can use direct Python fast paths instead of the generic
+        # builtin call machinery. Local scopes are checked at each call site.
+        self.stable_builtins = {
+            name for name in ("append", "pop", "len", "str", "type") if counts.get(name, 0) == 0
+        }
         self.current_arity: tuple[int, int] | None = None
+        self.loop_depth = 0
+        self.temp_kinds: dict[str, str] = {}
         self.int_name = ""
         self.int_depth_temp: str | None = None
         self.top_bindings = _top_level_binding_counts(program.statements)
@@ -1576,7 +1764,11 @@ class PythonCodeGen:
                     self.loop_type_cache.pop()
                 self.emit(f"while {condition}:", node.condition.line, node.condition.col)
                 self.indent += 1
-                self.compile_block(node.body, node.line, node.col)
+                self.loop_depth += 1
+                try:
+                    self.compile_block(node.body, node.line, node.col)
+                finally:
+                    self.loop_depth -= 1
                 self.indent -= 1
             else:
                 # A condition with a call may need temporary statements; run
@@ -1588,7 +1780,11 @@ class PythonCodeGen:
                 self.indent += 1
                 self.emit("break", node.line, node.col)
                 self.indent -= 1
-                self.compile_block(node.body, node.line, node.col)
+                self.loop_depth += 1
+                try:
+                    self.compile_block(node.body, node.line, node.col)
+                finally:
+                    self.loop_depth -= 1
                 self.indent -= 1
         elif isinstance(node, ast.For):
             iterable = node.iterable
@@ -1617,7 +1813,11 @@ class PythonCodeGen:
                 )
             self.emit(f"for {py_identifier(node.name)} in {iterator}:", node.line, node.col)
             self.indent += 1
-            self.compile_block(node.body, node.line, node.col)
+            self.loop_depth += 1
+            try:
+                self.compile_block(node.body, node.line, node.col)
+            finally:
+                self.loop_depth -= 1
             self.indent -= 1
         elif isinstance(node, ast.FunctionDef):
             self.compile_function_def(node)
@@ -1721,9 +1921,11 @@ class PythonCodeGen:
 
         old_func, old_top = self.current_func, self.is_top
         old_arity = self.current_arity
+        old_loop_depth = self.loop_depth
         self.current_func = node.name
         self.is_top = False
         self.current_arity = (min_args, len(node.params))
+        self.loop_depth = 0
         scope = set(node.params) | set(collect_scope_names(node.body))
         self.func_scopes.append(scope)
         try:
@@ -1768,6 +1970,7 @@ class PythonCodeGen:
         finally:
             self.func_scopes.pop()
             self.current_func, self.is_top, self.current_arity = old_func, old_top, old_arity
+            self.loop_depth = old_loop_depth
             self.indent -= 1
         # Alias only the helpers this body actually uses. Assigning all three
         # aliases on every call would slow down small hot functions; adding
@@ -2435,33 +2638,148 @@ class PythonCodeGen:
             return result
         return self.compile_pure(node)
 
+    def expression_kind(self, node: ast.Node, expression: str) -> str | None:
+        """Known static kind of a compiled operand, including builtin results."""
+        kind = self.temp_kinds.get(expression)
+        if kind is not None:
+            return kind
+        if isinstance(node, ast.StringLit):
+            return "str"
+        if isinstance(node, ast.NumberLit) and type(node.value) is int:
+            return "int"
+        if isinstance(node, ast.Var):
+            return self.expr_kind(node)
+        return None
+
     def compile_compare_ordered(self, node: ast.Compare) -> str:
         line, col = node.line, node.col
         previous = self.new_temp()
         first = self.compile_expr(node.operands[0])
+        previous_kind = self.expression_kind(node.operands[0], first)
         self.emit(f"{previous} = {first}", line, col)
         result = ""
+        direct = {"==": "==", "!=": "!=", "<": "<", "<=": "<=", ">": ">", ">=": ">="}
         for index, op in enumerate(node.ops):
             if index > 0:
                 self.emit(f"if {result}:", line, col)
                 self.indent += 1
             following_expr = self.compile_expr(node.operands[index + 1])
+            following_kind = self.expression_kind(node.operands[index + 1], following_expr)
             following = self.new_temp()
             self.emit(f"{following} = {following_expr}", line, col)
             if index == 0:
                 result = self.new_temp()
-            self.emit(
-                f"{result} = {helper(_HELPERS[op])}({previous}, {following}, {line}, {col})",
-                line, col,
+            can_direct = (
+                previous_kind is not None
+                and previous_kind == following_kind
+                and op in direct
+                and (previous_kind == "int" or (previous_kind == "str" and op in ("==", "!=")))
             )
+            if can_direct:
+                self.emit(f"{result} = ({previous} {direct[op]} {following})", line, col)
+            else:
+                self.emit(
+                    f"{result} = {helper(_HELPERS[op])}({previous}, {following}, {line}, {col})",
+                    line, col,
+                )
             if index > 0:
                 self.indent -= 1
             previous = following
+            previous_kind = following_kind
         return result
+
+    def compile_builtin_fast(self, node: ast.Call) -> str | None:
+        """Inline a few built-ins when they are provably the real built-in.
+
+        The caller has already checked that the name is never rebound anywhere
+        in the program and is not shadowed by a local or closure scope. Every
+        fast path keeps the exact error behaviour by falling back to the
+        generic builtin call for non-matching values.
+        """
+        name = node.callee.name if isinstance(node.callee, ast.Var) else ""
+        line, col = node.line, node.col
+        arguments = list(node.args)
+        if name == "append" and len(arguments) == 2:
+            parts = self.compile_ordered_children(arguments, line, col)
+            target = self.new_temp()
+            self.emit(f"{target} = {parts[0]}", arguments[0].line, arguments[0].col)
+            result = self.new_temp()
+            self.emit(f"if {helper('type')}({target}) is {helper('list')}:", line, col)
+            self.indent += 1
+            self.emit(f"{target}.append({parts[1]})", line, col)
+            self.emit(f"{result} = None", line, col)
+            self.indent -= 1
+            self.emit("else:", line, col)
+            self.indent += 1
+            self.emit(
+                f"{result} = {helper('call')}({helper('engine')}, {py_identifier('append')}, "
+                f"({target}, {parts[1]}), 'append', {line}, {col})",
+                line, col,
+            )
+            self.indent -= 1
+            return result
+        if name == "pop" and len(arguments) == 1:
+            parts = self.compile_ordered_children(arguments, line, col)
+            target = self.new_temp()
+            self.emit(f"{target} = {parts[0]}", arguments[0].line, arguments[0].col)
+            result = self.new_temp()
+            self.emit(
+                f"if {helper('type')}({target}) is {helper('list')} and {target}:", line, col
+            )
+            self.indent += 1
+            self.emit(f"{result} = {target}.pop()", line, col)
+            self.indent -= 1
+            self.emit("else:", line, col)
+            self.indent += 1
+            self.emit(
+                f"{result} = {helper('call')}({helper('engine')}, {py_identifier('pop')}, "
+                f"({target},), 'pop', {line}, {col})",
+                line, col,
+            )
+            self.indent -= 1
+            return result
+        if name == "len" and len(arguments) == 1:
+            kind = self.expr_kind(arguments[0])
+            if kind not in ("list", "intlist", "str", "dict"):
+                return None
+            value = self.compile_expr(arguments[0])
+            self.pending_vars.clear()
+            result = self.new_temp()
+            self.emit(f"{result} = {helper('len')}({value})", line, col)
+            self.temp_kinds[result] = "int"
+            return result
+        if name == "str" and len(arguments) == 1:
+            kind = self.expr_kind(arguments[0])
+            if kind == "str":
+                return self.compile_expr(arguments[0])
+            if kind == "int":
+                value = self.compile_expr(arguments[0])
+                self.pending_vars.clear()
+                result = self.new_temp()
+                self.emit(f"{result} = {helper('text')}({value})", line, col)
+                self.temp_kinds[result] = "str"
+                return result
+            return None
+        if name == "type" and len(arguments) == 1:
+            value = self.compile_expr(arguments[0])
+            self.pending_vars.clear()
+            result = self.new_temp()
+            self.emit(f"{result} = {helper('type_name')}({value})", line, col)
+            self.temp_kinds[result] = "str"
+            return result
+        return None
 
     def compile_call(self, node: ast.Call) -> str:
         line, col = node.line, node.col
         label = _callee_label(node.callee)
+        if (
+            isinstance(node.callee, ast.Var)
+            and node.callee.name in self.stable_builtins
+            and not any(node.callee.name in scope for scope in self.func_scopes)
+        ):
+            fast = self.compile_builtin_fast(node)
+            if fast is not None:
+                return fast
         if (
             isinstance(node.callee, ast.Var)
             and self.is_top
@@ -2520,6 +2838,17 @@ class PythonCodeGen:
         arg_tuple = "(" + ", ".join(args) + ("," if len(args) == 1 else "") + ")"
         label_text = repr(label) if label is not None else "None"
         tmp = self.new_temp()
+        if self.loop_depth == 0 and not self_recursive:
+            # Match the inline prologue: NameError in an argument is reported
+            # at the call site, not at the argument's column.
+            self.pending_vars.clear()
+            self.emit(
+                f"{tmp} = {helper('call_direct')}({helper('engine')}, {callee}, "
+                f"{arg_tuple}, {label_text}, {line}, {col})",
+                line,
+                col,
+            )
+            return tmp
         # Fast path: a Bibo function is a plain Python function carrying its
         # Bibo name, parameters and arity as attributes (see make_function).
         # Calling it directly avoids a wrapper object and attribute lookups.
@@ -2831,19 +3160,33 @@ class PyBackend:
 
         self.loading.append((path, name))
         try:
-            try:
-                program = Parser(Lexer(source).tokenize()).parse()
-            except BiboError as error:
-                self._attach_module_source(error, path, source)
-                raise
-            generated = generate_python(program, echo=False, module=True)
-            info = self._register_info(generated, source, str(path), False)
-            module_globals = self._new_namespace(include_args=False)
-            try:
-                self._execute(generated.source, info, module_globals)
-            except BiboError as error:
-                self._attach_module_source(error, path, source)
-                raise
+            cached = _load_cached_module(source)
+            if cached is not None:
+                code_template, line_map, global_names = cached
+                generated = GeneratedCode("", line_map, global_names)
+                info = self._register_info(generated, source, str(path), False)
+                module_globals = self._new_namespace(include_args=False)
+                try:
+                    self._execute_code(_bind_code_filename(code_template, info.pyfile), info, module_globals)
+                except BiboError as error:
+                    self._attach_module_source(error, path, source)
+                    raise
+            else:
+                try:
+                    program = Parser(Lexer(source).tokenize()).parse()
+                except BiboError as error:
+                    self._attach_module_source(error, path, source)
+                    raise
+                generated = generate_python(program, echo=False, module=True)
+                info = self._register_info(generated, source, str(path), False)
+                module_globals = self._new_namespace(include_args=False)
+                code_template = compile(generated.source, "<bibo-module>", "exec")
+                _save_cached_module(source, code_template, generated.line_map, generated.global_names)
+                try:
+                    self._execute_code(_bind_code_filename(code_template, info.pyfile), info, module_globals)
+                except BiboError as error:
+                    self._attach_module_source(error, path, source)
+                    raise
         finally:
             self.loading.pop()
 
@@ -2902,8 +3245,11 @@ class PyBackend:
         return publish
 
     def _execute(self, source: str, info: ModuleInfo, ns: 'dict[str, Any]') -> 'Any':
-        ns[helper("publish")] = self._make_publisher(info, ns)
         code = compile(source, info.pyfile, "exec")
+        return self._execute_code(code, info, ns)
+
+    def _execute_code(self, code, info: ModuleInfo, ns: 'dict[str, Any]') -> 'Any':
+        ns[helper("publish")] = self._make_publisher(info, ns)
         try:
             exec(code, ns)
         except BiboError as error:

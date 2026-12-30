@@ -22,8 +22,12 @@ from __future__ import annotations
 import ast
 import html as _html
 import os
+import stat
 import threading
 from collections import OrderedDict
+from functools import lru_cache
+
+from .runtime import BiboSet, format_value
 
 
 class TemplateError(Exception):
@@ -49,12 +53,13 @@ class _Text:
 
 
 class _Output:
-    __slots__ = ("expr", "filters", "line")
+    __slots__ = ("expr", "filters", "line", "has_default")
 
     def __init__(self, expr, filters, line):
         self.expr = expr
         self.filters = filters
         self.line = line
+        self.has_default = any(name == "default" for name, _args in filters)
 
 
 class _If:
@@ -475,12 +480,62 @@ def _eval(node, context, strict, origin=""):
     raise TemplateError("web.render: unsupported expression in template.")
 
 
+def _simple_path(node):
+    """Return ('user', 'name') for a dotted name expression, else None."""
+    names = []
+    current = node
+    while isinstance(current, ast.Attribute):
+        names.append(current.attr)
+        current = current.value
+    if not isinstance(current, ast.Name):
+        return None
+    if current.id in ("true", "True", "false", "False", "null", "None"):
+        return None
+    names.append(current.id)
+    names.reverse()
+    return tuple(names)
+
+
+@lru_cache(maxsize=512)
+def _compile_expression(expression: str):
+    """Parse a template expression once and precompute the common dotted path."""
+    tree = ast.parse(expression, mode="eval")
+    return _simple_path(tree.body), tree
+
+
+def _lookup_path(path, context: dict, strict: bool):
+    first = path[0]
+    if first in context:
+        value = context[first]
+    elif strict:
+        raise TemplateError(f"web.render has no value for '{first}'.")
+    else:
+        return _MISSING
+    for index in range(1, len(path)):
+        if value is _MISSING:
+            return _MISSING
+        key = path[index]
+        if isinstance(value, dict):
+            if key in value:
+                value = value[key]
+                continue
+            if strict:
+                raise TemplateError(f"web.render has no value for '{'.'.join(path[:index + 1])}'.")
+            return _MISSING
+        if strict:
+            raise TemplateError(f"web.render cannot read '{key}' from this value.")
+        return _MISSING
+    return value
+
+
 def _evaluate(expression: str, context: dict, strict: bool, line: int):
     try:
-        tree = ast.parse(expression, mode="eval")
+        path, tree = _compile_expression(expression)
     except SyntaxError:
         raise TemplateError(f"line {line}: template expression is not valid: {expression!r}.") from None
     try:
+        if path is not None:
+            return _lookup_path(path, context, strict)
         return _eval(tree, context, strict)
     except TemplateError as error:
         message = str(error)
@@ -537,20 +592,13 @@ def _stringify(value) -> str:
         return "true" if value else "false"
     if isinstance(value, float) and value.is_integer() and abs(value) < 1e16:
         return str(int(value))
-    if isinstance(value, (list, dict)):
-        from .runtime import format_value
-
-        return format_value(value)
-    from .runtime import BiboSet, format_value
-
-    if isinstance(value, BiboSet):
+    if isinstance(value, (list, dict, BiboSet)):
         return format_value(value)
     return str(value)
 
 
 def _render_output(node: _Output, context: dict) -> str:
-    has_default = any(name == "default" for name, _args in node.filters)
-    value = _evaluate(node.expr, context, not has_default, node.line)
+    value = _evaluate(node.expr, context, not node.has_default, node.line)
     safe = False
     for name, args in node.filters:
         value, filter_safe = _filter_value(value, name, args, context, node.line)
@@ -566,30 +614,102 @@ _TEMPLATE_CACHE_LOCK = threading.RLock()
 _TEMPLATE_CACHE_LIMIT = 256
 
 
+def _has_symlink(path: str) -> bool:
+    """True when any component of an absolute path is a symbolic link."""
+    current = path
+    parts = []
+    while True:
+        parts.append(current)
+        parent = os.path.dirname(current)
+        if parent == current:
+            break
+        current = parent
+    return any(os.path.islink(part) for part in parts)
+
+
+_ROOT_CACHE: "OrderedDict[str, str]" = OrderedDict()
+_ROOT_CACHE_LOCK = threading.RLock()
+_ROOT_CACHE_LIMIT = 64
+
+
+def _root_for(templates_dir: str) -> str:
+    with _ROOT_CACHE_LOCK:
+        cached = _ROOT_CACHE.get(templates_dir)
+        if cached is not None:
+            _ROOT_CACHE.move_to_end(templates_dir)
+            return cached
+    absolute = os.path.abspath(templates_dir)
+    # realpath is expensive on Windows (GetFinalPathName), so skip it when no
+    # component is a symlink. Symlinks inside the folder are still checked on
+    # every resolve() call.
+    root = os.path.realpath(absolute) if _has_symlink(absolute) else absolute
+    with _ROOT_CACHE_LOCK:
+        _ROOT_CACHE[templates_dir] = root
+        _ROOT_CACHE.move_to_end(templates_dir)
+        while len(_ROOT_CACHE) > _ROOT_CACHE_LIMIT:
+            del _ROOT_CACHE[next(iter(_ROOT_CACHE))]
+    return root
+
+
 class _TemplateLoader:
     def __init__(self, templates_dir):
         self.templates_dir = templates_dir or "."
+        self._root = None
 
-    def resolve(self, name: str) -> str:
-        root = os.path.realpath(self.templates_dir)
-        candidate = os.path.realpath(os.path.join(root, name))
+    def root(self) -> str:
+        if self._root is None:
+            self._root = _root_for(self.templates_dir)
+        return self._root
+
+    def resolve_with_stat(self, name: str):
+        """Resolve a template name and, when possible, return one lstat result."""
+        root = self.root()
+        lexical = os.path.normpath(os.path.join(root, name))
         try:
-            inside = os.path.commonpath([root, candidate]) == root
+            inside = os.path.commonpath([root, lexical]) == root
         except ValueError:
             inside = False
         if not inside:
             raise TemplateError(f"web.render cannot include a template outside the templates folder: '{name}'.")
-        return candidate
+        relative = os.path.relpath(lexical, root)
+        parts = [] if relative == os.curdir else relative.split(os.sep)
+        current = root
+        last_info = None
+        for index, part in enumerate(parts):
+            current = os.path.join(current, part)
+            try:
+                info = os.lstat(current)
+            except OSError:
+                return lexical, None
+            if stat.S_ISLNK(info.st_mode):
+                candidate = os.path.realpath(lexical)
+                try:
+                    inside = os.path.commonpath([root, candidate]) == root
+                except ValueError:
+                    inside = False
+                if not inside:
+                    raise TemplateError(
+                        f"web.render cannot include a template outside the templates folder: '{name}'."
+                    )
+                return candidate, None
+            if index == len(parts) - 1:
+                last_info = info
+        return lexical, last_info
+
+    def resolve(self, name: str) -> str:
+        path, _info = self.resolve_with_stat(name)
+        return path
 
     def load(self, name: str) -> dict:
-        path = self.resolve(name)
+        path, stat_result = self.resolve_with_stat(name)
         with _TEMPLATE_CACHE_LOCK:
-            try:
-                stat = os.stat(path)
-            except OSError:
-                raise TemplateError(f"web.render could not find template '{name}'.") from None
+            if stat_result is None:
+                try:
+                    stat_result = os.stat(path)
+                except OSError:
+                    raise TemplateError(f"web.render could not find template '{name}'.") from None
             cached = _TEMPLATE_CACHE.get(path)
-            if cached is not None and cached[0] == stat.st_mtime_ns and cached[1] == stat.st_size:
+            if cached is not None and cached[0] == stat_result.st_mtime_ns and cached[1] == stat_result.st_size:
                 _TEMPLATE_CACHE.move_to_end(path)
                 return cached[2]
             try:
@@ -598,7 +718,8 @@ class _TemplateLoader:
             except OSError as error:
                 raise TemplateError(f"web.render could not read template '{name}': {error}.") from None
             template = self.parse(text, name)
-            _TEMPLATE_CACHE[path] = (stat.st_mtime_ns, stat.st_size, template)
+            template["path"] = path
+            _TEMPLATE_CACHE[path] = (stat_result.st_mtime_ns, stat_result.st_size, template)
             _TEMPLATE_CACHE.move_to_end(path)
             while len(_TEMPLATE_CACHE) > _TEMPLATE_CACHE_LIMIT:
                 oldest = next(iter(_TEMPLATE_CACHE))
@@ -606,30 +727,40 @@ class _TemplateLoader:
             return template
 
     def parse(self, text: str, name: str) -> dict:
-        try:
-            nodes, _stop, _index = _parse(text)
-        except TemplateError as error:
-            message = str(error)
-            raise TemplateError(f"web.render: {name}: {message}") from None
-        extends = None
-        for node in nodes:
-            if isinstance(node, _Extends):
-                extends = node.path
-                break
-        blocks = {}
+        return _build_template(text, name)
 
-        def collect(items):
-            for item in items:
-                if isinstance(item, _Block):
-                    blocks[item.name] = item
-                elif isinstance(item, _If):
-                    for _cond, body in item.branches:
-                        collect(body)
-                elif isinstance(item, _For):
-                    collect(item.body)
 
-        collect(nodes)
-        return {"nodes": nodes, "extends": extends, "blocks": blocks, "name": name, "dir": os.path.dirname(name)}
+def _build_template(text: str, name: str) -> dict:
+    try:
+        nodes, _stop, _index = _parse(text)
+    except TemplateError as error:
+        message = str(error)
+        raise TemplateError(f"web.render: {name}: {message}") from None
+    extends = None
+    for node in nodes:
+        if isinstance(node, _Extends):
+            extends = node.path
+            break
+    blocks = {}
+
+    def collect(items):
+        for item in items:
+            if isinstance(item, _Block):
+                blocks[item.name] = item
+            elif isinstance(item, _If):
+                for _cond, body in item.branches:
+                    collect(body)
+            elif isinstance(item, _For):
+                collect(item.body)
+
+    collect(nodes)
+    return {"nodes": nodes, "extends": extends, "blocks": blocks, "name": name, "dir": os.path.dirname(name)}
+
+
+@lru_cache(maxsize=256)
+def _parse_inline(template: str) -> dict:
+    """Parse an inline template once; rendered output is never cached."""
+    return _build_template(template, "<inline>")
 
 
 def _merge_templates(loader: _TemplateLoader, template: dict):
@@ -689,8 +820,6 @@ def _render_nodes(nodes, context, loader, blocks, active_blocks=None, include_st
             elif isinstance(iterable, (list, tuple, str)):
                 items = list(iterable)
             else:
-                from .runtime import BiboSet
-
                 items = list(iterable) if isinstance(iterable, BiboSet) else []
             total = len(items)
             if total == 0 and node.else_body is not None:
@@ -737,7 +866,7 @@ def render_string(template: str, values: dict, templates_dir: str = ".") -> str:
         raise TemplateError("web.render needs a map of values.")
     loader = _TemplateLoader(templates_dir)
     try:
-        parsed = loader.parse(template, "<inline>")
+        parsed = _parse_inline(template)
         blocks = dict(parsed["blocks"])
         text = _render_nodes(parsed["nodes"], dict(values), loader, blocks)
     except TemplateError as error:
@@ -758,7 +887,8 @@ def render_file(name: str, values: dict, templates_dir: str = ".") -> str:
     template = loader.load(name)
     root_nodes, blocks, _root_name = _merge_templates(loader, template)
     try:
-        return _render_nodes(root_nodes, dict(values), loader, blocks, None, (loader.resolve(name),))
+        include_root = template.get("path") or loader.resolve(name)
+        return _render_nodes(root_nodes, dict(values), loader, blocks, None, (include_root,))
     except TemplateError as error:
         message = str(error)
         if message.startswith("line "):

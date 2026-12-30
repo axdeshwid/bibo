@@ -110,6 +110,16 @@ SETUP_FINALLY = 73          # push a finally handler at arg; errors keep the ori
 RAISE_ERROR = 74            # re-raise the error object on top of the stack
 RAISE_VALUE = 75            # raise a string or error value on top of the stack
 
+# Performance fusions (v2.10): closure list indexing and constant-left binops.
+# LOAD_FREE_INDEX: push free[slot][const[k]], arg = (hops, slot, name, k, free_pos)
+LOAD_FREE_INDEX = 76
+# STORE_FREE_INDEX: pop value and store free[slot][const[k]] = value,
+# arg = (hops, slot, name, k, free_pos)
+STORE_FREE_INDEX = 77
+# CONST_GLOBAL_BINOP: push const[k] OP global[name],
+# arg = (binary_opcode, const_index, global_name, lookup_pos)
+CONST_GLOBAL_BINOP = 78
+
 
 class Code:
     """Compiled instructions for a module or a function."""

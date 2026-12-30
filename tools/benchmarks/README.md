@@ -14,7 +14,15 @@ python tools/benchmarks/run_benchmarks.py --backend vm --repeats 5 --warmups 1 -
 python tools/benchmarks/run_benchmarks.py --filter fib --repeats 7
 python tools/profile_bibo.py tools/benchmarks/loop.bibo
 python tools/profile_bibo.py tools/benchmarks/fib.bibo --backend vm
+python tools/benchmarks/compare_results.py baseline.json candidate.json
+python tools/benchmarks/compare_results.py baseline.json candidate.json --max-regression 1.25 --json
 ```
+
+`compare_results.py` compares two `run_benchmarks.py` or
+`run_runtime_benchmarks.py` JSON files, prints every metric with its change and
+fails (exit 1) only when a metric exceeds the baseline by more than the factor
+and its absolute noise floor. The performance work and current slice results
+are tracked in [`../../docs/performance-plan.md`](../../docs/performance-plan.md).
 
 Each program runs in a fresh process. Every time includes process startup, so
 the numbers show what a user waits for when running a script. The runner does
@@ -45,6 +53,14 @@ The saved results in `results/` are:
   memory, web, templates and SQLite.
 - `v2.0.0-runtime-linux.json`: the same runtime benchmark baseline from Ubuntu
   CI (when present), used by the same-platform performance gate.
+- `perf-2026-12-28-baseline-python.json`, `perf-2026-12-28-baseline-vm.json`,
+  `perf-2026-12-28-baseline-runtime-windows.json`: pre-optimization baseline
+  captured for the v2.10.0 performance program (see
+  [`../../docs/performance-plan.md`](../../docs/performance-plan.md)).
+- `perf-2026-12-28-python.json`, `perf-2026-12-28-vm.json`,
+  `perf-2026-12-28-runtime-windows.json`: candidate results after the S1-S4
+  performance slices on the same machine. The host was loaded during some runs;
+  compare Bibo/CPython ratios from the same file.
 
 ## Results (v1.0.0, Windows, Python 3.11.6)
 

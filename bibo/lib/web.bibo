@@ -391,15 +391,29 @@ fn input(req, key, default = "") {
     # Find key in route params, query string, form body, then JSON object.
     _yes(_is_map(req), "input needs a request map.")
     _yes(type(key) == "string", "input needs a string key.")
-    for place in ["params", "query", "form"] {
-        values = maps.get(req, place, {})
+    if "params" in req {
+        values = req["params"]
         if _is_map(values) and key in values {
             return values[key]
         }
     }
-    data = maps.get(req, "json", null)
-    if _is_map(data) and key in data {
-        return data[key]
+    if "query" in req {
+        values = req["query"]
+        if _is_map(values) and key in values {
+            return values[key]
+        }
+    }
+    if "form" in req {
+        values = req["form"]
+        if _is_map(values) and key in values {
+            return values[key]
+        }
+    }
+    if "json" in req {
+        data = req["json"]
+        if _is_map(data) and key in data {
+            return data[key]
+        }
     }
     return default
 }
@@ -557,6 +571,14 @@ fn flashes(req) {
 fn _match(pattern, path) {
     # Return a map of URL parameters when path matches pattern, or null.
     # A last pattern piece like {path...} captures the rest of the path.
+    # Static routes (no braces) are the common case and compare directly,
+    # avoiding two string splits and a Bibo loop on every request.
+    if pattern == path {
+        return {}
+    }
+    if not ("{" in pattern) {
+        return null
+    }
     pattern_parts = txt.split(pattern, "/")
     path_parts = txt.split(path, "/")
     params = {}

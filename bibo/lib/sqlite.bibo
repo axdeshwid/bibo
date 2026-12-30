@@ -34,12 +34,8 @@ fn open(path, timeout = 5.0) {
     # Open (or create) a SQLite database file. Use ":memory:" for a temporary
     # database that disappears when the program ends. timeout is how many
     # seconds to wait when another connection holds a write lock.
-    if type(path) != "string" {
-        error("sqlite.open needs a file path as a string.")
-    }
-    if type(timeout) != "number" or timeout < 0 or timeout > 120 {
-        error("sqlite.open needs a timeout in seconds between 0 and 120.")
-    }
+    # Argument checks live in the Python builtin so hot calls do not pay for a
+    # second Bibo-level validation pass; messages and positions stay the same.
     return _sqlite_open(path, timeout)
 }
 
@@ -48,46 +44,32 @@ fn execute(db, sql, params = []) {
     # Run INSERT, UPDATE, DELETE, CREATE TABLE and similar statements.
     # Between transactions each call commits immediately; inside begin/commit
     # it waits for commit or rollback.
-    _check_db(db)
-    if type(sql) != "string" {
-        error("sqlite.execute needs SQL as a string.")
-    }
-    _sqlite_execute(db, sql, _check_params(params))
+    return _sqlite_execute(db, sql, params)
 }
 
 
 fn query(db, sql, params = [], limit = 0) {
     # Run a SELECT statement and return a list of row maps. limit > 0 returns
     # at most that many rows; 0 returns every row.
-    _check_db(db)
-    if type(sql) != "string" {
-        error("sqlite.query needs SQL as a string.")
-    }
-    if type(limit) != "number" or limit < 0 {
-        error("sqlite.query needs limit as a whole number (0 for all rows).")
-    }
-    return _sqlite_query(db, sql, _check_params(params), limit)
+    return _sqlite_query(db, sql, params, limit)
 }
 
 
 fn begin(db) {
     # Start an explicit transaction. execute calls wait for commit/rollback.
-    _check_db(db)
-    _sqlite_begin(db)
+    return _sqlite_begin(db)
 }
 
 
 fn commit(db) {
     # Save the changes made since begin.
-    _check_db(db)
-    _sqlite_commit(db)
+    return _sqlite_commit(db)
 }
 
 
 fn rollback(db) {
     # Undo the changes made since begin.
-    _check_db(db)
-    _sqlite_rollback(db)
+    return _sqlite_rollback(db)
 }
 
 
@@ -115,23 +97,17 @@ fn transaction(db, callback) {
 
 fn busy_timeout(db, milliseconds) {
     # Wait up to milliseconds for another connection to release a lock.
-    _check_db(db)
-    if type(milliseconds) != "number" or milliseconds < 0 or milliseconds > 600000 {
-        error("sqlite.busy_timeout needs a whole number of milliseconds between 0 and 600000.")
-    }
-    _sqlite_busy_timeout(db, milliseconds)
+    return _sqlite_busy_timeout(db, milliseconds)
 }
 
 
 fn last_id(db) {
     # The row id created by the most recent INSERT.
-    _check_db(db)
     return _sqlite_last_id(db)
 }
 
 
 fn close(db) {
     # Close the database connection.
-    _check_db(db)
-    _sqlite_close(db)
+    return _sqlite_close(db)
 }

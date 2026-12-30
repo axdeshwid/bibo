@@ -134,7 +134,10 @@ def _with_target(op: int, arg: object, target: int) -> object:
 
 
 def _try_fuse(
-    ops: list[tuple[int, object]], i: int, targets: set[int]
+    ops: list[tuple[int, object]],
+    i: int,
+    targets: set[int],
+    positions: list[tuple[int, int]],
 ) -> tuple[int, int, object, int] | None:
     """Try to fuse the instructions starting at ops[i].
 
@@ -145,6 +148,32 @@ def _try_fuse(
     def clear(width: int) -> bool:
         # No jump may point into the middle of a fused instruction.
         return all((i + k) not in targets for k in range(1, width))
+
+    # Closure list index: LOAD_FREE; LOAD_CONST; LOAD_INDEX / STORE_INDEX.
+    if i + 2 < n and clear(3) and ops[i][0] == bc.LOAD_FREE and ops[i + 1][0] == bc.LOAD_CONST:
+        target_op = ops[i + 2][0]
+        if target_op in (bc.LOAD_INDEX, bc.STORE_INDEX):
+            hops, slot, name = ops[i][1]
+            k = ops[i + 1][1]
+            free_pos = positions[i]
+            if target_op == bc.LOAD_INDEX:
+                return (3, bc.LOAD_FREE_INDEX, (hops, slot, name, k, free_pos), i + 2)
+            return (3, bc.STORE_FREE_INDEX, (hops, slot, name, k, free_pos), i + 2)
+
+    # Constant on the left: LOAD_CONST; LOAD_GLOBAL; BINOP.
+    if (
+        i + 2 < n
+        and clear(3)
+        and ops[i][0] == bc.LOAD_CONST
+        and ops[i + 1][0] == bc.LOAD_GLOBAL
+        and ops[i + 2][0] in _FUSABLE_BINOPS
+    ):
+        return (
+            3,
+            bc.CONST_GLOBAL_BINOP,
+            (ops[i + 2][0], ops[i][1], ops[i + 1][1], positions[i + 1]),
+            i + 2,
+        )
 
     # LOAD A; LOAD B; COMPARE; POP_JUMP_IF_FALSE -> one compare-and-jump.
     if i + 3 < n and clear(4) and ops[i + 3][0] == bc.POP_JUMP_IF_FALSE:
@@ -256,7 +285,7 @@ def _optimize(
     i = 0
     while i < n:
         mapping[i] = len(new_ops)
-        fused = _try_fuse(ops, i, targets)
+        fused = _try_fuse(ops, i, targets, positions)
         if fused is not None:
             width, new_op, new_arg, pos_index = fused
             new_ops.append((new_op, new_arg))

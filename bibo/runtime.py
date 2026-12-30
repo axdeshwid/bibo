@@ -758,12 +758,20 @@ def op_neg(value: 'Any', line: int = 0, col: int = 0) -> 'Any':
 def op_eq(left: 'Any', right: 'Any', line: int = 0, col: int = 0) -> 'Any':
     if type(left) is int and type(right) is int:
         return left == right
+    if type(left) is str and type(right) is str:
+        return left == right
+    if type(left) is bool and type(right) is bool:
+        return left is right
     return values_equal(left, right)
 
 
 def op_ne(left: 'Any', right: 'Any', line: int = 0, col: int = 0) -> 'Any':
     if type(left) is int and type(right) is int:
         return left != right
+    if type(left) is str and type(right) is str:
+        return left != right
+    if type(left) is bool and type(right) is bool:
+        return left is not right
     return not values_equal(left, right)
 
 
@@ -877,29 +885,36 @@ def builtin_len(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 
     )
 
 
-def builtin_type(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
-    """type(value) -> 'number', 'string', 'bool', 'null', 'list', 'map', 'set', 'function' or 'module'."""
-    _check_argc(name, args, line, col, 1)
-    value = args[0]
+def bibo_type_name(value: 'Any') -> str:
+    """Fast Bibo type name for values (used by the generated type() fast path)."""
+    kind = type(value)
+    if kind is str:
+        return "string"
+    if kind is int or kind is float:
+        return "number"
+    if kind is bool:
+        return "bool"
+    if kind is list:
+        return "list"
+    if kind is dict:
+        return "map"
     if value is None:
         return "null"
-    if isinstance(value, bool):
-        return "bool"
-    if is_number(value):
-        return "number"
-    if isinstance(value, str):
-        return "string"
-    if isinstance(value, list):
-        return "list"
-    if isinstance(value, dict):
-        return "map"
     if isinstance(value, BiboSet):
         return "set"
     if isinstance(value, _FUNCTION_CLASSES):
         return "function"
     if isinstance(value, Module):
         return "module"
+    if is_number(value):
+        return "number"
     return "unknown"
+
+
+def builtin_type(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
+    """type(value) -> 'number', 'string', 'bool', 'null', 'list', 'map', 'set', 'function' or 'module'."""
+    _check_argc(name, args, line, col, 1)
+    return bibo_type_name(args[0])
 
 
 def builtin_str(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
