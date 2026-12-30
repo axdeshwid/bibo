@@ -192,6 +192,25 @@ jobs:
         with:
           node-version: "22"
       - name: Run the test suite
-        run: python -m unittest
+        # A stuck macOS runner otherwise occupies a job for up to six hours.
+        timeout-minutes: 15
+        run: |
+          python -u - <<'PY'
+          import faulthandler
+          import unittest
+
+          class TimedResult(unittest.TextTestResult):
+              def startTest(self, test):
+                  super().startTest(test)
+                  faulthandler.dump_traceback_later(120, exit=True)
+
+              def stopTest(self, test):
+                  faulthandler.cancel_dump_traceback_later()
+                  super().stopTest(test)
+
+          suite = unittest.defaultTestLoader.discover(".")
+          runner = unittest.TextTestRunner(resultclass=TimedResult, verbosity=2)
+          raise SystemExit(0 if runner.run(suite).wasSuccessful() else 1)
+          PY
       - name: Run the self check
         run: python tools/self_check.py
