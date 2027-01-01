@@ -635,7 +635,7 @@ _ROOT_CACHE_LIMIT = 64
 
 
 def _root_for(templates_dir: str) -> str:
-    absolute = templates_dir if os.path.isabs(templates_dir) else os.path.abspath(templates_dir)
+    absolute = os.path.abspath(templates_dir)
     with _ROOT_CACHE_LOCK:
         cached = _ROOT_CACHE.get(absolute)
         if cached is not None:
