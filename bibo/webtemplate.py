@@ -24,6 +24,7 @@ import html as _html
 import os
 import stat
 import threading
+from typing import Any
 from collections import OrderedDict
 from functools import lru_cache
 
@@ -71,13 +72,14 @@ class _If:
 
 
 class _For:
-    __slots__ = ("variables", "iterable", "body", "else_body", "line")
+    __slots__ = ("variables", "iterable", "body", "else_body", "line", "plan")
 
     def __init__(self, variables, iterable, body, else_body, line):
         self.variables = variables
         self.iterable = iterable
         self.body = body
         self.else_body = else_body
+        self.plan = _loop_plan(variables, body)
         self.line = line
 
 
@@ -603,7 +605,7 @@ def _render_output(node: _Output, context: dict) -> str:
     for name, args in node.filters:
         value, filter_safe = _filter_value(value, name, args, context, node.line)
         safe = safe or filter_safe
-    text = _stringify(value)
+    text = value if type(value) is str else _stringify(value)
     if safe:
         return text
     return _html.escape(text, quote=True)
@@ -633,22 +635,36 @@ _ROOT_CACHE_LIMIT = 64
 
 
 def _root_for(templates_dir: str) -> str:
+    absolute = templates_dir if os.path.isabs(templates_dir) else os.path.abspath(templates_dir)
     with _ROOT_CACHE_LOCK:
-        cached = _ROOT_CACHE.get(templates_dir)
+        cached = _ROOT_CACHE.get(absolute)
         if cached is not None:
-            _ROOT_CACHE.move_to_end(templates_dir)
+            _ROOT_CACHE.move_to_end(absolute)
             return cached
-    absolute = os.path.abspath(templates_dir)
     # realpath is expensive on Windows (GetFinalPathName), so skip it when no
     # component is a symlink. Symlinks inside the folder are still checked on
     # every resolve() call.
     root = os.path.realpath(absolute) if _has_symlink(absolute) else absolute
     with _ROOT_CACHE_LOCK:
-        _ROOT_CACHE[templates_dir] = root
-        _ROOT_CACHE.move_to_end(templates_dir)
+        _ROOT_CACHE[absolute] = root
+        _ROOT_CACHE.move_to_end(absolute)
         while len(_ROOT_CACHE) > _ROOT_CACHE_LIMIT:
             del _ROOT_CACHE[next(iter(_ROOT_CACHE))]
     return root
+
+
+@lru_cache(maxsize=512)
+def _lexical_path(root: str, name: str):
+    """Cache string manipulation only. Recheck filesystem links on every load."""
+    lexical = os.path.normpath(os.path.join(root, name))
+    try:
+        inside = os.path.commonpath([root, lexical]) == root
+    except ValueError:
+        inside = False
+    if not inside:
+        raise TemplateError(f"web.render cannot include a template outside the templates folder: '{name}'.")
+    relative = os.path.relpath(lexical, root)
+    return lexical, () if relative == os.curdir else tuple(relative.split(os.sep))
 
 
 class _TemplateLoader:
@@ -664,15 +680,7 @@ class _TemplateLoader:
     def resolve_with_stat(self, name: str):
         """Resolve a template name and, when possible, return one lstat result."""
         root = self.root()
-        lexical = os.path.normpath(os.path.join(root, name))
-        try:
-            inside = os.path.commonpath([root, lexical]) == root
-        except ValueError:
-            inside = False
-        if not inside:
-            raise TemplateError(f"web.render cannot include a template outside the templates folder: '{name}'.")
-        relative = os.path.relpath(lexical, root)
-        parts = [] if relative == os.curdir else relative.split(os.sep)
+        lexical, parts = _lexical_path(root, name)
         current = root
         last_info = None
         for index, part in enumerate(parts):
@@ -681,7 +689,7 @@ class _TemplateLoader:
                 info = os.lstat(current)
             except OSError:
                 return lexical, None
-            if stat.S_ISLNK(info.st_mode):
+            if stat.S_ISLNK(info.st_mode) or getattr(info, "st_reparse_tag", 0):
                 candidate = os.path.realpath(lexical)
                 try:
                     inside = os.path.commonpath([root, candidate]) == root
@@ -777,10 +785,52 @@ def _merge_templates(loader: _TemplateLoader, template: dict):
         for name, block in parent["blocks"].items():
             blocks.setdefault(name, block)
         current = parent
-    # Child blocks override parent blocks.
-    child_blocks = dict(template["blocks"])
-    blocks.update(child_blocks)
     return current["nodes"], blocks, current["name"]
+
+
+def _loop_plan(variables, body):
+    """Precompute field reads for simple row templates. Never evaluate user code."""
+    if len(variables) != 1 or variables[0] == "loop":
+        return None
+    plan = []
+    for node in body:
+        if isinstance(node, _Text):
+            plan.append((0, node.text, None))
+            continue
+        if isinstance(node, _Output) and not node.filters:
+            expression, kind, literal = node.expr, 1, None
+        elif isinstance(node, _If) and len(node.branches) == 1:
+            expression, branch = node.branches[0]
+            if not expression or len(branch) != 1 or not isinstance(branch[0], _Text):
+                return None
+            kind, literal = 2, branch[0].text
+        else:
+            return None
+        try:
+            path, _ = _compile_expression(expression)
+        except SyntaxError:
+            return None  # Report invalid expressions only when reached.
+        if not path or len(path) != 2 or path[0] != variables[0]:
+            return None
+        plan.append((kind, path[1], literal))
+    return tuple(plan)
+
+
+def _render_row(plan, item, parts):
+    # Revert to the normal evaluator on missing strict fields for line errors.
+    start = len(parts)
+    for kind, field, literal in plan:
+        if kind == 0:
+            parts.append(field)
+        elif kind == 1:
+            if field not in item:
+                del parts[start:]
+                return False
+            value = item[field]
+            parts.append(_html.escape(value if type(value) is str else _stringify(value)))
+        elif item.get(field):
+            parts.append(literal)
+    return True
 
 
 def _render_nodes(nodes, context, loader, blocks, active_blocks=None, include_stack=None) -> str:
@@ -796,10 +846,10 @@ def _render_nodes(nodes, context, loader, blocks, active_blocks=None, include_st
             continue
         elif isinstance(node, _Include):
             include_name = node.path
-            include_path = loader.resolve(include_name)
+            template = loader.load(include_name)
+            include_path = template["path"]
             if include_path in include_stack:
                 raise TemplateError(f"web.render: circular template include through '{include_name}'.")
-            template = loader.load(include_name)
             root_nodes, include_blocks, _root_name = _merge_templates(loader, template)
             parts.append(
                 _render_nodes(
@@ -814,18 +864,20 @@ def _render_nodes(nodes, context, loader, blocks, active_blocks=None, include_st
         elif isinstance(node, _For):
             iterable = _evaluate(node.iterable, context, False, node.line)
             if iterable is _MISSING or iterable is None:
-                items = []
+                items: Any = []
             elif isinstance(iterable, dict):
-                items = list(iterable.items()) if len(node.variables) == 2 else list(iterable.keys())
-            elif isinstance(iterable, (list, tuple, str)):
-                items = list(iterable)
+                items = iterable.items() if len(node.variables) == 2 else iterable.keys()
+            elif isinstance(iterable, (list, tuple, str, range, BiboSet)):
+                items = iterable
             else:
-                items = list(iterable) if isinstance(iterable, BiboSet) else []
+                items = []
             total = len(items)
             if total == 0 and node.else_body is not None:
                 parts.append(_render_nodes(node.else_body, context, loader, blocks, active_blocks, include_stack))
+            child = dict(context)
             for index, item in enumerate(items):
-                child = dict(context)
+                if node.plan and type(item) is dict and _render_row(node.plan, item, parts):
+                    continue
                 if len(node.variables) == 1:
                     child[node.variables[0]] = item
                 else:

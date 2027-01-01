@@ -12,6 +12,7 @@ from __future__ import annotations
 import importlib
 import importlib.util
 import math
+from array import array
 import threading
 from typing import Any
 
@@ -54,7 +55,14 @@ class _PyArray:
 
     def __init__(self, shape: "list[int]", data: "list[Any]") -> None:
         self.shape = list(shape)
-        self.data = list(data)
+        # Producers own their flat lists. Keep Python precision for values
+        # outside int64, and avoid a second list copy for a small array.
+        self.data: Any = data
+        if len(data) >= 64:
+            try:
+                self.data = array("q" if type(data[0]) is int else "d", data)
+            except (TypeError, OverflowError):
+                pass
 
 
 def _module_available(name: str) -> bool:
@@ -252,6 +260,9 @@ def _py_array(data: Any, dtype: str, name: str, line: int, col: int) -> _Entry:
     if dtype.startswith("int"):
         values = []
         for item in flat:
+            if type(item) is int:
+                values.append(item)
+                continue
             number = float(item)
             if not number.is_integer():
                 raise BiboRuntimeError(
@@ -301,6 +312,14 @@ def _backend_error(name: str, error: BaseException, line: int, col: int) -> Bibo
 # ---------------------------------------------------------------------------
 # Array creation and inspection
 # ---------------------------------------------------------------------------
+
+def builtin_release(engine, args, line: int, col: int, name: str):
+    _check_argc(name, args, line, col, 1)
+    with _registry_lock:
+        _require(args[0], "numeric.release", line, col)
+        del _handles[args[0][_HANDLE_KEY]]
+    return None
+
 
 def builtin_backend(engine, args, line: int, col: int, name: str):
     _check_argc("numeric.backend", args, line, col, 0)

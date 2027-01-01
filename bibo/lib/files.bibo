@@ -121,3 +121,10 @@ fn remove(path) {
     _remove_path(path)
     return null
 }
+
+
+fn each_line(path, callback) {
+    # Process UTF-8 lines without line endings. Return false to stop early.
+    # Returns the number of lines passed to callback, including the last one.
+    return _each_line(_path(path, "each_line"), callback)
+}

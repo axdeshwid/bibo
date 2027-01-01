@@ -75,6 +75,39 @@ def builtin_execute(engine, args, line: int, col: int, name: str):
     return None
 
 
+def builtin_execute_many(engine, args, line: int, col: int, name: str):
+    """Run one parameterized DML statement for every row, including inside begin()."""
+    _check_argc(name, args, line, col, 3)
+    db = _database(args[0], line, col)
+    sql, rows = args[1:]
+    if not isinstance(sql, str):
+        raise BiboRuntimeError("sqlite.execute_many needs SQL as a string.", line, col)
+    if not isinstance(rows, list) or not all(isinstance(row, list) for row in rows):
+        raise BiboRuntimeError("sqlite.execute_many needs a list of parameter lists.", line, col)
+    if not rows:
+        return 0
+    with db.lock:
+        conn = db.connection
+        try:
+            conn.execute("SAVEPOINT bibo_batch")
+            try:
+                cursor = conn.executemany(sql, rows)
+                last_id = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
+                conn.execute("RELEASE bibo_batch")
+            except BaseException:
+                # INSERT OR ROLLBACK can already have ended the whole transaction.
+                if conn.in_transaction:
+                    conn.execute("ROLLBACK TO bibo_batch")
+                    conn.execute("RELEASE bibo_batch")
+                else:
+                    db.explicit_transaction = False
+                raise
+            db.last_id = last_id
+            return cursor.rowcount
+        except (sqlite3.Error, OverflowError) as error:
+            raise BiboRuntimeError(f"sqlite error: {error}.", line, col) from None
+
+
 def builtin_query(engine, args, line: int, col: int, name: str):
     _check_argc(name, args, line, col, 4)
     database = _database(args[0], line, col)
@@ -92,9 +125,21 @@ def builtin_query(engine, args, line: int, col: int, name: str):
             columns = [description[0] for description in (cursor.description or [])]
     except sqlite3.Error as error:
         raise BiboRuntimeError(f"sqlite error: {error}.", line, col) from None
+    # Avoid temporary zip and pair objects for narrow result sets. Later
+    # duplicate columns still replace earlier ones, including for aliases.
+    if len(columns) == 1:
+        a = columns[0]
+        return [{a: row[0]} for row in rows]
+    if len(columns) == 2:
+        a, b = columns
+        return [{a: x, b: y} for x, y in rows]
+    if len(columns) == 3:
+        a, b, c = columns
+        return [{a: x, b: y, c: z} for x, y, z in rows]
+    if len(columns) == 4:
+        a, b, c, d = columns
+        return [{a: x, b: y, c: z, d: w} for x, y, z, w in rows]
     if columns:
-        # sqlite3 returns int, float, str, bytes or None (never bool), so a
-        # dict built in C from zip is already the exact Bibo row map.
         return [dict(zip(columns, row)) for row in rows]
     return [{} for _row in rows]
 

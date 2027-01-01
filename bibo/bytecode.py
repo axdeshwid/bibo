@@ -126,7 +126,7 @@ class Code:
 
     __slots__ = (
         "name", "params", "local_names", "nlocals", "ops", "positions", "consts",
-        "functions", "is_global", "needs_frame", "filename", "source",
+        "functions", "entry", "is_global", "needs_frame", "filename", "source",
     )
 
     def __init__(
@@ -144,6 +144,7 @@ class Code:
         filename=None,
         source=None,
     ) -> None:
+        self.entry = None
         self.name = name
         self.params = params
         self.local_names = local_names

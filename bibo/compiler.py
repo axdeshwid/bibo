@@ -14,6 +14,8 @@ Rules the compiler relies on (see vm.py for the runtime side):
 
 from __future__ import annotations
 
+import operator
+
 from . import ast_nodes as ast
 from . import bytecode as bc
 from .bytecode import Code
@@ -284,17 +286,24 @@ def _optimize(
     new_positions: list[tuple[int, int]] = []
     mapping = [0] * (n + 1)
     i = 0
+    dead = False
     while i < n:
         mapping[i] = len(new_ops)
+        if dead and i not in targets:
+            i += 1
+            continue
+        dead = False
         fused = _try_fuse(ops, i, targets, positions)
         if fused is not None:
             width, new_op, new_arg, pos_index = fused
+            dead = new_op in (bc.RETURN_LOCAL, bc.RETURN_CONST)
             new_ops.append((new_op, new_arg))
             new_positions.append(positions[pos_index])
             for k in range(1, width):
                 mapping[i + k] = len(new_ops) - 1
             i += width
             continue
+        dead = ops[i][0] in (bc.RETURN, bc.JUMP)
         new_ops.append(ops[i])
         new_positions.append(positions[i])
         i += 1
@@ -305,6 +314,81 @@ def _optimize(
         if target is not None:
             new_ops[index] = (op, _with_target(op, arg, mapping[target]))
     return new_ops, new_positions
+
+
+_INT_OPS = {
+    bc.ADD: operator.add, bc.SUB: operator.sub, bc.MUL: operator.mul,
+    bc.LT: operator.lt, bc.LE: operator.le, bc.GT: operator.gt,
+    bc.GE: operator.ge, bc.EQ: operator.eq, bc.NE: operator.ne,
+}
+
+
+def _direct_entry(code: Code):
+    """Resolve slots once for common leaf functions and conditional returns.
+
+    An entry returns UNBOUND before any side effects if a guard fails. The VM
+    then executes the original instructions with their original positions.
+    """
+    from .runtime import UNBOUND
+
+    ops = code.ops
+    count = len(code.params)
+    op, arg = ops[0]
+    if op == bc.RETURN_LOCAL and arg < count:
+        return lambda args, closure: args[arg]
+    if op == bc.RETURN_CONST:
+        result = code.consts[arg]
+        return lambda args, closure: result
+    if len(ops) < 2:
+        return None
+    second, ret = ops[1]
+    if op == bc.LOCAL_CONST_CMP_JUMP and second in (bc.RETURN_LOCAL, bc.RETURN_CONST):
+        sub, slot, k, _ = arg
+        bound = code.consts[k]
+        if slot >= count or type(bound) is not int or (second == bc.RETURN_LOCAL and ret >= count):
+            return None
+        compare = _INT_OPS[sub]
+        values = code.consts if second == bc.RETURN_CONST else None
+
+        def conditional(args, closure):
+            left = args[slot]
+            if type(left) is int and compare(left, bound):
+                return args[ret] if values is None else values[ret]
+            return UNBOUND
+
+        return conditional
+    if op in (bc.LOCAL_CONST_BINOP, bc.LOCAL_LOCAL_BINOP) and second == bc.RETURN:
+        sub, a, b = arg
+        if a >= count or sub not in _INT_OPS:
+            return None
+        binary = _INT_OPS[sub]
+        if op == bc.LOCAL_CONST_BINOP and type(code.consts[b]) is int:
+            right = code.consts[b]
+            return lambda args, closure: binary(args[a], right) if type(args[a]) is int else UNBOUND
+        if op == bc.LOCAL_LOCAL_BINOP and b < count:
+            def pair(args, closure):
+                x, y = args[a], args[b]
+                return binary(x, y) if type(x) is int and type(y) is int else UNBOUND
+            return pair
+    # Read/modify/return of the same captured cell. Check all three addresses
+    # and the operands before writing. A different cell uses normal bytecode.
+    if (op == bc.LOAD_FREE_INDEX and len(ops) >= 6 and second == bc.LOAD_CONST
+            and ops[2][0] in (bc.ADD, bc.SUB, bc.MUL) and ops[3][0] == bc.STORE_FREE_INDEX
+            and ops[4][0] == bc.LOAD_FREE_INDEX and ops[5][0] == bc.RETURN
+            and arg[:4] == ops[3][1][:4] == ops[4][1][:4] and arg[0] == 1):
+        slot = arg[1]
+        index = code.consts[arg[3]]
+        amount = code.consts[ret]
+        update = _INT_OPS[ops[2][0]]
+        if type(index) is int and type(amount) is int:
+            def update_cell(args, closure):
+                data = closure.locals[slot]
+                if type(data) is list and 0 <= index < len(data) and type(data[index]) is int:
+                    data[index] = update(data[index], amount)
+                    return data[index]
+                return UNBOUND
+            return update_cell
+    return None
 
 
 class Compiler:
@@ -443,7 +527,7 @@ class Compiler:
 
     def build(self) -> Code:
         ops, positions = _optimize(self.ops, self.positions)
-        return Code(
+        code = Code(
             name=self.name,
             params=self.params,
             local_names=self.local_names,
@@ -455,6 +539,10 @@ class Compiler:
             is_global=self.is_global,
             needs_frame=bool(self.functions),
         )
+
+        if not self.is_global and ops:
+            code.entry = _direct_entry(code)
+        return code
 
     # --- statements -------------------------------------------------------------
     def compile_statements(self, statements: list[ast.Node]) -> None:
@@ -744,7 +832,14 @@ class Compiler:
             self.emit(bc.LOAD_ATTR, node.name, pos)
         elif isinstance(node, ast.BinOp):
             op = node.op
-            if op == "and":
+            if (op in ("+", "-", "*") and isinstance(node.left, ast.NumberLit)
+                    and isinstance(node.right, ast.NumberLit)
+                    and type(node.left.value) is int and type(node.right.value) is int
+                    and node.left.value.bit_length() + node.right.value.bit_length() <= 128):
+                left, right = node.left.value, node.right.value
+                folded = left + right if op == "+" else left - right if op == "-" else left * right
+                self.emit(bc.LOAD_CONST, self.const(folded), pos)
+            elif op == "and":
                 self.compile_expr(node.left)
                 jump = self.emit(bc.JUMP_IF_FALSE, None, pos)
                 self.emit(bc.POP_TOP, None, pos)

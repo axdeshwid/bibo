@@ -130,6 +130,8 @@ def type_label(value: 'Any') -> str:
         return "a function"
     if isinstance(value, Module):
         return "a module"
+    if isinstance(value, range):
+        return "a range"
     return "an unknown value"
 
 
@@ -164,6 +166,8 @@ def format_value(value: 'Any') -> str:
         return f"<function {value.name}({', '.join(value.params)})>"
     if isinstance(value, Module):
         return f"<module {value.name}>"
+    if isinstance(value, range):
+        return f"lazy_range({value.start}, {value.stop}, {value.step})"
     return str(value)
 
 
@@ -209,6 +213,8 @@ def values_equal(a: 'Any', b: 'Any') -> bool:
     if is_number(a) and is_number(b):
         return a == b
     if isinstance(a, str) and isinstance(b, str):
+        return a == b
+    if isinstance(a, range) or isinstance(b, range):
         return a == b
     if isinstance(a, list) or isinstance(b, list):
         if not (isinstance(a, list) and isinstance(b, list)):
@@ -544,6 +550,8 @@ def index_value(target: 'Any', index: 'Any', line: int, col: int) -> 'Any':
             return target[key]
         except KeyError:
             raise BiboRuntimeError(f"Key '{key}' was not found in the map.", line, col) from None
+    if type(target) is range:
+        return target[resolve_index(index, len(target), "Range", line, col)]
     if type(target) is str:
         return target[resolve_index(index, len(target), "String", line, col)]
     if isinstance(target, list):
@@ -616,7 +624,7 @@ def _slice_bound(value: 'Any', line: int, col: int) -> int | None:
 
 def slice_value(target: 'Any', start: 'Any', end: 'Any', line: int, col: int, step: 'Any' = None) -> 'Any':
     """Return target[start:end] or target[start:end:step] for a list or a string."""
-    if not isinstance(target, (list, str)):
+    if not isinstance(target, (list, str, range)):
         raise BiboRuntimeError(
             f"Cannot slice {type_label(target)}. Only lists and strings can be sliced.", line, col
         )
@@ -668,6 +676,10 @@ def contains_values(left: 'Any', right: 'Any', line: int, col: int, op_label: st
         return left in right
     if isinstance(right, dict):
         return isinstance(left, str) and left in right
+    if isinstance(right, range):
+        if type(left) is float and left.is_integer():
+            left = int(left)
+        return type(left) is int and left in right
     if isinstance(right, BiboSet):
         return right.contains(left)
     raise BiboRuntimeError(
@@ -878,7 +890,7 @@ def builtin_len(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 
     """len(text, list, map or set) -> number of characters, items or keys."""
     _check_argc(name, args, line, col, 1)
     value = args[0]
-    if isinstance(value, (str, list, dict, BiboSet)):
+    if isinstance(value, (str, list, dict, BiboSet, range)):
         return len(value)
     raise BiboRuntimeError(
         f"'len' expects a string, a list or a map, but got {type_label(value)}.", line, col
@@ -896,6 +908,8 @@ def bibo_type_name(value: 'Any') -> str:
         return "bool"
     if kind is list:
         return "list"
+    if kind is range:
+        return "range"
     if kind is dict:
         return "map"
     if value is None:
@@ -1061,10 +1075,10 @@ def _whole_number(value: 'Any', func_name: str, line: int, col: int) -> int:
     return value
 
 
-def _range_triple(args: 'list[Any]', line: int, col: int) -> tuple[int, int, int]:
+def _range_triple(args: 'list[Any]', line: int, col: int, label: str = "range") -> tuple[int, int, int]:
     if not (1 <= len(args) <= 3):
-        raise BiboRuntimeError(f"'range' expects 1 to 3 arguments, but got {len(args)}.", line, col)
-    numbers = [_whole_number(arg, "range", line, col) for arg in args]
+        raise BiboRuntimeError(f"'{label}' expects 1 to 3 arguments, but got {len(args)}.", line, col)
+    numbers = [_whole_number(arg, label, line, col) for arg in args]
     if len(numbers) == 1:
         start, stop, step = 0, numbers[0], 1
     elif len(numbers) == 2:
@@ -1072,8 +1086,18 @@ def _range_triple(args: 'list[Any]', line: int, col: int) -> tuple[int, int, int
     else:
         start, stop, step = numbers
     if step == 0:
-        raise BiboRuntimeError("'range' step cannot be 0.", line, col)
+        raise BiboRuntimeError(f"'{label}' step cannot be 0.", line, col)
     return start, stop, step
+
+
+def builtin_lazy_range(vm: "VM", args: "list[Any]", line: int, col: int, name: str) -> range:
+    """Create an immutable, reusable integer progression with constant storage."""
+    result = range(*_range_triple(args, line, col, "lazy_range"))
+    try:
+        len(result)
+    except OverflowError:
+        raise BiboRuntimeError("'lazy_range' has too many elements.", line, col) from None
+    return result
 
 
 def builtin_range(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
@@ -1221,6 +1245,32 @@ def _path_arg(value: 'Any', name: str, line: int, col: int) -> str:
             f"'{name}' expects a file path as a string, but got {type_label(value)}.", line, col
         )
     return value
+
+
+def builtin_each_line(vm: "VM", args: "list[Any]", line: int, col: int, name: str) -> int:
+    """Yield UTF-8 lines without terminators. Only an explicit false stops early."""
+    _check_argc(name, args, line, col, 2)
+    path = _path_arg(args[0], "files.each_line", line, col)
+    callback = args[1]
+    if not isinstance(callback, _FUNCTION_CLASSES):
+        raise BiboRuntimeError("files.each_line needs a callback function.", line, col)
+    count = 0
+    try:
+        with open(path, encoding="utf-8") as handle:
+            for text in handle:
+                count += 1
+                item = text.removesuffix("\n")
+                if isinstance(callback, BuiltinFunction):
+                    result = callback.func(vm, [item], line, col, callback.name)
+                else:
+                    result = vm.call_function(callback, [item], line, col)
+                if result is False:
+                    break
+    except UnicodeDecodeError:
+        raise BiboRuntimeError(f"File '{path}' is not valid UTF-8 text.", line, col) from None
+    except OSError as error:
+        raise BiboRuntimeError(f"Could not read file '{path}': {error}.", line, col) from None
+    return count
 
 
 def builtin_read_file(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
@@ -1519,6 +1569,7 @@ BUILTINS: 'dict[str, Callable[["VM", list[Any], int, int, str], Any]]' = {
     "remove": builtin_remove_set,
     "discard": builtin_discard_set,
     "range": builtin_range,
+    "lazy_range": builtin_lazy_range,
     "error": builtin_error,
     "raise": builtin_raise,
     "assert": builtin_assert,
@@ -1531,6 +1582,7 @@ BUILTINS: 'dict[str, Callable[["VM", list[Any], int, int, str], Any]]' = {
     "exit": builtin_exit,
     # Private helpers for the standard library modules.
     "_read_file": builtin_read_file,
+    "_each_line": builtin_each_line,
     "_write_file": builtin_write_file,
     "_append_file": builtin_append_file,
     "_read_file_bytes": builtin_read_file_bytes,
@@ -1581,6 +1633,7 @@ BUILTINS: 'dict[str, Callable[["VM", list[Any], int, int, str], Any]]' = {
     # Private helpers for the sqlite module (loaded lazily).
     "_sqlite_open": _lazy_module_builtin("sqlitemodule", "builtin_open"),
     "_sqlite_execute": _lazy_module_builtin("sqlitemodule", "builtin_execute"),
+    "_sqlite_execute_many": _lazy_module_builtin("sqlitemodule", "builtin_execute_many"),
     "_sqlite_query": _lazy_module_builtin("sqlitemodule", "builtin_query"),
     "_sqlite_begin": _lazy_module_builtin("sqlitemodule", "builtin_begin"),
     "_sqlite_commit": _lazy_module_builtin("sqlitemodule", "builtin_commit"),
@@ -1657,6 +1710,7 @@ BUILTINS: 'dict[str, Callable[["VM", list[Any], int, int, str], Any]]' = {
     "_media_parse_probe": _lazy_module_builtin("mediamodule", "builtin_parse_probe"),
     # Private helpers for the numeric module (loaded lazily).
     "_numeric_backend": _lazy_module_builtin("numericmodule", "builtin_backend"),
+    "_numeric_release": _lazy_module_builtin("numericmodule", "builtin_release"),
     "_numeric_backends": _lazy_module_builtin("numericmodule", "builtin_backends"),
     "_numeric_available": _lazy_module_builtin("numericmodule", "builtin_available"),
     "_numeric_array": _lazy_module_builtin("numericmodule", "builtin_array"),
@@ -1781,7 +1835,7 @@ def call_value(
 
 def iter_for(value: 'Any', line: int, col: int) -> 'Any':
     """Iterator for a Bibo for loop over a list, string, map or set."""
-    if isinstance(value, (list, str, dict, BiboSet)):
+    if isinstance(value, (list, str, dict, BiboSet, range)):
         return iter(value)
     raise BiboRuntimeError(
         f"'for' can only loop over a list, a string or a map, but got {type_label(value)}.",

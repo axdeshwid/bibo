@@ -1,0 +1,18 @@
+{
+  "version": "2.10.0",
+  "python": "3.11.6",
+  "os": "Windows",
+  "repeats": 7,
+  "median_ms": {
+    "vm_leaf": 411.797,
+    "vm_fib": 561.735,
+    "vm_closure": 799.314,
+    "sqlite_pages": 36.713,
+    "inline_300": 67.194,
+    "file_300": 257.49,
+    "python_main_200": 54.08
+  },
+  "peak_bytes": {
+    "range": 40046834
+  }
+}

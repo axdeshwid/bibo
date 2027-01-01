@@ -507,7 +507,7 @@ class TestBiboCommandsV10(unittest.TestCase):
             cwd=str(PROJECT_ROOT), capture_output=True, text=True, encoding="utf-8",
         )
         self.assertEqual(version.returncode, 0, msg=version.stderr)
-        self.assertIn("Bibo 2.10.0", version.stdout)
+        self.assertIn("Bibo 2.11.0", version.stdout)
         result = subprocess.run(
             [sys.executable, "-S", launcher, "run", "examples/hello.bibo"],
             cwd=str(PROJECT_ROOT), capture_output=True, text=True, encoding="utf-8",

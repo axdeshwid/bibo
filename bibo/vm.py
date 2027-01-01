@@ -361,7 +361,14 @@ class VM:
         local_values[: len(args)] = args
         frame = Frame(local_values, func.closure)
         base_depth = len(self.profiler.stack) if self.profiler is not None else 0
-        return self.run_code(code, frame, func.globals, base_call_depth=base_depth)
+        if self.profiler is None:
+            return self.run_code(code, frame, func.globals, base_call_depth=base_depth)
+        self.profiler.on_call(func.name, perf_counter())
+        try:
+            return self.run_code(code, frame, func.globals, base_call_depth=base_depth + 1)
+        finally:
+            while len(self.profiler.stack) > base_depth:
+                self.profiler.on_return(perf_counter())
 
     def run_code(
         self,
@@ -419,6 +426,7 @@ class VM:
         call_depth = base_call_depth
         debugger = self.debugger
         profiler = self.profiler
+        direct_calls = debugger is None and profiler is None
         debug_last: list[int] = []
         while ip < total:
             try:
@@ -531,10 +539,16 @@ class VM:
                             pos = positions[ip - 1]
                             _arity_error(callee, nargs, pos[0], pos[1])
                         if nargs < callee.max_args:
-                            args = list(args) + list(callee.defaults[nargs - callee.min_args:])
-                            nargs = len(args)
-                        new_locals: list[Any] = [UNBOUND] * callee_code.nlocals
-                        new_locals[:nargs] = args
+                            args.extend(callee.defaults[nargs - callee.min_args:])
+                        if direct_calls and callee_code.entry is not None:
+                            result = callee_code.entry(args, callee.closure)
+                            if result is not UNBOUND:
+                                append(result)
+                                continue
+                        # The argument vector is fresh and belongs to this call.
+                        new_locals = args
+                        if callee_code.nlocals > len(new_locals):
+                            new_locals.extend([UNBOUND] * (callee_code.nlocals - len(new_locals)))
                         # Everything currently on the operand stack belongs to the
                         # caller. The callee gets its own empty area on top; when it
                         # returns, leftovers (such as a 'for' iterator when returning
@@ -545,6 +559,16 @@ class VM:
                              global_values, total)
                         )
                         call_depth += 1
+                        if (callee_code is self._active_code and direct_calls
+                                and not callee_code.needs_frame):
+                            # The opcode, constant and source tables are shared
+                            # across recursive calls. Only bindings change.
+                            local_values = new_locals
+                            parent_frame = callee.closure
+                            global_values = callee.globals
+                            frame = None
+                            ip = 0
+                            continue
                         frame = Frame(new_locals, callee.closure) if callee_code.needs_frame else None
                         parent_frame = callee.closure
                         local_values = new_locals
@@ -620,15 +644,17 @@ class VM:
                         global_values, total,
                     ) = call_stack.pop()
                     code = self._active_code
-                    ops = code.ops
-                    positions = code.positions
-                    consts = code.consts
-                    functions = code.functions
-                    local_names = code.local_names
+                    if ops is not code.ops:
+                        ops = code.ops
+                        positions = code.positions
+                        consts = code.consts
+                        functions = code.functions
+                        local_names = code.local_names
                     call_depth -= 1
                     if debugger is not None and len(debug_last) > call_depth + 1:
                         del debug_last[call_depth + 1:]
-                    del stack[stack_base:]
+                    if len(stack) != stack_base:
+                        del stack[stack_base:]
                     append(result)
 
                 elif op == ADD:
@@ -1426,7 +1452,7 @@ class VM:
 
                 elif op == GET_ITER:
                     value = pop()
-                    if isinstance(value, (list, str, dict, BiboSet)):
+                    if isinstance(value, (list, str, dict, BiboSet, range)):
                         append(iter(value))
                     else:
                         raise BiboRuntimeError(
@@ -1483,10 +1509,10 @@ class VM:
                         caller_name = "main" if caller_code.name == "<module>" else caller_code.name
                         error.trace.append((caller_name, call_line, 0))
                 del call_stack[saved_call_depth:]
-                call_depth = saved_call_depth
+                call_depth = base_call_depth + saved_call_depth
                 if profiler is not None:
-                    while len(profiler.stack) > saved_call_depth:
-                        profiler.stack.pop()
+                    while len(profiler.stack) > call_depth:
+                        profiler.on_return(perf_counter())
                 if debugger is not None and len(debug_last) > saved_call_depth + 1:
                     del debug_last[saved_call_depth + 1:]
                 del stack[saved_stack_len:]
@@ -1511,10 +1537,10 @@ class VM:
                     saved_call_depth, saved_stack_len, _is_finally,
                 ) = try_handlers.pop()
                 del call_stack[saved_call_depth:]
-                call_depth = saved_call_depth
+                call_depth = base_call_depth + saved_call_depth
                 if profiler is not None:
-                    while len(profiler.stack) > saved_call_depth:
-                        profiler.stack.pop()
+                    while len(profiler.stack) > call_depth:
+                        profiler.on_return(perf_counter())
                 if debugger is not None and len(debug_last) > saved_call_depth + 1:
                     del debug_last[saved_call_depth + 1:]
                 del stack[saved_stack_len:]

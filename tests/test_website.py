@@ -190,7 +190,7 @@ class WebsiteTests(unittest.TestCase):
         for asset in (
             "site.css", "site.js", "bibo-island.webp", "dev-counter.js", "playground.js", "playground-sources.json", "logo.svg",
             "favicon.svg", "release-v1.0.0-card.png", "release-v2.0.0-card.png", "release-v2.1.0-card.png",
-            "release-v2.2.0-card.png", "release-v2.9.0-card.png", "release-v2.10.0-card.png", "social-card.png", "release.css",
+            "release-v2.2.0-card.png", "release-v2.9.0-card.png", "release-v2.10.0-card.png", "release-v2.11.0-card.png", "social-card.png", "release.css",
             "release-theme.js",
         ):
             self.assertTrue((self.output / "assets" / asset).is_file(), asset)
@@ -340,7 +340,7 @@ class WebsiteTests(unittest.TestCase):
         self.assertIn("<title>Bibo Blog</title>", blog_index)
         self.assertIn('<p class="blog-kicker">[ Bibo Blog ]</p>', blog_index)
         self.assertIn("<h2>Latest posts</h2>", blog_index)
-        self.assertEqual(blog_index.count('<article class="blog-card">'), 5)
+        self.assertEqual(blog_index.count('<article class="blog-card">'), 6)
         self.assertIn('<a href="2026/12/27/Bibo-2.2.0/">Bibo 2.2.0: linter, project tests, packages and a playground</a>', blog_index)
         self.assertIn('<a href="2026/12/27/Bibo-2.1.0/">Bibo 2.1.0: formatter, language server and structured errors</a>', blog_index)
         self.assertIn('<a href="2026/12/27/Bibo-2.0.0/">Bibo 2.0.0: a security and reliability release</a>', blog_index)
@@ -356,7 +356,7 @@ class WebsiteTests(unittest.TestCase):
         self.assertNotIn("Posts in 2026", blog_index)
         tr_blog_index = self.pages["tr/blog/index.html"]
         self.assertIn("<h2>Son gönderiler</h2>", tr_blog_index)
-        self.assertEqual(tr_blog_index.count('<article class="blog-card">'), 5)
+        self.assertEqual(tr_blog_index.count('<article class="blog-card">'), 6)
         self.assertIn('<a href="2026/12/27/Bibo-2.2.0/">Bibo 2.2.0: lint, proje testleri, paketler ve oyun alanı</a>', tr_blog_index)
         self.assertIn('<a href="2026/12/27/Bibo-2.1.0/">Bibo 2.1.0: biçimlendirici, dil sunucusu ve yapılandırılmış hatalar</a>', tr_blog_index)
         self.assertIn('<a href="2026/12/27/Bibo-2.0.0/">Bibo 2.0.0: güvenlik ve güvenilirlik sürümü</a>', tr_blog_index)
@@ -398,9 +398,17 @@ class WebsiteTests(unittest.TestCase):
             self.assertIn(heading, page)
             self.assertIn("bibo docs api runtime", page)
             self.assertIn("BiboSetup.exe", page)
-            self.assertIn("873", self.pages[prefix + "index.html"])
+            self.assertIn("1227", self.pages[prefix + "index.html"])
+            route = "blog/2027/01/01/Bibo-2.11.0/"
+            latest = (self.output / prefix / route / "index.html").read_text(encoding="utf-8")
+            self.assertIn("bibo profile --python --memory", latest)
+            self.assertIn("BiboSetup.exe", latest)
+            self.assertIn(route, self.pages[prefix + "blog/index.html"])
+            self.assertIn(route, (self.output / prefix / "feed.xml").read_text(encoding="utf-8"))
             self.assertIn("2026/12/30/Bibo-2.10.0/", self.pages[prefix + "blog/index.html"])
             self.assertIn("2026/12/30/Bibo-2.10.0/", (self.output / prefix / "feed.xml").read_text(encoding="utf-8"))
+        current_card = self.output / "assets/release-v2.11.0-card.png"
+        self.assertEqual(struct.unpack(">II", current_card.read_bytes()[16:24]), (1200, 630))
         card = self.output / "assets/release-v2.10.0-card.png"
         self.assertEqual(struct.unpack(">II", card.read_bytes()[16:24]), (1200, 630))
         newest_post = self.pages["blog/2026/12/27/Bibo-2.2.0/index.html"]
@@ -420,7 +428,7 @@ class WebsiteTests(unittest.TestCase):
         self.assertEqual(struct.unpack(">II", newest_card.read_bytes()[16:24]), (1200, 630))
         feed = (self.output / "feed.xml").read_text(encoding="utf-8")
         self.assertIn("<rss version=\"2.0\">", feed)
-        self.assertEqual(feed.count("<item>"), 5)
+        self.assertEqual(feed.count("<item>"), 6)
         self.assertIn("https://axdeshwid.github.io/bibo/blog/2026/12/27/Bibo-2.2.0/", feed)
         self.assertIn("https://axdeshwid.github.io/bibo/blog/2026/12/27/Bibo-2.1.0/", feed)
         self.assertIn("https://axdeshwid.github.io/bibo/blog/2026/12/27/Bibo-2.0.0/", feed)
@@ -429,7 +437,7 @@ class WebsiteTests(unittest.TestCase):
         self.assertLess(feed.index("Bibo-2.1.0"), feed.index("Bibo-2.0.0"))
         self.assertLess(feed.index("Bibo-2.0.0"), feed.index("Bibo-1.0.0"))
         tr_feed = (self.output / "tr" / "feed.xml").read_text(encoding="utf-8")
-        self.assertEqual(tr_feed.count("<item>"), 5)
+        self.assertEqual(tr_feed.count("<item>"), 6)
         self.assertIn("Bibo Blog (Türkçe)", tr_feed)
         self.assertIn("https://axdeshwid.github.io/bibo/tr/blog/2026/12/27/Bibo-2.2.0/", tr_feed)
         self.assertIn("https://axdeshwid.github.io/bibo/tr/blog/2026/12/27/Bibo-2.1.0/", tr_feed)

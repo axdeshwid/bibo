@@ -48,6 +48,13 @@ fn execute(db, sql, params = []) {
 }
 
 
+fn execute_many(db, sql, rows) {
+    # One INSERT, UPDATE or DELETE with a list of parameter lists.
+    # Returns the affected row count. Uses a savepoint inside transactions.
+    return _sqlite_execute_many(db, sql, rows)
+}
+
+
 fn query(db, sql, params = [], limit = 0) {
     # Run a SELECT statement and return a list of row maps. limit > 0 returns
     # at most that many rows; 0 returns every row.

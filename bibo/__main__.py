@@ -29,7 +29,7 @@ Usage:
   bibo doctor [--json] [--strict]        Check Python, optional packages and external tools
   bibo build <desktop|mobile> [folder]   Plan or build a desktop/mobile package (--dry-run, --name, --tool, --release)
   bibo debug [--break LINE] <file.bibo>  Step through a program on the reference VM
-  bibo profile [--sort S] [--limit N] [--json] <file.bibo>
+  bibo profile [--python|--vm] [--memory] [--sort S] [--limit N] [--json] <file.bibo>
                                          Report calls and time per function (reference VM)
   bibo docs [options]                    Browse, search or export the offline manual (docs api: Python API)
   bibo ide [file.bibo]                   Open the Tkinter editor, shell, runner and debugger
@@ -546,12 +546,15 @@ Commands at the (bibo) prompt:
   print <name>, locals, globals, bt, list, quit
 """
 
-PROFILE_USAGE = """Profile Bibo function calls on the reference VM.
+PROFILE_USAGE = """Profile Bibo function calls on either engine.
 
 Usage:
-  bibo profile [--sort total|self|calls|name] [--limit N] [--json] <file.bibo> [arguments...]
+  bibo profile [--python|--vm] [--memory] [--sort total|self|calls|name] [--limit N] [--json] <file.bibo> [arguments...]
 
 Options:
+  --python  Profile generated Python functions (inlined calls have no frame)
+  --vm      Profile the reference VM (default)
+  --memory  Include traced allocation totals and peak bytes
   --sort    Sort rows by total time (default), self time, calls or name
   --limit   Show at most N functions (0 shows all, default 20)
   --json    Print a JSON report with calls, total_ms, self_ms and average_ms
@@ -661,6 +664,8 @@ def _run_profile_command(arguments: list[str]) -> int:
     from .debugger import profile_program
 
     as_json = False
+    backend = None
+    memory = False
     sort = "total"
     limit = 20
     index = 0
@@ -669,6 +674,16 @@ def _run_profile_command(arguments: list[str]) -> int:
         if argument in ("-h", "--help"):
             print(PROFILE_USAGE, end="")
             return 0
+        if argument in ("--python", "--vm", "--memory"):
+            if argument == "--memory":
+                memory = True
+            elif backend and backend != argument[2:]:
+                print("Error: choose either --python or --vm.", file=sys.stderr)
+                return 2
+            else:
+                backend = argument[2:]
+            index += 1
+            continue
         if argument == "--json":
             as_json = True
             index += 1
@@ -731,6 +746,8 @@ def _run_profile_command(arguments: list[str]) -> int:
             sort,
             limit,
             as_json,
+            backend or "vm",
+            memory,
         )
     except BiboError as error:
         error_source = error.source if error.source is not None else source

@@ -2,7 +2,7 @@
 
 ``bibo debug`` steps through a program on the reference stack VM with
 breakpoints, stepping, variable inspection and a call stack view.
-``bibo profile`` runs a program on the VM and reports calls, total time and
+``bibo profile`` runs a program on either engine and reports calls, total time and
 self time per Bibo function.
 
 Both helpers drive hooks on ``bibo.vm.VM``: ``vm.debugger`` receives a line
@@ -408,10 +408,20 @@ class Profiler:
         return rows
 
 
-def format_profile(rows: "list[dict[str, Any]]", label: str, as_json: bool = False) -> str:
+def format_profile(
+    rows: "list[dict[str, Any]]", label: str, as_json: bool = False,
+    backend: str = "vm", memory: dict | None = None,
+) -> str:
     if as_json:
-        return json.dumps({"file": label, "functions": rows}, indent=2) + "\n"
-    lines = [f"Bibo profile (VM): {label}", ""]
+        report: dict[str, Any] = {"file": label, "functions": rows, "backend": backend}
+        if memory is not None:
+            report["memory"] = memory
+        return json.dumps(report, indent=2) + "\n"
+    title = "VM" if backend == "vm" else "Python"
+    lines = [f"Bibo profile ({title}): {label}", ""]
+    if memory:
+        lines.append(f"Traced bytes ({memory['scope']}): current {memory['current_bytes']}, "
+                     f"peak {memory['peak_bytes']}")
     if not rows:
         lines.append("No function calls were recorded.")
         return "\n".join(lines) + "\n"
@@ -425,6 +435,33 @@ def format_profile(rows: "list[dict[str, Any]]", label: str, as_json: bool = Fal
     return "\n".join(lines) + "\n"
 
 
+def _python_hook(engine, profiler: Profiler):
+    from time import perf_counter
+
+    def hook(frame, event, arg):
+        if event != "call" and event != "return":
+            return
+        code = frame.f_code
+        info = engine._infos.get(code.co_filename)
+        if info is None or not code.co_name.startswith("__bibo_fn_"):
+            return
+        # Integer dispatch enters a second frame for the same Bibo call.
+        parent = frame.f_back
+        if parent and code.co_name.endswith("__int"):
+            caller = parent.f_code
+            if (caller.co_filename == code.co_filename
+                    and caller.co_name + "__int" == code.co_name
+                    and info.line_map[caller.co_firstlineno + 1].func_name
+                    == info.line_map[code.co_firstlineno + 1].func_name):
+                return
+        if event == "call":
+            profiler.on_call(info.line_map[code.co_firstlineno + 1].func_name, perf_counter())
+        else:
+            profiler.on_return(perf_counter())
+
+    return hook
+
+
 def profile_program(
     program: ast.Program,
     source: str,
@@ -436,27 +473,65 @@ def profile_program(
     sort: str = "total",
     limit: int = 20,
     as_json: bool = False,
+    backend: str = "vm",
+    memory: bool = False,
 ) -> int:
-    """Run a program on the VM with function profiling and print the report."""
-    from .compiler import compile_program
-    from .vm import VM
+    """Profile execution, restoring any caller-owned instrumentation on exit."""
+    import sys
+    from time import perf_counter
 
-    code = compile_program(program, echo=False)
-    code.filename = str(main_path)
-    code.source = source
-    vm = VM(stdin=stdin, stdout=stdout, base_dir=program_dir, argv=script_args)
     profiler = Profiler()
-    vm.profiler = profiler
+    hook = None
+    if backend == "python":
+        from .pybackend import PyBackend, generate_python
+
+        engine = PyBackend(stdin=stdin, stdout=stdout, base_dir=program_dir, argv=script_args)
+        generated = generate_python(program)
+        hook = _python_hook(engine, profiler)
+    elif backend == "vm":
+        from .compiler import compile_program
+        from .vm import VM
+
+        code = compile_program(program, echo=False)
+        code.filename = str(main_path)
+        code.source = source
+        vm = VM(stdin=stdin, stdout=stdout, base_dir=program_dir, argv=script_args)
+        vm.profiler = profiler
+    else:
+        raise ValueError("Unknown profiling backend")
     exit_code = 0
     failure: "BiboError | None" = None
+    allocation = None
+    if memory:
+        import tracemalloc
+
+        owned = not tracemalloc.is_tracing()
+        if owned:
+            tracemalloc.start()
     try:
-        vm.run_code(code, None)
+        if hook is None:
+            vm.run_code(code, None)
+        else:
+            previous = sys.getprofile()
+            try:
+                sys.setprofile(hook)
+                engine.run_generated(generated, source)
+            finally:
+                sys.setprofile(previous)
     except BiboExit as stop:
         exit_code = stop.code
     except BiboError as error:
         failure = error
-    profiler.stack.clear()
-    stdout.write(format_profile(profiler.rows(sort, limit), main_path.name, as_json))
+    finally:
+        if memory:
+            current, peak = tracemalloc.get_traced_memory()
+            if owned:
+                tracemalloc.stop()
+            allocation = {"current_bytes": current, "peak_bytes": peak,
+                          "scope": "run" if owned else "existing session"}
+    while profiler.stack:
+        profiler.on_return(perf_counter())
+    stdout.write(format_profile(profiler.rows(sort, limit), main_path.name, as_json, backend, allocation))
     stdout.flush()
     if failure is not None:
         raise failure

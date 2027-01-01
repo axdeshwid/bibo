@@ -21,6 +21,7 @@ the fast path never imports `__future__` or `typing` just to define functions.
 """
 
 import os
+from functools import lru_cache
 import sys
 
 from . import __version__
@@ -2993,6 +2994,12 @@ def _read_member(target: 'Any', name: str, line: int, col: int) -> 'Any':
     )
 
 
+@lru_cache(maxsize=32)
+def _compile_main(source: str, filename: str):
+    """Share only immutable bytecode. Each execution still gets its own globals."""
+    return compile(source, filename, "exec")
+
+
 class PyBackend:
     """Engine that executes Bibo programs through generated CPython code."""
 
@@ -3245,7 +3252,10 @@ class PyBackend:
         return publish
 
     def _execute(self, source: str, info: ModuleInfo, ns: 'dict[str, Any]') -> 'Any':
-        code = compile(source, info.pyfile, "exec")
+        if len(source) <= 65536:
+            code = _compile_main(source, info.pyfile)
+        else:
+            code = compile(source, info.pyfile, "exec")
         return self._execute_code(code, info, ns)
 
     def _execute_code(self, code, info: ModuleInfo, ns: 'dict[str, Any]') -> 'Any':

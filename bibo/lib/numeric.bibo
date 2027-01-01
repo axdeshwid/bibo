@@ -141,3 +141,9 @@ fn gradient_step(parameters, gradients, learning_rate) {
     # Pass one array pair or two lists of array handles of the same length.
     return _numeric_gradient_step(parameters, gradients, learning_rate)
 }
+
+
+fn release(handle) {
+    # Drop an array from the registry. All aliases become invalid.
+    return _numeric_release(handle)
+}
