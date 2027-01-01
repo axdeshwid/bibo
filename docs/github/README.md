@@ -10,6 +10,7 @@ Turkish guides and the Turkish announcement are in [`docs/tr/`](../tr/).
 | File | What it is for |
 |---|---|
 | `repo-about.md` | Repository "About" description and topics |
+| `release-v2.11.0.md` | Dual-engine profiling, memory, SQLite and IDE. Turkish edition in `release-v2.11.0-tr.md`. |
 | `release-v2.10.0.md` | Bibo IDE, offline docs, REPL and runtime updates. Turkish edition in `release-v2.10.0-tr.md`. |
 | `release-v2.9.0.md` | Release notes for v2.9.0 (also upload `dist/BiboSetup.exe`, `dist/bibo-0.8.0.vsix`, `dist/bibo_lang-2.9.0-py3-none-any.whl` and `dist/bibo_lang-2.9.0.tar.gz` as assets; Turkish edition: `release-v2.9.0-tr.md`) |
 | `release-v2.2.0.md` | Release notes for v2.2.0 (also upload `dist/BiboSetup.exe`, `dist/bibo-0.8.0.vsix`, `dist/bibo_lang-2.2.0-py3-none-any.whl` and `dist/bibo_lang-2.2.0.tar.gz` as assets) |

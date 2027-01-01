@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title }}</title>
+    <meta name="description" content="{{ description }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ title }}">
+    <meta name="twitter:description" content="{{ description }}">
+    <meta name="twitter:image" content="{{ og_image }}">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:image" content="{{ og_image }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="{{ og_image_alt }}">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="{{ page_url }}">
+    <meta property="og:locale" content="en_US">
+    <meta name="theme-color" content="#0f766e">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <link rel="alternate" type="application/rss+xml" title="Bibo Blog (RSS)" href="{{ feed_href }}">
+    <script type="application/ld+json">{{ jsonld | raw }}</script>
+    <link rel="icon" href="{{ assets }}favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ assets }}release.css">
+    <script src="{{ assets }}release-theme.js"></script>
+</head>
+<body>
+    {% include "dev-counter.html" %}
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    {% include "navigation.html" %}
+
+    <main id="main-content">
+        <header class="post-hero" id="bibo-{{ release_version }}-release">
+            <div class="post-wrap">
+                <a class="post-back" href="{{ blog_href }}">&larr; Bibo Blog</a>
+                <p class="post-kicker">Release &middot; {{ release_date }}</p>
+                <h1 class="post-title">{{ post_title }}</h1>
+                <p class="post-dek">{{ summary }}</p>
+                <div class="publish-date-author">{{ release_date }} &middot; The Bibo Team</div>
+            </div>
+        </header>
+
+        <article class="post-section">
+            <div class="post-wrap">
+                <div class="post">
+                    <p>How much memory does it take to keep a million integers around? In Bibo 2.11.0, you can see the answer from the terminal. Install <a href="{{ latest_download }}/BiboSetup.exe">BiboSetup.exe</a> and save these two lines as <code>sample.bibo</code>.</p>
+<pre tabindex="0"><code>numbers = lazy_range(1000000)
+print(len(numbers), numbers[-1])</code></pre>
+                    <h2 id="measure">Measure the same program twice</h2>
+<pre tabindex="0"><code>bibo profile --python --memory sample.bibo
+bibo profile --vm --memory sample.bibo</code></pre>
+                    <p>Try changing <code>lazy_range</code> to <code>range</code>. Both versions print <code>1000000 999999</code>. The second one builds a mutable list. The first keeps the start, stop and step, and computes each number when needed.</p>
+                    <p>Our separate Windows benchmark with Python 3.11.6 recorded about 109 KB of peak traced allocations for the range and 40 MB for the list. These figures cover Python allocations in that run. Profiling adds its own overhead.</p>
+                    <h2 id="data">Process larger inputs</h2>
+                    <p>Use <code>files.each_line</code> to read one UTF-8 line at a time. Send a list of parameter lists to <code>sqlite.execute_many</code> to write a batch. Release a numeric array with <code>numeric.release</code> when its last use is complete.</p>
+                    <h2 id="ide">Keep the code and tests side by side</h2>
+                    <p>Open <code>bibo ide</code>, split the editor, then use Ctrl+Shift+P for commands and F12 to jump to a definition. The editor now shows diagnostics as you type.</p>
+                    <p><a href="{{ releases }}/tag/v{{ release_version }}">Get the packages and checksums</a> or <a href="{{ github }}/blob/main/docs/performance-plan.md">inspect the benchmark method and results</a>.</p>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    {% include "footer.html" %}
+</body>
+</html>

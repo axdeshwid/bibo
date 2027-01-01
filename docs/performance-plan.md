@@ -1,5 +1,40 @@
 # Bibo performance plan
 
+## v2.11.0 measurements
+
+Windows, Python 3.11.6 on the same host. One warm-up and the median of seven runs, excluding process startup. These results describe individual workloads. The second SQLite comparison changes the API to batch the same inserts. Individual writes plus reads fell short of the 20% target and recursive Fibonacci fell short of 30%.
+
+| Kernel | 2.10.0 (ms) | 2.11.0 (ms) | Δ |
+| --- | ---: | ---: | ---: |
+| VM inc × 50,000 | 411.797 | 129.186 | −68.6% |
+| VM fib(25) | 561.735 | 421.364 | −25.0% |
+| VM closure × 100,000 | 799.314 | 385.850 | −51.7% |
+| Inline HTML × 300 | 67.194 | 18.940 | −71.8% |
+| File HTML × 300 | 257.490 | 139.905 | −45.7% |
+| SQLite 2,000 INSERT + 200 SELECT | 36.713 | 32.363 | −11.8% |
+| SQLite `execute_many` + 200 SELECT | 36.713 | 24.136 | −34.3% |
+| Python main × 200 | 54.080 | 45.089 | −16.6% |
+
+For one million numbers, peak traced allocations were 40,046,019 bytes with `range` and 108,782 with `lazy_range`. Memory is measured separately. `tracemalloc` measures Python allocations. If tracing is already active, the peak covers that session. Python profiling sees actual frames, so inlined work belongs to its caller. JSON follows program output.
+
+From each checkout root, run the v2.11.0 benchmark script below, adding `--legacy` on v2.10.0.
+
+```sh
+python tools/benchmarks/bench_hot_paths.py --repeats 7
+bibo profile --python --memory --sort self tools/benchmarks/fib.bibo
+bibo profile --vm --json tools/benchmarks/fib.bibo
+```
+
+```bibo
+import sqlite
+r = lazy_range(1000000)
+print(len(r), r[-1])
+db = sqlite.open(":memory:")
+sqlite.execute(db, "create table t(x integer)")
+print(sqlite.execute_many(db, "insert into t values (?)", [[1], [2]]))
+sqlite.close(db)
+```
+
 Status: active performance program, started 28 December 2026 after the v2.9.0
 release. This document is the plan of record for speed work. Every claim in it
 is tied to a measurement command that can be re-run on the current tree.

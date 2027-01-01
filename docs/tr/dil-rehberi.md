@@ -817,7 +817,7 @@ Bibo'nun web tarzı Python çerçevelerinden bilerek farklı: sınıf ve dekorat
 `bibo` komutunu (ya da kaynak klasörde `python -m bibo` komutunu) argümansız çalıştırınca ya da açıkça `bibo repl` yazınca REPL açılır. Yazdığın her satırı hemen çalıştırır ve ifadelerin sonucunu ekrana yazar:
 
 ```text
-Bibo 2.10.0 - interactive shell
+Bibo 2.11.0 - interactive shell
 Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit, or type :help.
 Try: print("Hello!")   or   2 + 3 * 4   or   import math
 Tip: blocks use { }, indentation is free, and a line ending in an
@@ -965,3 +965,10 @@ Hata mesajları dilin hedef kitlesi uluslararası olduğu için İngilizcedir.
 - `web.fetch` yalnızca `http://` ve `https://` adreslerini çağırır, http/https yönlendirmelerini izler, yanıt boyutunu sınırlar (varsayılan 1 MB) ve son yanıtı döndürür; çerez, vekil sunucu veya akış desteği yoktur. Makinenin ulaşabildiği her adrese erişebilir; herkese açık bir sunucudan güvenilmeyen adresleri ona verme. Basit HTTP istekleri ve öğrenme içindir, tam bir HTTP istemcisi değildir.
 - Bibo kodu onu çalıştıran kullanıcının izinleriyle çalışır. `files.*` kullanıcının erişebildiği her dosyayı okuyabilir, yazabilir ve silebilir; güvenilmeyen Bibo programlarını yalnızca işletim sistemi düzeyinde sandbox içinde çalıştır. `run()` çağrılarını birden çok iş parçacığından kullanmak test paketiyle desteklenir; her çağrı kendi stdout/stdin nesnelerini kullanmalı ve değiştirilebilir değer paylaşılmamalıdır.
 - `files` metin yardımcıları yalnızca UTF-8 okur ve yazar. Ham baytlar için `read_bytes`/`write_bytes`, yüklenen baytlar için yükleme yardımcılarını, yapılandırılmış veri için SQLite'ı kullan.
+
+## v2.11.0 ile bellek ve toplu işlemler
+
+- `lazy_range(start, stop, step)` değişmez bir aralıktır. Sınırlar `range` ile aynıdır. Adım sıfır olamaz. Tekrar dolaşılabilir ve dilimlenebilir.
+- `files.each_line(path, callback)` her UTF-8 satırını sonlandırıcısı olmadan iletir. İşlev `false` döndürünce okuma durur. Sonuç işlenen satır sayısıdır.
+- `numeric.release(a)` diziyi kayıttan çıkarır. Diğer adlar da geçersiz olur.
+- `sqlite.execute_many(db, sql, rows)` bir parametre listeleri listesi alır ve etkilenen satır sayısını döndürür. Hata halinde grup geri alınır. SQLite `OR ROLLBACK` tüm işlemi sonlandırabilir.

@@ -817,7 +817,7 @@ Bibo's web style is intentionally different from Python frameworks: no classes a
 Run `bibo` (or `python -m bibo` in the source folder) with no arguments, or run `bibo repl` explicitly, to open the REPL. It runs each line as you type it and prints expression results:
 
 ```text
-Bibo 2.10.0 - interactive shell
+Bibo 2.11.0 - interactive shell
 Press Ctrl+D (on Windows: Ctrl+Z, then Enter) to exit, or type :help.
 Try: print("Hello!")   or   2 + 3 * 4   or   import math
 Tip: blocks use { }, indentation is free, and a line ending in an
@@ -963,3 +963,10 @@ try {
 - `web.fetch` only calls `http://` and `https://` URLs, follows http/https redirects, limits response size (1 MB by default) and returns the final response; it does not support cookies, proxies or streaming, and it can reach any address the host can reach (do not pass untrusted URLs to it from a public server). It is for simple HTTP requests and learning, not a full HTTP client.
 - Bibo code runs with the permissions of the user running it. `files.*` can read, write and remove any file that user can access; run untrusted Bibo programs only inside an operating-system sandbox. Embedding `run()` calls from several threads is supported by the test suite, but each call should use its own stdout/stdin objects and no shared mutable values.
 - `files` text helpers read and write UTF-8 only. Use `read_bytes`/`write_bytes` for raw bytes, uploads for uploaded bytes and SQLite for structured data.
+
+## Memory and batches in v2.11.0
+
+- `lazy_range(start, stop, step)` is immutable, repeatable and sliceable with the same bounds as `range`. Zero steps are invalid.
+- `files.each_line(path, callback)` passes each UTF-8 line without a line terminator. Returning `false` stops early. The result counts lines delivered.
+- `numeric.release(a)` drops an array from the registry. Aliases stop working as well.
+- `sqlite.execute_many(db, sql, rows)` takes a list of parameter lists and returns the affected row count. Batch errors roll back to a savepoint. SQLite `OR ROLLBACK` may end the entire transaction.

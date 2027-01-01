@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+## [2.11.0] - 2027-01-01
+
+### Added
+
+- `bibo profile --python` records generated Bibo calls. `--vm` selects the default reference engine. Add `--memory` to report current and peak traced allocations.
+- `lazy_range` supports iteration, membership, indexing and slicing. `files.each_line` streams UTF-8 text, `numeric.release` frees array handles and `sqlite.execute_many` executes parameterized batches with savepoints.
+- The IDE adds split editing, drag-and-drop tabs, saved layouts, a command palette, live diagnostics and navigation to definitions.
+
+### Changed
+
+- The VM reuses argument vectors and specializes small functions with guarded fallback. The compiler folds bounded integer expressions and removes unreachable instructions after scope analysis.
+- The fast backend caches compiled main programs. Templates reuse loop plans and lexical paths, and SQLite builds narrow row maps directly.
+- The test suite now has 1227 tests. See `docs/performance-plan.md` for measurements and limitations.
+
 ## [2.10.0] - 2026-12-30
 
 ### Added

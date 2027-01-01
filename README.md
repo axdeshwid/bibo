@@ -1,7 +1,7 @@
 # Bibo
 
 [![CI](https://github.com/axdeshwid/bibo/actions/workflows/ci.yml/badge.svg)](https://github.com/axdeshwid/bibo/actions/workflows/ci.yml)
-[![Bibo 2.10.0](https://img.shields.io/badge/Bibo-2.10.0-0f766e)](https://axdeshwid.github.io/bibo/)
+[![Bibo 2.11.0](https://img.shields.io/badge/Bibo-2.11.0-0f766e)](https://axdeshwid.github.io/bibo/)
 
 **English** | [Türkçe](README.tr.md)
 
@@ -11,9 +11,9 @@
 
 Bibo is a small programming language written from scratch in Python. I started it to learn how programming languages work, and I am growing it in public one version at a time.
 
-The implementation is about 29,500 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a reference stack VM, a fast Python backend, `web` and `sqlite` standard library engines, a template engine, a language server, a formatter, a REPL, an offline manual and Python API docs browser, a Visual Studio Code-inspired Tkinter IDE and a module loader. The standard library has ten core modules written in Bibo (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`) plus `py` for Python interoperability ([docs/python-interop.md](docs/python-interop.md)), `process` for external programs and `net` for sockets and TLS ([docs/process-net.md](docs/process-net.md)), `native` for calling C libraries ([docs/native-ffi.md](docs/native-ffi.md)), `gui`, `media` and `game` for desktop widgets, audio/video and game math ([docs/gui-media-game.md](docs/gui-media-game.md)), and `numeric` for arrays, linear algebra and small ML helpers ([docs/numeric-ml.md](docs/numeric-ml.md)). The test suite has 882 tests. Runtime benchmarks cover memory, web, templates and SQLite with a noise-robust performance gate in CI. The VS Code extension in `tools/vscode/` has its own 16 Node.js checks, 4 fake-host activation checks and a real VS Code Extension Host test.
+The implementation is about 29,900 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a reference stack VM, a fast Python backend, `web` and `sqlite` standard library engines, a template engine, a language server, a formatter, a REPL, an offline manual and Python API docs browser, a Visual Studio Code-inspired Tkinter IDE and a module loader. The standard library has ten core modules written in Bibo (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`) plus `py` for Python interoperability ([docs/python-interop.md](docs/python-interop.md)), `process` for external programs and `net` for sockets and TLS ([docs/process-net.md](docs/process-net.md)), `native` for calling C libraries ([docs/native-ffi.md](docs/native-ffi.md)), `gui`, `media` and `game` for desktop widgets, audio/video and game math ([docs/gui-media-game.md](docs/gui-media-game.md)), and `numeric` for arrays, linear algebra and small ML helpers ([docs/numeric-ml.md](docs/numeric-ml.md)). The test suite has 1227 tests. Runtime benchmarks cover memory, web, templates and SQLite with a noise-robust performance gate in CI. The VS Code extension in `tools/vscode/` has its own 16 Node.js checks, 4 fake-host activation checks and a real VS Code Extension Host test.
 
-**Bibo v2.10.0** ships the desktop IDE, offline manual, Python API browser and new REPL commands. [Download Windows Setup](https://github.com/axdeshwid/bibo/releases/latest/download/BiboSetup.exe) or [read the release notes](docs/github/release-v2.10.0.md).
+**Bibo v2.11.0** adds profiling on both engines, constant-space ranges, SQLite batches and split editing. [Download Windows Setup](https://github.com/axdeshwid/bibo/releases/latest/download/BiboSetup.exe) · [Release notes](docs/github/release-v2.11.0.md)
 
 **Platform work included in v2.9.0:** the `py` module lets Bibo programs use Tkinter, pygame, Pillow, NumPy, `ctypes` and other installed packages; `process` runs external tools such as FFmpeg and Buildozer; `net` adds TCP, UDP and TLS sockets; `native` calls C libraries through structures, pointers, arrays, buffers, callbacks and raw memory; `gui` wraps Tkinter widgets, `media` handles WAV audio and FFmpeg processes, `game` provides vectors, matrices and a fixed-timestep loop, `math` gains trigonometric functions, `numeric` adds python/numpy/torch array backends with `matmul`, `softmax` and `gradient_step`; `bibo new` creates projects from eight templates (`cli`, `web`, `api`, `gui`, `game2d`, `game3d`, `mobile`, `ml`), `bibo doctor` reports optional packages and external tools with install hints, and `bibo build desktop|mobile` plans or runs PyInstaller, Buildozer and Briefcase packages ([docs/project-tools.md](docs/project-tools.md)); `bibo debug` steps through programs on the reference VM with breakpoints, `step`/`next`/`continue`, variable inspection and backtraces, `bibo profile` reports calls and time per Bibo function on the VM, and the differential fuzzer corpus grew to 38 seeds ([docs/debug-profile.md](docs/debug-profile.md)); and `web.serve` accepts an options map for a production mode with TLS, parallel request handling, multi-process workers, HTTP/1.1 keep-alive, request timeouts, proxy headers, graceful shutdown and a `web.wsgi` callable handle (`tools/bench_web.py` measures throughput). See [docs/python-interop.md](docs/python-interop.md), [docs/process-net.md](docs/process-net.md), [docs/native-ffi.md](docs/native-ffi.md), [docs/gui-media-game.md](docs/gui-media-game.md), [docs/numeric-ml.md](docs/numeric-ml.md), [docs/web.md](docs/web.md) and the [platform roadmap](docs/platform-roadmap.md).
 
@@ -23,7 +23,7 @@ The implementation is about 29,500 lines of Python 3.10+ with no dependencies: a
 
 **IDE in this checkout** Search commands with `Ctrl+Shift+P` and edit two files side by side with `Ctrl+\`. Bibo language services provide suggestions, hover help and `F12` definition navigation. See the [IDE guide](docs/ide.md).
 
-Version labels such as v0.10.0 and v0.12.0 elsewhere in the repository are historical: they mark the release that introduced a web feature, the old release notes in `docs/github/` and the benchmark files kept for comparison. They are not the current version. v2.10.0 includes all of those features, and the latest benchmark results are in `tools/benchmarks/results/v1.0.0-python.json` and `v1.0.0-vm.json`. The VS Code extension is versioned separately (0.8.0); the language and installer report `2.10.0`.
+Version labels such as v0.10.0 and v0.12.0 elsewhere in the repository are historical: they mark the release that introduced a web feature, the old release notes in `docs/github/` and the benchmark files kept for comparison. They are not the current version. v2.11.0 includes all of those features, and the latest benchmark results are in `tools/benchmarks/results/v1.0.0-python.json` and `v1.0.0-vm.json`. The VS Code extension is versioned separately (0.8.0); the language and installer report `2.11.0`.
 
 GitHub's language bar currently reports this repository as Python because `.bibo` is not yet registered in `github/linguist`. The TextMate grammar lives in [axdeshwid/bibo-grammar](https://github.com/axdeshwid/bibo-grammar), and the usage counter, readiness checklist and ready-to-submit Linguist pull request are in [`docs/linguist-submission.md`](docs/linguist-submission.md).
 
@@ -57,6 +57,10 @@ I am building Bibo to learn how languages are made, so the code is kept small en
 - Every release includes tests, examples and a benchmark, and the numbers in the docs are the ones that were measured.
 
 With the default fast backend and the v1.0 launcher, Bibo runs the benchmarks below in 0.8x to 1.1x of CPython's time (process startup included), down from about 3 to 40 times slower in v0.6.0. The `python -m bibo` fallback adds Python's `runpy` startup cost and is reported separately. It still does not introduce a new programming paradigm. If you need maximum speed or a large ecosystem today, Python, JavaScript or Rust are better tools. Bibo is meant for learning, small scripts and anyone curious about how a compiler, a virtual machine, a second execution backend and a tiny web framework work.
+
+## What is new in v2.11.0
+
+Run `bibo profile --python --memory app.bibo` to measure function time and peak traced bytes on the fast engine. Use `--vm` for the reference engine. `lazy_range` creates a reusable progression, `files.each_line` reads one line at a time and `sqlite.execute_many` binds rows in a batch. The IDE adds a command palette (Ctrl+Shift+P), split editing and Go to Definition (F12). [Measurements and examples](docs/performance-plan.md)
 
 ## What is new in v2.10.0
 
@@ -214,7 +218,7 @@ Download `BiboSetup.exe` from the [latest release](https://github.com/axdeshwid/
 - checks whether Python 3.10 or newer is available (`py -3` or `python`) and offers a button to open python.org if it is missing;
 - extracts Bibo to `%LOCALAPPDATA%\Programs\Bibo`, including the standard library, examples, Turkish guides and this README;
 - adds that folder to your user PATH, so `bibo` works in a new terminal window;
-- creates a "Bibo" folder in the Start Menu with shortcuts for the console (REPL), the IDE, the offline manual and the Python API docs, and registers **Bibo Language 2.10.0** in Windows Settings -> Installed apps (search for `bibo`), with the Bibo icon and a working uninstall entry;
+- creates a "Bibo" folder in the Start Menu with shortcuts for the console (REPL), the IDE, the offline manual and the Python API docs, and registers **Bibo Language 2.11.0** in Windows Settings -> Installed apps (search for `bibo`), with the Bibo icon and a working uninstall entry;
 - installs the Bibo extension into VS Code when VS Code is found (stable or Insiders), so `.bibo` files get syntax highlighting and a play button.
 
 Open a **new** terminal after installing, then run:
@@ -480,7 +484,7 @@ When something goes wrong, the lexer, parser or engine raises a `BiboSyntaxError
 From the project root:
 
 ```bash
-bibo test                                                  # all 882 tests, about a minute
+bibo test                                                  # all 1227 tests
 bibo new --list                                            # project templates: cli, web, api, gui, game2d, game3d, mobile, ml
 bibo doctor                                                # optional packages and external tools with install hints
 bibo build desktop myapp --dry-run                         # show the PyInstaller command for a project
@@ -554,6 +558,7 @@ Turkish guides: [`docs/tr/getting-started.md`](docs/tr/getting-started.md) (step
 | **v2.2.0** | Project tools: `bibo lint`, Bibo test files with built-in assertions, package folders and dotted imports, browser playground, wheel/sdist packaging and package CI, 713 tests | Done |
 | **v2.9.0** | Platform release: `py`, `process`, `net`, production `web.serve`, `native` with C shim and driver example, `gui`, `media`, `game`, `numeric`, `bibo new`/`doctor`/`build`, `bibo debug`/`profile`, 38-seed fuzz corpus, 797 tests | Done |
 | **v2.10.0** | Desktop IDE, offline docs, REPL commands, runtime improvements and website redesign | Done |
+| **v2.11.0** | Dual-engine profiling, memory improvements, SQLite batches, split editor | Done |
 
 ## Contributing
 

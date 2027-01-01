@@ -2,7 +2,7 @@
 
 Bibo follows [Semantic Versioning 2.0.0](https://semver.org/) for releases from
 `1.0.0` onward. A version has the form `MAJOR.MINOR.PATCH` (for example
-`2.9.0`). The current release line is `2.10.x`.
+`2.9.0`). The current release line is `2.11.x`.
 
 The rule is simple: **the version number describes compatibility, not how many
 commits or how exciting a change is.**
@@ -76,6 +76,7 @@ automatically require an extension major release.
 | `1.1.0` -> `2.0.0` | MAJOR | Session secret and session file format changed; `web.fetch` restrictions; generic default 500 page; SQLite BLOB return type changed; installer refuses non-empty foreign folders. |
 | `2.2.0` -> `2.9.0` | MINOR | Python bridge and systems modules (`py`, `process`, `net`, `native`), production `web.serve`, `gui`/`media`/`game`/`numeric`, project tools (`bibo new`, `bibo doctor`, `bibo build`), VM debugger/profiler and extended fuzzing; existing programs and defaults stay compatible. |
 | `2.9.0` -> `2.10.0` | MINOR | Desktop IDE, offline guides, Python API browser, REPL commands and compatible runtime optimizations. |
+| `2.10.0` -> `2.11.0` | MINOR | Profiling both engines, lazy ranges, SQLite batches and IDE updates. |
 | `2.1.0` -> `2.2.0` | MINOR | `bibo lint`, project test files with built-in assertions, package folders and dotted imports, the browser playground and wheel/sdist packaging; existing imports and programs stay compatible. |
 | `2.0.0` -> `2.1.0` | MINOR | Structured error values and `raise`, binary `files` helpers, `bibo fmt`, `bibo lsp`, REPL continuations, fuzzing and lint CI; existing programs and catch-string behavior stay compatible. |
 | New `web` helper with an optional default parameter | MINOR | Additive, old calls still work. |

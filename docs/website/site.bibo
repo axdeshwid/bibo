@@ -943,6 +943,31 @@ fn blog_posts() {
     # template pair and a social card image.
     return [
         {
+            "version": "2.11.0",
+            "slug": "Bibo-2.11.0",
+            "date": "2027-01-01",
+            "year": "2027",
+            "month": "01",
+            "day": "01",
+            "date_en": "Jan. 1, 2027",
+            "date_tr": "1 Ocak 2027",
+            "month_label_en": "Jan 2027",
+            "month_label_tr": "Oca 2027",
+            "tag_en": "Release",
+            "tag_tr": "Sürüm",
+            "title_en": "Bibo 2.11.0 measures both engines and cuts memory use",
+            "title_tr": "Bibo 2.11.0 ile iki motoru ölç, belleği daha verimli kullan",
+            "summary_en": "Profile a program, keep a million numbers in a compact range and write SQLite rows in batches.",
+            "summary_tr": "Programının zamanını ölç, bir milyon sayıyı liste oluşturmadan kullan ve SQLite kayıtlarını toplu yaz.",
+            "description_en": "Bibo 2.11.0 adds Python and VM profiling, lazy ranges, file streaming, SQLite batches and a split editor.",
+            "description_tr": "Bibo 2.11.0 ile Python ve VM profili, sabit bellekli aralıklar, satır satır okuma, toplu SQLite işlemleri ve bölünmüş editör.",
+            "card": "release-v2.11.0-card.png",
+            "rss_date": "Fri, 01 Jan 2027 03:00:00 GMT",
+            "template_en": "release-v2.11.0.html",
+            "template_tr": "tr/release-v2.11.0.html",
+            "redirect": false
+        },
+        {
             "version": "2.10.0",
             "slug": "Bibo-2.10.0",
             "date": "2026-12-30",
@@ -1195,8 +1220,8 @@ fn build_index(version, stats, releases, rows, summary, ease, showcases, tests, 
     }
     values = page_values(links, title, description, "home", version, "", page_path)
     # Keep the homepage on the tagged release while the builder demo counts local files.
-    if version == "2.10.0" {
-        values["stats"] = {"py_lines_s": text_for(lang, "28,747", "28.747"), "py_files": 38, "lib_files": 18}
+    if version == "2.11.0" {
+        values["stats"] = {"py_lines_s": text_for(lang, "29,928", "29.928"), "py_files": 38, "lib_files": 18}
     } else {
         values["stats"] = stats
     }
@@ -1351,7 +1376,7 @@ fn build_blog_index(version, posts, lang = "en") {
     }
     values = page_values(links, title, description, "blog", version, "", page_path)
     values["posts"] = cards
-    values["post_years"] = posts[0]["year"]
+    values["post_years"] = posts[-1]["year"] + " – " + posts[0]["year"]
     values["og_image"] = SITE_URL + "assets/" + posts[0]["card"]
     values["og_image_alt"] = "Bibo Blog release card for Bibo " + posts[0]["version"] + "."
     return web.render_file(template, values)
@@ -1700,7 +1725,7 @@ fn build_site(output) {
     clean_output(output)
 
     # CSS, JavaScript, images, preview scripts and the showcase source files.
-    for name in ["site.css", "preview.css", "bibo-island.webp", "site.js", "dev-counter.js", "playground.js", "logo.svg", "favicon.svg", "release-v1.0.0-card.png", "release-v2.0.0-card.png", "release-v2.1.0-card.png", "release-v2.2.0-card.png", "release-v2.9.0-card.png", "release-v2.10.0-card.png", "social-card.png", "release.css", "release-theme.js"] {
+    for name in ["site.css", "preview.css", "bibo-island.webp", "site.js", "dev-counter.js", "playground.js", "logo.svg", "favicon.svg", "release-v1.0.0-card.png", "release-v2.0.0-card.png", "release-v2.1.0-card.png", "release-v2.2.0-card.png", "release-v2.9.0-card.png", "release-v2.10.0-card.png", "release-v2.11.0-card.png", "social-card.png", "release.css", "release-theme.js"] {
         files.copy("docs/website/assets/" + name, output + "/assets/" + name)
     }
     for name in files.list_dir("docs/website/assets/fonts") {
