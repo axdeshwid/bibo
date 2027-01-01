@@ -17,7 +17,7 @@ Requires Python 3.10 or newer and Tkinter for the IDE. The VS Code extension sta
 
 | File | SHA-256 |
 | --- | --- |
-| BiboSetup.exe | `29d21eb2b6b673c905be860a3d33e1ebced6ecc18e970e743f4c0c50daee73c0` |
+| BiboSetup.exe | `718fcd746b8a0823cb8e12426f38b1d8653d8be86bc1754ffa590bbb013b809e` |
 | bibo-0.8.0.vsix | `afc1c6bf4f541fdf919ac70f11ff8528387ed2426f467ced4901f566af84dcb4` |
-| bibo_lang-2.11.0-py3-none-any.whl | `feee14f6e9f70809bddb2389413f6c79cfe20f809ee48a088df6ef84e6d8fd3a` |
-| bibo_lang-2.11.0.tar.gz | `69d76b322ddaeae4b8795d5d491fb852d5d3ec894be255b1d10b3c3f7f4c8594` |
+| bibo_lang-2.11.0-py3-none-any.whl | `e704bbaaf16e6dbdec2288a8c84c187fb2050bbee213993504394bddfdd77405` |
+| bibo_lang-2.11.0.tar.gz | `0bc4b818f56c68d3ab996f210655567eba2fa60071c2cfb7e5d54d7ba19a0b55` |

@@ -4,7 +4,7 @@
   "homepage": "https://axdeshwid.github.io/bibo/",
   "license": "MIT",
   "url": "https://github.com/axdeshwid/bibo/releases/download/v2.11.0/BiboSetup.exe",
-  "hash": "29d21eb2b6b673c905be860a3d33e1ebced6ecc18e970e743f4c0c50daee73c0",
+  "hash": "718fcd746b8a0823cb8e12426f38b1d8653d8be86bc1754ffa590bbb013b809e",
   "installer": {
     "file": "BiboSetup.exe",
     "args": [

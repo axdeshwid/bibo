@@ -9,7 +9,7 @@ InstallModes:
 Installers:
   - Architecture: x64
     InstallerUrl: https://github.com/axdeshwid/bibo/releases/download/v2.11.0/BiboSetup.exe
-    InstallerSha256: 29D21EB2B6B673C905BE860A3D33E1EBCED6ECC18E970E743F4C0C50DAEE73C0
+    InstallerSha256: 718FCD746B8A0823CB8E12426F38B1D8653D8BE86BC1754FFA590BBB013B809E
     InstallerSwitches:
       Silent: /S
       SilentWithProgress: /S
