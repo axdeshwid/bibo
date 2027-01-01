@@ -15,4 +15,9 @@ Python 3.10 veya üzeri, IDE için Tkinter gerekir. VS Code eklentisi 0.8.0 olar
 
 ## Dosya doğrulama
 
-<!-- SHA256 -->
+| Dosya | SHA-256 |
+| --- | --- |
+| BiboSetup.exe | `29d21eb2b6b673c905be860a3d33e1ebced6ecc18e970e743f4c0c50daee73c0` |
+| bibo-0.8.0.vsix | `afc1c6bf4f541fdf919ac70f11ff8528387ed2426f467ced4901f566af84dcb4` |
+| bibo_lang-2.11.0-py3-none-any.whl | `feee14f6e9f70809bddb2389413f6c79cfe20f809ee48a088df6ef84e6d8fd3a` |
+| bibo_lang-2.11.0.tar.gz | `69d76b322ddaeae4b8795d5d491fb852d5d3ec894be255b1d10b3c3f7f4c8594` |

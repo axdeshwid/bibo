@@ -1,10 +1,10 @@
 {
-  "version": "2.10.0",
+  "version": "2.11.0",
   "description": "Bibo - a small, beginner-friendly programming language written from scratch in Python",
   "homepage": "https://axdeshwid.github.io/bibo/",
   "license": "MIT",
-  "url": "https://github.com/axdeshwid/bibo/releases/download/v2.10.0/BiboSetup.exe",
-  "hash": "5880f393365eab95df39c366fa5f0f19e41e7eb258b851c93369365ab82d0027",
+  "url": "https://github.com/axdeshwid/bibo/releases/download/v2.11.0/BiboSetup.exe",
+  "hash": "29d21eb2b6b673c905be860a3d33e1ebced6ecc18e970e743f4c0c50daee73c0",
   "installer": {
     "file": "BiboSetup.exe",
     "args": [
