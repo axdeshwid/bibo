@@ -1221,7 +1221,7 @@ fn build_index(version, stats, releases, rows, summary, ease, showcases, tests, 
     values = page_values(links, title, description, "home", version, "", page_path)
     # Keep the homepage on the tagged release while the builder demo counts local files.
     if version == "2.11.0" {
-        values["stats"] = {"py_lines_s": text_for(lang, "29,928", "29.928"), "py_files": 38, "lib_files": 18}
+        values["stats"] = {"py_lines_s": text_for(lang, "29,936", "29.936"), "py_files": 38, "lib_files": 18}
     } else {
         values["stats"] = stats
     }

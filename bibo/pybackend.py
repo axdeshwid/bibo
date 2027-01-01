@@ -21,7 +21,6 @@ the fast path never imports `__future__` or `typing` just to define functions.
 """
 
 import os
-from functools import lru_cache
 import sys
 
 from . import __version__
@@ -2994,10 +2993,22 @@ def _read_member(target: 'Any', name: str, line: int, col: int) -> 'Any':
     )
 
 
-@lru_cache(maxsize=32)
+# Keep one-shot CLI runs free of the functools/collections import chain.
+# Only immutable code is shared. Never retain an engine or its namespace.
+_MAIN_CACHE: dict = {}
+
+
 def _compile_main(source: str, filename: str):
-    """Share only immutable bytecode. Each execution still gets its own globals."""
-    return compile(source, filename, "exec")
+    if len(source) > 65536:
+        return compile(source, filename, "exec")
+    key = (source, filename)
+    code = _MAIN_CACHE.get(key)
+    if code is None:
+        code = compile(source, filename, "exec")
+        if len(_MAIN_CACHE) >= 32:
+            _MAIN_CACHE.clear()
+        _MAIN_CACHE[key] = code
+    return code
 
 
 class PyBackend:
@@ -3252,10 +3263,7 @@ class PyBackend:
         return publish
 
     def _execute(self, source: str, info: ModuleInfo, ns: 'dict[str, Any]') -> 'Any':
-        if len(source) <= 65536:
-            code = _compile_main(source, info.pyfile)
-        else:
-            code = compile(source, info.pyfile, "exec")
+        code = _compile_main(source, info.pyfile)
         return self._execute_code(code, info, ns)
 
     def _execute_code(self, code, info: ModuleInfo, ns: 'dict[str, Any]') -> 'Any':
