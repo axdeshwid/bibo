@@ -125,23 +125,45 @@ fn slice(items, start, end) {
 
 
 fn sort(items) {
-    # A new list in ascending order. The original list is not changed.
-    # Works on all numbers or all strings; mixed lists give an error.
-    items = _list(items, "sort")
-    result = []
-    for item in items {
-        append(result, item)
-    }
-    i = 1
-    while i < len(result) {
-        current = result[i]
-        j = i - 1
-        while j >= 0 and result[j] > current {
-            result[j + 1] = result[j]
-            j = j - 1
+    # Stable natural merge sort. Each pass combines adjacent ordered runs.
+    result = _list(items, "sort")[:]
+    size = len(result)
+    while size > 1 {
+        start = 0
+        while start < size {
+            mid = start + 1
+            while mid < size {
+                if result[mid - 1] > result[mid] { break }
+                mid += 1
+            }
+            if mid == size {
+                if start == 0 { return result }
+                break
+            }
+            end = mid + 1
+            while end < size {
+                if result[end - 1] > result[end] { break }
+                end += 1
+            }
+
+            # Copy only the left run. The write cursor cannot overtake
+            # unread right-hand values. Equal elements stay in input order.
+            left = result[start:mid]
+            i = 0
+            j = mid
+            out = start
+            while i < len(left) {
+                if j < end and left[i] > result[j] {
+                    result[out] = result[j]
+                    j += 1
+                } else {
+                    result[out] = left[i]
+                    i += 1
+                }
+                out += 1
+            }
+            start = end
         }
-        result[j + 1] = current
-        i = i + 1
     }
     return result
 }
@@ -149,14 +171,7 @@ fn sort(items) {
 
 fn unique(items) {
     # A new list with each value only once, in the original order.
-    items = _list(items, "unique")
-    result = []
-    for item in items {
-        if not contains(result, item) {
-            append(result, item)
-        }
-    }
-    return result
+    return _lists_unique(_list(items, "unique"))
 }
 
 
@@ -220,6 +235,29 @@ fn zip(a, b) {
     while i < n {
         append(result, [a[i], b[i]])
         i = i + 1
+    }
+    return result
+}
+
+
+fn chunks(items, size) {
+    items = _list(items, "chunks")
+    if type(size) != "number" or size < 1 or size % 1 != 0 { error("lists.chunks needs a positive whole size.") }
+    result = []
+    for start in lazy_range(0, len(items), size) { append(result, items[start:start + size]) }
+    return result
+}
+
+
+fn group_by(items, key_fn) {
+    items = _list(items, "group_by")
+    key_fn = _function(key_fn, "group_by")
+    result = {}
+    for item in items {
+        key = key_fn(item)
+        if type(key) != "string" { error("lists.group_by needs string keys.") }
+        if key not in result { result[key] = [] }
+        append(result[key], item)
     }
     return result
 }

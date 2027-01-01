@@ -18,6 +18,7 @@ import operator
 
 from . import ast_nodes as ast
 from . import bytecode as bc
+from .bindings import declarations
 from .bytecode import Code
 
 def _callee_label(node: ast.Node) -> str | None:
@@ -112,7 +113,8 @@ _JUMP_OPS = {
     bc.JUMP, bc.POP_JUMP_IF_FALSE, bc.JUMP_IF_FALSE, bc.JUMP_IF_TRUE, bc.FOR_ITER,
     bc.SETUP_TRY, bc.SETUP_FINALLY,
 }
-_CMP_JUMP_OPS = {
+_TUPLE_JUMP_OPS = {
+    bc.FOR_LOCAL, bc.FOR_GLOBAL,
     bc.LOCAL_CONST_CMP_JUMP, bc.GLOBAL_CONST_CMP_JUMP,
     bc.LOCAL_LOCAL_CMP_JUMP, bc.GLOBAL_GLOBAL_CMP_JUMP,
 }
@@ -124,13 +126,13 @@ def _jump_target(op: int, arg: object) -> int | None:
     """Instruction index a jump points to, or None for normal instructions."""
     if op in _JUMP_OPS:
         return int(arg)  # type: ignore[arg-type]
-    if op in _CMP_JUMP_OPS:
+    if op in _TUPLE_JUMP_OPS:
         return int(arg[-1])  # type: ignore[index]
     return None
 
 
 def _with_target(op: int, arg: object, target: int) -> object:
-    if op in _CMP_JUMP_OPS:
+    if op in _TUPLE_JUMP_OPS:
         return tuple(arg)[:-1] + (target,)  # type: ignore[arg-type]
     return target
 
@@ -150,6 +152,14 @@ def _try_fuse(
     def clear(width: int) -> bool:
         # No jump may point into the middle of a fused instruction.
         return all((i + k) not in targets for k in range(1, width))
+
+    # Preserve debugger line events when the iterable starts on another line.
+    if (ops[i][0] == bc.FOR_ITER and i + 1 < n and clear(2)
+            and positions[i][0] == positions[i + 1][0]):
+        store, destination = ops[i + 1]
+        if store in (bc.STORE_LOCAL, bc.STORE_GLOBAL):
+            opcode = bc.FOR_LOCAL if store == bc.STORE_LOCAL else bc.FOR_GLOBAL
+            return (2, opcode, (destination, ops[i][1]), i)
 
     # Closure list index: LOAD_FREE; LOAD_CONST; LOAD_INDEX / STORE_INDEX.
     if i + 2 < n and clear(3) and ops[i][0] == bc.LOAD_FREE and ops[i + 1][0] == bc.LOAD_CONST:
@@ -271,9 +281,18 @@ def _try_fuse(
     return None
 
 
+# Keep extra source locations off the VM's successful execution path.
+_OPERAND_FUSIONS = {
+    bc.LOCAL_CONST_BINOP, bc.LOCAL_CONST_UPDATE, bc.LOCAL_CONST_CMP_JUMP,
+    bc.GLOBAL_CONST_UPDATE, bc.LOCAL_LOCAL_BINOP, bc.LOCAL_LOCAL_UPDATE,
+    bc.LOCAL_LOCAL_CMP_JUMP, bc.GLOBAL_GLOBAL_BINOP, bc.GLOBAL_GLOBAL_UPDATE,
+    bc.GLOBAL_GLOBAL_CMP_JUMP,
+}
+
+
 def _optimize(
     ops: list[tuple[int, object]], positions: list[tuple[int, int]]
-) -> tuple[list[tuple[int, object]], list[tuple[int, int]]]:
+) -> tuple[list[tuple[int, object]], list[tuple[int, int]], dict[int, tuple]]:
     """Fuse common instruction patterns and remap jump targets."""
     n = len(ops)
     targets: set[int] = set()
@@ -284,6 +303,7 @@ def _optimize(
 
     new_ops: list[tuple[int, object]] = []
     new_positions: list[tuple[int, int]] = []
+    operand_positions: dict[int, tuple] = {}
     mapping = [0] * (n + 1)
     i = 0
     dead = False
@@ -297,6 +317,11 @@ def _optimize(
         if fused is not None:
             width, new_op, new_arg, pos_index = fused
             dead = new_op in (bc.RETURN_LOCAL, bc.RETURN_CONST)
+            if new_op in _OPERAND_FUSIONS:
+                operand_positions[len(new_ops)] = (positions[i], positions[i + 1])
+            elif new_op == bc.CALL_GLOBAL and width >= 3:
+                # Argument load and, for local OP constant, the operator.
+                operand_positions[len(new_ops)] = (positions[i + 1], positions[i + width - 2])
             new_ops.append((new_op, new_arg))
             new_positions.append(positions[pos_index])
             for k in range(1, width):
@@ -313,7 +338,7 @@ def _optimize(
         target = _jump_target(op, arg)
         if target is not None:
             new_ops[index] = (op, _with_target(op, arg, mapping[target]))
-    return new_ops, new_positions
+    return new_ops, new_positions, operand_positions
 
 
 _INT_OPS = {
@@ -343,20 +368,14 @@ def _direct_entry(code: Code):
         return None
     second, ret = ops[1]
     if op == bc.LOCAL_CONST_CMP_JUMP and second in (bc.RETURN_LOCAL, bc.RETURN_CONST):
-        sub, slot, k, _ = arg
+        sub, slot, k, target = arg
         bound = code.consts[k]
         if slot >= count or type(bound) is not int or (second == bc.RETURN_LOCAL and ret >= count):
             return None
-        compare = _INT_OPS[sub]
-        values = code.consts if second == bc.RETURN_CONST else None
-
-        def conditional(args, closure):
-            left = args[slot]
-            if type(left) is int and compare(left, bound):
-                return args[ret] if values is None else values[ret]
-            return UNBOUND
-
-        return conditional
+        # A failed integer comparison can jump straight to the alternative.
+        # Non-integers, debugger and profiler still start at instruction zero.
+        code.guard = (_INT_OPS[sub], slot, bound, second, ret, target)
+        return None
     if op in (bc.LOCAL_CONST_BINOP, bc.LOCAL_LOCAL_BINOP) and second == bc.RETURN:
         sub, a, b = arg
         if a >= count or sub not in _INT_OPS:
@@ -389,6 +408,10 @@ def _direct_entry(code: Code):
                 return UNBOUND
             return update_cell
     return None
+
+
+# Independent fallbacks allow differential checks against the original collectors.
+USE_SHARED_BINDINGS = True
 
 
 class Compiler:
@@ -429,6 +452,13 @@ class Compiler:
             self.local_names.append(name)
 
     def collect_locals(self, statements: list[ast.Node]) -> None:
+        if not USE_SHARED_BINDINGS:
+            self._legacy_collect_locals(statements)
+            return
+        for name, _ in declarations(statements):
+            self.declare(name)
+
+    def _legacy_collect_locals(self, statements: list[ast.Node]) -> None:
         """Find every name that is assigned somewhere in this function body."""
         for stmt in statements:
             if isinstance(stmt, ast.Assign):
@@ -441,23 +471,23 @@ class Compiler:
                     self.declare(stmt.target.name)
             elif isinstance(stmt, ast.For):
                 self.declare(stmt.name)
-                self.collect_locals(stmt.body)
+                self._legacy_collect_locals(stmt.body)
             elif isinstance(stmt, ast.FunctionDef):
                 self.declare(stmt.name)
             elif isinstance(stmt, ast.If):
-                self.collect_locals(stmt.then_branch)
+                self._legacy_collect_locals(stmt.then_branch)
                 if stmt.else_branch is not None:
-                    self.collect_locals(stmt.else_branch)
+                    self._legacy_collect_locals(stmt.else_branch)
             elif isinstance(stmt, ast.While):
-                self.collect_locals(stmt.body)
+                self._legacy_collect_locals(stmt.body)
             elif isinstance(stmt, ast.Try):
                 if stmt.catch_name is not None:
                     self.declare(stmt.catch_name)
-                self.collect_locals(stmt.try_branch)
+                self._legacy_collect_locals(stmt.try_branch)
                 if stmt.catch_branch is not None:
-                    self.collect_locals(stmt.catch_branch)
+                    self._legacy_collect_locals(stmt.catch_branch)
                 if stmt.finally_branch is not None:
-                    self.collect_locals(stmt.finally_branch)
+                    self._legacy_collect_locals(stmt.finally_branch)
             elif isinstance(stmt, ast.Import):
                 for module_name, alias in stmt.names:
                     self.declare(ast.import_binding(module_name, alias))
@@ -526,7 +556,7 @@ class Compiler:
         self.emit(bc.STORE_LOCAL, slot, pos)
 
     def build(self) -> Code:
-        ops, positions = _optimize(self.ops, self.positions)
+        ops, positions, operand_positions = _optimize(self.ops, self.positions)
         code = Code(
             name=self.name,
             params=self.params,
@@ -534,6 +564,7 @@ class Compiler:
             nlocals=len(self.local_names),
             ops=ops,
             positions=positions,
+            operand_positions=operand_positions,
             consts=self.consts,
             functions=self.functions,
             is_global=self.is_global,

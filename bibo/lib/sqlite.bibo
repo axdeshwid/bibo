@@ -118,3 +118,9 @@ fn close(db) {
     # Close the database connection.
     return _sqlite_close(db)
 }
+
+
+fn each_row(db, sql, callback, params = [], batch_size = 256) {
+    # Return the number of delivered row maps. Only false stops iteration.
+    return _sqlite_each_row(db, sql, callback, params, batch_size)
+}

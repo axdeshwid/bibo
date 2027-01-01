@@ -12,46 +12,32 @@ script'ler yazmak ve okunabilir web uygulamaları yapmak için sıfırdan
 geliştirilen küçük bir dil. Aşağıdaki karşılaştırma iki tarafın da
 eksiklerini saklamıyor.
 
-## 1. Hız karşılaştırması
+## 1. Hız · v2.12.0
 
-Aynı programlar Bibo ve CPython 3.11.6 ile yeni süreçlerde, Windows'ta
-çalıştırıldı. Süreç başlangıcı sürelere dahil. Süreler en iyi (best) saniye
-değerleri. Aşağıdaki sayılar v1.0.0 ölçümleridir. Hızlı arka uç satırları
-`bibo` launcher'ını kullanır (`python -S bibo/launcher.py`, `bibo.cmd` ile aynı
-giriş noktası); CPython ilgili `.py` dosyasını doğrudan çalıştırır.
-`python -m bibo` başlangıç satırı karşılaştırma için duruyor ve Python'un
-`runpy` yükünü gösteriyor.
+Windows x64, Python 3.11.6, 1 Ocak 2027. İki sürüm aynı bilgisayarda çalıştı. Bir ısınma turu ve başlangıç dahil beş ayrı sürecin saniye cinsinden medyanı. Sekiz başlatıcı ölçümü %0,5–10,7 uzadı. Sistem yükü ve başlatma maliyeti küçük farklara yol açabilir. Ayrı ölçülen modül komutu hızlandı. İki ısınmadan sonra her örneği 12 kez [sürümleri sırayla değiştirerek](https://github.com/axdeshwid/bibo/blob/v2.12.0/tools/benchmarks/results/v2.12.0-paired.json) çalıştırdığımızda artış %0,8–5,3 oldu.
 
-| Benchmark | Bibo v0.6.0 VM | Bibo v1.0 hızlı | CPython 3.11 | Hızlı süre / CPython | v0.6.0'a göre |
-|---|---:|---:|---:|---:|---:|
-| Özyinelemeli `fib(25)` (242.785 çağrı) | 1,644 sn | **0,086 sn** | 0,077 sn | 1,1 kat yavaş | **19,1 kat hızlı** |
-| `while` döngüsü, 200.000 tur | 1,092 sn | **0,074 sn** | 0,088 sn | 0,8 kat (daha hızlı) | **14,8 kat hızlı** |
-| Fonksiyon içindeki `while` (yereller) | 1,391 sn | **0,075 sn** | 0,074 sn | 1,0 kat (başa baş) | **18,5 kat hızlı** |
-| `range(200000)` üzerinde `for` | 1,244 sn | **0,065 sn** | 0,076 sn | 0,9 kat (daha hızlı) | **19,1 kat hızlı** |
-| 100.000 closure çağrısı | 3,831 sn | **0,081 sn** | 0,080 sn | 1,0 kat (başa baş) | **47,3 kat hızlı** |
-| 8.000 karakterlik metin oluşturma | 0,243 sn | **0,058 sn** | 0,058 sn | 1,0 kat (başa baş) | **4,2 kat hızlı** |
-| Map doldurma ve okuma, 50.000 anahtar | 1,886 sn | **0,103 sn** | 0,102 sn | 1,0 kat (başa baş) | **18,3 kat hızlı** |
-| Boş program (başlangıç, launcher) | 0,187 sn | **0,055 sn** | 0,057 sn | 1,0 kat (başa baş) | **3,4 kat hızlı** |
-| Boş program (başlangıç, `python -m bibo`, referans) | 0,187 sn | **0,094 sn** | 0,057 sn | 1,6 kat yavaş | **2,0 kat hızlı** |
+| Program | 2.11.0 Python | 2.12.0 VM | 2.12.0 Python | CPython |
+|---|---:|---:|---:|---:|
+| fib(25) | 0,091 | 0,436 | 0,101 | 0,082 |
+| loop 200000 | 0,081 | 1,029 | 0,088 | 0,106 |
+| loop local 200000 | 0,080 | 0,973 | 0,088 | 0,080 |
+| for range 200000 | 0,071 | 0,708 | 0,074 | 0,088 |
+| closures 100000 | 0,089 | 0,461 | 0,089 | 0,082 |
+| string build 4000 | 0,063 | 0,131 | 0,064 | 0,061 |
+| map ops 50000 | 0,110 | 1,013 | 0,115 | 0,111 |
+| startup | 0,062 | 0,114 | 0,067 | 0,062 |
+| startup (python -m) | 0,116 | 0,138 | 0,101 | 0,060 |
 
-Kendin ölçmek için:
+Python motorunda kütüphane çağrıları. Bir ısınma ve yedi tekrarın medyanı, milisaniye. Çıktılar doğrulandı. Yerel yönlendirme ağ süresini kapsamaz.
 
-```bash
-python tools/benchmarks/run_benchmarks.py --repeats 9 --warmups 2 --json tools/benchmarks/results/v1.0.0-python.json
-python tools/benchmarks/run_benchmarks.py --backend vm --repeats 5 --warmups 1 --json tools/benchmarks/results/v1.0.0-vm.json
-```
+| İşlem | 2.11.0 (ms) | 2.12.0 (ms) |
+|---|---:|---:|
+| `gui.listbox` · 2.000 satır | 47,333 | 25,107 |
+| `game.mat4_multiply` · 500 çarpım | 27,029 | 9,777 |
+| `web.handle` · 100 istek, 20 rota | 343,168 | 10,843 |
+| `text.split` · 4.000 ayırıcı | 73,759 | 0,222 |
 
-Ham sonuçlar, medyanlar ve MAD değerleri `tools/benchmarks/results/` klasöründe:
-`v0.6.0.json`, `v0.10.0-baseline-python.json`, `v0.10.0-baseline-vm.json`,
-`v0.10.0-python.json`, `v0.10.0-vm.json`, `v1.0.0-python.json`,
-`v1.0.0-vm.json`. v0.7.0 dosyaları tarih için duruyor.
-
-v0.10.0 çalışmasının başında CPython'a olan fark 1,9-3,6 kattı; v0.10.0
-hızlı arka ucu bunu 1,3-1,7 kata indirdi. v1.0'da launcher protokolüyle
-hesaplama benchmark'ları CPython süresinin 0,8-1,1 katı (hedef 1,5 kat) ve
-launcher başlangıcı 0,055 sn'ye karşı 0,057 sn (hedef 1,3 kat). `python -m bibo`
-yedeği `runpy` yükü yüzünden başlangıçta 0,094 sn (1,6 kat) kalıyor ve
-dokümanlarda referans satırı olarak açıkça gösteriliyor.
+[Ham veriler](https://github.com/axdeshwid/bibo/tree/v2.12.0/tools/benchmarks/results) · [HTTP gecikmesi ve bellek](https://axdeshwid.github.io/bibo/tr/comparisons.html#libraries)
 
 ## 2. Kolaylık karşılaştırması
 

@@ -30,6 +30,10 @@ bibo serve examples/web/notes_site.bibo 8080
 
 Then open `http://127.0.0.1:8080/`.
 
+## Route inspection in 2.12.0
+
+Run `bibo run examples/libraries/routes.bibo`. `web.resolve(app, "GET", "/items/42")` exposes the matched parameters without middleware or handler execution. `web.handle` dispatches the request. A missing path gives 404. A method mismatch gives 405 with an `Allow` header. HEAD falls back to GET. Return `web.no_content()` for an empty 204. `web.query_string({"q": "tea & coffee"})` returns `q=tea+%26+coffee`. A list produces repeated keys.
+
 ## Quick start
 
 ```bibo

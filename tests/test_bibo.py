@@ -2840,12 +2840,16 @@ class TestExamples(unittest.TestCase):
         expected = "5\nCannot divide: Division by zero is not allowed.\nnull\n"
         self.assertEqual(run_source(self.load("try_catch.bibo")), expected)
 
+    def test_stream_rows(self):
+        self.assertEqual(run_source(self.load("stream_rows.bibo")), "4\n9\n2\n")
+
     def test_all_examples_are_covered(self):
         files = {path.name for path in EXAMPLES_DIR.glob("*.bibo")}
         self.assertEqual(
             files,
             {
                 "hello.bibo",
+                "stream_rows.bibo",
                 "factorial.bibo",
                 "even_or_odd.bibo",
                 "star_triangle.bibo",
@@ -2909,7 +2913,7 @@ class TestCommandLine(unittest.TestCase):
     def test_version(self):
         result = run_cli("--version")
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout, "Bibo 2.11.0\n")
+        self.assertEqual(result.stdout, "Bibo 2.12.0\n")
 
     def test_help(self):
         result = run_cli("--help")

@@ -34,6 +34,8 @@ def main():
     result = {"version": __version__, "python": platform.python_version(), "os": platform.system(),
               "repeats": args.repeats, "median_ms": {}, "peak_bytes": {}}
 
+    result["samples_ms"] = {}
+
     def measure(label, task):
         expected = task()
         samples = []
@@ -44,6 +46,7 @@ def main():
             samples.append((time.perf_counter() - start) * 1000)
             if expected != actual:
                 raise RuntimeError(f"{label} produced inconsistent results")
+        result["samples_ms"][label] = [round(x, 4) for x in samples]
         result["median_ms"][label] = round(statistics.median(samples), 3)
 
     def script(source, expected, engine="python"):

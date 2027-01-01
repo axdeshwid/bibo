@@ -1,5 +1,7 @@
 # Bibo performans planı
 
+[v2.12.0 takibi](../core-212.md) aynı Fibonacci ve SQLite örneklerini yeniden ölçer. Bu ara ölçümler kütüphane değişikliklerinden önce yapıldı. [Sürüm ölçümleri](karsilastirma.md).
+
 ## v2.11.0 ölçümleri
 
 Windows, Python 3.11.6, aynı makine, bir ısınma ve yedi ölçümün ortancası. Sürelere işlem başlatma dahil değil. Sonuçlar bu iş yüklerine özgü. SQLite karşılaştırmasının ikinci satırı aynı veriyi yeni toplu yazma API’siyle işler. Tekli yazma %20, özyinelemeli Fibonacci %30 hedefinin altında kaldı.

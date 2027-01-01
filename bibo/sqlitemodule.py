@@ -13,7 +13,7 @@ import sqlite3
 import threading
 
 from .errors import BiboRuntimeError
-from .runtime import _check_argc
+from .runtime import BuiltinFunction, _FUNCTION_CLASSES, _check_argc
 
 
 class Database:
@@ -70,7 +70,7 @@ def builtin_execute(engine, args, line: int, col: int, name: str):
             if not database.explicit_transaction:
                 database.connection.commit()
             database.last_id = cursor.lastrowid or 0
-    except sqlite3.Error as error:
+    except (sqlite3.Error, OverflowError) as error:
         raise BiboRuntimeError(f"sqlite error: {error}.", line, col) from None
     return None
 
@@ -121,10 +121,21 @@ def builtin_query(engine, args, line: int, col: int, name: str):
     try:
         with database.lock:
             cursor = database.connection.execute(sql, params)
-            rows = cursor.fetchmany(limit) if limit > 0 else cursor.fetchall()
             columns = [description[0] for description in (cursor.description or [])]
-    except sqlite3.Error as error:
+            # Small queries stay on the one-page path. Avoid holding every
+            # tuple alongside the result maps for large or unbounded queries.
+            chunk = 512
+            rows = cursor.fetchmany(min(limit, chunk) if limit else chunk)
+            result = _row_maps(columns, rows)
+            while len(rows) == chunk and (not limit or len(result) < limit):
+                rows = cursor.fetchmany(min(limit - len(result), chunk) if limit else chunk)
+                result.extend(_row_maps(columns, rows))
+            return result
+    except (sqlite3.Error, OverflowError) as error:
         raise BiboRuntimeError(f"sqlite error: {error}.", line, col) from None
+
+
+def _row_maps(columns, rows):
     # Avoid temporary zip and pair objects for narrow result sets. Later
     # duplicate columns still replace earlier ones, including for aliases.
     if len(columns) == 1:
@@ -142,6 +153,49 @@ def builtin_query(engine, args, line: int, col: int, name: str):
     if columns:
         return [dict(zip(columns, row)) for row in rows]
     return [{} for _row in rows]
+
+
+def builtin_each_row(engine, args, line: int, col: int, name: str):
+    """Stream one bounded page at a time. No database lock spans a callback."""
+    _check_argc(name, args, line, col, 5)
+    db = _database(args[0], line, col)
+    sql, callback, params, batch_size = args[1:]
+    if not isinstance(sql, str):
+        raise BiboRuntimeError("sqlite.each_row needs SQL as a string.", line, col)
+    if not isinstance(callback, _FUNCTION_CLASSES):
+        raise BiboRuntimeError("sqlite.each_row needs a callback function.", line, col)
+    _params(params, line, col)
+    if type(batch_size) is not int or not 1 <= batch_size <= 4096:
+        raise BiboRuntimeError("sqlite.each_row needs a batch size from 1 to 4096.", line, col)
+    count = 0
+    cursor = None
+    try:
+        with db.lock:
+            cursor = db.connection.execute(sql, params)
+            columns = [field[0] for field in cursor.description or ()]
+        while True:
+            with db.lock:
+                rows = cursor.fetchmany(batch_size)
+            if not rows:
+                return count
+            for row in _row_maps(columns, rows):
+                count += 1
+                if isinstance(callback, BuiltinFunction):
+                    result = callback.func(engine, [row], line, col, callback.name)
+                else:
+                    result = engine.call_function(callback, [row], line, col)
+                if result is False:
+                    return count
+    except (sqlite3.Error, OverflowError) as error:
+        raise BiboRuntimeError(f"sqlite error: {error}.", line, col) from None
+    finally:
+        if cursor is not None:
+            with db.lock:
+                try:
+                    cursor.close()
+                except sqlite3.ProgrammingError:
+                    # The callback may have closed the database already.
+                    pass
 
 
 def _transaction_state(database: Database, expected: bool, line: int, col: int, message: str) -> None:

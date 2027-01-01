@@ -61,31 +61,13 @@ fn _matches_at(s, part, start) {
 
 fn upper(s) {
     s = _string(s, "upper")
-    result = ""
-    for ch in s {
-        index = _letter_index(_lowercase, ch)
-        if index >= 0 {
-            result = result + _uppercase[index]
-        } else {
-            result = result + ch
-        }
-    }
-    return result
+    return _text_op("upper", s)
 }
 
 
 fn lower(s) {
     s = _string(s, "lower")
-    result = ""
-    for ch in s {
-        index = _letter_index(_uppercase, ch)
-        if index >= 0 {
-            result = result + _lowercase[index]
-        } else {
-            result = result + ch
-        }
-    }
-    return result
+    return _text_op("lower", s)
 }
 
 
@@ -168,14 +150,7 @@ fn index_of(s, part) {
     # Position of the first part inside s, or -1 when it is not there.
     s = _string(s, "index_of")
     part = _string(part, "index_of")
-    i = 0
-    while i <= len(s) - len(part) {
-        if _matches_at(s, part, i) {
-            return i
-        }
-        i = i + 1
-    }
-    return -1
+    return _text_op("find", s, part)
 }
 
 
@@ -186,18 +161,7 @@ fn replace(s, old, new) {
     if old == "" {
         error("text.replace needs a piece of text to replace, but got an empty string.")
     }
-    result = ""
-    i = 0
-    while i < len(s) {
-        if _matches_at(s, old, i) {
-            result = result + new
-            i = i + len(old)
-        } else {
-            result = result + s[i]
-            i = i + 1
-        }
-    }
-    return result
+    return _text_op("replace", s, old, new)
 }
 
 
@@ -208,21 +172,7 @@ fn split(s, sep) {
     if sep == "" {
         error("text.split needs a separator, but got an empty string.")
     }
-    parts = []
-    current = ""
-    i = 0
-    while i < len(s) {
-        if _matches_at(s, sep, i) {
-            append(parts, current)
-            current = ""
-            i = i + len(sep)
-        } else {
-            current = current + s[i]
-            i = i + 1
-        }
-    }
-    append(parts, current)
-    return parts
+    return _text_op("split", s, sep)
 }
 
 
@@ -252,16 +202,7 @@ fn join(items, sep) {
     # Join the items with sep between them: join(["a", "b"], "-") -> "a-b".
     items = _list(items, "join")
     sep = _string(sep, "join")
-    result = ""
-    i = 0
-    while i < len(items) {
-        if i > 0 {
-            result = result + sep
-        }
-        result = result + items[i]
-        i = i + 1
-    }
-    return result
+    return _text_op("join", sep, items)
 }
 
 
@@ -291,17 +232,7 @@ fn count(s, part) {
     if part == "" {
         error("text.count needs a piece of text to count, but got an empty string.")
     }
-    total = 0
-    i = 0
-    while i <= len(s) - len(part) {
-        if _matches_at(s, part, i) {
-            total = total + 1
-            i = i + len(part)
-        } else {
-            i = i + 1
-        }
-    }
-    return total
+    return _text_op("count", s, part)
 }
 
 

@@ -14,7 +14,7 @@ source text
   -> bibo/pybackend.py   generated Python source, executed with exec()
 ```
 
-- `bibo/lexer.py`, `bibo/parser.py` and `bibo/compiler.py` are shared by both engines.
+- Both engines share the lexer, parser and AST. Only the VM uses `bibo/compiler.py` to emit bytecode. See the [language roadmap](docs/language-roadmap.md) for the proposed shared analysis pass.
 - `bibo/vm.py` is the reference stack VM. It defines the language rules and error locations.
 - `bibo/pybackend.py` generates ordinary Python functions and classes from the AST. It is the default backend for `bibo run` and `bibo.run()` because CPython's bytecode is faster for typical programs.
 - `bibo/runtime.py` contains the dynamic value operations, built-ins and the shared call-depth guard. Generated code calls private helpers here so that behaviour and error messages match the VM.
@@ -27,12 +27,12 @@ Both engines run the same test source in `tests/test_v07.py`, `tests/test_v08.py
 - `bibo/__main__.py` is the CLI: `run`, `serve`, `test`, REPL, `--vm`, `--python`, `--emit-python` and `--version`.
 - `bibo/launcher.py` is the fast entry point used by `bibo.cmd` and the benchmark harness.
 - `bibo/repl.py` is the interactive shell. It currently uses the reference VM because the VM supports incremental statement execution directly; this is documented as a limitation. The CLI uses the fast backend.
-- Standard library modules live in `bibo/lib/*.bibo` and are written in Bibo: `math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`.
+- The 18 standard library modules in `bibo/lib/*.bibo` include `py`, `process`, `net`, `native`, `gui`, `media`, `game`, `numeric` and the original ten modules `math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`.
 - Low-level helpers are lazily imported Python modules: `jsonmodule.py`, `timemodule.py`, `websupport.py`, `webtemplate.py` and `sqlitemodule.py`.
 
 ### Concurrency and embedding
 
-`bibo.run(source, ...)` creates a new engine with its own namespace and modules. The fast backend raises Python's recursion limit to 2500 once at import time instead of changing it around every run, so concurrent `run()` calls do not race on that process-wide setting. The template cache is bounded and guarded by a lock, and SQLite handles use a per-database lock. Each concurrent call should still pass its own `stdout`/`stdin` objects and avoid sharing mutable Bibo values created outside the call. See `tests/test_hardening.py` for the concurrency check.
+`bibo.run(source, ...)` creates a new engine with its own namespace and modules. The Python path in bibo/embedded.py keeps at most 16 input strings up to 16,384 characters each with generated source, immutable line metadata and names. Text can remain in memory until eviction. The cache retains no engines, return values, module handles or user streams. File runs use the CLI path. The fast backend raises Python's recursion limit to 2500 once at import time instead of changing it around every run, so concurrent `run()` calls do not race on that process-wide setting. The template cache is bounded and guarded by a lock, and SQLite handles use a per-database lock. Each concurrent call should still pass its own `stdout`/`stdin` objects and avoid sharing mutable Bibo values created outside the call. See `tests/test_hardening.py` for the concurrency check.
 
 Bibo code has the full permissions of the Python process. There is no sandbox. `files.*` can read, write and remove any file the user can access, so untrusted programs need an operating-system sandbox.
 
@@ -42,7 +42,7 @@ Bibo code has the full permissions of the Python process. There is no sandbox. `
 - `bibo/websupport.py` does HTTP parsing, forms, multipart uploads, JSON, cookies, signed session files, response validation, the local HTTP server and `web.fetch`.
 - `bibo/webtemplate.py` parses and renders templates with a small AST evaluator. Function calls and attribute tricks are rejected; includes and inheritance are restricted to the template folder, include cycles are detected and the cache is bounded.
 - `bibo/lib/sqlite.bibo` and `bibo/sqlitemodule.py` wrap Python's `sqlite3` with parameterized queries, explicit transactions, row limits, BLOB passthrough and busy timeouts.
-- The local server is for development and local tools. It is plain HTTP, binds to `127.0.0.1` by default and serializes handler calls even in its optional threaded mode. It is not a production server.
+- The local defaults use HTTP on `127.0.0.1`. See `bibo/webserver.py` and `bibo/lib/web.bibo` for opt-in TLS, parallel handlers and supervised worker processes.
 
 Security defaults are described in [`SECURITY.md`](SECURITY.md) and [`docs/web.md`](docs/web.md).
 

@@ -1,0 +1,37 @@
+import gui
+import game
+
+window = gui.window("Bibo | Court")
+court = gui.canvas(window, 480, 260)
+gui.configure(court, {"background": "#102d37", "highlightthickness": 0})
+gui.pack(court)
+gui.line(court, 240, 0, 240, 260, {"fill": "#3d686b", "width": 2})
+ball = gui.circle(court, 240, 130, 12, {"fill": "#ffbd65", "outline": ""})
+state = {"x": 240, "y": 130, "v": [4, 3], "paused": false}
+
+fn toggle() {
+    state["paused"] = not state["paused"]
+}
+
+fn tick() {
+    if not state["paused"] {
+        v = state["v"]
+        if state["x"] + v[0] < 12 or state["x"] + v[0] > 468 {
+            v = game.reflect(v, [1, 0])
+        }
+        if state["y"] + v[1] < 12 or state["y"] + v[1] > 248 {
+            v = game.reflect(v, [0, 1])
+        }
+        state["x"] += v[0]
+        state["y"] += v[1]
+        state["v"] = v
+        gui.move(court, ball, v[0], v[1])
+    }
+    gui.after(window, 16, tick)
+}
+
+fn finish() { gui.destroy(window) }
+gui.pack(gui.button(window, "Pause / Resume", toggle), 12, 12)
+if "smoke" in args { gui.after(window, 1200, finish) }
+tick()
+gui.run(window)

@@ -568,48 +568,21 @@ fn flashes(req) {
 
 # --- matching, dispatch and errors ------------------------------------------
 
-fn _match(pattern, path) {
-    # Return a map of URL parameters when path matches pattern, or null.
-    # A last pattern piece like {path...} captures the rest of the path.
-    # Static routes (no braces) are the common case and compare directly,
-    # avoiding two string splits and a Bibo loop on every request.
-    if pattern == path {
-        return {}
-    }
-    if not ("{" in pattern) {
-        return null
-    }
-    pattern_parts = txt.split(pattern, "/")
-    path_parts = txt.split(path, "/")
-    params = {}
-    i = 0
-    while i < len(pattern_parts) {
-        piece = pattern_parts[i]
-        if txt.starts_with(piece, "{") and txt.ends_with(piece, "...}") and len(piece) >= 5 {
-            name = txt.slice(piece, 1, len(piece) - 4)
-            rest = ""
-            if i < len(path_parts) {
-                rest = txt.join(lists.slice(path_parts, i, len(path_parts)), "/")
-            }
-            params[name] = rest
-            return params
-        }
-        if i >= len(path_parts) {
-            return null
-        }
-        value = path_parts[i]
-        if len(piece) >= 3 and piece[0] == "{" and piece[len(piece) - 1] == "}" {
-            name = txt.slice(piece, 1, len(piece) - 1)
-            params[name] = value
-        } else if piece != value {
-            return null
-        }
-        i += 1
-    }
-    if len(pattern_parts) != len(path_parts) {
-        return null
-    }
-    return params
+fn query_string(values) {
+    # Encode form-style parameters, including repeated values.
+    return _web_query_string(values)
+}
+
+
+fn resolve(application, method, path) {
+    # Inspect a route without executing middleware or the handler.
+    _yes(_is_app(application), "resolve needs an app created by web.app.")
+    return _web_resolve(application["routes"], txt.upper(txt.trim(method)), path)
+}
+
+
+fn no_content() {
+    return {"status": 204, "headers": {}, "body": "", "set_cookies": []}
 }
 
 
@@ -664,39 +637,31 @@ fn _error_response(application, req, status, message) {
 
 
 fn _dispatch_routes(application, req) {
-    for entry in application["routes"] {
-        method_ok = entry["method"] == req["method"] or (req["method"] == "HEAD" and entry["method"] == "GET")
-        if method_ok {
-            params = _match(entry["pattern"], req["path"])
-            if params != null {
-                req["params"] = params
-                if "folder" in entry {
-                    static_result = _web_static(entry["folder"], params["path"])
-                    static_status = maps.get(static_result, "status", 200)
-                    if static_status >= 400 {
-                        return _error_response(application, req, static_status, "")
-                    }
-                    return _normalize(static_result)
-                }
-                try {
-                    result = entry["handler"](req)
-                } catch err {
-                    return _error_response(application, req, 500, err)
-                }
-                return _normalize(result)
-            }
+    match_result = _web_resolve(application["routes"], req["method"], req["path"])
+    status = match_result["status"]
+    if status != 200 {
+        response = _error_response(application, req, status, "")
+        if status == 405 {
+            response["headers"]["Allow"] = txt.join(match_result["allowed"], ", ")
         }
+        return response
     }
-    path_found = false
-    for entry in application["routes"] {
-        if _match(entry["pattern"], req["path"]) != null {
-            path_found = true
+    entry = match_result["route"]
+    req["params"] = match_result["params"]
+    if "folder" in entry {
+        static_result = _web_static(entry["folder"], req["params"]["path"])
+        static_status = maps.get(static_result, "status", 200)
+        if static_status >= 400 {
+            return _error_response(application, req, static_status, "")
         }
+        return _normalize(static_result)
     }
-    if path_found {
-        return _error_response(application, req, 405, "")
+    try {
+        result = entry["handler"](req)
+    } catch err {
+        return _error_response(application, req, 500, err)
     }
-    return _error_response(application, req, 404, "")
+    return _normalize(result)
 }
 
 

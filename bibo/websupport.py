@@ -11,6 +11,7 @@ nothing for it.
 
 from __future__ import annotations
 
+from functools import lru_cache
 import os
 import time
 
@@ -172,6 +173,82 @@ def make_request(method: str, target: str, body, headers: dict[str, str], client
 
 
 # --- private built-ins called from bibo/lib/web.bibo -------------------------
+
+@lru_cache(maxsize=256)
+def _route_parts(pattern: str) -> tuple[str, ...]:
+    # Only declared patterns are cached. Never retain request paths or params.
+    return tuple(pattern.split("/"))
+
+
+def _match_route(pattern: str, path: str, parts: list[str]) -> dict | None:
+    if pattern == path:
+        return {}
+    if "{" not in pattern:
+        return None
+    fields = _route_parts(pattern) if len(pattern) <= 2048 else tuple(pattern.split("/"))
+    params = {}
+    for index, field in enumerate(fields):
+        if len(field) >= 5 and field.startswith("{") and field.endswith("...}"):
+            params[field[1:-4]] = "/".join(parts[index:])
+            return params
+        if index >= len(parts):
+            return None
+        if len(field) >= 3 and field.startswith("{") and field.endswith("}"):
+            params[field[1:-1]] = parts[index]
+        elif field != parts[index]:
+            return None
+    return params if len(fields) == len(parts) else None
+
+
+def builtin_resolve(engine, args, line, col, name):
+    """One ordered scan, including allowed methods for 405 and HEAD fallback."""
+    _check_argc(name, args, line, col, 3)
+    routes, method, path = args
+    if not isinstance(routes, list) or not isinstance(method, str) or not isinstance(path, str):
+        raise BiboRuntimeError("web.resolve needs routes and a string method and path.", line, col)
+    allowed: dict[str, None] = {}
+    parts = None
+    for entry in routes:
+        if (not isinstance(entry, dict) or not isinstance(entry.get("pattern"), str)
+                or not isinstance(entry.get("method"), str)):
+            raise BiboRuntimeError("web.resolve found an invalid route.", line, col)
+        pattern = entry["pattern"]
+        if pattern == path:
+            params = {}
+        elif "{" not in pattern:
+            continue
+        else:
+            if parts is None:
+                parts = path.split("/")
+            params = _match_route(pattern, path, parts)
+            if params is None:
+                continue
+        verb = entry["method"]
+        if verb == method or (method == "HEAD" and verb == "GET"):
+            return {"status": 200, "route": entry, "params": params}
+        if not _valid_header_name(verb):
+            raise BiboRuntimeError("web.resolve found an invalid HTTP method.", line, col)
+        allowed[verb] = None
+        if verb == "GET":
+            allowed["HEAD"] = None
+    return {"status": 405 if allowed else 404, "allowed": list(allowed)}
+
+
+def builtin_query_string(engine, args, line, col, name):
+    """Encode repeated keys in insertion order, using Bibo scalar formatting."""
+    from urllib.parse import urlencode
+
+    _check_argc(name, args, line, col, 1)
+    if not isinstance(args[0], dict):
+        raise BiboRuntimeError("web.query_string needs a map.", line, col)
+    pairs = []
+    for key, value in args[0].items():
+        for item in value if isinstance(value, list) else [value]:
+            if not isinstance(item, (str, int, float, bool)) and item is not None:
+                raise BiboRuntimeError("web.query_string needs scalar values or lists of scalars.", line, col)
+            pairs.append((key, "" if item is None else format_value(item)))
+    return urlencode(pairs)
+
 
 def builtin_request(engine, args, line: int, col: int, name: str):
     _check_argc(name, args, line, col, 4)

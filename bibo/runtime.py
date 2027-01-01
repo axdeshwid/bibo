@@ -654,6 +654,8 @@ def power_values(left: 'Any', right: 'Any', line: int, col: int) -> 'Any':
         )
     try:
         result = left ** right
+    except OverflowError:
+        raise BiboRuntimeError("Power is outside the supported numeric range.", line, col) from None
     except ZeroDivisionError:
         raise BiboRuntimeError("Cannot raise 0 to a negative power.", line, col) from None
     if isinstance(result, complex):
@@ -1247,6 +1249,76 @@ def _path_arg(value: 'Any', name: str, line: int, col: int) -> str:
     return value
 
 
+_ASCII_LOWER = "abcdefghijklmnopqrstuvwxyz"
+_ASCII_UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+_TEXT_CASE = {
+    "upper": str.maketrans(_ASCII_LOWER, _ASCII_UPPER),
+    "lower": str.maketrans(_ASCII_UPPER, _ASCII_LOWER),
+}
+
+
+def builtin_text_op(vm, args, line, col, name):
+    """Linear-time assembly and C-level searches for validated text wrappers."""
+    if len(args) == 2 and isinstance(args[0], str) and isinstance(args[1], str):
+        if args[0] in _TEXT_CASE:
+            return args[1].translate(_TEXT_CASE[args[0]])
+    if len(args) in (3, 4) and isinstance(args[1], str):
+        op, source, value = args[:3]
+        if op == "join" and isinstance(value, list):
+            return source.join(item if isinstance(item, str) else format_value(item) for item in value)
+        if isinstance(value, str):
+            if op == "find":
+                return source.find(value)
+            if op == "count":
+                return source.count(value)
+            if op == "split" and value:
+                return source.split(value)
+            if op == "replace" and len(args) == 4 and isinstance(args[3], str):
+                return source.replace(value, args[3])
+    raise BiboRuntimeError("Invalid text operation.", line, col)
+
+
+def builtin_game_mat4(vm, args, line, col, name):
+    """Row-major 4x4 product. Keep the original accumulation order."""
+    _check_argc(name, args, line, col, 2)
+    a, b = args
+    if not all(isinstance(m, list) and len(m) == 16 and all(is_number(x) for x in m) for m in args):
+        raise BiboRuntimeError("game.mat4_multiply needs two 4x4 numeric matrices.", line, col)
+    try:
+        return [
+            a[i] * b[j] + a[i+1] * b[4+j] + a[i+2] * b[8+j] + a[i+3] * b[12+j]
+            for i in (0, 4, 8, 12) for j in range(4)
+        ]
+    except OverflowError:
+        raise BiboRuntimeError("game.mat4_multiply numeric overflow.", line, col) from None
+
+
+def builtin_unique(vm: "VM", args: "list[Any]", line: int, col: int, name: str) -> list:
+    """Stable deduplication with Bibo equality, including true != 1."""
+    _check_argc(name, args, line, col, 1)
+    if not isinstance(args[0], list):
+        raise BiboRuntimeError("lists.unique needs a list.", line, col)
+    result = []
+    scalars: set = set()
+    complex_values: list = []
+    for value in args[0]:
+        kind = type(value)
+        if kind is float and value != value:
+            # Even the same NaN does not compare equal under values_equal.
+            pass
+        elif kind is int or kind is float or isinstance(value, str) or value is None or kind is bool:
+            key = (bool, value) if kind is bool else value
+            if key in scalars:
+                continue
+            scalars.add(key)
+        else:
+            if any(values_equal(prev, value) for prev in complex_values):
+                continue
+            complex_values.append(value)
+        result.append(value)
+    return result
+
+
 def builtin_each_line(vm: "VM", args: "list[Any]", line: int, col: int, name: str) -> int:
     """Yield UTF-8 lines without terminators. Only an explicit false stops early."""
     _check_argc(name, args, line, col, 2)
@@ -1537,8 +1609,12 @@ def builtin_map_remove(vm: "VM", args: 'list[Any]', line: int, col: int, name: s
 
 def _lazy_module_builtin(module_name: str, function_name: str) -> 'Callable[..., Any]':
     """Load standard-library helper modules only when a program uses them."""
+    module = None
+
     def call(vm: 'Any', args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
-        module = __import__("bibo." + module_name, fromlist=[function_name])
+        nonlocal module
+        if module is None:
+            module = __import__("bibo." + module_name, fromlist=[function_name])
         return getattr(module, function_name)(vm, args, line, col, name)
 
     return call
@@ -1546,12 +1622,7 @@ def _lazy_module_builtin(module_name: str, function_name: str) -> 'Callable[...,
 
 def _lazy_web_builtin(function_name: str) -> 'Callable[..., Any]':
     """Load the web helpers only when a program actually imports `web`."""
-    def call(vm: 'Any', args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
-        from . import websupport
-
-        return getattr(websupport, function_name)(vm, args, line, col, name)
-
-    return call
+    return _lazy_module_builtin("websupport", function_name)
 
 
 BUILTINS: 'dict[str, Callable[["VM", list[Any], int, int, str], Any]]' = {
@@ -1582,6 +1653,11 @@ BUILTINS: 'dict[str, Callable[["VM", list[Any], int, int, str], Any]]' = {
     "exit": builtin_exit,
     # Private helpers for the standard library modules.
     "_read_file": builtin_read_file,
+    "_lists_unique": builtin_unique,
+    "_text_op": builtin_text_op,
+    "_game_mat4": builtin_game_mat4,
+    "_web_resolve": _lazy_web_builtin("builtin_resolve"),
+    "_web_query_string": _lazy_web_builtin("builtin_query_string"),
     "_each_line": builtin_each_line,
     "_write_file": builtin_write_file,
     "_append_file": builtin_append_file,
@@ -1634,6 +1710,7 @@ BUILTINS: 'dict[str, Callable[["VM", list[Any], int, int, str], Any]]' = {
     "_sqlite_open": _lazy_module_builtin("sqlitemodule", "builtin_open"),
     "_sqlite_execute": _lazy_module_builtin("sqlitemodule", "builtin_execute"),
     "_sqlite_execute_many": _lazy_module_builtin("sqlitemodule", "builtin_execute_many"),
+    "_sqlite_each_row": _lazy_module_builtin("sqlitemodule", "builtin_each_row"),
     "_sqlite_query": _lazy_module_builtin("sqlitemodule", "builtin_query"),
     "_sqlite_begin": _lazy_module_builtin("sqlitemodule", "builtin_begin"),
     "_sqlite_commit": _lazy_module_builtin("sqlitemodule", "builtin_commit"),
@@ -1705,6 +1782,7 @@ BUILTINS: 'dict[str, Callable[["VM", list[Any], int, int, str], Any]]' = {
     "_native_release": _lazy_module_builtin("nativemodule", "builtin_release"),
     # Private helpers for the media module (loaded lazily).
     "_media_wav_write": _lazy_module_builtin("mediamodule", "builtin_wav_write"),
+    "_media_wav_info": _lazy_module_builtin("mediamodule", "builtin_wav_info"),
     "_media_wav_read": _lazy_module_builtin("mediamodule", "builtin_wav_read"),
     "_media_wav_tone": _lazy_module_builtin("mediamodule", "builtin_wav_tone"),
     "_media_parse_probe": _lazy_module_builtin("mediamodule", "builtin_parse_probe"),

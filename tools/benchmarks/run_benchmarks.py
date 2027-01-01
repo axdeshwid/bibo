@@ -134,7 +134,11 @@ def main(argv: list[str] | None = None) -> int:
             }
         )
 
+    sys.path.insert(0, str(ROOT))
+    from bibo import __version__
+
     payload = {
+        "version": __version__,
         "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
         "platform": platform.platform(),
         "machine": platform.machine(),

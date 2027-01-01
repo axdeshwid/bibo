@@ -53,23 +53,12 @@ def execute(source: str, backend: str):
         return ("crash", out.getvalue(), type(error).__name__, str(error))
 
 
-def _comparable(result):
-    # Output, status, error kind, message, line and call trace must match.
-    # Column numbers are not compared: the fast backend's optimized call
-    # shortcuts historically point at the call for simple arguments while the
-    # VM points at the variable, and existing parity tests cover the columns
-    # that are part of the public error-message contract.
-    if result[0] == "error":
-        return result[:5] + result[6:]
-    return result
-
-
 def compare(source: str) -> str | None:
     fast = execute(source, "python")
     vm = execute(source, "vm")
     if fast[0] == "crash" or vm[0] == "crash":
         return f"unhandled Python exception: fast={fast!r} vm={vm!r}"
-    if _comparable(fast) != _comparable(vm):
+    if fast != vm:
         return f"engine mismatch: fast={fast!r} vm={vm!r}"
     return None
 

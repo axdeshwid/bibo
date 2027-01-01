@@ -1,8 +1,7 @@
 # Bibo örnekleri
 
 `examples/` klasöründeki bütün örnekler, tam kodları ve çıktılarıyla.
-Aşağıdaki çıktılar Bibo 1.1.0 ile her dosya Bibo komut satırıyla
-(`bibo run ...` veya `python -m bibo ...`) çalıştırılarak alındı. Girdi isteyen örnekler, kendi bölümlerinde yazan örnek
+Bibo 2.12.0 sürüm kontrolü belgelenen çıktıları komut satırında doğrular. Girdi isteyen örnekler, kendi bölümlerinde yazan örnek
 girdiyle çalıştırıldı.
 
 Bir örneği proje klasöründe çalıştırmak için:
@@ -15,12 +14,13 @@ python -m bibo examples/hello.bibo
 ```
 
 Bibo'nun kendi komutları da proje klasöründe çalışır: `bibo test` bütün
-testleri (648 test, yaklaşık bir dakika), `bibo test v12 -v` tek grubu her
+testleri (1285 test), `bibo test v12 -v` tek grubu her
 test adıyla çalıştırır, `bibo serve examples/web/notes_site.bibo 8080` ise
 bir web örneğini başlatır (bkz. [Web örnekleri](#web-örnekleri)).
 
 | Örnek | Gösterdikleri |
 |---|---|
+| `stream_rows.bibo` | SQLite satırlarını oku, karelerini yaz ve ikinci satırda dur |
 | `hello.bibo` | Değişkenler, metinler ve `print` |
 | `factorial.bibo` | 5! = 120 hesaplayan bir `while` döngüsü |
 | `even_or_odd.bibo` | `input`, `num`, `%` ve `if` / `else` |
@@ -71,6 +71,40 @@ ekler ve HTML'de göstermeden önce her mesajı kaçırır. `notes_site.bibo` v0
 vitrin girişinin arkasındaki eksiksiz örnektir; tam kaynağı ve şablonları
 `examples/web/notes_site.bibo` ile `examples/web/notes_templates/` içindedir.
 Çalışan bir sunucuyu Ctrl+C ile durdurabilirsin.
+
+## stream_rows.bibo
+
+SQLite satırlarını oku, karelerini yaz ve ikinci satırda dur.
+
+[examples/stream_rows.bibo](../../examples/stream_rows.bibo)
+
+```bibo
+import sqlite
+
+db = sqlite.open(":memory:")
+fn square(row) {
+    n = row["n"]
+    n **= 2
+    print(n)
+    return n < 9
+}
+
+try {
+    sql = "SELECT ? AS n UNION ALL SELECT 3 UNION ALL SELECT 4"
+    count = sqlite.each_row(db, sql, square, [2], 1)
+    print(count)
+} finally {
+    sqlite.close(db)
+}
+```
+
+Çıktı:
+
+```text
+4
+9
+2
+```
 
 ## hello.bibo
 

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title }}</title>
+    <meta name="description" content="{{ description }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ title }}">
+    <meta name="twitter:description" content="{{ description }}">
+    <meta name="twitter:image" content="{{ og_image }}">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:image" content="{{ og_image }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="{{ og_image_alt }}">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="{{ page_url }}">
+    <meta property="og:locale" content="en_US">
+    <meta name="theme-color" content="#0f766e">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <link rel="alternate" type="application/rss+xml" title="Bibo Blog (RSS)" href="{{ feed_href }}">
+    <script type="application/ld+json">{{ jsonld | raw }}</script>
+    <link rel="icon" href="{{ assets }}favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ assets }}release.css">
+    <script src="{{ assets }}release-theme.js"></script>
+</head>
+<body>
+    {% include "dev-counter.html" %}
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    {% include "navigation.html" %}
+
+    <main id="main-content">
+        <header class="post-hero" id="bibo-{{ release_version }}-release">
+            <div class="post-wrap">
+                <a class="post-back" href="{{ blog_href }}">&larr; Bibo Blog</a>
+                <p class="post-kicker">Release &middot; {{ release_date }}</p>
+                <h1 class="post-title">{{ post_title }}</h1>
+                <p class="post-dek">{{ summary }}</p>
+                <div class="publish-date-author">{{ release_date }} &middot; The Bibo Team</div>
+            </div>
+        </header>
+
+        <article class="post-section">
+            <div class="post-wrap">
+                <div class="post">
+                    <p>Install <a href="{{ latest_download }}/BiboSetup.exe">BiboSetup.exe</a> and try the two examples in the repository.</p>
+                    <h2>Draw once and move the same ball</h2>
+                    <p>Create a canvas item with gui.circle. Move it with gui.move and use game.reflect to change direction at a wall. The pause button stops movement while the window stays responsive.</p>
+<pre tabindex="0"><code>bibo run examples/libraries/court.bibo
+bibo run examples/libraries/routes.bibo</code></pre>
+                    <h2>Check a route without starting a server</h2>
+<pre tabindex="0"><code>import web
+fn show(req) { return req["params"]["id"] }
+app = web.app({"GET /items/{id}": show})
+print(web.resolve(app, "GET", "/items/42")["params"]["id"])</code></pre>
+                    <p>This prints 42 without calling the handler. In a separate benchmark 100 calls to web.handle across 20 routes went from 343.17 to 10.84 ms. That measures local dispatch. Network latency is reported separately.</p>
+                    <p>Fresh process tests also showed slowdowns. See the <a href="../../../../../comparisons.html">full results and raw data</a> · <a href="{{ releases }}/tag/v{{ release_version }}">GitHub</a></p>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    {% include "footer.html" %}
+</body>
+</html>

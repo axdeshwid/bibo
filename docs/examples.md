@@ -1,8 +1,7 @@
 # Bibo examples
 
 Every example in the `examples/` folder, with its full code and output.
-The outputs below were re-run with Bibo's command line (`bibo run` or
-`python -m bibo`) on Bibo 1.1.0. The language runtime is unchanged from 1.0.0, so the outputs are the same. Examples that ask for input were run with the sample input
+Bibo 2.12.0 checks the documented outputs with the command line during release verification. Examples that ask for input were run with the sample input
 listed in their section.
 
 To run one from the project root:
@@ -15,12 +14,13 @@ python -m bibo examples/hello.bibo
 ```
 
 Bibo's own commands work from the project root too: `bibo test` runs the
-whole suite (648 tests, about a minute), `bibo test v12 -v` runs one group
+whole suite (1285 tests), `bibo test v12 -v` runs one group
 with each test name, and `bibo serve examples/web/notes_site.bibo 8080`
 starts a web example (see [Web examples](#web-examples)).
 
 | Example | What it shows |
 |---|---|
+| `stream_rows.bibo` | Read SQLite rows, print squares and stop at the second row |
 | `hello.bibo` | Variables, strings and `print` |
 | `factorial.bibo` | A `while` loop that computes 5! = 120 |
 | `even_or_odd.bibo` | `input`, `num`, `%` and `if` / `else` |
@@ -71,6 +71,40 @@ you start it and escapes every message before showing it in HTML.
 `notes_site.bibo` is the complete example behind the v0.9.0 showcase entry;
 its full source and templates are in `examples/web/notes_site.bibo` and
 `examples/web/notes_templates/`. Stop a running server with Ctrl+C.
+
+## stream_rows.bibo
+
+Read SQLite rows, print squares and stop at the second row.
+
+[examples/stream_rows.bibo](../examples/stream_rows.bibo)
+
+```bibo
+import sqlite
+
+db = sqlite.open(":memory:")
+fn square(row) {
+    n = row["n"]
+    n **= 2
+    print(n)
+    return n < 9
+}
+
+try {
+    sql = "SELECT ? AS n UNION ALL SELECT 3 UNION ALL SELECT 4"
+    count = sqlite.each_row(db, sql, square, [2], 1)
+    print(count)
+} finally {
+    sqlite.close(db)
+}
+```
+
+Output:
+
+```text
+4
+9
+2
+```
 
 ## hello.bibo
 

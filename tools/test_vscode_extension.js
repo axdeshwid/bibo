@@ -162,7 +162,7 @@ test("package metadata and marketplace icon are present", function () {
     assert.strictEqual(pkg.bugs.url, "https://github.com/axdeshwid/bibo/issues");
     assert.strictEqual(pkg.homepage, "https://axdeshwid.github.io/bibo/");
     assert.strictEqual(pkg.icon, "icon.png");
-    assert.strictEqual(pkg.version, "0.8.0");
+    assert.strictEqual(pkg.version, "0.8.1");
     assert.ok(pkg.contributes.configuration.properties["bibo.lsp"]);
     assert.strictEqual(pkg.contributes.configuration.properties["bibo.lsp"].default, true);
     const icon = fs.readFileSync(path.join(__dirname, "vscode", pkg.icon));

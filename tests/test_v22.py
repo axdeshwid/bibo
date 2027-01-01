@@ -361,8 +361,8 @@ class PackagingTests(unittest.TestCase):
                 timeout=60,
             )
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            wheels = list(output.glob("bibo_lang-2.11.0-py3-none-any.whl"))
-            sdists = list(output.glob("bibo_lang-2.11.0.tar.gz"))
+            wheels = list(output.glob("bibo_lang-2.12.0-py3-none-any.whl"))
+            sdists = list(output.glob("bibo_lang-2.12.0.tar.gz"))
             self.assertEqual(len(wheels), 1)
             self.assertEqual(len(sdists), 1)
             with zipfile.ZipFile(wheels[0]) as archive:
@@ -378,21 +378,21 @@ class PackagingTests(unittest.TestCase):
                     "bibo/lsp.py",
                     "bibo/testrunner.py",
                     "bibo/lib/files.bibo",
-                    "bibo_lang-2.11.0.dist-info/METADATA",
-                    "bibo_lang-2.11.0.dist-info/entry_points.txt",
-                    "bibo_lang-2.11.0.dist-info/RECORD",
+                    "bibo_lang-2.12.0.dist-info/METADATA",
+                    "bibo_lang-2.12.0.dist-info/entry_points.txt",
+                    "bibo_lang-2.12.0.dist-info/RECORD",
                 ):
                     self.assertIn(needed, names)
-                metadata = archive.read("bibo_lang-2.11.0.dist-info/METADATA").decode("utf-8")
+                metadata = archive.read("bibo_lang-2.12.0.dist-info/METADATA").decode("utf-8")
                 self.assertIn("Name: bibo-lang", metadata)
-                self.assertIn("Version: 2.11.0", metadata)
-                entry_points = archive.read("bibo_lang-2.11.0.dist-info/entry_points.txt").decode("utf-8")
+                self.assertIn("Version: 2.12.0", metadata)
+                entry_points = archive.read("bibo_lang-2.12.0.dist-info/entry_points.txt").decode("utf-8")
                 self.assertIn("bibo = bibo.__main__:main", entry_points)
             with tarfile.open(sdists[0], "r:gz") as archive:
                 names = set(archive.getnames())
-                self.assertIn("bibo_lang-2.11.0/pyproject.toml", names)
-                self.assertIn("bibo_lang-2.11.0/bibo/linter.py", names)
-                self.assertIn("bibo_lang-2.11.0/bibo/manual_data/docs/offline-docs.md", names)
+                self.assertIn("bibo_lang-2.12.0/pyproject.toml", names)
+                self.assertIn("bibo_lang-2.12.0/bibo/linter.py", names)
+                self.assertIn("bibo_lang-2.12.0/bibo/manual_data/docs/offline-docs.md", names)
 
 
 if __name__ == "__main__":

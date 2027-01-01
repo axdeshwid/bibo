@@ -40,7 +40,7 @@ KEYWORDS = {
 }
 
 SINGLE_CHAR_OPS = set("+-*/%=<>(),{}[];.:&|^~")
-THREE_CHAR_OPS = ("<<=", ">>=")
+THREE_CHAR_OPS = ("<<=", ">>=", "**=")
 TWO_CHAR_OPS = ("==", "!=", "<=", ">=", "+=", "-=", "*=", "/=", "%=", "**", "&=", "|=", "^=", "<<", ">>")
 ESCAPE_SEQUENCES = {"n": "\n", "t": "\t", "r": "\r", "\\": "\\", '"': '"', "'": "'"}
 
@@ -85,7 +85,7 @@ class Lexer:
                 self.advance()
             elif self.is_ascii_digit(ch):
                 tokens.append(self.number())
-            elif ch in "fF" and self.peek(1) in "\"'":
+            elif ch in "fF" and self.peek(1) in ('"', "'"):
                 tokens.extend(self.fstring())
             elif ch in "\"'":
                 tokens.append(self.string())

@@ -2,68 +2,42 @@
 
 This page is the quickest place to see how Bibo compares with Python. It has
 two parts: measured speed and everyday ease. For raw numbers and how to run
-the benchmarks yourself, see [`tools/benchmarks/README.md`](tools/benchmarks/README.md).
+the benchmarks yourself, see [`tools/benchmarks/README.md`](../tools/benchmarks/README.md).
 For full side-by-side code and runnable programs, see
-[`docs/comparisons/ease.md`](docs/comparisons/ease.md) and the
-[`docs/comparisons/`](docs/comparisons/) folder.
+[`docs/comparisons/ease.md`](comparisons/ease.md) and the
+[`docs/comparisons/`](comparisons/) folder.
 
 Bibo is not trying to replace Python. Python has a huge ecosystem and is often
 faster on other programs, and is better for large programs. Bibo is a small language built from scratch
 for learning, small scripts and readable web apps. The comparisons below are
 honest about both sides.
 
-## 1. Speed comparison
+## 1. Speed · v2.12.0
 
-The same programs are run in fresh processes, in Bibo and in CPython 3.11.6,
-on Windows. Process startup is included. Times are best wall-clock seconds;
-the numbers below are v1.0.0 measurements. Fast-backend rows use the `bibo`
-launcher (`python -S bibo/launcher.py`, the same entry point as `bibo.cmd`);
-CPython runs the matching `.py` file directly. The `python -m bibo` startup
-row is kept for reference and shows the extra cost of Python's `runpy`.
+Windows x64, Python 3.11.6, 1 January 2027. Medians in seconds from five fresh processes after one warm-up per case, including startup. Both versions ran on the same machine. All eight launcher medians increased by 0.5–10.7%. Small differences can reflect load and startup noise. The separate module invocation improved. [Alternating versions](https://github.com/axdeshwid/bibo/blob/v2.12.0/tools/benchmarks/results/v2.12.0-paired.json) for 12 runs per case after two warm-ups gave a smaller 0.8–5.3% increase.
 
-| Benchmark | Bibo v0.6.0 VM | Bibo v1.0 fast | CPython 3.11 | Fast time vs CPython | Faster than v0.6.0 by |
-|---|---:|---:|---:|---:|---:|
-| Recursive `fib(25)` (242,785 calls) | 1.644 s | **0.086 s** | 0.077 s | 1.1x slower | **19.1x** |
-| `while` loop, 200,000 iterations | 1.092 s | **0.074 s** | 0.088 s | 0.8x (faster) | **14.8x** |
-| `while` loop in a function (locals) | 1.391 s | **0.075 s** | 0.074 s | 1.0x (about equal) | **18.5x** |
-| `for` over `range(200000)` | 1.244 s | **0.065 s** | 0.076 s | 0.9x (faster) | **19.1x** |
-| 100,000 closure calls | 3.831 s | **0.081 s** | 0.080 s | 1.0x (about equal) | **47.3x** |
-| Building an 8,000-character string | 0.243 s | **0.058 s** | 0.058 s | 1.0x (about equal) | **4.2x** |
-| Map fill and lookup, 50,000 keys | 1.886 s | **0.103 s** | 0.102 s | 1.0x (about equal) | **18.3x** |
-| Empty program (startup, launcher) | 0.187 s | **0.055 s** | 0.057 s | 1.0x (about equal) | **3.4x** |
-| Empty program (startup, `python -m bibo`, reference) | 0.187 s | **0.094 s** | 0.057 s | 1.6x slower | **2.0x** |
+| Program | 2.11.0 Python | 2.12.0 VM | 2.12.0 Python | CPython |
+|---|---:|---:|---:|---:|
+| fib(25) | 0.091 | 0.436 | 0.101 | 0.082 |
+| loop 200000 | 0.081 | 1.029 | 0.088 | 0.106 |
+| loop local 200000 | 0.080 | 0.973 | 0.088 | 0.080 |
+| for range 200000 | 0.071 | 0.708 | 0.074 | 0.088 |
+| closures 100000 | 0.089 | 0.461 | 0.089 | 0.082 |
+| string build 4000 | 0.063 | 0.131 | 0.064 | 0.061 |
+| map ops 50000 | 0.110 | 1.013 | 0.115 | 0.111 |
+| startup | 0.062 | 0.114 | 0.067 | 0.062 |
+| startup (python -m) | 0.116 | 0.138 | 0.101 | 0.060 |
 
-What changed since v0.7.0:
+Library calls in the Python backend, median milliseconds across seven runs after one warm-up. Outputs verified. Local dispatch excludes network time.
 
-- v0.7.0 added the default fast backend (AST compiled to Python source),
-  compare-and-jump fusion and inlined integer paths in the VM, and lighter
-  startup.
-- v0.10.0 added typed locals, pure-integer twins for recursive and loop
-  functions, typed lists and maps with inline lookup/store paths, direct
-  calls to Bibo functions and a faster launcher path (`-S`). That brought the
-  gap from 1.9x-3.6x down to 1.3x-1.7x.
-- v1.0 adds a fast launcher (`bibo/launcher.py`, `python -S`, no `runpy`),
-  shares one depth check across self-calls in the same statement, and lets
-  top-level calls to a leaf function returned by a known factory skip the
-  generic call boilerplate.
-- Through the launcher the fast backend runs these programs in 0.8x to 1.1x
-  of CPython 3.11's time (target 1.5x), and launcher startup is 0.055 s vs
-  0.057 s (target 1.3x). The `python -m bibo` fallback stays at 0.094 s (1.6x)
-  for startup because Python's `runpy` loads extra modules first; it is kept
-  as a reference row, not hidden.
+| Workload | 2.11.0 (ms) | 2.12.0 (ms) |
+|---|---:|---:|
+| `gui.listbox` · 2,000 items | 47.333 | 25.107 |
+| `game.mat4_multiply` · 500 products | 27.029 | 9.777 |
+| `web.handle` · 100 requests, 20 routes | 343.168 | 10.843 |
+| `text.split` · 4,000 separators | 73.759 | 0.222 |
 
-Reproduce it:
-
-```bash
-python tools/benchmarks/run_benchmarks.py --repeats 9 --warmups 2 --json tools/benchmarks/results/v1.0.0-python.json
-python tools/benchmarks/run_benchmarks.py --backend vm --repeats 5 --warmups 1 --json tools/benchmarks/results/v1.0.0-vm.json
-```
-
-Raw results, medians and MAD are in
-[`tools/benchmarks/results/`](tools/benchmarks/results/): `v0.6.0.json`,
-`v0.10.0-baseline-python.json`, `v0.10.0-baseline-vm.json`,
-`v0.10.0-python.json`, `v0.10.0-vm.json`, `v1.0.0-python.json` and
-`v1.0.0-vm.json`. The earlier v0.7.0 files are kept for history.
+[Raw samples](https://github.com/axdeshwid/bibo/tree/v2.12.0/tools/benchmarks/results) · [HTTP latency and memory](https://axdeshwid.github.io/bibo/comparisons.html#libraries)
 
 ## 2. Ease comparison
 
@@ -82,8 +56,8 @@ Python's standard library:
 | Code size of the example | **36 lines total, 22 code lines** | **63 lines total, 52 code lines** |
 
 See the runnable pair:
-[`docs/comparisons/bibo/hello_web.bibo`](docs/comparisons/bibo/hello_web.bibo) and
-[`docs/comparisons/python/hello_web.py`](docs/comparisons/python/hello_web.py).
+[`docs/comparisons/bibo/hello_web.bibo`](comparisons/bibo/hello_web.bibo) and
+[`docs/comparisons/python/hello_web.py`](comparisons/python/hello_web.py).
 
 Bibo's web code is deliberately different from Python frameworks: handlers
 are ordinary Bibo functions, routes are a plain map, there are no classes or
@@ -127,9 +101,9 @@ implementation you can study and whose web tools are built in.
 
 ## Detailed pages
 
-- [`docs/comparisons/ease.md`](docs/comparisons/ease.md): full side-by-side code and
+- [`docs/comparisons/ease.md`](comparisons/ease.md): full side-by-side code and
   explanation.
-- [`docs/comparisons/README.md`](docs/comparisons/README.md): runnable comparison apps.
-- [`tools/benchmarks/README.md`](tools/benchmarks/README.md): benchmark programs, tables
+- [`docs/comparisons/README.md`](comparisons/README.md): runnable comparison apps.
+- [`tools/benchmarks/README.md`](../tools/benchmarks/README.md): benchmark programs, tables
   and methodology.
 - Turkish overview: [`docs/tr/karsilastirma.md`](docs/tr/karsilastirma.md).

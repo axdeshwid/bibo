@@ -27,7 +27,7 @@ If Bibo is not installed at all, the play button and **Bibo: Open Bibo REPL** sh
 
 ## Installing
 
-`BiboSetup.exe` adds this extension automatically when VS Code is found. Without the installer, download `bibo-0.8.0.vsix` from the [latest release](https://github.com/axdeshwid/bibo/releases/latest) and run `code --install-extension bibo-0.8.0.vsix`, or use **Extensions: Install from VSIX...** in VS Code.
+`BiboSetup.exe` adds this extension automatically when VS Code is found. Without the installer, download `bibo-0.8.1.vsix` from the [latest release](https://github.com/axdeshwid/bibo/releases/latest) and run `code --install-extension bibo-0.8.1.vsix`, or use **Extensions: Install from VSIX...** in VS Code.
 
 Version 0.8.0 starts the Bibo language server (`bibo lsp`) for diagnostics, completion, hover, document symbols, go to definition and formatting. Turn it off with the `bibo.lsp` setting if needed.
 

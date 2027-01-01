@@ -37,6 +37,12 @@ fn wav_write(path, samples, options = {}) {
 }
 
 
+fn wav_info(path) {
+    # Read only the header. No sample array is allocated.
+    return _media_wav_info(path)
+}
+
+
 fn wav_read(path) {
     # Read an 8-bit or 16-bit PCM WAV as normalized samples in -1..1.
     return _media_wav_read(path)

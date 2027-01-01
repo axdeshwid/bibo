@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title }}</title>
+    <meta name="description" content="{{ description }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ title }}">
+    <meta name="twitter:description" content="{{ description }}">
+    <meta name="twitter:image" content="{{ og_image }}">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:image" content="{{ og_image }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="{{ og_image_alt }}">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="{{ page_url }}">
+    <meta property="og:locale" content="tr_TR">
+    <meta name="theme-color" content="#0f766e">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <link rel="alternate" type="application/rss+xml" title="Bibo Blog Türkçe (RSS)" href="{{ feed_href }}">
+    <script type="application/ld+json">{{ jsonld | raw }}</script>
+    <link rel="icon" href="{{ assets }}favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ assets }}release.css">
+    <script src="{{ assets }}release-theme.js"></script>
+</head>
+<body>
+    {% include "tr/dev-counter.html" %}
+    <a class="skip-link" href="#main-content">İçeriğe geç</a>
+    {% include "tr/navigation.html" %}
+
+    <main id="main-content">
+        <header class="post-hero" id="bibo-{{ release_version }}-surumu">
+            <div class="post-wrap">
+                <a class="post-back" href="{{ blog_href }}">&larr; Bibo Blog</a>
+                <p class="post-kicker">Sürüm &middot; {{ release_date }}</p>
+                <h1 class="post-title">{{ post_title }}</h1>
+                <p class="post-dek">{{ summary }}</p>
+                <div class="publish-date-author">{{ release_date }} &middot; Bibo Ekibi</div>
+            </div>
+        </header>
+
+        <article class="post-section">
+            <div class="post-wrap">
+                <div class="post">
+                    <p>Örnekler için <a href="{{ latest_download }}/BiboSetup.exe">BiboSetup.exe</a> ile kurulum yap ve depodaki iki örneği çalıştır.</p>
+                    <h2>Topu bir kez çiz ve hareket ettir</h2>
+                    <p>gui.circle ile topu çiz. gui.move ile aynı topu taşı ve duvara değince game.reflect ile yönünü değiştir. Durdurma düğmesi hareketi durdururken pencere yanıt vermeye devam eder.</p>
+<pre tabindex="0"><code>bibo run examples/libraries/court.bibo
+bibo run examples/libraries/routes.bibo</code></pre>
+                    <h2>Sunucu açmadan rota dene</h2>
+<pre tabindex="0"><code>import web
+fn show(req) { return req["params"]["id"] }
+app = web.app({"GET /items/{id}": show})
+print(web.resolve(app, "GET", "/items/42")["params"]["id"])</code></pre>
+                    <p>İşleyici çalışmadan 42 yazdırılır. Ayrı bir testte 20 rota arasında 100 web.handle çağrısı 343,17 ms’den 10,84 ms’ye indi. Bu süre yerel yönlendirmeyi ölçüyor. Ağ gecikmesini ayrı raporladık.</p>
+                    <p>Yeni süreçle başlayan testlerde yavaşlamalar da gördük. <a href="../../../../../comparisons.html">Tüm ölçümler ve ham veriler</a> · <a href="{{ releases }}/tag/v{{ release_version }}">GitHub</a></p>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    {% include "tr/footer.html" %}
+</body>
+</html>

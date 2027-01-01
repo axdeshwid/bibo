@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+## [2.12.0] - 2027-01-01
+
+### Added
+
+- Canvas shapes, event bindings, dropdowns, progress bars and batched lists in gui. Collision and movement helpers, frame limits and faster matrices in game.
+- Web route inspection, query encoding, HEAD fallback, HTTP 204 and 405 Allow headers. Added WAV metadata, list grouping, map merging and faster text operations.
+- Power assignment (`**=`) accepts names and indexed targets. Both engines now point to failing operands and operators more precisely.
+- `sqlite.each_row(db, sql, callback, params = [], batch_size = 256)` delivers row maps in bounded pages and stops on an explicit `false`.
+
+### Changed
+
+- Faster loops, guarded recursive calls, stable adaptive sorting and scalar deduplication preserve input order for ties.
+- Both compilers share local declaration order. Lint follows closure bindings and parameter shadowing. Python generation skips unrelated list scans and repeated embedded runs reuse bounded source plans.
+- The test suite now has 1285 tests. See `docs/core-212.md` for measurements and limits.
+
 ## [2.11.0] - 2027-01-01
 
 ### Added

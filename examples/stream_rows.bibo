@@ -1,0 +1,17 @@
+import sqlite
+
+db = sqlite.open(":memory:")
+fn square(row) {
+    n = row["n"]
+    n **= 2
+    print(n)
+    return n < 9
+}
+
+try {
+    sql = "SELECT ? AS n UNION ALL SELECT 3 UNION ALL SELECT 4"
+    count = sqlite.each_row(db, sql, square, [2], 1)
+    print(count)
+} finally {
+    sqlite.close(db)
+}

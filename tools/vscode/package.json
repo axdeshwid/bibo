@@ -2,7 +2,7 @@
     "name": "bibo",
     "displayName": "Bibo",
     "description": "Bibo language support: syntax highlighting, the Bibo file icon, a Run button, Code Runner support and the Bibo language server (completion, hover, symbols, go to definition, formatting).",
-    "version": "0.8.0",
+    "version": "0.8.1",
     "publisher": "axdeshwid",
     "license": "MIT",
     "icon": "icon.png",

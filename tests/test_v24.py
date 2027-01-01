@@ -364,9 +364,19 @@ net.close(s)
             ('import net\nnet.recv(5, 10)\n', "needs a network handle"),
             ('import net\nnet.tls_context({"bogus": true})\n', "does not recognize option 'bogus'"),
             ('import net\nnet.tls_context({"cert": "only-cert.pem"})\n', "needs both 'cert' and 'key'"),
-            (f'import net\nnet.tls_wrap(net.tls_context({{"cafile": {cert_literal}}}), {{"__net_handle__": 999999}}, false, null)\n', "already closed or is not valid"),
+            (
+                f'import net\ncontext = net.tls_context({{"cafile": {cert_literal}}})\n'
+                'try { net.tls_wrap(context, {"__net_handle__": 999999}, false, null) }\n'
+                'finally { net.close(context) }\n',
+                "already closed or is not valid",
+            ),
             ('import net\nnet.set_timeout(5, 1)\n', "needs a network handle"),
-            ('import net\nlistener = net.tcp_listen("127.0.0.1", 0)\nprint(net.send(listener, "x"))\n', "needs a socket handle"),
+            (
+                'import net\nlistener = net.tcp_listen("127.0.0.1", 0)\n'
+                'try { print(net.send(listener, "x")) }\n'
+                'finally { net.close(listener) }\n',
+                "needs a socket handle",
+            ),
         ]
         for source, needle in cases:
             with self.subTest(source=source):

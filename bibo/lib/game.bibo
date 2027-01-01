@@ -180,23 +180,7 @@ fn mat4_identity() {
 
 fn mat4_multiply(a, b) {
     # Matrix product a * b (apply b first, then a).
-    result = []
-    row = 0
-    while row < 4 {
-        column = 0
-        while column < 4 {
-            value = 0
-            k = 0
-            while k < 4 {
-                value = value + a[row * 4 + k] * b[k * 4 + column]
-                k = k + 1
-            }
-            append(result, value)
-            column = column + 1
-        }
-        row = row + 1
-    }
-    return result
+    return _game_mat4(a, b)
 }
 
 
@@ -324,12 +308,17 @@ fn accumulate(accumulator, frame_delta, fixed_step, max_delta = 0.25) {
         frame_delta = max_delta
     }
     total = accumulator + frame_delta
-    steps = math.floor(total / fixed_step)
+    ratio = total / fixed_step
+    steps = math.floor(ratio)
+    # A decimal step can be one rounding error below a whole tick.
+    if steps + 1 - ratio <= 0.000000000001 { steps += 1 }
     if steps < 0 {
         steps = 0
         total = 0
     }
-    return {"accumulator": total - steps * fixed_step, "steps": steps}
+    remainder = total - steps * fixed_step
+    if remainder < 0 { remainder = 0 }
+    return {"accumulator": remainder, "steps": steps}
 }
 
 
@@ -356,6 +345,12 @@ fn loop(update, render, options = {}) {
             error("game.loop option 'max_frames' must be a positive whole number or null.")
         }
     }
+    max_steps = maps.get(options, "max_steps", null)
+    if max_steps != null {
+        if type(max_steps) != "number" or max_steps < 1 or max_steps % 1 != 0 {
+            error("game.loop option 'max_steps' must be a positive whole number or null.")
+        }
+    }
     accumulator = 0.0
     last = time.clock()
     frames = 0
@@ -366,13 +361,16 @@ fn loop(update, render, options = {}) {
         result = accumulate(accumulator, frame_delta, fixed_step, max_delta)
         accumulator = result["accumulator"]
         steps = result["steps"]
+        # Drop excess whole ticks, preserving the fractional render phase.
+        if max_steps != null and steps > max_steps { steps = max_steps }
         i = 0
         while i < steps {
-            update(fixed_step)
+            if update(fixed_step) == false { return frames }
             i = i + 1
         }
-        render(accumulator / fixed_step)
+        keep_running = render(accumulator / fixed_step)
         frames = frames + 1
+        if keep_running == false { break }
         if max_frames != null and frames >= max_frames {
             break
         }
@@ -384,4 +382,48 @@ fn loop(update, render, options = {}) {
         }
     }
     return frames
+}
+
+
+# Solid rectangles use [left, top, width, height]. Edges are half-open.
+fn rect(x, y, width, height) {
+    if type(x) != "number" or type(y) != "number" or type(width) != "number" or type(height) != "number" or width < 0 or height < 0 {
+        error("game.rect needs numeric coordinates and non-negative dimensions.")
+    }
+    return [x, y, width, height]
+}
+
+
+fn overlaps(a, b) {
+    return a[2] > 0 and a[3] > 0 and b[2] > 0 and b[3] > 0 and a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
+}
+
+
+fn contains_point(box, point) {
+    return box[0] <= point[0] and point[0] < box[0] + box[2] and box[1] <= point[1] and point[1] < box[1] + box[3]
+}
+
+
+fn circles_touch(a, radius_a, b, radius_b) {
+    if radius_a < 0 or radius_b < 0 { error("game.circles_touch needs non-negative radii.") }
+    dx = a[0] - b[0]
+    dy = a[1] - b[1]
+    radius = radius_a + radius_b
+    return dx * dx + dy * dy <= radius * radius
+}
+
+
+fn move_towards(position, target, distance) {
+    if distance < 0 { error("game.move_towards needs a non-negative distance.") }
+    delta = vec2_sub(target, position)
+    length = vec2_length(delta)
+    if length <= distance { return [target[0], target[1]] }
+    return vec2_add(position, vec2_scale(delta, distance / length))
+}
+
+
+fn reflect(velocity, normal) {
+    length2 = vec2_dot(normal, normal)
+    if length2 == 0 { error("game.reflect needs a non-zero normal.") }
+    return vec2_sub(velocity, vec2_scale(normal, 2 * vec2_dot(velocity, normal) / length2))
 }

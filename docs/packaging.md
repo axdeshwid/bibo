@@ -9,7 +9,7 @@ them.
 | Artifact | Build command | What it is |
 |---|---|---|
 | `dist/BiboSetup.exe` | `python tools/build_installer.py` | Windows installer with the runtime, VS Code extension and Start Menu shortcut |
-| `dist/bibo-0.8.0.vsix` | `python tools/build_vscode_extension.py` (also called by the installer builder) | VS Code extension with syntax highlighting, run/REPL commands and the language server client |
+| `dist/bibo-0.8.1.vsix` | `python tools/build_vscode_extension.py` (also called by the installer builder) | VS Code extension with syntax highlighting, run/REPL commands and the language server client |
 | `dist/bibo_lang-2.11.0-py3-none-any.whl` | `python tools/build_package.py` | Pure-Python wheel with the `bibo` console script, runtime, standard library and tools |
 | `dist/bibo_lang-2.11.0.tar.gz` | `python tools/build_package.py` | Source distribution for `pip install` from source |
 

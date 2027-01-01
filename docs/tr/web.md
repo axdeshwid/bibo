@@ -31,6 +31,10 @@ bibo serve examples/web/notes_site.bibo 8080
 
 Sonra `http://127.0.0.1:8080/` adresini aç.
 
+## 2.12.0 ile rota denetimi
+
+`bibo run examples/libraries/routes.bibo` komutunu çalıştır. `web.resolve(app, "GET", "/items/42")` ara katman ve işleyiciyi çalıştırmadan eşleşen parametreleri verir. `web.handle` isteği işler. Yol bulunamazsa 404, yöntem uyuşmazsa `Allow` başlığıyla 405 döner. HEAD için gerekirse GET kullanılır. Boş 204 yanıtı için `web.no_content()` döndür. `web.query_string({"q": "tea & coffee"})` sonucu `q=tea+%26+coffee` olur. Liste verirsen aynı anahtar tekrarlanır.
+
 ## Hızlı başlangıç
 
 ```bibo

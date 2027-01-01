@@ -1,0 +1,10 @@
+import web
+
+fn show(req) { return req["params"]["id"] }
+
+app = web.app({"GET /items/{id}": show})
+print(web.resolve(app, "GET", "/items/42")["params"]["id"])
+print(web.handle(app, "GET", "/items/42")["body"])
+result = web.handle(app, "DELETE", "/items/42")
+print(result["status"], result["headers"]["Allow"])
+print(web.query_string({"q": "tea & coffee"}))

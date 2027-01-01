@@ -15,6 +15,17 @@ v2.6.0 adds three standard library modules on top of the `py`, `process` and
 All three work on both engines and use only the Python standard library.
 `gui` and FFmpeg need optional software (Tkinter or FFmpeg) as described below.
 
+## Interactive canvas in 2.12.0
+
+Run `bibo run examples/libraries/court.bibo` on a desktop with Tk. Pause and resume the ball with the button. Pass `smoke` after the filename for an automatic exit.
+
+- Draw with `gui.rectangle(c, x, y, width, height)`, `gui.circle(c, x, y, radius)` or `gui.line(c, x1, y1, x2, y2)`. Each accepts an optional Tk options map and returns an item ID. Pass the canvas and ID to `move`, `style`, `coords` or `clear`. Omitting the ID in `clear` removes all shapes.
+- Use `gui.grid_weights` for resizing, `gui.configure` for options and `gui.enabled` to switch input on or off. `dropdown`, `progress`, `append_items` and `selected_items` support forms and lists.
+- Keep the ID from `gui.bind(widget, event, callback)` for `gui.unbind(widget, event, id)`. Read the event only during its callback. Cancel an `after` timer with `gui.cancel_after(widget, id)`.
+- `game.rect` uses left, top, width and height. `overlaps` needs positive area. `contains_point` excludes bottom and right edges. `circles_touch` includes contact. `move_towards` limits travel and `reflect` needs a nonzero normal.
+- In `game.loop` set `max_steps` to limit catch-up work per frame. Extra whole steps are dropped. A callback returning `false` stops the loop. The result counts rendered frames.
+- `media.wav_info(path)` reads the WAV header without decoding samples.
+
 ## `gui`
 
 `gui` wraps the Tkinter widgets most small tools need. Every function returns

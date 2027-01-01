@@ -63,3 +63,14 @@ fn remove(m, key) {
     }
     return _map_remove(m, key)
 }
+
+
+fn merge(base, overrides) {
+    # Shallow copy. Overrides win without changing either input.
+    if type(base) != "map" or type(overrides) != "map" { error("maps.merge needs two maps.") }
+    result = {}
+    for source in [base, overrides] {
+        for key in keys(source) { result[key] = source[key] }
+    }
+    return result
+}

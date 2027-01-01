@@ -16,7 +16,7 @@ if sys.version_info < (3, 10):
         "Bibo needs Python 3.10 or newer. Install it from https://www.python.org/downloads/"
     )
 
-__version__ = "2.11.0"
+__version__ = "2.12.0"
 
 from .errors import BiboError, BiboRuntimeError, BiboSyntaxError, format_error
 
@@ -83,18 +83,17 @@ def run(
     from .lexer import Lexer
     from .parser import Parser
 
-    tokens = Lexer(source).tokenize()
-    program = Parser(tokens).parse()
     if backend in ("auto", "python", "fast"):
+        from .embedded import prepare
         from .pybackend import PyBackend
 
         machine = PyBackend(stdout=stdout, stdin=stdin, echo=echo, base_dir=base_dir, argv=argv)
-        machine.run(program, source)
+        machine.run_generated(prepare(source, echo), source)
         return machine
     if backend == "vm":
         from .vm import VM
 
         machine = VM(stdout=stdout, stdin=stdin, echo=echo, base_dir=base_dir, argv=argv)
-        machine.run(program)
+        machine.run(Parser(Lexer(source).tokenize()).parse())
         return machine
     raise ValueError(f"Unknown backend: {backend!r}. Use 'auto' (fast Python backend) or 'vm'.")

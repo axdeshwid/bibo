@@ -120,13 +120,17 @@ STORE_FREE_INDEX = 77
 # arg = (binary_opcode, const_index, global_name, lookup_pos)
 CONST_GLOBAL_BINOP = 78
 
+# (destination, exit_ip). On exhaustion pop only the iterator.
+FOR_LOCAL = 79
+FOR_GLOBAL = 80
+
 
 class Code:
     """Compiled instructions for a module or a function."""
 
     __slots__ = (
         "name", "params", "local_names", "nlocals", "ops", "positions", "consts",
-        "functions", "entry", "is_global", "needs_frame", "filename", "source",
+        "functions", "entry", "guard", "operand_positions", "is_global", "needs_frame", "filename", "source",
     )
 
     def __init__(
@@ -143,8 +147,11 @@ class Code:
         needs_frame=False,
         filename=None,
         source=None,
+        operand_positions=None,
     ) -> None:
         self.entry = None
+        self.guard = None
+        self.operand_positions = {} if operand_positions is None else operand_positions
         self.name = name
         self.params = params
         self.local_names = local_names

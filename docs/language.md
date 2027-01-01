@@ -59,7 +59,7 @@ From highest precedence to lowest:
 | 11 | `not` | logical not |
 | 12 | `and` | logical and (short-circuits) |
 | 13 | `or` | logical or (short-circuits) |
-| 14 | `=`, `+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `|=`, `^=`, `<<=`, `>>=` | assignment (a statement, not an expression) |
+| 14 | `=`, `+=`, `-=`, `*=`, `/=`, `%=`, `**=`, `&=`, `|=`, `^=`, `<<=`, `>>=` | assignment (a statement, not an expression) |
 
 Notes:
 
@@ -67,8 +67,9 @@ Notes:
 - **Power:** `2 ** 10` is `1024`. `**` binds tighter than unary minus, so `-2 ** 2` is `-4` while `(-2) ** 2` is `4`. A negative exponent gives a decimal result (`2 ** -1` is `0.5`). `(-1) ** 0.5` is an error because the result is not a real number.
 - `//` starts a comment in Bibo (`7 // 2` is just a comment line). For whole-number division rounded down, use `math.idiv(7, 2)`.
 - **Chained comparisons:** `0 <= x < 10` means `0 <= x and x < 10`, but `x` is evaluated only once. Later operands are only evaluated while the comparisons so far are true. Any comparison can be chained, including `in` and `not in`: `0 < count in [1, 2, 3]`.
-- **`in` and `not in`:** `2 in [1, 2, 3]` checks list items with the same equality rules as `==`; `"bi" in "bibo"` checks a piece of text (the left side must be a string); `"name" in user` checks map keys; `2 in {1, 2}` checks set items. The right side must be a list, a string, a map or a set; other values give an error.
-- **Augmented assignment:** `total += 1` is short for `total = total + 1`. `-=`, `*=`, `/=`, `%=` and the bitwise forms `&=`, `|=`, `^=`, `<<=`, `>>=` work the same way, on variables and on list or map elements (`items[0] += 5`, `user["age"] += 1`). For an element, the list or map and the index are evaluated only once. `items += [4]` creates a new list (like `items = items + [4]`), so other variables that point to the old list do not change.
+- **`in` and `not in`:** `2 in [1, 2, 3]` checks list items with the same equality rules as `==`; `"bi" in "bibo"` checks a piece of text (the left side must be a string); `"name" in user` checks map keys; `2 in {1, 2}` checks set items. The right side can be a list, string, map, set or lazy range.
+- **Augmented assignment:** `total += 1` is short for `total = total + 1`. `-=`, `*=`, `/=`, `%=`, `**=` and the bitwise forms `&=`, `|=`, `^=`, `<<=`, `>>=` work the same way, on variables and on list or map elements (`items[0] += 5`, `user["age"] += 1`). For an element, the list or map and the index are evaluated only once. `items += [4]` creates a new list (like `items = items + [4]`), so other variables that point to the old list do not change.
+- In the development tree after v2.11.0, `x **= 3` computes `x = x ** 3`. For `items[i] **= 2`, the target and index are evaluated once. A failed power operation skips the store.
 - `and` and `or` are short-circuiting and return one of their operands, like in Python: `print(0 or 5)` prints `5`, and `print("a" and 2)` prints `2`. The right side is only evaluated when it is needed. `not` always returns `true` or `false`.
 - Any value can be used as a condition. `false`, `null`, `0`, `0.0`, `""`, `[]`, `{}` and `set()` are false; every other value is true. So `if items { ... }` runs when the list is not empty, and `if user { ... }` runs when the map has keys.
 - `==` compares values. Values of different types are never equal (`1 == "1"` is `false`, `1 == true` is `false`). Lists are equal when they have the same items in the same order. Maps are equal when they have the same keys and equal values, in any order. Sets are equal when they hold the same items, in any order. Functions are equal only when they are the same function.
@@ -613,7 +614,7 @@ print(text.lines("a\nb\n"))              # ["a", "b"]
 | `index_of(items, value)` | Position of the first `value`, or `-1` when it is not in the list |
 | `reverse(items)` | A new list with the items in the opposite order |
 | `slice(items, start, end)` | A new list from `start` up to (not including) `end`; negative positions count from the end |
-| `sort(items)` | A new list in ascending order; the original list is not changed. Works on all numbers or all strings |
+| `sort(items)` | A new list in ascending order. The development version uses stable natural merge sort and preserves the input. Works on all numbers or all strings |
 | `unique(items)` | A new list with each value once, in the order of first appearance |
 | `map(items, func)` | A new list with `func(item)` for every item |
 | `filter(items, func)` | A new list with the items for which `func(item)` is true |
@@ -780,7 +781,7 @@ print(sqlite.query(db, "SELECT id, title FROM notes"))   # [{"id": 1, "title": "
 sqlite.close(db)
 ```
 
-Bibo's web style is intentionally different from Python frameworks: no classes and no decorators, only route maps and ordinary functions. Errors inside a handler become a `500` response instead of stopping the server; without a custom 500 page the client sees only `500 - Internal server error`. The server is single-threaded by default (with an optional `threaded = true` mode that still serializes handler calls) and meant for learning, local tools and prototypes, not production. See [`comparisons.md`](comparisons.md) and [`comparisons/ease.md`](comparisons/ease.md) for side-by-side Python comparisons.
+Bibo's web style is intentionally different from Python frameworks: no classes and no decorators, only route maps and ordinary functions. Errors inside a handler become a `500` response instead of stopping the server; without a custom 500 page the client sees only `500 - Internal server error`. The default server serializes requests. See the [web guide](web.md) for concurrency options. See [`comparisons.md`](comparisons.md) and [`comparisons/ease.md`](comparisons/ease.md) for side-by-side Python comparisons.
 
 ### Built-in functions
 
@@ -945,7 +946,7 @@ try {
 - No keyword arguments, anonymous functions (`fn(x) { ... }`) or lambdas.
 - Default parameter values are evaluated once at definition time. A list or map used as a default is shared by all calls, like in Python.
 - No `global` or `nonlocal`: a function cannot assign to an outer variable. Return the new value instead. A name assigned inside a function is local for the whole call, so read a local only after assigning it.
-- No classes or objects. Only modules and caught error values have members, and only lists, strings and maps can be indexed.
+- No classes or objects. Only modules and caught error values have members, and lists, strings, maps and `lazy_range` values can be indexed.
 - Package folders and dotted imports (`import pkg.mod`, `from pkg.mod import name`) work, but `from x import *` is not supported and circular imports are not allowed. Package submodules are loaded directly from `pkg/mod.bibo` or `pkg/mod/__init__.bibo`; `pkg/__init__.bibo` runs when `pkg` itself is imported.
 - Standard library names (`files`, `json`, `lists`, `maps`, `math`, `random`, `sqlite`, `text`, `time`, `web`) are reserved and cannot be replaced by a local file with the same name.
 - Imported module files are searched only in the standard library and in the program folder (including package folders there).
@@ -956,7 +957,7 @@ try {
 - Recursion is guarded so infinite recursion gives a clean error. Both engines stop at 1,000 nested calls and report the same Bibo error.
 - The `python -m bibo` fallback adds Python's `runpy` startup cost; use `bibo` / `bibo.cmd` or `python -S bibo/launcher.py` for the fastest start.
 - The fast backend is the default only for running programs and `run()`. The interactive REPL still uses the reference VM.
-- The `web` module is a local development server (single-threaded by default, with an optional threaded mode for local testing). It has no HTTPS, WSGI/ASGI, reverse proxy support or process manager. For a public website, use a production framework and server.
+- `web.serve` defaults to local HTTP. See the [web guide](web.md) for opt-in TLS, parallel handlers and worker processes.
 - Web sessions exist, and `web.password_hash` / `web.verify_password` plus the CSRF helpers cover storing passwords and protecting forms, but there is no user account system, rate limiting or admin panel. Sessions use JSON files in a folder with a required secret of at least 32 characters and a server-side expiry; use `web.random_secret()`, keep the folder private and set `secure = true` behind HTTPS.
 - Templates are deliberately small: no custom filters, macros, `super` in blocks or arbitrary function calls. `{% for %}` supports an `{% else %}` branch for empty loops.
 - Uploaded files are read into memory; `web.max_body_size` caps bodies and uploads (2 MB by default; set it to `0` or `null` to turn the limit off), and there is no virus scanning. SQLite is the only database module, with no ORM or migration system.
@@ -964,9 +965,19 @@ try {
 - Bibo code runs with the permissions of the user running it. `files.*` can read, write and remove any file that user can access; run untrusted Bibo programs only inside an operating-system sandbox. Embedding `run()` calls from several threads is supported by the test suite, but each call should use its own stdout/stdin objects and no shared mutable values.
 - `files` text helpers read and write UTF-8 only. Use `read_bytes`/`write_bytes` for raw bytes, uploads for uploaded bytes and SQLite for structured data.
 
+## Collection helpers in 2.12.0
+
+`lists.chunks(items, 3)` splits into groups of at most three. `lists.group_by(items, key_fn)` groups in input order using string keys. `maps.merge(base, overrides)` returns a shallow copy with collisions resolved in favor of overrides.
+
 ## Memory and batches in v2.11.0
 
 - `lazy_range(start, stop, step)` is immutable, repeatable and sliceable with the same bounds as `range`. Zero steps are invalid.
 - `files.each_line(path, callback)` passes each UTF-8 line without a line terminator. Returning `false` stops early. The result counts lines delivered.
 - `numeric.release(a)` drops an array from the registry. Aliases stop working as well.
 - `sqlite.execute_many(db, sql, rows)` takes a list of parameter lists and returns the affected row count. Batch errors roll back to a savepoint. SQLite `OR ROLLBACK` may end the entire transaction.
+
+## Large data in v2.12.0
+
+`sqlite.each_row(db, sql, callback, params = [], batch_size = 256)` passes a fresh map per row in pages of 1 to 4096 rows. Only `false` stops delivery. The count includes that final row. Add `ORDER BY` when order matters. Errors propagate and the cursor closes. The owner of the connection should close it in `finally`. Use `sqlite.query` to retain the entire result. [Runnable example](../examples/stream_rows.bibo).
+
+`lists.unique` keeps the first occurrence. For example, `[true, 1, 1.0, 0, false]` becomes `[true, 1, 0, false]`. Scalar inputs have expected linear running time and extra space proportional to distinct values. Nested values can still need quadratic comparisons.

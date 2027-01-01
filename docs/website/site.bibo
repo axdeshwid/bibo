@@ -499,11 +499,15 @@ fn number_or_zero(m, key) {
     return 0.0
 }
 
-fn load_benchmarks() {
+fn load_benchmarks(version) {
     # Read the raw benchmark results and build one row per benchmark.
-    base = json.parse(files.read("tools/benchmarks/results/v0.6.0.json"))
-    fast = json.parse(files.read("tools/benchmarks/results/v1.0.0-python.json"))
-    virtual = json.parse(files.read("tools/benchmarks/results/v1.0.0-vm.json"))
+    path = "tools/benchmarks/results/v"
+    base = json.parse(files.read(path + "2.11.0-python-rerun.json"))
+    fast = json.parse(files.read(path + version + "-python.json"))
+    virtual = json.parse(files.read(path + version + "-vm.json"))
+    if fast["version"] != version or virtual["version"] != version or base["version"] != "2.11.0" {
+        raise "Benchmark versions do not match this release"
+    }
     base_map = index_by_label(base["results"])
     fast_map = index_by_label(fast["results"])
     vm_map = index_by_label(virtual["results"])
@@ -515,12 +519,12 @@ fn load_benchmarks() {
         if not (label in base_map) or not (label in fast_map) {
             continue
         }
-        b = base_map[label]["bibo"]["best"]
-        f = fast_map[label]["bibo"]["best"]
-        c = fast_map[label]["cpython"]["best"]
+        b = base_map[label]["bibo"]["median"]
+        f = fast_map[label]["bibo"]["median"]
+        c = fast_map[label]["cpython"]["median"]
         v = 0.0
         if label in vm_map {
-            v = vm_map[label]["bibo"]["best"]
+            v = vm_map[label]["bibo"]["median"]
         }
         speedup = 0.0
         if f != 0 {
@@ -534,8 +538,8 @@ fn load_benchmarks() {
             "label": label,
             "display": display,
             "display_tr": display_tr,
-            "v06": b,
-            "v09": f,
+            "baseline": b,
+            "fast": f,
             "vm": v,
             "cpython": c,
             "speedup": speedup,
@@ -552,13 +556,13 @@ fn prepare_speed_rows(rows) {
     # no number formatting function, so Bibo prepares the strings here.
     max_value = 1.0
     for row in rows {
-        if row["v09"] > max_value {
-            max_value = row["v09"]
+        if row["fast"] > max_value {
+            max_value = row["fast"]
         }
     }
     result = []
     for row in rows {
-        width = row["v09"] / max_value * 55
+        width = row["fast"] / max_value * 55
         if width < 3.0 {
             width = 3.0
         }
@@ -566,9 +570,9 @@ fn prepare_speed_rows(rows) {
         for key in row {
             item[key] = row[key]
         }
-        item["v06_s"] = fmt3(row["v06"])
+        item["baseline_s"] = fmt3(row["baseline"])
         item["vm_s"] = fmt3(row["vm"])
-        item["v09_s"] = fmt3(row["v09"])
+        item["fast_s"] = fmt3(row["fast"])
         item["cpython_s"] = fmt3(row["cpython"])
         item["speedup_s"] = fmt1(row["speedup"])
         item["ratio_s"] = fmt1(row["ratio"])
@@ -591,7 +595,7 @@ fn prepare_speed_rows(rows) {
 }
 
 fn speed_summary(rows) {
-    best_speedup = 1.0
+    best_speedup = 0.0
     best_benchmark = ""
     best_benchmark_tr = ""
     best_ratio = 1.0
@@ -943,6 +947,31 @@ fn blog_posts() {
     # template pair and a social card image.
     return [
         {
+            "version": "2.12.0",
+            "slug": "Bibo-2.12.0",
+            "date": "2027-01-01",
+            "year": "2027",
+            "month": "01",
+            "day": "01",
+            "date_en": "Jan. 1, 2027",
+            "date_tr": "1 Ocak 2027",
+            "month_label_en": "Jan 2027",
+            "month_label_tr": "Oca 2027",
+            "tag_en": "Release",
+            "tag_tr": "Sürüm",
+            "title_en": "Bibo 2.12.0 brings canvas controls, collisions and faster routing",
+            "title_tr": "Bibo 2.12.0 ile çizim, çarpışma ve daha hızlı yönlendirme",
+            "summary_en": "Move a ball on a canvas, test a route offline and compare the measurements with 2.11.0.",
+            "summary_tr": "Ekranda bir topu hareket ettir, sunucu açmadan bir rotayı dene ve ölçümleri 2.11.0 ile karşılaştır.",
+            "description_en": "Bibo 2.12.0 adds drawing tools, game physics helpers, route inspection, SQLite streaming and a new benchmark report.",
+            "description_tr": "Bibo 2.12.0 ile çizim araçları, oyun fiziği yardımcıları, rota denetimi, SQLite satır akışı ve yeni performans raporu.",
+            "card": "social-card.png",
+            "rss_date": "Fri, 01 Jan 2027 18:30:00 GMT",
+            "template_en": "release-v2.12.0.html",
+            "template_tr": "tr/release-v2.12.0.html",
+            "redirect": false
+        },
+        {
             "version": "2.11.0",
             "slug": "Bibo-2.11.0",
             "date": "2027-01-01",
@@ -1219,12 +1248,7 @@ fn build_index(version, stats, releases, rows, summary, ease, showcases, tests, 
         page_path = "tr/"
     }
     values = page_values(links, title, description, "home", version, "", page_path)
-    # Keep the homepage on the tagged release while the builder demo counts local files.
-    if version == "2.11.0" {
-        values["stats"] = {"py_lines_s": text_for(lang, "29,936", "29.936"), "py_files": 38, "lib_files": 18}
-    } else {
-        values["stats"] = stats
-    }
+    values["stats"] = stats
     values["tests"] = tests
     values["showcases"] = showcases
     values["quick_rows"] = quick_rows
@@ -1490,7 +1514,7 @@ fn build_feed(version, posts, lang = "en") {
         items + "</channel></rss>\n"
 }
 
-fn build_comparisons(version, rows, summary, ease, lang = "en") {
+fn build_comparisons(version, tests, rows, summary, ease, lang = "en") {
     median_parts = []
     count = 0
     for row in rows {
@@ -1518,6 +1542,29 @@ fn build_comparisons(version, rows, summary, ease, lang = "en") {
         page_path = "tr/comparisons.html"
     }
     values = page_values(links, title, description, "comparisons", version, "", page_path)
+    values["tests"] = tests
+    path = "tools/benchmarks/results/v"
+    previous = json.parse(files.read(path + "2.11.0-libraries.json"))
+    current = json.parse(files.read(path + version + "-libraries.json"))
+    if current["version"] != version or previous["version"] != "2.11.0" {
+        raise "Library measurements do not match the release"
+    }
+    libraries = []
+    for entry in [
+        ["gui.listbox", "2,000 items", "2.000 satır"],
+        ["game.mat4_multiply", "500 products", "500 çarpım"],
+        ["web.handle", "100 calls, 20 routes", "100 çağrı, 20 rota"],
+        ["text.split", "4,000 separators", "4.000 ayırıcı"]
+    ] {
+        name = entry[0]
+        before = previous["results"][name]["median_ms"]
+        now = current["results"][name]["median_ms"]
+        append(libraries, {"name": name, "task": text_for(lang, entry[1], entry[2]), "before": fmt3(before), "now": fmt3(now), "ratio": fmt1(before / now)})
+    }
+    values["libraries"] = libraries
+    runtime = json.parse(files.read(path + version + "-runtime-windows.json"))
+    values["rss"] = runtime["memory"][0]["bibo"]["peak_rss_mb"]
+    values["p95"] = runtime["web"][0]["bibo"]["p95_ms"]
     values["rows"] = rows
     values["best_speedup_s"] = summary["best_speedup_s"]
     values["best_benchmark"] = summary["best_benchmark"]
@@ -1599,7 +1646,7 @@ import json
 import web
 
 web.set_templates("docs/website/templates")
-data = json.parse(files.read("tools/benchmarks/results/v1.0.0-python.json"))
+data = json.parse(files.read("tools/benchmarks/results/v2.12.0-python.json"))
 html = web.render_file("page.html", {"rows": data["results"]})
 files.make_dir("_site")
 files.write("_site/page.html", html)"""
@@ -1714,7 +1761,7 @@ fn build_site(output) {
     stats = implementation_stats()
     releases = parse_changelog()
     tests = test_count(releases)
-    rows = prepare_speed_rows(load_benchmarks())
+    rows = prepare_speed_rows(load_benchmarks(version))
     summary = speed_summary(rows)
     ease = ease_line_counts()
     showcases_en = prepare_showcase(version, "en")
@@ -1746,7 +1793,7 @@ fn build_site(output) {
     write_page(output, "index.html", build_index(version, stats, releases, rows, summary, ease, showcases_en, tests, "en"))
     write_page(output, "timeline.html", build_timeline(version, releases, "en"))
     write_page(output, "showcase.html", build_showcase(version, showcases_en, "en"))
-    write_page(output, "comparisons.html", build_comparisons(version, rows, summary, ease, "en"))
+    write_page(output, "comparisons.html", build_comparisons(version, tests, rows, summary, ease, "en"))
     write_page(output, "learn.html", build_learn(version, "en"))
     write_page(output, "playground.html", build_playground(version, "en"))
     write_page(output, "404.html", build_404(version, "en"))
@@ -1771,7 +1818,7 @@ fn build_site(output) {
     write_page(output, "tr/index.html", build_index(version, stats, releases, rows, summary, ease, showcases_tr, tests, "tr"))
     write_page(output, "tr/timeline.html", build_timeline(version, releases, "tr"))
     write_page(output, "tr/showcase.html", build_showcase(version, showcases_tr, "tr"))
-    write_page(output, "tr/comparisons.html", build_comparisons(version, rows, summary, ease, "tr"))
+    write_page(output, "tr/comparisons.html", build_comparisons(version, tests, rows, summary, ease, "tr"))
     write_page(output, "tr/learn.html", build_learn(version, "tr"))
     write_page(output, "tr/playground.html", build_playground(version, "tr"))
     write_page(output, "tr/404.html", build_404(version, "tr"))

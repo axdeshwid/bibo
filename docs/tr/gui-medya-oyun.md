@@ -15,6 +15,17 @@ ekler:
 `gui` ve FFmpeg, aşağıda anlatıldığı gibi isteğe bağlı yazılım ister (Tkinter
 veya FFmpeg).
 
+## 2.12.0 ile etkileşimli çizim
+
+Tk kurulu bir masaüstünde `bibo run examples/libraries/court.bibo` komutunu çalıştır. Düğmeyle topu durdurup yeniden hareket ettir. Dosya adından sonra `smoke` yazarsan pencere kendiliğinden kapanır.
+
+- `gui.rectangle(c, x, y, genişlik, yükseklik)`, `gui.circle(c, x, y, yarıçap)` ve `gui.line(c, x1, y1, x2, y2)` son parametre olarak isteğe bağlı Tk ayarlarını kabul eder. Dönen kimliği çizim alanıyla birlikte `move`, `style`, `coords` ve `clear` işlevlerine ver. Kimlik olmadan `clear` tüm şekilleri siler.
+- Pencereye uyum için `gui.grid_weights`, seçenekler için `gui.configure` ve girişleri açıp kapatmak için `gui.enabled` kullan. Form ve listeler için `dropdown`, `progress`, `append_items` ve `selected_items` var.
+- `gui.bind(widget, event, callback)` sonucunu sakla ve `gui.unbind(widget, event, id)` ile bağlantıyı kaldır. Olayı yalnızca geri çağrı içinde oku. `after` zamanlayıcısını `gui.cancel_after(widget, id)` ile iptal et.
+- `game.rect` sol, üst, genişlik ve yükseklik alır. `overlaps` pozitif kesişim alanı arar. `contains_point` sağ ve alt kenarı dışarıda bırakır. `circles_touch` teğet daireleri kabul eder. `move_towards` yolu sınırlar. `reflect` sıfırdan farklı normal gerektirir.
+- `game.loop` içinde `max_steps` ile kare başına adım sayısını sınırla. Fazla tam adımlar atılır. Geri çağrı `false` döndürürse döngü durur. Sonuç çizilen kare sayısıdır.
+- `media.wav_info(path)` ses örneklerini çözmeden WAV başlığını okur.
+
 ## `gui`
 
 `gui`, küçük araçların ihtiyaç duyduğu Tkinter widget'larını sarar. Her fonksiyon

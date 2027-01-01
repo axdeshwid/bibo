@@ -36,5 +36,13 @@
   "m = {\"a\": 1, \"b\": 2}\nprint(m[\"a\"], \"b\" in m, \"c\" not in m, len(m))\n",
   "print(str(12), num(\"3.5\") + 1, type(null), type(true))\n",
   "import math\nx = -7\nprint(x % 3, x / 2, math.floor(-1.2), math.abs(-4))\n",
-  "import numeric\nimport math\na = numeric.array([[1, 2], [3, 4]], {\"backend\": \"python\"})\nprint(numeric.tolist(numeric.matmul(a, a)))\nprint(math.abs(numeric.sum(a) - 10) < 0.000001)\n"
+  "import numeric\nimport math\na = numeric.array([[1, 2], [3, 4]], {\"backend\": \"python\"})\nprint(numeric.tolist(numeric.matmul(a, a)))\nprint(math.abs(numeric.sum(a) - 10) < 0.000001)\n",
+  "f = 12\nanswer = f",
+  "x = 2\nx **= 3\nprint(x)\n",
+  "fn twice(x) { return x + bad\nbad = 0 }\ntwice(1)\n",
+  "n = 1\nprint(n + missing)\n",
+  "if first < second { print(0) }\n",
+  "for n in lazy_range(2) { print(missing) }\n",
+  "tptal = 0\nfor i in range(4) { total = tota + i }\n",
+  "xs = []\nappend(xs, missing)\n"
 ]

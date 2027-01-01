@@ -272,6 +272,7 @@ def main() -> int:
         ("examples/hello.bibo", "", "Hello, Bibo!\nI'm Axdesh and I'm building this language in the open.\n"),
         ("examples/factorial.bibo", "", "5 factorial = 120\n"),
         ("examples/even_or_odd.bibo", "14\n", "Enter a number: 14 is even.\n"),
+        ("examples/stream_rows.bibo", "", "4\n9\n2\n"),
         ("examples/star_triangle.bibo", "", "*\n**\n***\n****\n*****\n"),
         ("examples/sum_1_to_10.bibo", "", "The sum of numbers from 1 to 10 is 55\n"),
         (

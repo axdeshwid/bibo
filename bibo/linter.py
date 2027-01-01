@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 
 from . import ast_nodes as ast
+from .bindings import analyze
 from .lexer import Lexer
 from .parser import Parser
 from .runtime import BUILTINS
@@ -77,32 +78,6 @@ def _walk_expressions(node, visit):
         _walk_expressions(child, visit)
 
 
-def _collect_reads(statements) -> set[str]:
-    reads: set[str] = set()
-
-    def visit(node):
-        if isinstance(node, ast.Var):
-            reads.add(node.name)
-
-    _walk_expressions(statements, visit)
-    return reads
-
-
-def _collect_imports(statements) -> list[tuple[str, ast.Node]]:
-    imports: list[tuple[str, ast.Node]] = []
-
-    def visit(node):
-        if isinstance(node, ast.Import):
-            for module_name, alias in node.names:
-                imports.append((ast.import_binding(module_name, alias), node))
-        elif isinstance(node, ast.ImportFrom):
-            for member_name, alias in node.names:
-                imports.append((alias or member_name, node))
-
-    _walk_expressions(statements, visit)
-    return imports
-
-
 def _terminal_keyword(stmt) -> str | None:
     if isinstance(stmt, ast.Return):
         return "return"
@@ -162,47 +137,14 @@ def _duplicate_map_keys(statements, diagnostics: list[Diagnostic]) -> None:
     _walk_expressions(statements, visit)
 
 
-def _local_assignments(block) -> list[tuple[str, ast.Node]]:
-    """Assignments made directly in a function scope (not inside nested functions)."""
-    found: list[tuple[str, ast.Node]] = []
-    for stmt in block:
-        if isinstance(stmt, ast.Assign):
-            found.append((stmt.name, stmt))
-        elif isinstance(stmt, ast.UnpackAssign):
-            for name in stmt.names:
-                found.append((name, stmt))
-        elif isinstance(stmt, ast.AugAssign) and isinstance(stmt.target, ast.Var):
-            found.append((stmt.target.name, stmt))
-        elif isinstance(stmt, ast.For):
-            found.append((stmt.name, stmt))
-            found.extend(_local_assignments(stmt.body))
-        elif isinstance(stmt, ast.If):
-            found.extend(_local_assignments(stmt.then_branch))
-            if stmt.else_branch is not None:
-                found.extend(_local_assignments(stmt.else_branch))
-        elif isinstance(stmt, ast.While):
-            found.extend(_local_assignments(stmt.body))
-        elif isinstance(stmt, ast.Try):
-            found.extend(_local_assignments(stmt.try_branch))
-            if stmt.catch_branch is not None:
-                found.extend(_local_assignments(stmt.catch_branch))
-            if stmt.finally_branch is not None:
-                found.extend(_local_assignments(stmt.finally_branch))
-    return found
-
-
-def _function_checks(statements, diagnostics: list[Diagnostic]) -> None:
-    # Collect every function definition, including nested ones.
-    functions: list[ast.FunctionDef] = []
-
-    def find(node):
-        if isinstance(node, ast.FunctionDef):
-            functions.append(node)
-
-    _walk_expressions(statements, find)
-    for func in functions:
-        reads = _collect_reads(func.body)
-        assigned = _local_assignments(func.body)
+def _function_checks(root, diagnostics: list[Diagnostic]) -> None:
+    for scope in root.walk():
+        func = scope.function
+        if func is None:
+            continue
+        reads = scope.used
+        assigned = ((name, node) for name, node in scope.bindings
+                    if isinstance(node, (ast.Assign, ast.UnpackAssign, ast.AugAssign, ast.For)))
         first_assignment: dict[str, ast.Node] = {}
         for name, node in assigned:
             first_assignment.setdefault(name, node)
@@ -232,21 +174,19 @@ def lint_source(source: str, file: str = "") -> list[Diagnostic]:
     """Parse source and return lint diagnostics (raises BiboSyntaxError on bad syntax)."""
     program = Parser(Lexer(source).tokenize()).parse()
     diagnostics: list[Diagnostic] = []
-    all_reads = _collect_reads(program.statements)
-    seen_imports: set[str] = set()
-    for binding, node in _collect_imports(program.statements):
-        if binding.startswith("_"):
-            continue
-        if binding in all_reads:
-            continue
-        key = f"{binding}:{node.line}:{node.col}"
-        if key in seen_imports:
-            continue
-        seen_imports.add(key)
-        diagnostics.append(
-            Diagnostic(node.line, node.col, "W001", f"Import '{binding}' is never used.")
-        )
-    _function_checks(program.statements, diagnostics)
+    root = analyze(program.statements)
+    for scope in root.walk():
+        seen_imports = set()
+        for binding, node in scope.bindings:
+            if not isinstance(node, (ast.Import, ast.ImportFrom)):
+                continue
+            if binding.startswith("_") or binding in scope.used or (binding, node) in seen_imports:
+                continue
+            seen_imports.add((binding, node))
+            diagnostics.append(
+                Diagnostic(node.line, node.col, "W001", f"Import '{binding}' is never used.")
+            )
+    _function_checks(root, diagnostics)
     _block_checks(program.statements, diagnostics)
     _duplicate_map_keys(program.statements, diagnostics)
     diagnostics.sort(key=lambda item: (item.line, item.col, item.code))

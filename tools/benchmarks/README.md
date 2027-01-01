@@ -9,8 +9,10 @@ engines: the fast Python backend (the default) and the reference stack VM
 From the project root:
 
 ```bash
-python tools/benchmarks/run_benchmarks.py --repeats 9 --warmups 2 --json tools/benchmarks/results/v1.0.0-python.json
-python tools/benchmarks/run_benchmarks.py --backend vm --repeats 5 --warmups 1 --json tools/benchmarks/results/v1.0.0-vm.json
+python tools/benchmarks/run_benchmarks.py --repeats 5 --warmups 1 --json current-python.json
+python tools/benchmarks/run_benchmarks.py --backend vm --repeats 5 --warmups 1 --json current-vm.json
+python tools/benchmarks/bench_libraries.py --json libraries.json
+python tools/benchmarks/bench_libraries.py --checkout ../bibo-2.11.0 --json old-libraries.json
 python tools/benchmarks/run_benchmarks.py --filter fib --repeats 7
 python tools/profile_bibo.py tools/benchmarks/loop.bibo
 python tools/profile_bibo.py tools/benchmarks/fib.bibo --backend vm
@@ -46,7 +48,7 @@ The saved results in `results/` are:
   measurements of the v0.10.0 work before the optimization rounds.
 - `v0.10.0-python.json` and `v0.10.0-vm.json`: v0.10.0 fast backend and VM,
   still measured through `python -m bibo` (left for history).
-- `v1.0.0-python.json` and `v1.0.0-vm.json`: current v1.0.0 results with the
+- `v1.0.0-python.json` and `v1.0.0-vm.json`: historical v1.0.0 results with the
   launcher protocol, 9 measured runs and 2 warm-ups (fast backend) or 5 runs
   and 1 warm-up (VM).
 - `v2.0.0-runtime-windows.json`: runtime benchmark baseline from Windows for
@@ -62,75 +64,32 @@ The saved results in `results/` are:
   performance slices on the same machine. The host was loaded during some runs;
   compare Bibo/CPython ratios from the same file.
 
-## Results (v1.0.0, Windows, Python 3.11.6)
+## Results · v2.12.0
 
-Best wall-clock time in seconds, process startup included. Fast backend rows
-use the `bibo` launcher; the last row keeps `python -m bibo` for reference.
+Windows x64, Python 3.11.6, 1 January 2027. Medians in seconds from five fresh processes after one warm-up per case, including startup. Both versions ran on the same machine. All eight launcher medians increased by 0.5–10.7%. Small differences can reflect load and startup noise. The separate module invocation improved. [Alternating versions](https://github.com/axdeshwid/bibo/blob/v2.12.0/tools/benchmarks/results/v2.12.0-paired.json) for 12 runs per case after two warm-ups gave a smaller 0.8–5.3% increase.
 
-| Benchmark | v0.6.0 VM | current VM | current fast | CPython 3.11 | Fast vs CPython |
-|---|---|---|---|---|---|
-| `fib(25)` recursive, 242,785 calls | 1.644 | 1.205 | 0.086 | 0.077 | 1.1x slower |
-| `while` loop, 200,000 iterations | 1.092 | 0.892 | 0.074 | 0.088 | 0.8x (faster) |
-| `while` loop in a function, 200,000 iterations | 1.391 | 0.936 | 0.075 | 0.074 | 1.0x (about equal) |
-| `for` over `range(200000)` | 1.244 | 0.827 | 0.065 | 0.076 | 0.9x (faster) |
-| 100,000 closure calls | 3.831 | 2.869 | 0.081 | 0.080 | 1.0x (about equal) |
-| Building an 8,000-character string, 4,000 steps | 0.243 | 0.157 | 0.058 | 0.058 | 1.0x (about equal) |
-| Map fill and lookup, 50,000 keys | 1.886 | 1.180 | 0.103 | 0.102 | 1.0x (about equal) |
-| Empty program (startup, launcher) | 0.187 | 0.139 | 0.055 | 0.057 | 1.0x (about equal) |
-| Empty program (startup, `python -m bibo`) | 0.187 | 0.158 | 0.094 | 0.057 | 1.6x slower |
+| Program | 2.11.0 Python | 2.12.0 VM | 2.12.0 Python | CPython |
+|---|---:|---:|---:|---:|
+| fib(25) | 0.091 | 0.436 | 0.101 | 0.082 |
+| loop 200000 | 0.081 | 1.029 | 0.088 | 0.106 |
+| loop local 200000 | 0.080 | 0.973 | 0.088 | 0.080 |
+| for range 200000 | 0.071 | 0.708 | 0.074 | 0.088 |
+| closures 100000 | 0.089 | 0.461 | 0.089 | 0.082 |
+| string build 4000 | 0.063 | 0.131 | 0.064 | 0.061 |
+| map ops 50000 | 0.110 | 1.013 | 0.115 | 0.111 |
+| startup | 0.062 | 0.114 | 0.067 | 0.062 |
+| startup (python -m) | 0.116 | 0.138 | 0.101 | 0.060 |
 
-Median and MAD for the fast backend, from `v1.0.0-python.json`:
+Library calls in the Python backend, median milliseconds across seven runs after one warm-up. Outputs verified. Local dispatch excludes network time.
 
-| Benchmark | Median | MAD |
-|---|---|---|
-| `fib(25)` | 0.089 | 0.003 |
-| `while` loop, 200,000 | 0.075 | 0.001 |
-| `while` loop in a function | 0.080 | 0.004 |
-| `for` over `range(200000)` | 0.070 | 0.001 |
-| 100,000 closure calls | 0.081 | 0.001 |
-| String build 4,000 | 0.059 | 0.001 |
-| Map ops 50,000 | 0.106 | 0.003 |
-| Startup (launcher) | 0.058 | 0.002 |
-| Startup (`python -m bibo`) | 0.098 | 0.002 |
+| Workload | 2.11.0 (ms) | 2.12.0 (ms) |
+|---|---:|---:|
+| `gui.listbox` · 2,000 items | 47.333 | 25.107 |
+| `game.mat4_multiply` · 500 products | 27.029 | 9.777 |
+| `web.handle` · 100 requests, 20 routes | 343.168 | 10.843 |
+| `text.split` · 4,000 separators | 73.759 | 0.222 |
 
-The v1.0 speed targets are met under the launcher protocol: every compute
-benchmark is at most 1.1x of CPython (target 1.5x) and launcher startup is
-0.96x (target 1.3x). The `python -m bibo` fallback stays at 1.6x for startup
-because Python's `runpy` loads `importlib.util`, `contextlib` and friends
-before Bibo starts.
-
-Compared with v0.6.0, the fast backend is 19.1x faster on `fib(25)`, 14.8x on
-the global loop, 18.5x on the local loop, 19.1x on the `for`/`range` loop,
-47.3x on closures, 4.2x on string building, 18.3x on map operations and 3.4x
-at launcher startup. Against the first v0.10.0 measurements
-(`v0.10.0-baseline-python.json`), `fib(25)` went from 0.242 s to 0.086 s, the
-global loop from 0.209 s to 0.074 s, the local loop from 0.186 s to 0.075 s,
-the `for`/`range` loop from 0.155 s to 0.065 s, closures from 0.330 s to
-0.081 s, string building from 0.136 s to 0.058 s, map operations from 0.328 s
-to 0.103 s and launcher startup from 0.125 s to 0.055 s.
-
-The reference VM numbers in `v1.0.0-vm.json` are consistent with v0.10.0
-(fib 1.205 s, closures 2.869 s, map operations 1.180 s, startup 0.139 s); the
-VM is kept as the readable semantic reference, not as the fast engine.
-
-### Earlier releases (`fib` and loop only)
-
-| Version | `fib(25)` | loop 200,000 | How it ran |
-|---|---|---|---|
-| v0.2.0 | 3.125 s | 1.660 s | Tree-walking interpreter |
-| v0.3.0 | 3.796 s | 2.012 s | Tree-walking interpreter with lists and `for` |
-| v0.4.0 | 1.405 s | 0.768 s | Bytecode compiler and stack VM |
-| v0.5.0 | 1.431 s | 0.758 s | Same compiler and VM, plus modules and a standard library |
-| v0.6.0 | 1.644 s | 1.092 s | Reference VM; new language features, same fused instructions |
-| v0.7.0 VM | 1.259 s | 0.942 s | Reference VM with compare-jump fusion and inlined integer paths |
-| v0.7.0 fast | 0.217 s | 0.189 s | AST compiled to Python source, run by CPython |
-| v0.10.0 fast | 0.119 s | 0.102 s | Typed locals, int twins, typed lists/maps, inline fast paths |
-| v1.0.0 fast | 0.086 s | 0.074 s | Launcher, shared twin depth guard, leaf factory calls (launcher protocol) |
-
-v0.8.0 to v0.12.0 added web features, language features and templates
-without changing the compiler or the engines' core speed. The comparison hub at
-[`../../docs/comparisons.md`](../../docs/comparisons.md) shows the speed tables next to ease
-comparisons.
+[Raw samples](https://github.com/axdeshwid/bibo/tree/v2.12.0/tools/benchmarks/results) · [HTTP latency and memory](https://axdeshwid.github.io/bibo/comparisons.html#libraries)
 
 ## The programs
 
@@ -256,3 +215,25 @@ runs it in CPython without leaving the process. Its main techniques:
 
 The reference VM in `bibo/vm.py` stays as the oracle; the test suite runs both
 engines on every feature, error case, random expression and finally flow.
+
+## Iteration and sorting
+
+Use the same `bench_core.py` from the development tree for both checkouts.
+The selected directory must contain the Bibo package. Run the comparisons in
+both orders on an idle machine. Each script checks its expected sum and each
+sort verifies the full output and the original input.
+
+```sh
+python tools/benchmarks/bench_core.py --checkout ../bibo-211 --json baseline.json
+python tools/benchmarks/bench_core.py --json candidate.json
+```
+
+See [the first measurements](../../docs/core-212.md) for scope and limitations.
+
+## Scaling and repeatability
+
+Run `python tools/benchmarks/bench_scale.py --json scale.json` to validate 1k, 10k
+and 100k items with independent traced allocation and process memory measurements.
+Use `bench_hot_paths.py` for repeated embedded calls and `run_runtime_benchmarks.py`
+for new processes. The v2.12 source plan cache is cleared before timing scripts
+in `bench_core.py`. [Protocol and results](../../docs/core-212.md).

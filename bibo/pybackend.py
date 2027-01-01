@@ -30,6 +30,7 @@ if False:  # pragma: no cover - imports for type checkers only
     from typing import Any
 
 from . import ast_nodes as ast
+from .bindings import scope_names
 from .errors import BiboError, BiboErrorValue, BiboRuntimeError
 from .lexer import Lexer
 from .parser import Parser
@@ -252,7 +253,16 @@ def _assigns_name(statements: list[ast.Node], name: str) -> bool:
     return False
 
 
+USE_SHARED_BINDINGS = True
+
+
 def collect_scope_names(statements: list[ast.Node]) -> list[str]:
+    if USE_SHARED_BINDINGS:
+        return scope_names(statements)
+    return _legacy_scope_names(statements)
+
+
+def _legacy_scope_names(statements: list[ast.Node]) -> list[str]:
     """Every name assigned in this scope, in first-seen order.
 
     This mirrors what makes a name local inside a Bibo function: plain and
@@ -1000,8 +1010,13 @@ def infer_scope_types(
     for name in params:
         if name in own:
             types[name] = _TYPE_TOP
+    # Only literal list assignments can pass _ListUseScanner. Filter from
+    # the type event stream, including branches, before scanning for escapes.
+    events = _scope_type_events(statements, own, range_allowed)
+    possible = {name for name, kind, payload in events
+                if kind == "expr" and isinstance(payload[0], ast.ListLit)}
     list_candidates: dict[str, list[tuple[str, tuple]]] = {}
-    for name in own:
+    for name in possible:
         scanner = _ListUseScanner(name)
         scanner.scan_block(statements, frozenset())
         # An int list also needs every list literal to be long enough for the
@@ -1013,7 +1028,8 @@ def infer_scope_types(
             and min(scanner.lengths) > scanner.max_index
         ):
             list_candidates[name] = scanner.writes
-    events = _scope_type_events(statements, own, range_allowed, list_candidates)
+    if list_candidates:
+        events = _scope_type_events(statements, own, range_allowed, list_candidates)
     allowed = set(types)
     for _ in range(len(own) + 2):
         changed = False
@@ -1357,7 +1373,7 @@ class GeneratedCode:
 # Bytecode cache for imported Bibo modules. The key covers the source text,
 # the Bibo version, the Python version/cache tag and this schema number; bump
 # the schema whenever code generation changes so old cache files are ignored.
-_MODULE_CACHE_SCHEMA = 4
+_MODULE_CACHE_SCHEMA = 6
 _MODULE_CACHE_LIMIT = 512
 
 
@@ -1864,11 +1880,15 @@ class PythonCodeGen:
         if isinstance(target, ast.Var):
             python_name = py_identifier(target.name)
             if not _contains_call(node.value):
+                self.note_var(target)
                 value = self.compile_pure(node.value)
-                self.emit(
-                    f"{python_name} = {helper(_HELPERS[op])}({python_name}, {value}, {line}, {col})",
-                    line, col,
-                )
+                # Reuse the binary expression guards. Indexed writes and
+                # effectful right sides still use the single-evaluation path.
+                if op in ("+", "-", "*"):
+                    expression = self.int_fast_binop(op, target, node.value, python_name, value, line, col)
+                else:
+                    expression = f"{helper(_HELPERS[op])}({python_name}, {value}, {line}, {col})"
+                self.emit(f"{python_name} = {expression}", line, col)
                 return
             # The left side is read before the right side runs.
             old = self.lock_value(python_name, target)
@@ -2700,20 +2720,25 @@ class PythonCodeGen:
         line, col = node.line, node.col
         arguments = list(node.args)
         if name == "append" and len(arguments) == 2:
-            parts = self.compile_ordered_children(arguments, line, col)
+            collection = self.compile_expr(arguments[0])
             target = self.new_temp()
-            self.emit(f"{target} = {parts[0]}", arguments[0].line, arguments[0].col)
+            self.emit(f"{target} = {collection}", arguments[0].line, arguments[0].col)
+            value = self.compile_expr(arguments[1])
+            value_vars = self.pending_vars.copy()
+            self.pending_vars.clear()
             result = self.new_temp()
             self.emit(f"if {helper('type')}({target}) is {helper('list')}:", line, col)
             self.indent += 1
-            self.emit(f"{target}.append({parts[1]})", line, col)
+            self.pending_vars.update(value_vars)
+            self.emit(f"{target}.append({value})", line, col)
             self.emit(f"{result} = None", line, col)
             self.indent -= 1
             self.emit("else:", line, col)
             self.indent += 1
+            self.pending_vars.update(value_vars)
             self.emit(
                 f"{result} = {helper('call')}({helper('engine')}, {py_identifier('append')}, "
-                f"({target}, {parts[1]}), 'append', {line}, {col})",
+                f"({target}, {value}), 'append', {line}, {col})",
                 line, col,
             )
             self.indent -= 1
@@ -2743,7 +2768,6 @@ class PythonCodeGen:
             if kind not in ("list", "intlist", "str", "dict"):
                 return None
             value = self.compile_expr(arguments[0])
-            self.pending_vars.clear()
             result = self.new_temp()
             self.emit(f"{result} = {helper('len')}({value})", line, col)
             self.temp_kinds[result] = "int"
@@ -2754,7 +2778,6 @@ class PythonCodeGen:
                 return self.compile_expr(arguments[0])
             if kind == "int":
                 value = self.compile_expr(arguments[0])
-                self.pending_vars.clear()
                 result = self.new_temp()
                 self.emit(f"{result} = {helper('text')}({value})", line, col)
                 self.temp_kinds[result] = "str"
@@ -2762,7 +2785,6 @@ class PythonCodeGen:
             return None
         if name == "type" and len(arguments) == 1:
             value = self.compile_expr(arguments[0])
-            self.pending_vars.clear()
             result = self.new_temp()
             self.emit(f"{result} = {helper('type_name')}({value})", line, col)
             self.temp_kinds[result] = "str"
@@ -2796,13 +2818,17 @@ class PythonCodeGen:
                 # needed at all.
                 self.emit(f"{tmp} = {callee_name}({', '.join(args)})", line, col)
                 return tmp
+            argument_vars = self.pending_vars.copy()
+            self.pending_vars.clear()
             arg_tuple = "(" + ", ".join(args) + ("," if len(args) == 1 else "") + ")"
             self.emit(f"if {helper('engine')}.depth < {MAX_CALL_DEPTH}:", line, col)
             self.indent += 1
+            self.pending_vars.update(argument_vars)
             self.emit(f"{tmp} = {callee_name}({', '.join(args)})", line, col)
             self.indent -= 1
             self.emit("else:", line, col)
             self.indent += 1
+            self.pending_vars.update(argument_vars)
             self.emit(
                 f"{tmp} = {helper('call')}({helper('engine')}, {callee_name}, {arg_tuple}, "
                 f"{label!r}, {line}, {col})",
@@ -2839,9 +2865,6 @@ class PythonCodeGen:
         label_text = repr(label) if label is not None else "None"
         tmp = self.new_temp()
         if self.loop_depth == 0 and not self_recursive:
-            # Match the inline prologue: NameError in an argument is reported
-            # at the call site, not at the argument's column.
-            self.pending_vars.clear()
             self.emit(
                 f"{tmp} = {helper('call_direct')}({helper('engine')}, {callee}, "
                 f"{arg_tuple}, {label_text}, {line}, {col})",
@@ -2856,6 +2879,10 @@ class PythonCodeGen:
         # raised inside the function body, so the fallback handles it without
         # running user code twice. Builtins, non-functions and very deep
         # recursion also use the shared helper for Bibo's error messages.
+        # Branch scaffolding consumes pending_vars before Python evaluates
+        # the arguments. Attach their locations to each actual call instead.
+        argument_vars = self.pending_vars.copy()
+        self.pending_vars.clear()
         fast_condition = f"{helper('type')}({callee}) is {helper('PyFunction')}"
         direct_args = ", ".join(args)
         fallback = (
@@ -2870,11 +2897,13 @@ class PythonCodeGen:
             self.emit(f"if {depth} <= {MAX_CALL_DEPTH}:", line, col)
             self.indent += 1
             self.emit(f"{helper('engine')}.depth = {depth}", line, col)
+            self.pending_vars.update(argument_vars)
             self.emit(f"{tmp} = {body_name}({direct_args})", line, col)
             self.emit(f"{helper('engine')}.depth = {depth} - 1", line, col)
             self.indent -= 1
             self.emit("else:", line, col)
             self.indent += 1
+            self.pending_vars.update(argument_vars)
             self.emit(
                 f"{tmp} = {helper('call')}({helper('engine')}, {body_name}, {arg_tuple}, "
                 f"{label_text}, {line}, {col})",
@@ -2890,6 +2919,7 @@ class PythonCodeGen:
         self.emit(f"{helper('engine')}.depth = {depth}", line, col)
         self.emit("try:", line, col)
         self.indent += 1
+        self.pending_vars.update(argument_vars)
         self.emit(f"{tmp} = {callee}({direct_args})", line, col)
         self.indent -= 1
         self.emit(f"except {helper('TypeError')} as {error}:", line, col)
@@ -2897,6 +2927,7 @@ class PythonCodeGen:
         self.emit(f"if {error}.__traceback__.tb_next is None:", line, col)
         self.indent += 1
         self.emit(f"{helper('engine')}.depth = {depth} - 1", line, col)
+        self.pending_vars.update(argument_vars)
         self.emit(fallback, line, col)
         self.indent -= 1
         self.emit("else:", line, col)
@@ -2912,11 +2943,13 @@ class PythonCodeGen:
         self.indent -= 1
         self.emit("else:", line, col)
         self.indent += 1
+        self.pending_vars.update(argument_vars)
         self.emit(fallback, line, col)
         self.indent -= 1
         self.indent -= 1
         self.emit("else:", line, col)
         self.indent += 1
+        self.pending_vars.update(argument_vars)
         self.emit(fallback, line, col)
         self.indent -= 1
         return tmp
@@ -3149,7 +3182,7 @@ class PyBackend:
     ) -> ModuleInfo:
         self._info_counter += 1
         pyfile = f"<bibo:{self._info_counter}>"
-        visible = tuple(dict.fromkeys(list(self.builtins) + generated.global_names))
+        visible = tuple(dict.fromkeys(list(self.builtins) + ["args"] + generated.global_names))
         info = ModuleInfo(
             pyfile, bibo_filename, source, is_main, generated.line_map,
             generated.global_names, visible,
@@ -3291,6 +3324,23 @@ class PyBackend:
             tb = tb.tb_next
         return frames
 
+    @staticmethod
+    def _bound_globals(info: ModuleInfo, tb: 'Any') -> list[str]:
+        """Offer suggestions only for names already bound at the failing instruction."""
+        namespace = {}
+        main_locals = {}
+        while tb is not None:
+            frame = tb.tb_frame
+            if frame.f_code.co_filename == info.pyfile:
+                namespace = frame.f_globals
+                if frame.f_code.co_name == helper("main"):
+                    main_locals = frame.f_locals
+            tb = tb.tb_next
+        return [
+            name for name in info.visible_globals
+            if py_identifier(name) in namespace or py_identifier(name) in main_locals
+        ]
+
     def _python_error(self, exc: BaseException) -> BiboRuntimeError:
         frames = self._generated_frames(exc.__traceback__)
         line, col = 1, 1
@@ -3320,13 +3370,13 @@ class PyBackend:
                     and record.is_top
                 )
                 if record is not None and record.kind == "call_global" and variable is None:
-                    message = undefined_function_message(name, info.visible_globals)
+                    message = undefined_function_message(name, self._bound_globals(info, exc.__traceback__))
                 elif (isinstance(exc, UnboundLocalError) or "free variable" in raw) and not top_level_unbound:
                     message = (
                         f"Variable '{name}' is not defined yet. Assign it before reading it."
                     )
                 else:
-                    message = undefined_variable_message(name, info.visible_globals)
+                    message = undefined_variable_message(name, self._bound_globals(info, exc.__traceback__))
         error = BiboRuntimeError(message, line, col)
         if frames:
             self._apply_error_context(error, frames)

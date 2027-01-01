@@ -88,13 +88,13 @@ Nice to meet you, Ada!</pre>
     <div class="wrap">
         <div class="section-head">
             <h2>Speed &amp; ease</h2>
-            <p>Benchmarks run in fresh processes with startup included through the bibo launcher. The fast backend is {{ best_speedup_s }}x faster than v0.6.0 on the best benchmark ({{ best_benchmark }}) and runs in {{ best_ratio_s }} to {{ worst_ratio_s }} times CPython's time across the suite. CPython still has the larger ecosystem and is often faster on other programs.</p>
+            <p>Explore v{{ version }} results from {{ tests }} tests and the new benchmarks for GUIs, games, routing and text. <a href="comparisons.html#libraries">Results and raw data</a></p>
         </div>
         <div class="compare-grid">
             <div class="compare-card">
                 <h3>Speed</h3>
-                <p class="big-number">{{ best_speedup_s }}x <small>faster than v0.6.0 on {{ best_benchmark }} (best benchmark)</small></p>
-                <p>Fast backend: fib(25) {{ fib.v09_s }} s vs CPython {{ fib.cpython_s }} s. Launcher startup: {{ startup.v09_s }} s vs {{ startup.cpython_s }} s. <a href="comparisons.html">Full table</a></p>
+                <p class="big-number">{{ startup.fast_s }} s <small>median startup, five fresh processes</small></p>
+                <p>Fast backend: fib(25) {{ fib.fast_s }} s vs CPython {{ fib.cpython_s }} s. Launcher startup: {{ startup.fast_s }} s vs {{ startup.cpython_s }} s. <a href="comparisons.html">Full table</a></p>
             </div>
             <div class="compare-card">
                 <h3>Ease</h3>
@@ -103,11 +103,11 @@ Nice to meet you, Ada!</pre>
             </div>
         </div>
         <div class="table-wrap mt-2">
-            <table>
-                <thead><tr><th>Benchmark</th><th class="num">v0.6.0 VM</th><th class="num">Bibo (Python)</th><th class="num">CPython 3.11</th><th class="num">Faster than v0.6</th><th class="num">time vs CPython</th></tr></thead>
+            <table class="timings">
+                <thead><tr><th>Benchmark</th><th class="num">v2.11.0 (Python)</th><th class="num">Bibo (Python)</th><th class="num">CPython 3.11</th><th class="num">Old / new</th><th class="num">time vs CPython</th></tr></thead>
                 <tbody>
 {% for row in quick_rows %}
-                    <tr><td>{{ row.display }}</td><td class="num">{{ row.v06_s }} s</td><td class="num"><strong>{{ row.v09_s }} s</strong></td><td class="num">{{ row.cpython_s }} s</td><td class="num"><strong>{{ row.speedup_s }}x</strong></td><td class="num">{{ row.ratio_s }}x {{ row.ratio_note }}</td></tr>
+                    <tr><td data-title="Benchmark">{{ row.display }}</td><td data-title="v2.11.0 (Python)" class="num">{{ row.baseline_s }} s</td><td data-title="Bibo (Python)" class="num"><strong>{{ row.fast_s }} s</strong></td><td data-title="CPython 3.11" class="num">{{ row.cpython_s }} s</td><td data-title="Old / new" class="num"><strong>{{ row.speedup_s }}x</strong></td><td data-title="time vs CPython" class="num">{{ row.ratio_s }}x {{ row.ratio_note }}</td></tr>
 {% endfor %}
                 </tbody>
             </table>
@@ -131,7 +131,7 @@ Nice to meet you, Ada!</pre>
         </div>
         <div class="button-row mt-2">
             <a class="button" href="{{ latest_download }}/BiboSetup.exe" rel="noopener">Download BiboSetup.exe</a>
-            <a class="button secondary" href="{{ latest_download }}/{{ vsix_name }}" rel="noopener">VS Code extension</a>
+            <a class="button secondary" href="{{ releases }}/latest" title="{{ vsix_name }}" rel="noopener">VS Code extension</a>
             <a class="button secondary" href="{{ releases }}/latest" rel="noopener">Release page</a>
             <a class="button secondary" href="timeline.html">All releases</a>
         </div>

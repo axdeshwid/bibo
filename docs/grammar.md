@@ -1,6 +1,6 @@
 # Bibo grammar overview
 
-This is a compact reference for the syntax accepted by Bibo 2.2.0. It describes the shape of the language, not every semantic rule; the full guide is in [`language.md`](language.md). Keywords are reserved and cannot be used as names; `raise` is a soft keyword so old programs can still use it as a name.
+This is a compact reference for the syntax of the Bibo development tree after 2.11.0. It describes the shape of the language, not every semantic rule; the full guide is in [`language.md`](language.md). Keywords are reserved and cannot be used as names; `raise` is a soft keyword so old programs can still use it as a name.
 
 ## Program structure
 
@@ -9,7 +9,7 @@ program        = { statement } ;
 statement      = simple_statement | compound_statement ;
 ```
 
-Newlines separate statements. A statement can continue on the next line after an operator, inside brackets `( )` or `[ ]`, or inside a map literal `{ }` when it is an expression. Blocks always use braces.
+Newlines or semicolons separate statements. A statement can continue on the next line after an operator, inside brackets `( )` or `[ ]`, or inside a map literal `{ }` when it is an expression. Blocks always use braces.
 
 ## Statements
 
@@ -21,21 +21,25 @@ simple_statement =
   | expression
   | "return" [ expression ]
   | "break" | "continue"
-  | "import" module_name [ "as" identifier ]
+  | "raise" expression
+  | "import" module_item { "," module_item }
   | "from" module_name "import" name_list ;
 
 compound_statement =
-    block
-  | if_statement
+    if_statement
   | while_statement
   | for_statement
   | function_definition
   | try_statement ;
 
+module_name      = identifier { "." identifier } ;
+module_item      = module_name [ "as" identifier ] ;
+member_item      = identifier [ "as" identifier ] ;
+name_list        = member_item { "," member_item } ;
 block            = "{" { statement } "}" ;
 if_statement     = "if" expression block { "elif" expression block } [ "else" block ] ;
 while_statement  = "while" expression block ;
-for_statement    = "for" target "in" expression block ;
+for_statement    = "for" identifier "in" expression block ;
 function_definition = "fn" identifier "(" [ parameters ] ")" block ;
 parameters       = parameter { "," parameter } [ "," ] ;
 parameter        = identifier [ "=" expression ] ;
@@ -44,17 +48,19 @@ try_statement    = "try" block
                    [ "finally" block ] ;
 ```
 
-A `try` needs at least a `catch` or a `finally`. `elif` and `else` are also accepted in the `else if` spelling used by older examples.
+A `try` needs at least a `catch` or a `finally`. The older spelling `else if` is accepted for `elif`.
 
 ## Targets and assignment
 
 ```
-target           = identifier | index_target | unpack_target ;
-index_target     = target "[" expression "]" ;
-unpack_target    = identifier { "," identifier } ;
+assignment       = (identifier | unpack_target) "=" expression ;
+index_assignment = index_target "=" expression ;
+augmented_assignment = (identifier | index_target) augmented_op expression ;
+index_target     = postfix "[" expression "]" ;
+unpack_target    = identifier "," identifier { "," identifier } ;
 ```
 
-Assignments are statements, not expressions. `x = y = 1` is not valid. Augmented assignments include `+=`, `-=`, `*=`, `/=`, `%=`, `**=`, `&=`, `|=`, `^=`, `<<=` and `>>=`. Slice and index assignment use `target[start:end:step] = value` for lists and `target[index] = value` for lists and maps.
+Assignments are statements, not expressions. `x = y = 1` is not valid. Augmented assignments include `+=`, `-=`, `*=`, `/=`, `%=`, `**=`, `&=`, `|=`, `^=`, `<<=` and `>>=`. Use `target[index] = value` for lists and maps. Slicing is read-only. The loop target is one identifier. The development version adds `**=` to the operators accepted by 2.11.0.
 
 ## Expressions
 
@@ -73,7 +79,7 @@ bit_and          = shift { "&" shift } ;
 shift            = additive { ( "<<" | ">>" ) additive } ;
 additive         = multiplicative { ( "+" | "-" ) multiplicative } ;
 multiplicative   = unary { ( "*" | "/" | "%" ) unary } ;
-unary            = ( "-" | "+" | "~" | "not" ) unary | power ;
+unary            = ( "-" | "~" ) unary | power ;
 power            = postfix [ "**" unary ] ;
 postfix          = primary { call | index | member } ;
 call             = "(" [ arguments ] ")" ;
@@ -99,7 +105,7 @@ Maps use string keys and `:` between key and value. An empty `{}` is an empty ma
 
 ## Errors
 
-Syntax errors report the file, line, column and source line before the program runs. Runtime errors include a call trace across Bibo frames. `try` / `catch` catches runtime errors as a message string; `finally` runs on every exit. Use `error(message)` to raise a new runtime error. `exit(code)` ends the process with an exit code.
+Syntax errors report the file, line, column and source line before the program runs. Runtime errors include a call trace across Bibo frames. `try` / `catch` binds a string-compatible error value with `kind`, `message`, `line`, `col` and `trace`; `finally` runs on every exit. Use `error(message)` to raise a new runtime error. `exit(code)` ends the process with an exit code.
 
 ## Compatibility notes
 

@@ -43,6 +43,9 @@ EXPECTED_FILES = [
     "docs/language.md",
     "docs/tr/dil-rehberi.md",
     "docs/versioning.md",
+    "tools/benchmarks/bench_libraries.py",
+    "examples/libraries/court.bibo",
+    "examples/libraries/routes.bibo",
     "docs/tr/surumlendirme.md",
     "docs/grammar.md",
     "docs/getting-started.md",
@@ -80,6 +83,15 @@ EXPECTED_FILES = [
     "docs/website/templates/tr/release-v2.10.0.html",
     "docs/website/assets/release-v2.10.0-card.png",
     "docs/github/release-v2.11.0-tr.md",
+    "docs/github/release-v2.12.0-tr.md",
+    "docs/core-212.md",
+    "docs/language-roadmap.md",
+    "docs/tr/dil-yol-haritasi.md",
+    "tools/benchmarks/bench_scale.py",
+    "tools/benchmarks/results/v2.12.0-windows.json",
+    "bibo/bindings.py",
+    "bibo/embedded.py",
+    "tests/test_v212_core.py",
     "docs/website/templates/release-v2.11.0.html",
     "docs/website/templates/tr/release-v2.11.0.html",
     "docs/website/assets/release-v2.11.0-card.png",
@@ -326,7 +338,7 @@ def main(argv: list[str] | None = None) -> int:
     match = re.search(r"yaklaşık ([\d.]+) satır", read("README.tr.md"))
     check.ok(match is not None and int(match.group(1).replace(".", "")) == rounded, f"README.tr.md Python line count is about {rounded}")
     check.ok(
-        len(py_files) == 38 and "thirty-eight small Python files" in readme and "otuz sekiz küçük Python dosyası" in read("README.tr.md"),
+        len(py_files) == 40 and "forty small Python files" in readme and "kırk küçük Python dosyası" in read("README.tr.md"),
         f"READMEs name the {len(py_files)} core Python files correctly",
         f"bibo/*.py={len(py_files)}",
     )
@@ -338,15 +350,32 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     print("\nBenchmark tables")
-    fast = json.loads(read("tools/benchmarks/results/v1.0.0-python.json"))["results"]
-    virtual = json.loads(read("tools/benchmarks/results/v1.0.0-vm.json"))["results"]
+    prefix = f"tools/benchmarks/results/v{version}-"
+    snapshots = {}
+    for engine in ("python", "vm", "libraries"):
+        report = json.loads(read(prefix + engine + ".json"))
+        expected_backend = "vm" if engine == "vm" else "python"
+        check.ok(report["version"] == version and report["backend"] == expected_backend
+                 and report["repeats"] >= 5 and report["warmups"] >= 1, f"{engine} measurements match v{version}")
+        snapshots[engine] = report["results"]
+    fast, virtual = snapshots["python"], snapshots["vm"]
+    check.ok(len(fast) >= 9 and [r["label"] for r in fast] == [r["label"] for r in virtual], "Both engines cover the same workloads")
+    paired = json.loads(read(prefix + "paired.json"))
+    check.ok(paired["versions"][-1] == version and len(paired["results"]) == len(fast) - 1, "Paired runs match release")
+    runtime = json.loads(read(prefix + "runtime-windows.json"))
+    check.ok(all(runtime.get(k) for k in ("web", "memory", "template", "sqlite")), "Runtime measurements present")
+    for lang in ("", "tr/"):
+        check.ok((ROOT / f"docs/website/templates/{lang}release-v{version}.html").is_file(), f"Blog template {lang}v{version}")
+    for name, record in snapshots["libraries"].items():
+        check.ok(len(record["samples_ms"]) >= 5 and record["median_ms"] > 0
+                 and f"{record['median_ms']:.3f}" in readme, f"Current library benchmark for {name}")
     benchmarks_readme = read("tools/benchmarks/README.md")
     comparisons = read("docs/comparisons.md")
     turkish = read("docs/tr/karsilastirma.md")
     readme_tr = read("README.tr.md")
     for item in fast:
-        bibo = item["bibo"]["best"]
-        cpython = item["cpython"]["best"]
+        bibo = item["bibo"]["median"]
+        cpython = item["cpython"]["median"]
         bibo_text = f"{bibo:.3f}"
         cpython_text = f"{cpython:.3f}"
         row = next((value for value in virtual if value["label"] == item["label"]), None)
@@ -354,7 +383,7 @@ def main(argv: list[str] | None = None) -> int:
         check.ok(bibo_text in readme and bibo_text.replace(".", ",") in readme_tr, f"READMEs have current fast time for {item['label']}")
         check.ok(bibo_text in comparisons and bibo_text.replace(".", ",") in turkish, f"comparison pages have current fast time for {item['label']}")
         if row is not None:
-            check.ok(f"{row['bibo']['best']:.3f}" in benchmarks_readme and f"{row['bibo']['best']:.3f}" in readme, f"current VM time for {item['label']}")
+            check.ok(f"{row['bibo']['median']:.3f}" in benchmarks_readme and f"{row['bibo']['median']:.3f}" in readme, f"current VM time for {item['label']}")
 
     print("\nDocumented examples")
     for doc, label in [("docs/examples.md", "English examples"), ("docs/tr/examples.md", "Turkish examples")]:

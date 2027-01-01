@@ -66,6 +66,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
+      - name: Check Bibo scope bindings
+        run: python tools/check_bindings.py
       - name: Run corpus and generated fuzz cases
         run: python tools/fuzz.py --iterations 120 --seed ${{ github.run_number }}
 

@@ -1,6 +1,6 @@
 # Bibo dil rehberi
 
-Bu dosya Bibo dil rehberinin tamam?d?r: de?erler, i?lemler, d?ng?ler, listeler, map'ler, k?meler, metinler, fonksiyonlar, closure'lar, mod?ller, standart k?t?phane, web uygulamalar?, REPL, hatalar ve g?ncel s?n?rlar. K?sa bir tur i?in [getting-started.md](getting-started.md) rehberine bakabilirsin; ?ngilizce s?r?m [docs/language.md](../language.md) dosyas?nda.
+Bu rehberde Bibo'nun değer türlerini, işlemlerini ve döngülerini örneklerle öğrenebilirsin. Listeler, map'ler, kümeler, metinler, fonksiyonlar, closure'lar ve modüllerin ardından standart kütüphane, web uygulamaları, REPL, hatalar ve dilin sınırları ele alınıyor. İlk programını yazmak için [başlangıç rehberine](getting-started.md) bakabilirsin. [İngilizce dil rehberi](../language.md) de mevcut.
 
 ### Yorumlar
 
@@ -59,7 +59,7 @@ Hazır fonksiyonlar ve `fn` ile tanımladığın fonksiyonlar sıradan birer de�
 | 11 | `not` | mantıksal değil |
 | 12 | `and` | mantıksal ve (kısa devre) |
 | 13 | `or` | mantıksal veya (kısa devre) |
-| 14 | `=`, `+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `|=`, `^=`, `<<=`, `>>=` | atama (ifade değil, ayrı bir deyimdir) |
+| 14 | `=`, `+=`, `-=`, `*=`, `/=`, `%=`, `**=`, `&=`, `|=`, `^=`, `<<=`, `>>=` | atama (ifade değil, ayrı bir deyimdir) |
 
 Notlar:
 
@@ -67,8 +67,9 @@ Notlar:
 - **Kuvvet:** `2 ** 10` → `1024`. `**` tekli eksiden daha sıkı bağlar: `-2 ** 2` → `-4`, `(-2) ** 2` → `4`. Negatif üs ondalıklı sonuç verir (`2 ** -1` → `0.5`). `(-1) ** 0.5` hata verir, çünkü sonuç gerçek bir sayı değildir.
 - `//` Bibo'da yorum başlatır (`7 // 2` sadece bir yorum satırıdır). Aşağı yuvarlanan tam sayı bölmesi için `math.idiv(7, 2)` kullan.
 - **Zincirleme karşılaştırma:** `0 <= x < 10` demek `0 <= x and x < 10` demektir; ama `x` yalnızca bir kez hesaplanır. Sonraki terimler yalnızca o ana kadarki karşılaştırmalar doğruyken hesaplanır. `in` ve `not in` dahil her karşılaştırma zincirlenebilir: `0 < count in [1, 2, 3]`.
-- **`in` ve `not in`:** `2 in [1, 2, 3]` liste elemanlarını `==` ile aynı eşitlik kurallarıyla arar; `"bi" in "bibo"` metin içinde parça arar (sol taraf metin olmalıdır); `"name" in user` map anahtarlarına bakar; `2 in {1, 2}` küme elemanlarını arar. Sağ taraf liste, metin, map ya da küme olmalıdır; diğer değerler hata verir.
-- **Birleşik atama:** `total += 1`, `total = total + 1` demenin kısasıdır. `-=`, `*=`, `/=`, `%=` ve bit düzeyi `&=`, `|=`, `^=`, `<<=`, `>>=` aynı şekilde çalışır; değişkenlerde, liste elemanlarında ve map girdilerinde kullanılabilir (`items[0] += 5`, `user["age"] += 1`). Eleman için liste ya da map ve indeks yalnızca bir kez hesaplanır. `items += [4]` yeni bir liste oluşturur (`items = items + [4]` gibi), bu yüzden eski listeye işaret eden başka değişkenler değişmez.
+- **`in` ve `not in`:** `2 in [1, 2, 3]` liste elemanlarını `==` ile aynı eşitlik kurallarıyla arar; `"bi" in "bibo"` metin içinde parça arar (sol taraf metin olmalıdır); `"name" in user` map anahtarlarına bakar; `2 in {1, 2}` küme elemanlarını arar. Sağ taraf liste, metin, map, küme veya tembel aralık olabilir.
+- **Birleşik atama:** `total += 1`, `total = total + 1` demenin kısasıdır. `-=`, `*=`, `/=`, `%=`, `**=` ve bit düzeyi `&=`, `|=`, `^=`, `<<=`, `>>=` aynı şekilde çalışır; değişkenlerde, liste elemanlarında ve map girdilerinde kullanılabilir (`items[0] += 5`, `user["age"] += 1`). Eleman için liste ya da map ve indeks yalnızca bir kez hesaplanır. `items += [4]` yeni bir liste oluşturur (`items = items + [4]` gibi), bu yüzden eski listeye işaret eden başka değişkenler değişmez.
+- Geliştirme sürümünde (v2.11.0 sonrası) `x **= 3` ifadesi `x = x ** 3` ile aynı sonucu verir. `liste[i] **= 2` hedefi ve indeksi bir kez hesaplar. İşlem başarısız olursa atama yapılmaz.
 - `and` ve `or` kısa devre yapar ve Python'daki gibi bir operandını döndürür: `print(0 or 5)` → `5`, `print("a" and 2)` → `2`. Sağ taraf yalnızca gerektiğinde hesaplanır. `not` her zaman `true` ya da `false` döndürür.
 - Her değer koşul olarak kullanılabilir. `false`, `null`, `0`, `0.0`, `""`, `[]`, `{}` ve `set()` yanlıştır; diğer bütün değerler doğrudur. Yani `if items { ... }` listesi boş değilken, `if user { ... }` map'in anahtarları varken çalışır.
 - `==` değerleri karşılaştırır. Farklı türdeki değerler asla eşit değildir (`1 == "1"` → `false`, `1 == true` → `false`). Listeler aynı elemanlara aynı sırada sahipse eşittir. Map'ler aynı anahtarlara ve eşit değerlere sahipse (sıra fark etmez) eşittir. Kümeler aynı elemanlara sahipse (sıra fark etmez) eşittir. Fonksiyonlar yalnızca aynı fonksiyonsa eşittir.
@@ -613,7 +614,7 @@ print(text.lines("a\nb\n"))              # ["a", "b"]
 | `index_of(liste, deger)` | İlk `deger`in konumu, listede yoksa `-1` |
 | `reverse(liste)` | Elemanları ters sırada olan yeni bir liste |
 | `slice(liste, bas, son)` | `bas`tan başlayıp `son`a kadar (son dahil değil) yeni bir liste; negatif konumlar sondan sayar |
-| `sort(liste)` | Küçükten büyüğe sıralı yeni bir liste; asıl liste değişmez. Tüm elemanlar sayı ya da tümü metin olmalı |
+| `sort(liste)` | Geliştirme sürümünde kararlı doğal birleştirmeli sıralama ile küçükten büyüğe sıralı yeni bir liste, asıl liste değişmez. Tüm elemanlar sayı ya da tümü metin olmalı |
 | `unique(liste)` | Her değerden bir kez, ilk görüldüğü sırayla yeni bir liste |
 | `map(liste, fonk)` | Her eleman için `fonk(eleman)` değerlerinden yeni bir liste |
 | `filter(liste, fonk)` | `fonk(eleman)` doğru olan elemanlardan yeni bir liste |
@@ -780,7 +781,7 @@ print(sqlite.query(db, "SELECT id, title FROM notes"))   # [{"id": 1, "title": "
 sqlite.close(db)
 ```
 
-Bibo'nun web tarzı Python çerçevelerinden bilerek farklı: sınıf ve dekoratör yok, yalnızca rota map'leri ve sıradan fonksiyonlar var. Handler içindeki hatalar sunucuyu durdurmaz, `500` yanıtına döner; özel 500 sayfası yoksa istemci yalnızca `500 - Internal server error` görür. Sunucu varsayılan olarak tek iş parçacıklıdır (isteğe bağlı `threaded = true` kipi bile handler çağrılarını sıraya sokar); öğrenme, yerel araçlar ve prototipler içindir, üretim için değildir. Python ile yan yana karşılaştırma için [`karsilastirma.md`](karsilastirma.md) ve [`comparisons.md`](../comparisons.md) sayfalarına bak.
+Bibo'nun web tarzı Python çerçevelerinden bilerek farklı: sınıf ve dekoratör yok, yalnızca rota map'leri ve sıradan fonksiyonlar var. Handler içindeki hatalar sunucuyu durdurmaz, `500` yanıtına döner; özel 500 sayfası yoksa istemci yalnızca `500 - Internal server error` görür. Varsayılan kip istekleri sırayla işler. Eşzamanlı çalıştırma seçenekleri için [web rehberine](web.md) bak. Python ile yan yana karşılaştırma için [`karsilastirma.md`](karsilastirma.md) ve [`comparisons.md`](../comparisons.md) sayfalarına bak.
 
 ### Hazır fonksiyonlar
 
@@ -947,7 +948,7 @@ Hata mesajları dilin hedef kitlesi uluslararası olduğu için İngilizcedir.
 - Anahtar kelimeli argüman, isimsiz fonksiyon (`fn(x) { ... }`) ya da lambda yoktur.
 - Varsayılan parametre değerleri tanım anında bir kez hesaplanır. Varsayılan olarak kullanılan liste ya da map tüm çağrılar tarafından paylaşılır (Python'daki gibi).
 - `global` veya `nonlocal` yok: bir fonksiyon dıştaki değişkene atama yapamaz. Yeni değeri `return` ile döndür. Fonksiyon içinde atanan bir isim tüm çağrı boyunca yereldir; bu yüzden yerel değişkeni atadıktan sonra oku.
-- Sınıf ya da nesne yoktur. Yalnızca modüllerin ve yakalanmış hata değerlerinin üyeleri vardır; yalnızca liste, metin ve map'ler indekslenebilir.
+- Sınıf ya da nesne yoktur. Yalnızca modüllerin ve yakalanmış hata değerlerinin üyeleri vardır; liste, metin, map ve `lazy_range` değerleri indekslenebilir.
 - Paket klasörleri ve noktalı import'lar (`import pkg.mod`, `from pkg.mod import ad`) çalışır; ancak `from x import *` desteklenmiyor ve döngüsel içe aktarma yasak. Paket alt modülleri doğrudan `pkg/mod.bibo` ya da `pkg/mod/__init__.bibo` dosyasından yüklenir; `pkg/__init__.bibo` yalnızca `pkg` kendisi içe aktarıldığında çalışır.
 - Standart kütüphane isimleri (`files`, `json`, `lists`, `maps`, `math`, `random`, `sqlite`, `text`, `time`, `web`) ayrılmıştır; aynı adlı bir yerel dosya bunların yerini alamaz.
 - İçe aktarılan modül dosyaları yalnızca standart kütüphanede ve program klasöründe (oradaki paket klasörleri dahil) aranır.
@@ -958,7 +959,7 @@ Hata mesajları dilin hedef kitlesi uluslararası olduğu için İngilizcedir.
 - Özyineleme korumalıdır; sonsuz özyineleme temiz bir hata verir. İki motor da 1.000 iç içe çağrıda durur ve aynı Bibo hatasını bildirir.
 - `python -m bibo` yedeği Python'un `runpy` başlangıç yükünü ekler; en hızlı başlangıç için `bibo` / `bibo.cmd` ya da `python -S bibo/launcher.py` kullan.
 - Hızlı arka uç yalnızca program çalıştırmada ve `run()` çağrısında varsayılandır. Etkileşimli REPL hâlâ referans VM'i kullanır.
-- `web` modülü yerel bir geliştirme sunucusudur (varsayılan olarak tek iş parçacıklı, yerel test için isteğe bağlı threaded kip). HTTPS, WSGI/ASGI, ters vekil desteği ve süreç yöneticisi yoktur. Herkese açık site için üretim çerçevesi ve sunucusu kullan.
+- `web.serve` varsayılan olarak yerel HTTP ile çalışır. Seçeneklerle TLS, paralel istek işleme ve birden çok işçi süreç kullanılabilir. [Web rehberi](web.md) bu ayarları açıklar.
 - Web oturumları var; `web.password_hash` / `web.verify_password` ve CSRF yardımcıları şifre saklama ile formları korumayı kapsar, ancak kullanıcı hesabı sistemi, hız sınırlama ve yönetim paneli yoktur. Oturumlar bir klasörde JSON dosyaları kullanır; en az 32 karakterlik zorunlu bir sır ve sunucu tarafında son kullanma tarihi vardır. `web.random_secret()` kullan, klasörü gizli tut ve HTTPS arkasında `secure = true` ver.
 - Şablonlar bilerek küçüktür: özel filtre, makro, bloklarda `super` ve rastgele fonksiyon çağrısı yoktur. `{% for %}` boş döngüler için `{% else %}` dalını destekler.
 - Yüklenen dosyalar belleğe okunur; `web.max_body_size` gövde ve yüklemeleri sınırlar (varsayılan 2 MB; sınırı kapatmak için `0` ya da `null` ver), virüs taraması yoktur. Tek veritabanı modülü SQLite'tır; ORM veya migration sistemi yoktur.
@@ -966,9 +967,19 @@ Hata mesajları dilin hedef kitlesi uluslararası olduğu için İngilizcedir.
 - Bibo kodu onu çalıştıran kullanıcının izinleriyle çalışır. `files.*` kullanıcının erişebildiği her dosyayı okuyabilir, yazabilir ve silebilir; güvenilmeyen Bibo programlarını yalnızca işletim sistemi düzeyinde sandbox içinde çalıştır. `run()` çağrılarını birden çok iş parçacığından kullanmak test paketiyle desteklenir; her çağrı kendi stdout/stdin nesnelerini kullanmalı ve değiştirilebilir değer paylaşılmamalıdır.
 - `files` metin yardımcıları yalnızca UTF-8 okur ve yazar. Ham baytlar için `read_bytes`/`write_bytes`, yüklenen baytlar için yükleme yardımcılarını, yapılandırılmış veri için SQLite'ı kullan.
 
+## 2.12.0 ile veri gruplama
+
+`lists.chunks(items, 3)` listeyi en fazla üçer elemanlık parçalara ayırır. `lists.group_by(items, key_fn)` metin anahtarlarına göre gruplarken giriş sırasını korur. `maps.merge(base, overrides)` yüzeysel kopya oluşturur ve çakışmada ikinci haritanın değerini alır.
+
 ## v2.11.0 ile bellek ve toplu işlemler
 
 - `lazy_range(start, stop, step)` değişmez bir aralıktır. Sınırlar `range` ile aynıdır. Adım sıfır olamaz. Tekrar dolaşılabilir ve dilimlenebilir.
 - `files.each_line(path, callback)` her UTF-8 satırını sonlandırıcısı olmadan iletir. İşlev `false` döndürünce okuma durur. Sonuç işlenen satır sayısıdır.
 - `numeric.release(a)` diziyi kayıttan çıkarır. Diğer adlar da geçersiz olur.
 - `sqlite.execute_many(db, sql, rows)` bir parametre listeleri listesi alır ve etkilenen satır sayısını döndürür. Hata halinde grup geri alınır. SQLite `OR ROLLBACK` tüm işlemi sonlandırabilir.
+
+## v2.12.0 ile büyük veri
+
+`sqlite.each_row(db, sql, callback, params = [], batch_size = 256)` her satır için yeni bir map verir. 1 ile 4096 arasında tam sayı büyüklüğünde gruplar okur. Yalnızca `false` dönerse durur. Sonuç, son satır dahil iletilen satır sayısıdır. Sıra önemliyse SQL sorguna `ORDER BY` ekle. Hata çağırana iletilir ve imleç kapatılır. Bağlantıyı açan kod `finally` içinde kapatmalıdır. Sonuçların hepsini saklayacaksan `sqlite.query` kullan. [Çalışan örnek](../../examples/stream_rows.bibo).
+
+`lists.unique` ilk görülen değeri tutar. Örneğin `[true, 1, 1.0, 0, false]` girdisinden `[true, 1, 0, false]` çıkar. Sayı, metin, mantıksal değer ve null içeren listelerde ortalama süre doğrusal, ek bellek farklı değer sayısıyla orantılıdır. İç içe değerlerin karşılaştırılması kareli süre alabilir.

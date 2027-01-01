@@ -43,6 +43,8 @@ from .bytecode import (
     ECHO,
     EQ,
     FOR_ITER,
+    FOR_LOCAL,
+    FOR_GLOBAL,
     GET_ITER,
     GET_RANGE_ITER,
     IN,
@@ -391,6 +393,12 @@ class VM:
         finally:
             self._active_code = previous_code
 
+    def _operand_position(self, index: int, operand: int) -> tuple[int, int]:
+        """Resolve a failed lookup inside a fused instruction, including nested calls."""
+        code = self._active_code
+        assert code is not None
+        return code.operand_positions[index][operand]
+
     def _run_loop(
         self,
         code: Code,
@@ -479,7 +487,7 @@ class VM:
                                 raise BiboRuntimeError(
                                     f"Variable '{local_names[data]}' is not defined yet. "
                                     "Assign it before reading it.",
-                                    *positions[ip - 1],
+                                    *self._operand_position(ip - 1, 0),
                                 )
                             args = [value]
                         elif kind == 4:
@@ -488,7 +496,7 @@ class VM:
                             except KeyError:
                                 raise BiboRuntimeError(
                                     undefined_variable_message(data, global_values),
-                                    *positions[ip - 1],
+                                    *self._operand_position(ip - 1, 0),
                                 ) from None
                             args = [value]
                         else:  # kind == 3: the argument is 'local OP constant'
@@ -498,33 +506,57 @@ class VM:
                                 raise BiboRuntimeError(
                                     f"Variable '{local_names[slot]}' is not defined yet. "
                                     "Assign it before reading it.",
-                                    *positions[ip - 1],
+                                    *self._operand_position(ip - 1, 0),
                                 )
                             right = consts[k]
                             if type(left) is int and type(right) is int:
                                 if sub == SUB:
-                                    args = [left - right]
+                                    argument = left - right
                                 elif sub == ADD:
-                                    args = [left + right]
+                                    argument = left + right
                                 elif sub == LT:
-                                    args = [left < right]
+                                    argument = left < right
                                 elif sub == LE:
-                                    args = [left <= right]
+                                    argument = left <= right
                                 elif sub == GT:
-                                    args = [left > right]
+                                    argument = left > right
                                 elif sub == GE:
-                                    args = [left >= right]
+                                    argument = left >= right
                                 elif sub == EQ:
-                                    args = [left == right]
+                                    argument = left == right
                                 elif sub == NE:
-                                    args = [left != right]
+                                    argument = left != right
                                 else:
-                                    args = [left * right]
+                                    argument = left * right
+                                # A recursive one-slot integer call shares all code
+                                # tables. Resolve the callee every time (rebinding is
+                                # legal), and preserve normal call frames on descent.
+                                if (direct_calls and type(callee) is Function
+                                        and callee.code is self._active_code
+                                        and callee.code.guard is not None
+                                        and callee.code.nlocals == 1
+                                        and call_depth < MAX_CALL_DEPTH
+                                        and type(argument) is int):
+                                    compare, _, bound, ret_op, ret_arg, target_ip = callee.code.guard
+                                    if compare(argument, bound):
+                                        append(argument if ret_op == RETURN_LOCAL else consts[ret_arg])
+                                        continue
+                                    stack_base = len(stack)
+                                    call_stack.append((callee.code, local_values, frame, parent_frame,
+                                                       ip, stack_base, global_values, total))
+                                    call_depth += 1
+                                    local_values = [argument]
+                                    parent_frame = callee.closure
+                                    frame = Frame(local_values, parent_frame) if callee.code.needs_frame else None
+                                    global_values = callee.globals
+                                    ip = target_ip
+                                    continue
+                                args = [argument]
                             else:
                                 try:
                                     args = [binops[sub](left, right)]
                                 except BiboRuntimeError as error:
-                                    error.line, error.col = positions[ip - 1]
+                                    error.line, error.col = self._operand_position(ip - 1, 1)
                                     raise
                     if type(callee) is Function:
                         if call_depth >= MAX_CALL_DEPTH:
@@ -540,7 +572,16 @@ class VM:
                             _arity_error(callee, nargs, pos[0], pos[1])
                         if nargs < callee.max_args:
                             args.extend(callee.defaults[nargs - callee.min_args:])
-                        if direct_calls and callee_code.entry is not None:
+                        start_ip = 0
+                        if direct_calls and callee_code.guard is not None:
+                            compare, slot, bound, ret_op, ret_arg, target_ip = callee_code.guard
+                            operand = args[slot]
+                            if type(operand) is int:
+                                if compare(operand, bound):
+                                    append(args[ret_arg] if ret_op == RETURN_LOCAL else callee_code.consts[ret_arg])
+                                    continue
+                                start_ip = target_ip
+                        elif direct_calls and callee_code.entry is not None:
                             result = callee_code.entry(args, callee.closure)
                             if result is not UNBOUND:
                                 append(result)
@@ -567,7 +608,7 @@ class VM:
                             parent_frame = callee.closure
                             global_values = callee.globals
                             frame = None
-                            ip = 0
+                            ip = start_ip
                             continue
                         frame = Frame(new_locals, callee.closure) if callee_code.needs_frame else None
                         parent_frame = callee.closure
@@ -582,7 +623,7 @@ class VM:
                         if profiler is not None:
                             profiler.on_call(callee.name, perf_counter())
                         total = len(ops)
-                        ip = 0
+                        ip = start_ip
                     elif isinstance(callee, BuiltinFunction):
                         pos = positions[ip - 1]
                         append(callee.func(self, args, pos[0], pos[1], call_name or callee.name))
@@ -602,7 +643,7 @@ class VM:
                     if left is UNBOUND:
                         raise BiboRuntimeError(
                             f"Variable '{local_names[slot]}' is not defined yet. Assign it before reading it.",
-                            *positions[ip - 1],
+                            *self._operand_position(ip - 1, 0),
                         )
                     right = consts[k]
                     if type(left) is int and type(right) is int:
@@ -656,6 +697,9 @@ class VM:
                     if len(stack) != stack_base:
                         del stack[stack_base:]
                     append(result)
+
+                elif op == JUMP:
+                    ip = arg
 
                 elif op == ADD:
                     right = pop()
@@ -719,8 +763,6 @@ class VM:
                 elif op == STORE_GLOBAL:
                     global_values[arg] = pop()
 
-                elif op == JUMP:
-                    ip = arg
                 elif op == LOAD_FREE_INDEX:
                     hops, slot, name, index, free_pos = arg
                     holder = parent_frame
@@ -792,12 +834,12 @@ class VM:
                     if left is UNBOUND:
                         raise BiboRuntimeError(
                             f"Variable '{local_names[slot_a]}' is not defined yet. Assign it before reading it.",
-                            *positions[ip - 1],
+                            *self._operand_position(ip - 1, 0),
                         )
                     if right is UNBOUND:
                         raise BiboRuntimeError(
                             f"Variable '{local_names[slot_b]}' is not defined yet. Assign it before reading it.",
-                            *positions[ip - 1],
+                            *self._operand_position(ip - 1, 1),
                         )
                     if type(left) is int and type(right) is int:
                         if sub == LT:
@@ -826,7 +868,7 @@ class VM:
                         name = missing.args[0]
                         raise BiboRuntimeError(
                             undefined_variable_message(name, global_values),
-                            *positions[ip - 1],
+                            *self._operand_position(ip - 1, 0 if name == target else 1),
                         ) from None
                     if type(left) is int and type(right) is int:
                         if sub == ADD:
@@ -861,7 +903,7 @@ class VM:
                     except KeyError:
                         raise BiboRuntimeError(
                             undefined_variable_message(name, global_values),
-                            *positions[ip - 1],
+                            *self._operand_position(ip - 1, 0),
                         ) from None
                     right = consts[k]
                     if type(left) is int and type(right) is int:
@@ -897,12 +939,12 @@ class VM:
                     if left is UNBOUND:
                         raise BiboRuntimeError(
                             f"Variable '{local_names[target]}' is not defined yet. Assign it before reading it.",
-                            *positions[ip - 1],
+                            *self._operand_position(ip - 1, 0),
                         )
                     if right is UNBOUND:
                         raise BiboRuntimeError(
                             f"Variable '{local_names[other]}' is not defined yet. Assign it before reading it.",
-                            *positions[ip - 1],
+                            *self._operand_position(ip - 1, 1),
                         )
                     if type(left) is int and type(right) is int:
                         if sub == ADD:
@@ -936,7 +978,7 @@ class VM:
                     if left is UNBOUND:
                         raise BiboRuntimeError(
                             f"Variable '{local_names[slot]}' is not defined yet. Assign it before reading it.",
-                            *positions[ip - 1],
+                            *self._operand_position(ip - 1, 0),
                         )
                     right = consts[k]
                     if type(left) is int and type(right) is int:
@@ -971,7 +1013,7 @@ class VM:
                     if left is UNBOUND:
                         raise BiboRuntimeError(
                             f"Variable '{local_names[slot]}' is not defined yet. Assign it before reading it.",
-                            *positions[ip - 1],
+                            *self._operand_position(ip - 1, 0),
                         )
                     right = consts[k]
                     if type(left) is int and type(right) is int:
@@ -1008,6 +1050,22 @@ class VM:
                             undefined_variable_message(arg, global_values),
                             *positions[ip - 1],
                         ) from None
+
+                elif op == FOR_LOCAL:
+                    slot, exit_ip = arg
+                    try:
+                        local_values[slot] = next(stack[-1])
+                    except StopIteration:
+                        pop()
+                        ip = exit_ip
+
+                elif op == FOR_GLOBAL:
+                    name, exit_ip = arg
+                    try:
+                        global_values[name] = next(stack[-1])
+                    except StopIteration:
+                        pop()
+                        ip = exit_ip
 
                 elif op == FOR_ITER:
                     try:
@@ -1083,7 +1141,7 @@ class VM:
                         name = missing.args[0]
                         raise BiboRuntimeError(
                             undefined_variable_message(name, global_values),
-                            *positions[ip - 1],
+                            *self._operand_position(ip - 1, 0 if name == name_a else 1),
                         ) from None
                     if type(left) is int and type(right) is int:
                         if sub == ADD:
@@ -1118,12 +1176,12 @@ class VM:
                     if left is UNBOUND:
                         raise BiboRuntimeError(
                             f"Variable '{local_names[slot_a]}' is not defined yet. Assign it before reading it.",
-                            *positions[ip - 1],
+                            *self._operand_position(ip - 1, 0),
                         )
                     if right is UNBOUND:
                         raise BiboRuntimeError(
                             f"Variable '{local_names[slot_b]}' is not defined yet. Assign it before reading it.",
-                            *positions[ip - 1],
+                            *self._operand_position(ip - 1, 1),
                         )
                     if type(left) is int and type(right) is int:
                         if sub == ADD:
@@ -1160,7 +1218,7 @@ class VM:
                         name = missing.args[0]
                         raise BiboRuntimeError(
                             undefined_variable_message(name, global_values),
-                            *positions[ip - 1],
+                            *self._operand_position(ip - 1, 0 if name == name_a else 1),
                         ) from None
                     if type(left) is int and type(right) is int:
                         if sub == LT:

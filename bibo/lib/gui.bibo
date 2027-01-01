@@ -16,6 +16,17 @@
 import py
 
 
+fn _create(module_name, method, args = [], options = {}) {
+    # Do not retain a new module handle for every widget or dialog.
+    module_handle = py.load(module_name)
+    try {
+        return py.call(module_handle, method, args, options)
+    } finally {
+        py.release(module_handle)
+    }
+}
+
+
 fn available() {
     # True when the Tkinter module can be imported.
     return py.available("tkinter")
@@ -24,8 +35,7 @@ fn available() {
 
 fn window(title = "Bibo", width = null, height = null) {
     # Create a Tk window and return its handle. Optional width and height set the initial size.
-    tk = py.load("tkinter")
-    root = py.call(tk, "Tk", [])
+    root = _create("tkinter", "Tk")
     py.call(root, "title", [title])
     if width != null and height != null {
         py.call(root, "geometry", [str(width) + "x" + str(height)])
@@ -60,19 +70,19 @@ fn set_size(window_handle, width, height) {
 
 fn label(parent, text = "") {
     # Create a text label inside parent.
-    return py.call(py.load("tkinter"), "Label", [parent], {"text": text})
+    return _create("tkinter", "Label", [parent], {"text": text})
 }
 
 
 fn button(parent, text, command) {
     # Create a button inside parent. command is a Bibo function with no parameters.
-    return py.call(py.load("tkinter"), "Button", [parent], {"text": text, "command": command})
+    return _create("tkinter", "Button", [parent], {"text": text, "command": command})
 }
 
 
 fn entry(parent, value = "", on_change = null) {
     # Create a single-line entry. on_change, when given, is bound to KeyRelease and receives the event.
-    widget = py.call(py.load("tkinter"), "Entry", [parent])
+    widget = _create("tkinter", "Entry", [parent])
     if value != "" {
         py.call(widget, "insert", [0, value])
     }
@@ -85,7 +95,7 @@ fn entry(parent, value = "", on_change = null) {
 
 fn text(parent, content = "", height = 5, width = 40) {
     # Create a multi-line text box, optionally filled with content.
-    widget = py.call(py.load("tkinter"), "Text", [parent], {"height": height, "width": width})
+    widget = _create("tkinter", "Text", [parent], {"height": height, "width": width})
     if content != "" {
         py.call(widget, "insert", ["1.0", content])
     }
@@ -99,23 +109,21 @@ fn listbox(parent, items = [], height = null) {
     if height != null {
         options["height"] = height
     }
-    widget = py.call(py.load("tkinter"), "Listbox", [parent], options)
-    for item in items {
-        py.call(widget, "insert", ["end", item])
-    }
+    widget = _create("tkinter", "Listbox", [parent], options)
+    append_items(widget, items)
     return widget
 }
 
 
 fn canvas(parent, width, height) {
     # Create a drawing canvas of the given size in pixels.
-    return py.call(py.load("tkinter"), "Canvas", [parent], {"width": width, "height": height})
+    return _create("tkinter", "Canvas", [parent], {"width": width, "height": height})
 }
 
 
 fn frame(parent) {
     # Create a container frame inside parent.
-    return py.call(py.load("tkinter"), "Frame", [parent])
+    return _create("tkinter", "Frame", [parent])
 }
 
 
@@ -144,7 +152,7 @@ fn grid(widget, row, column, padx = 0, pady = 0, sticky = "") {
 fn get_text(widget) {
     # Read text from an Entry, Text, Label or Button handle.
     kind = py.call(widget, "winfo_class", [])
-    if kind == "Entry" {
+    if kind == "Entry" or kind == "TCombobox" {
         return py.call(widget, "get", [])
     }
     if kind == "Text" {
@@ -160,6 +168,10 @@ fn get_text(widget) {
 fn set_text(widget, value) {
     # Replace the text of an Entry, Text, Label or Button handle.
     kind = py.call(widget, "winfo_class", [])
+    if kind == "TCombobox" {
+        py.call(widget, "set", [value])
+        return null
+    }
     if kind == "Entry" {
         py.call(widget, "delete", [0, "end"])
         py.call(widget, "insert", [0, value])
@@ -216,23 +228,147 @@ fn run(window_handle) {
 
 fn info(title, message) {
     # Show an information dialog.
-    py.call(py.load("tkinter.messagebox"), "showinfo", [title, message])
+    _create("tkinter.messagebox", "showinfo", [title, message])
 }
 
 
 fn alert(title, message) {
     # Show a warning dialog.
-    py.call(py.load("tkinter.messagebox"), "showwarning", [title, message])
+    _create("tkinter.messagebox", "showwarning", [title, message])
 }
 
 
 fn error_box(title, message) {
     # Show an error dialog.
-    py.call(py.load("tkinter.messagebox"), "showerror", [title, message])
+    _create("tkinter.messagebox", "showerror", [title, message])
 }
 
 
 fn confirm(title, message) {
     # Ask a yes/no question and return true for yes and false for no.
-    return py.call(py.load("tkinter.messagebox"), "askyesno", [title, message])
+    return _create("tkinter.messagebox", "askyesno", [title, message])
+}
+
+
+# Controls and responsive layout. All coordinates are in canvas pixels.
+fn configure(widget, options) {
+    py.call(widget, "configure", [], options)
+}
+
+
+fn grid_weights(parent, row, column, row_weight = 1, column_weight = 1) {
+    py.call(parent, "grid_rowconfigure", [row], {"weight": row_weight})
+    py.call(parent, "grid_columnconfigure", [column], {"weight": column_weight})
+}
+
+
+fn enabled(widget, active) {
+    if type(active) != "bool" {
+        error("gui.enabled expects true or false.")
+    }
+    state = "disabled"
+    if active {
+        state = "normal"
+        if py.call(widget, "winfo_class") == "TCombobox" {
+            state = "readonly"
+        }
+    }
+    configure(widget, {"state": state})
+}
+
+
+fn dropdown(parent, items, selected = 0) {
+    if type(items) != "list" or len(items) == 0 {
+        error("gui.dropdown needs a non-empty list.")
+    }
+    if type(selected) != "number" or selected < 0 or selected >= len(items) or selected % 1 != 0 {
+        error("gui.dropdown needs an index inside the list.")
+    }
+    widget = _create("tkinter.ttk", "Combobox", [parent], {"values": items, "state": "readonly"})
+    py.call(widget, "current", [selected])
+    return widget
+}
+
+
+fn progress(parent, maximum = 100, value = 0) {
+    if type(maximum) != "number" or maximum <= 0 or type(value) != "number" or value < 0 or value > maximum {
+        error("gui.progress needs a positive maximum and a value within range.")
+    }
+    return _create("tkinter.ttk", "Progressbar", [parent], {"maximum": maximum, "value": value})
+}
+
+
+fn append_items(widget, items) {
+    if type(items) != "list" { error("gui.append_items needs a list.") }
+    for start in lazy_range(0, len(items), 512) {
+        py.call(widget, "insert", ["end"] + items[start:start + 512])
+    }
+}
+
+
+fn selected_items(widget) {
+    result = []
+    for index in py.call(widget, "curselection") {
+        append(result, py.call(widget, "get", [index]))
+    }
+    return result
+}
+
+
+fn bind(widget, event, callback) {
+    # The event handle is valid only during the callback.
+    fn deliver(e) {
+        try {
+            return callback(e)
+        } finally {
+            py.release(e)
+        }
+    }
+    return py.call(widget, "bind", [event, deliver, "+"])
+}
+
+
+fn unbind(widget, event, binding_id) {
+    py.call(widget, "unbind", [event, binding_id])
+}
+
+
+fn cancel_after(widget, timer_id) {
+    py.call(widget, "after_cancel", [timer_id])
+}
+
+
+fn rectangle(canvas_handle, x, y, width, height, options = {}) {
+    return py.call(canvas_handle, "create_rectangle", [x, y, x + width, y + height], options)
+}
+
+
+fn circle(canvas_handle, x, y, radius, options = {}) {
+    if radius < 0 { error("gui.circle needs a non-negative radius.") }
+    return py.call(canvas_handle, "create_oval", [x - radius, y - radius, x + radius, y + radius], options)
+}
+
+
+fn line(canvas_handle, x1, y1, x2, y2, options = {}) {
+    return py.call(canvas_handle, "create_line", [x1, y1, x2, y2], options)
+}
+
+
+fn move(canvas_handle, item, dx, dy) {
+    py.call(canvas_handle, "move", [item, dx, dy])
+}
+
+
+fn coords(canvas_handle, item) {
+    return py.call(canvas_handle, "coords", [item])
+}
+
+
+fn style(canvas_handle, item, options) {
+    py.call(canvas_handle, "itemconfigure", [item], options)
+}
+
+
+fn clear(canvas_handle, item = "all") {
+    py.call(canvas_handle, "delete", [item])
 }

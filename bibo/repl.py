@@ -11,7 +11,7 @@ from . import __version__
 from . import ast_nodes as ast
 from .errors import BiboError, BiboExit, BiboSyntaxError, format_error
 from .lexer import KEYWORDS, Lexer
-from .parser import Parser
+from .parser import AUGMENTED_OPS, Parser
 from .runtime import BUILTINS, format_repr
 from .tokens import Token, TokenType
 from .vm import VM
@@ -90,8 +90,8 @@ def _session_variables(machine: VM) -> str:
 # already accepts a newline after each of them, so waiting for the next line
 # turns multi-line expressions into one piece of code.
 _CONTINUE_OPS = {
-    "+", "-", "*", "/", "%", "==", "!=", "<", "<=", ">", ">=", "=", "**", "+=", "-=", "*=", "/=", "%=",
-    "&", "|", "^", "~", "<<", ">>", "&=", "|=", "^=", "<<=", ">>=",
+    "+", "-", "*", "/", "%", "==", "!=", "<", "<=", ">", ">=", "=", "**",
+    "&", "|", "^", "~", "<<", ">>", *AUGMENTED_OPS,
 }
 _CONTINUE_KEYWORDS = {"and", "or", "not", "else", "elif", "in", "catch", "finally"}
 _CONTINUE_RE = {

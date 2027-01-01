@@ -183,6 +183,19 @@ def builtin_wav_tone(engine, args, line: int, col: int, name: str):
     return _write_wav(path, samples, channels, sample_rate, name, line, col)
 
 
+def builtin_wav_info(engine, args, line: int, col: int, name: str):
+    _check_argc("media.wav_info", args, line, col, 1)
+    path = _need_string(args[0], "a file path", line, col, "media.wav_info")
+    try:
+        with wave.open(path, "rb") as stream:
+            rate, frames = stream.getframerate(), stream.getnframes()
+            return {"path": path, "frames": frames, "sample_rate": rate,
+                    "channels": stream.getnchannels(), "sample_width": stream.getsampwidth(),
+                    "seconds": frames / rate if rate else 0.0}
+    except (OSError, wave.Error, EOFError, ValueError, struct.error) as error:
+        raise BiboRuntimeError(f"media.wav_info could not read '{path}': {error}", line, col) from None
+
+
 def builtin_wav_read(engine, args, line: int, col: int, name: str):
     _check_argc("media.wav_read", args, line, col, 1)
     name = "media.wav_read"
@@ -213,8 +226,7 @@ def builtin_wav_read(engine, args, line: int, col: int, name: str):
     if width == 1:
         samples = [(byte - 128) / 128.0 for byte in raw]
     else:
-        count = len(raw) // 2
-        samples = [value / 32768.0 for value in struct.unpack("<" + "h" * count, raw[: count * 2])]
+        samples = [value / 32768.0 for (value,) in struct.iter_unpack("<h", raw[:len(raw) // 2 * 2])]
     return {
         "path": path,
         "sample_rate": sample_rate,

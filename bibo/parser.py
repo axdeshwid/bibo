@@ -1,6 +1,6 @@
 """Bibo parser: turns a list of tokens into an AST.
 
-Grammar summary (v0.6):
+Selected grammar rules (see docs/grammar.md for the operator precedence table):
 
     program      := separator* statement* EOF
     separator    := NEWLINE | ";"
@@ -21,7 +21,7 @@ Grammar summary (v0.6):
     from_stmt    := "from" IDENT "import" import_item ("," import_item)* stmt_end
     block        := "{" separator* (statement separator*)* "}"
     simple_stmt  := expr "=" expr stmt_end           (target is a variable or index)
-                  | expr AUG_OP expr stmt_end       (+= -= *= /= %=)
+                  | expr AUG_OP expr stmt_end       (see AUGMENTED_OPS)
                   | IDENT ("," IDENT)+ "=" expr stmt_end   (unpacking)
                   | expr stmt_end
     stmt_end     := NEWLINE | ";" | "}" (lookahead) | EOF
@@ -66,7 +66,7 @@ BIT_AND_OPS = ("&",)
 SHIFT_OPS = ("<<", ">>")
 ADDITIVE_OPS = ("+", "-")
 MULTIPLICATIVE_OPS = ("*", "/", "%")
-AUGMENTED_OPS = ("+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=")
+AUGMENTED_OPS = ("+=", "-=", "*=", "/=", "%=", "**=", "&=", "|=", "^=", "<<=", ">>=")
 
 ASSIGNMENT_HINT = "Single '=' is for assignment. Use '==' to compare values."
 BAD_TARGET = "You can only assign to a variable, a list element or a map entry."
@@ -171,7 +171,7 @@ class Parser:
         # function name. As a statement it starts with raise followed by a
         # value, while raise(...) stays an ordinary call to the built-in.
         if tok.type == TokenType.IDENT and tok.value == "raise" and not (
-            nxt.type == TokenType.OP and nxt.value in ("=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=", "(", ".", "[", ",", ":")
+            nxt.type == TokenType.OP and nxt.value in ("=", *AUGMENTED_OPS, "(", ".", "[", ",", ":")
         ):
             return self.raise_statement()
         if tok.type == TokenType.KEYWORD:

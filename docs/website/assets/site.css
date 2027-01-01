@@ -167,6 +167,16 @@ tr:last-child td { border-bottom: none; }
 .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 td:has(strong), td.num:last-child { color: var(--link); font-weight: 750; }
 tbody tr:hover { background: var(--soft); }
+@media (max-width: 720px) {
+    .timings, .timings tbody, .timings tr { display: block; }
+    .timings thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .timings tr + tr { border-top: 1px solid var(--line); }
+    .timings td { display: flex; justify-content: space-between; gap: .4rem; padding: .32rem .8rem; border: 0; font-size: .9rem; white-space: normal; font-variant-numeric: tabular-nums; }
+    .timings td:first-child { background: var(--soft); font-weight: 800; padding-block: .65rem; }
+    .timings td:last-child { padding-bottom: .7rem; }
+    .timings td:not(:first-child)::before { content: attr(data-title); font-weight: 500; text-align: left; color: var(--muted); }
+    .timings td .duration { display: none; }
+}
 .timeline, .section:has(.timeline) .section-head { max-width: 1000px; margin-inline: auto; }
 .release { border-top: 1px solid var(--line); }
 .release:last-child { border-bottom: 1px solid var(--line); }

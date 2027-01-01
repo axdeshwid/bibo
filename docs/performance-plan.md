@@ -1,5 +1,7 @@
 # Bibo performance plan
 
+[v2.12.0 follow-up](core-212.md) repeats the same Fibonacci and SQLite workloads before the library changes. See [release measurements](comparisons.md).
+
 ## v2.11.0 measurements
 
 Windows, Python 3.11.6 on the same host. One warm-up and the median of seven runs, excluding process startup. These results describe individual workloads. The second SQLite comparison changes the API to batch the same inserts. Individual writes plus reads fell short of the 20% target and recursive Fibonacci fell short of 30%.

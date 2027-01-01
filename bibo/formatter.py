@@ -8,11 +8,11 @@ code changes nothing. Multi-line (triple-quoted) strings are kept verbatim.
 
 from __future__ import annotations
 
-from .lexer import Lexer
-from .parser import Parser
+from .lexer import THREE_CHAR_OPS, TWO_CHAR_OPS, Lexer
+from .parser import AUGMENTED_OPS, Parser
 
 _BINARY_OPS = {
-    "=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=",
+    "=", *AUGMENTED_OPS,
     "==", "!=", "<", "<=", ">", ">=", "+", "-", "*", "/", "%", "**",
     "&", "|", "^", "<<", ">>",
 }
@@ -22,11 +22,7 @@ _CONTROL_WORDS = {
     "if", "elif", "while", "for", "catch", "return", "raise", "and", "or", "not", "in",
 }
 _MAP_PREFIX_WORDS = {"return", "raise", "in", "and", "or", "not", "elif", "if", "while", "for"}
-_MULTI_OPS = sorted(
-    ["<<=", ">>=", "==", "!=", "<=", ">=", "+=", "-=", "*=", "/=", "%=", "**", "&=", "|=", "^=", "<<", ">>"],
-    key=len,
-    reverse=True,
-)
+_MULTI_OPS = THREE_CHAR_OPS + TWO_CHAR_OPS
 
 
 class _Tok:
