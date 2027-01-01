@@ -21,6 +21,8 @@ from bibo.ide import (
     PROJECTS_FOLDER_NAME,
     bibo_command,
     bibo_environment,
+    completion_items,
+    language_query,
     create_project,
     create_project_entry,
     default_projects_root,
@@ -66,6 +68,24 @@ def png_size(path: Path) -> tuple[int, int]:
 
 
 class IdeHelperTests(unittest.TestCase):
+    def test_language_help_uses_unsaved_buffer_and_module_members(self):
+        prefix, items = completion_items("import math\nmath.sq", None, 2, "math.sq")
+        self.assertEqual(prefix, "sq")
+        self.assertEqual(items[0]["label"], "sqrt")
+        self.assertIn("sqrt(", items[0]["detail"])
+        self.assertNotIn("print", [item["label"] for item in items])
+        self.assertIn("print", language_query('print("abc")', None, 1, "pr", "hover")["contents"]["value"])
+        local = "fn greet(name) { return name }\ngre"
+        self.assertEqual(completion_items(local, None, 2, "gre")[1][0]["detail"], "fn greet(name)")
+        self.assertEqual(language_query(DEMO, None, 6, "y = add", "definition")[0]["range"]["start"]["line"], 0)
+
+    def test_token_colors_include_functions_and_variables(self):
+        source = "fn add(value) { return value + 1 }"
+        tokens = {source[span.start:span.end]: span.tag for span in highlight_source(source)}
+        self.assertEqual(tokens["add"], "fn")
+        self.assertEqual(tokens["value"], "var")
+        self.assertTrue(set(tokens.values()).issubset(ide_ui.SYNTAX_COLORS))
+
     def test_highlight_spans(self):
         source = 'fn add(a, b) {\n    return a + b  # sum\n}\nprint("x # not comment", 1.5, f"v={a}")\n'
         spans = highlight_source(source)
@@ -277,6 +297,7 @@ class IdeGuiTests(unittest.TestCase):
 
             root = tk.Tk()
             root.withdraw()
+            _process_events(root)
             root.destroy()
         except Exception as error:  # noqa: BLE001
             raise unittest.SkipTest(f"Tk display is not available: {error}")
@@ -835,6 +856,152 @@ class IdeGuiTests(unittest.TestCase):
                 self.assertEqual(ide.project_folder, projects_root.resolve())
                 self.assertTrue(ide.project_tree.exists(str(project.resolve())))
                 self.assertIn("main.bibo", [item.label for item in ide.editor_tabs.items])
+
+    def test_split_lifecycle_and_dirty_tab_protection(self):
+        _folder, _base, main = self.project()
+        root, ide = self.make_ide(initial_path=main)
+        _process_events(root)
+        left = ide.doc
+        ide.load_file(main.with_name("util.bibo"))
+        right = ide.doc
+        ide._activate_document(left.id)
+        ide.toggle_split()
+        self.assertEqual(ide.split_ids, [left.id, right.id])
+        self.assertEqual(right.frame.winfo_manager(), "place")
+        self.assertEqual(left.frame.winfo_manager(), "place")
+        self.assertEqual(right.minimap.winfo_manager(), "")
+        ide._focus_editor(left)
+        left.text.insert("end", "print(3)\n")
+        _process_events(root)
+        self.assertTrue(left.dirty)
+        self.assertFalse(right.dirty)
+        with mock.patch.object(ide, "_confirm_save", return_value="cancel"):
+            self.assertFalse(ide.close_document(left.id))
+        self.assertIs(ide.doc, left)
+        self.assertEqual(main.read_text(encoding="utf-8"), DEMO)
+        ide.save_file()
+        self.assertEqual(main.read_text(encoding="utf-8"), DEMO + "print(3)\n")
+        self.assertTrue(ide.close_document(right.id))
+        self.assertIs(ide.doc, left)
+        self.assertEqual(ide.split_ids, [])
+        self.assertEqual(left.minimap.winfo_manager(), "grid")
+
+    def test_tab_order_wrap_and_open_editors(self):
+        root, ide = self.make_ide()
+        self.assertEqual(ide.explorer_placeholder.winfo_manager(), "pack")
+        first = ide.new_file()
+        ide.toggle_split()
+        second = ide.doc
+        self.assertIsNot(first, second)
+        ide.toggle_split()
+        ide._move_tab(first.id, second.id)
+        ide._toggle_open_editors()
+        self.assertEqual(ide.doc_order, [second.id, first.id])
+        self.assertEqual(ide.open_list.size(), 2)
+        ide._cycle_tab(1)
+        self.assertIs(ide.doc, first)
+        ide._preference("word_wrap")
+        self.assertEqual(str(first.text.cget("wrap")), "word")
+        self.assertEqual(str(second.text.cget("wrap")), "word")
+        ide._preference("show_minimap")
+        self.assertFalse(ide.new_file().minimap.winfo_manager())
+        ide._reset_layout()
+        _process_events(root)
+        self.assertTrue(ide.show_minimap)
+
+    def test_command_palette_symbols_and_no_matches(self):
+        _folder, root_dir, main = self.project()
+        root, ide = self.make_ide(initial_path=main, initial_folder=root_dir)
+        self.pump(root, lambda: bool(ide.doc.outline_items))
+        ide.jump_to(6)
+        ide.show_commands()
+        palette = ide.quick_open
+        palette._filter(">toggle side bar")
+        self.assertIn("Toggle Side Bar", palette._filtered[0][0])
+        palette._choose()
+        self.assertFalse(ide.sidebar_visible)
+        ide.show_symbols()
+        palette = ide.quick_open
+        palette._filter("@xyzmissing")
+        self.assertFalse(palette._filtered)
+        palette._choose()
+        self.assertTrue(palette.is_open)
+        palette._filter("@add")
+        palette._choose()
+        self.assertEqual(ide.text.index("insert"), "1.0")
+        ide.show_quick_open()
+        ide.quick_open._filter("utlbbo")
+        ide.quick_open._choose()
+        self.assertEqual(ide.path.name, "util.bibo")
+
+    def test_live_diagnostics_do_not_steal_focus_or_open_panel(self):
+        root, ide = self.make_ide()
+        doc = ide.new_file(DEMO)
+        _process_events(root)
+        doc.text.insert("end", "fn (\n")
+        self.assertTrue(self.pump(root, lambda: bool(doc.problems)))
+        self.assertEqual(doc.problems[0].code, "E001")
+        self.assertFalse(ide.panel_visible)
+        self.assertEqual(doc.outline_items[0].name, "add")
+        doc.text.delete("8.0", "end")
+        self.assertTrue(self.pump(root, lambda: not doc.problems))
+        self.assertFalse(ide.problems_tree.get_children())
+        ide._preference("live_check")
+        ide._set_text("fn (\n")
+        self.assertFalse(doc.problems)
+        ide.check_problems()
+        self.assertTrue(doc.problems)
+        self.assertTrue(ide.panel_visible)
+
+    def test_definition_and_pair_edits(self):
+        _folder, _base, main = self.project()
+        root, ide = self.make_ide(initial_path=main)
+        _process_events(root)
+        ide.jump_to(6, 6)
+        ide.go_definition()
+        self.assertEqual(ide.text.index("insert"), "1.0")
+        ide._set_text("")
+        doc = ide.doc
+        ide._pair_key(doc, mock.Mock(char="{"))
+        self.assertEqual(ide._get_text(), "{}")
+        ide._erase_pair(doc)
+        self.assertEqual(ide._get_text(), "")
+        ide._set_text("word")
+        doc.text.tag_add("sel", "1.0", "1.end")
+        ide._pair_key(doc, mock.Mock(char='"'))
+        self.assertEqual(ide._get_text(), '"word"')
+
+    def test_line_operations_and_undo(self):
+        _root, ide = self.make_ide()
+        _process_events(_root)
+        doc = ide.new_file("a\nb\nc\nd")
+        doc.text.tag_add("sel", "2.0", "4.0")
+        ide._move_lines(doc, -1)
+        self.assertEqual(doc.get_text(), "b\nc\na\nd")
+        ide._move_lines(doc, 1, copy=True)
+        self.assertEqual(doc.get_text(), "b\nc\nb\nc\na\nd")
+        doc.text.edit_undo()
+        self.assertEqual(doc.get_text(), "b\nc\na\nd")
+        doc.text.edit_undo()
+        self.assertEqual(doc.get_text(), "a\nb\nc\nd")
+
+    def test_layout_state_roundtrip(self):
+        _folder, base, _main = self.project()
+        _root, ide = self.make_ide()
+        _process_events(_root)
+        ide.state_path = base / "settings.json"
+        ide.sidebar_width, ide.panel_height = 312, 264
+        ide.word_wrap, ide.show_minimap, ide.live_check = True, False, False
+        ide._save_state()
+        ide.sidebar_width, ide.panel_height = 220, 135
+        ide.word_wrap, ide.show_minimap, ide.live_check = False, True, True
+        ide._load_state()
+        self.assertEqual((ide.sidebar_width, ide.panel_height), (312, 264))
+        self.assertEqual((ide.word_wrap, ide.show_minimap, ide.live_check), (True, False, False))
+        ide.state_path.write_text('{"sidebar_width": -1, "panel_height": "bad", "live_check": "invalid"}')
+        ide._load_state()
+        self.assertEqual((ide.sidebar_width, ide.panel_height), (220, 264))
+        self.assertFalse(ide.live_check)
 
     def test_folder_state_and_zoom(self):
         _folder, root_dir, main = self.project()

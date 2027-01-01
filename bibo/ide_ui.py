@@ -16,31 +16,31 @@ ICONS_DIR = ASSETS_DIR / "icons"
 
 # Visual Studio / VS Code inspired dark palette.
 COLORS = {
-    "bg_editor": "#1e1e1e",
-    "bg_sidebar": "#252526",
-    "bg_activity": "#333333",
-    "bg_tabs": "#2d2d2d",
-    "bg_panel": "#1e1e1e",
-    "bg_topbar": "#2d2d30",
+    "bg_editor": "#1c1e22",
+    "bg_sidebar": "#17191d",
+    "bg_activity": "#14161a",
+    "bg_tabs": "#16181c",
+    "bg_panel": "#1c1e22",
+    "bg_topbar": "#17191d",
     "bg_toolbar": "#2d2d30",
-    "bg_status": "#007acc",
+    "bg_status": "#15171b",
     "bg_title": "#3c3c3c",
-    "bg_input": "#3c3c3c",
-    "bg_hover": "#3e3e42",
-    "bg_active": "#094771",
-    "bg_selected": "#04395e",
-    "bg_menu": "#252526",
-    "bg_dialog": "#252526",
-    "bg_debug_bar": "#252526",
-    "border": "#3c3c3c",
-    "border_light": "#474747",
-    "fg": "#cccccc",
-    "fg_bright": "#ffffff",
-    "fg_muted": "#8c8c8c",
-    "fg_dim": "#6b6b6b",
-    "accent": "#007acc",
-    "accent_hover": "#1c97ea",
-    "accent_bright": "#3794ff",
+    "bg_input": "#272b31",
+    "bg_hover": "#30343b",
+    "bg_active": "#17483f",
+    "bg_selected": "#214741",
+    "bg_menu": "#22252a",
+    "bg_dialog": "#202328",
+    "bg_debug_bar": "#2a2e35",
+    "border": "#30333a",
+    "border_light": "#454a54",
+    "fg": "#d2d6de",
+    "fg_bright": "#f1f4f8",
+    "fg_muted": "#a4aab6",
+    "fg_dim": "#808796",
+    "accent": "#0d796e",
+    "accent_hover": "#108478",
+    "accent_bright": "#56d6c2",
     "green": "#89d185",
     "red": "#f48771",
     "yellow": "#cca700",
@@ -49,13 +49,15 @@ COLORS = {
 }
 
 SYNTAX_COLORS = {
-    "kw": "#569cd6",
-    "bi": "#dcdcaa",
-    "str": "#ce9178",
-    "num": "#b5cea8",
-    "com": "#6a9955",
+    "var": "#9cd8fa",
+    "fn": "#f2d398",
+    "kw": "#c89bf5",
+    "bi": "#f2d398",
+    "str": "#e9a47e",
+    "num": "#abd39b",
+    "com": "#81a879",
     "op": "#d4d4d4",
-    "br": "#c8c8c8",
+    "br": "#e6ce85",
 }
 
 UI_FONT_CANDIDATES = ("Segoe UI", "Inter", "SF Pro Text", "Helvetica", "DejaVu Sans", "Arial")
@@ -126,6 +128,7 @@ class Tooltip:
         widget.bind("<Enter>", self._schedule, add="+")
         widget.bind("<Leave>", self._hide, add="+")
         widget.bind("<ButtonPress>", self._hide, add="+")
+        widget.bind("<Destroy>", self._hide, add="+")
 
     def _schedule(self, _event: Any = None) -> None:
         self._hide()
@@ -232,6 +235,11 @@ class FlatButton:
             width=width,
             anchor=anchor or ("w" if text and image is None else "center"),
         )
+        self.widget.configure(takefocus=True, highlightcolor=COLORS["accent_bright"])
+        self.widget.bind("<Return>", lambda _e: self._on_click())
+        self.widget.bind("<space>", lambda _e: self._on_click())
+        self.widget.bind("<FocusIn>", lambda _e: self._on_enter())
+        self.widget.bind("<FocusOut>", lambda _e: self._on_leave())
         self.widget.bind("<Enter>", self._on_enter, add="+")
         self.widget.bind("<Leave>", self._on_leave, add="+")
         self.widget.bind("<ButtonRelease-1>", self._on_click, add="+")
@@ -319,12 +327,13 @@ class TabStrip:
         hover_bg: str = "#2a2d2e",
         fg: str = "#9da3a9",
         active_fg: str = COLORS["fg_bright"],
-        accent: str = COLORS["accent"],
+        accent: str = COLORS["accent_bright"],
         indicator: str = "top",
         closable: bool = True,
         on_select: Optional[Callable[[str], None]] = None,
         on_close: Optional[Callable[[str], None]] = None,
         on_context: Optional[Callable[[str, int, int], None]] = None,
+        on_move: Optional[Callable[[str, str], None]] = None,
         border: str = COLORS["border"],
     ) -> None:
         self.tk = tk
@@ -342,6 +351,8 @@ class TabStrip:
         self.on_select = on_select
         self.on_close = on_close
         self.on_context = on_context
+        self.on_move = on_move
+        self._drag: Optional[str] = None
         self.border = border
         self.items: list[TabItem] = []
         self.active_id: Optional[str] = None
@@ -356,17 +367,20 @@ class TabStrip:
         )
         self._layout: list[tuple[float, float, TabItem, tuple[float, float, float, float]]] = []
         self._offset = 0.0
+        self._reveal = True
         self._hover_id: Optional[str] = None
         self._hover_close: Optional[str] = None
         self.canvas.bind("<Button-1>", self._on_click)
         self.canvas.bind("<Button-2>", self._on_middle)
+        self.canvas.bind("<B1-Motion>", self._on_drag)
+        self.canvas.bind("<ButtonRelease-1>", self._on_drop)
         self.canvas.bind("<Button-3>", self._on_right)
         self.canvas.bind("<Motion>", self._on_motion)
         self.canvas.bind("<Leave>", self._on_leave)
         self.canvas.bind("<MouseWheel>", self._on_wheel)
         self.canvas.bind("<Button-4>", lambda _e: self._scroll(-1))
         self.canvas.bind("<Button-5>", lambda _e: self._scroll(1))
-        self.canvas.bind("<Configure>", lambda _e: self._draw())
+        self.canvas.bind("<Configure>", lambda _e: self.set_active(self.active_id))
 
     def pack(self, **kwargs: Any) -> None:
         self.canvas.pack(**kwargs)
@@ -375,8 +389,10 @@ class TabStrip:
         self.canvas.place(**kwargs)
 
     def set_tabs(self, items: list[TabItem], active_id: Optional[str]) -> None:
+        self._drag = None
         self.items = items
         self.active_id = active_id
+        self._reveal = True
         self._layout = []
         if active_id not in [item.id for item in items]:
             self.active_id = items[0].id if items else None
@@ -384,6 +400,7 @@ class TabStrip:
 
     def set_active(self, active_id: Optional[str]) -> None:
         self.active_id = active_id
+        self._reveal = True
         self._draw()
 
     def update_item(self, item_id: str, *, label: Optional[str] = None, dirty: Optional[bool] = None, icon: Any = None, set_icon: bool = False) -> None:
@@ -429,11 +446,12 @@ class TabStrip:
         active_index = next((index for index, item in enumerate(self.items) if item.id == self.active_id), 0)
         active_start = sum(widths[:active_index])
         active_end = active_start + widths[active_index]
-        if active_start - self._offset < 0:
+        if self._reveal and active_start - self._offset < 0:
             self._offset = max(0.0, active_start)
-        elif active_end - self._offset > width:
+        elif self._reveal and active_end - self._offset > width:
             self._offset = min(max(0.0, total - width), active_end - width)
         self._offset = max(0.0, min(self._offset, max(0.0, total - width)))
+        self._reveal = width <= 1
         x = -self._offset
         layout: list[tuple[float, float, TabItem, tuple[float, float, float, float]]] = []
         for item, tab_width in zip(self.items, widths):
@@ -448,8 +466,8 @@ class TabStrip:
                     canvas.create_rectangle(x1, 0, x2, 2, fill=self.accent, outline="")
                 else:
                     canvas.create_rectangle(x1, self.height - 2, x2, self.height, fill=self.accent, outline="")
-            elif x2 < width + 2:
-                canvas.create_line(x2 - 1, 8, x2 - 1, self.height - 8, fill="#3c3c3c")
+            if self.closable:
+                canvas.create_line(x2 - 1, 0, x2 - 1, self.height, fill=self.border)
             text_x = x1 + 12
             if item.icon is not None:
                 canvas.create_image(text_x, self.height / 2, image=item.icon, anchor="w")
@@ -467,7 +485,7 @@ class TabStrip:
                 cx = x2 - 15
                 cy = self.height / 2
                 close_rect = (cx - 11, 0.0, cx + 11, float(self.height))
-                show_close = (item.id == self._hover_id) or (not item.dirty)
+                show_close = is_active or item.id == self._hover_id
                 if item.dirty and not (self._hover_id == item.id):
                     color = self.active_fg if is_active else self.fg
                     canvas.create_oval(cx - 3.5, cy - 3.5, cx + 3.5, cy + 3.5, fill=color, outline="")
@@ -475,8 +493,6 @@ class TabStrip:
                     color = self.active_fg if (is_active or self._hover_close == item.id) else self.fg
                     canvas.create_line(cx - 4, cy - 4, cx + 4, cy + 4, fill=color, width=1.4)
                     canvas.create_line(cx + 4, cy - 4, cx - 4, cy + 4, fill=color, width=1.4)
-                if self._hover_id == item.id and self._hover_close == item.id:
-                    pass
             layout.append((x1, x2, item, close_rect))
         self._layout = layout
         canvas.create_line(0, self.height - 1, width, self.height - 1, fill=self.border)
@@ -487,7 +503,23 @@ class TabStrip:
                 return item, close_rect
         return None
 
+    def _on_drag(self, event: Any) -> None:
+        if self._drag:
+            self.canvas.delete("drop")
+            for x1, x2, item, _ in self._layout:
+                if x1 <= event.x < x2 and item.id != self._drag:
+                    edge = x1 if event.x < next(x for x, _, i, _ in self._layout if i.id == self._drag) else x2
+                    self.canvas.create_line(edge, 0, edge, self.height, width=3, fill=self.accent, tags="drop")
+
+    def _on_drop(self, event: Any) -> None:
+        self.canvas.delete("drop")
+        target = self._item_at(event.x)
+        if self._drag and self.on_move and target:
+            self.on_move(self._drag, target[0].id)
+        self._drag = None
+
     def _on_click(self, event: Any) -> None:
+        self._drag = None
         found = self._item_at(event.x)
         if found is None:
             return
@@ -496,6 +528,8 @@ class TabStrip:
             if self.on_close is not None:
                 self.on_close(item.id)
             return
+        if self.on_move and item.closable:
+            self._drag = item.id
         if self.on_select is not None:
             self.on_select(item.id)
 
@@ -553,6 +587,16 @@ class PopupItem:
     check: Optional[bool] = None
 
 
+def _dismiss_popup(window: Any) -> None:
+    """Return keyboard focus only when the popup itself still owns it."""
+    focused = window.focus_get()
+    restore = focused is not None and focused.winfo_toplevel() == window
+    previous = window.master.focus_lastfor()
+    window.destroy()
+    if restore and previous.winfo_exists() and previous.winfo_ismapped():
+        previous.focus_force()
+
+
 class PopupMenu:
     """Dark dropdown menu posted below a menu bar button."""
 
@@ -578,7 +622,7 @@ class PopupMenu:
             except Exception:  # noqa: BLE001
                 pass
             try:
-                self.window.destroy()
+                _dismiss_popup(self.window)
             except Exception:  # noqa: BLE001
                 pass
             self.window = None
@@ -662,6 +706,21 @@ class PopupMenu:
                 row.configure(cursor="hand2")
                 label.configure(cursor="hand2")
 
+        enabled_rows = [row for row in row_widgets if row[1].enabled]
+        current = -1
+
+        def navigate(step: int) -> str:
+            nonlocal current
+            if enabled_rows:
+                if current >= 0:
+                    paint(*enabled_rows[current], False)
+                current = (current + step) % len(enabled_rows) if current >= 0 else (0 if step > 0 else len(enabled_rows)-1)
+                paint(*enabled_rows[current], True)
+            return "break"
+
+        window.bind("<Up>", lambda _e: navigate(-1))
+        window.bind("<Down>", lambda _e: navigate(1))
+        window.bind("<Return>", lambda _e: choose(enabled_rows[current][1]) if current >= 0 else None)
         window.update_idletasks()
         screen_width = window.winfo_screenwidth()
         screen_height = window.winfo_screenheight()
@@ -675,6 +734,7 @@ class PopupMenu:
             y = max(4, (anchor_y if anchor_y is not None else y) - height - 2)
         window.geometry(f"+{x}+{y}")
         window.bind("<Escape>", lambda _e: self.close())
+        window.bind("<ButtonPress-1>", lambda e: self.close() if e.widget is window else None)
         window.focus_force()
         try:
             window.grab_set()
@@ -822,6 +882,11 @@ class FindBar:
         return self._visible
 
 
+def _subsequence(term: str, text: str) -> bool:
+    letters = iter(text)
+    return all(letter in letters for letter in term)
+
+
 class QuickOpenPalette:
     """Ctrl+P style quick open field for project files."""
 
@@ -831,7 +896,7 @@ class QuickOpenPalette:
         tk: Any,
         ui_font: Any,
         mono_font: Any,
-        items_provider: Callable[[], list[tuple[str, str]]],
+        items_provider: Callable[[str], list[tuple[str, str]]],
         on_choose: Callable[[str], None],
     ) -> None:
         self.root = root
@@ -843,6 +908,7 @@ class QuickOpenPalette:
         self.window: Any = None
         self.entry: Any = None
         self.listbox: Any = None
+        self._mode: Optional[str] = None
         self._items: list[tuple[str, str]] = []
         self._filtered: list[tuple[str, str]] = []
         self._focus_job: Optional[str] = None
@@ -851,7 +917,7 @@ class QuickOpenPalette:
     def is_open(self) -> bool:
         return self.window is not None
 
-    def show(self) -> None:
+    def show(self, prefix: str = "") -> None:
         if self.window is not None:
             self.close()
         tk = self.tk
@@ -869,7 +935,12 @@ class QuickOpenPalette:
             font=self.ui_font,
             highlightthickness=0,
         )
-        entry.pack(fill="x", ipady=8, padx=6, pady=6)
+        entry.configure(highlightthickness=1, highlightbackground=COLORS["accent_bright"],
+                        highlightcolor=COLORS["accent_bright"])
+        entry.pack(fill="x", ipady=6, padx=7, pady=7)
+        entry.insert(0, prefix)
+        self.hint = tk.Label(outer, font=self.ui_font, anchor="w", bg=COLORS["bg_menu"], fg=COLORS["fg_muted"])
+        self.hint.pack(side="bottom", fill="x", padx=10, pady=(2, 7))
         listbox = tk.Listbox(
             outer,
             bg=COLORS["bg_menu"],
@@ -879,32 +950,33 @@ class QuickOpenPalette:
             activestyle="none",
             highlightthickness=0,
             bd=0,
-            font=self.mono_font,
+            font=self.ui_font,
+            exportselection=False,
             height=12,
         )
         listbox.pack(fill="both", expand=True, padx=6, pady=(0, 6))
         self.entry = entry
         self.listbox = listbox
-        self._items = self.items_provider()
+        self._mode = None
         self._filtered = []
         entry.bind("<KeyRelease>", self._on_key)
         entry.bind("<Down>", lambda _e: self._move(1))
         entry.bind("<Up>", lambda _e: self._move(-1))
         entry.bind("<Return>", lambda _e: self._choose())
         entry.bind("<Escape>", lambda _e: self.close())
-        listbox.bind("<Double-Button-1>", lambda _e: self._choose())
+        listbox.bind("<ButtonRelease-1>", lambda _e: self._choose())
+        listbox.bind("<Return>", lambda _e: self._choose())
         window.bind("<Escape>", lambda _e: self.close())
         window.bind("<FocusOut>", self._on_focus_out)
-        self._filter("")
+        self._filter(prefix)
         window.update_idletasks()
-        width = 680
-        height = 380
+        width = min(640, max(420, self.root.winfo_width()-60))
+        height = min(340, listbox.winfo_reqheight() + 82)
         root_x = self.root.winfo_rootx()
         root_y = self.root.winfo_rooty()
-        root_w = max(self.root.winfo_width(), 900)
-        root_h = max(self.root.winfo_height(), 600)
+        root_w = max(self.root.winfo_width(), width)
         x = root_x + (root_w - width) // 2
-        y = root_y + max(40, int(root_h * 0.14))
+        y = root_y + 40
         window.attributes("-topmost", True)
         window.geometry(f"{width}x{height}+{x}+{y}")
         window.lift()
@@ -922,7 +994,7 @@ class QuickOpenPalette:
             self._focus_job = None
         if self.window is not None:
             try:
-                self.window.destroy()
+                _dismiss_popup(self.window)
             except Exception:  # noqa: BLE001
                 pass
             self.window = None
@@ -946,9 +1018,7 @@ class QuickOpenPalette:
             focused = self.root.focus_get()
         except Exception:  # noqa: BLE001
             focused = None
-        if focused is None:
-            return
-        if not str(focused).startswith(str(self.window)):
+        if focused is None or not str(focused).startswith(str(self.window)):
             self.close()
 
     def _on_key(self, event: Any) -> None:
@@ -957,11 +1027,15 @@ class QuickOpenPalette:
         self._filter(self.entry.get() if self.entry is not None else "")
 
     def _filter(self, query: str) -> None:
-        terms = [term.casefold() for term in query.split() if term]
+        mode = query[:1] if query[:1] in (">", "@") else ""
+        if mode != self._mode:
+            self._items = self.items_provider(mode)
+            self._mode = mode
+        terms = query[len(mode):].casefold().split()
         scored: list[tuple[int, str, str]] = []
         for display, value in self._items:
             folded = display.casefold()
-            if not all(term in folded for term in terms):
+            if not all(term in folded or _subsequence(term, folded) for term in terms):
                 continue
             base = display.rsplit("/", 1)[-1].casefold()
             score = 0
@@ -979,6 +1053,8 @@ class QuickOpenPalette:
             self.listbox.delete(0, "end")
             for display, _value in self._filtered:
                 self.listbox.insert("end", display)
+            hint = "Files    /    > Commands    /    @ Symbols" if self._filtered else "No matching results"
+            self.hint.configure(text=hint)
             if self._filtered:
                 self.listbox.selection_set(0)
                 self.listbox.activate(0)
@@ -1173,3 +1249,147 @@ def ask_text_dialog(
     entry.selection_range(0, "end")
     root.wait_window(dialog)
     return result["value"]
+
+
+def line_button(parent: Any, tk: Any, icon: str, action: Callable, tip: str, bg: str, size: int) -> Any:
+    """Small, keyboard accessible workbench controls on a 24-unit grid."""
+    canvas = tk.Canvas(parent, width=size, height=size, bg=bg, bd=0, highlightthickness=0,
+                       takefocus=True, cursor="hand2")
+    offset = (size - 24) / 2
+    thin = 1.55 if size > 32 else 1.35
+
+    def line(*points: float) -> None:
+        canvas.create_line(*(value + offset for value in points), width=thin, fill=COLORS["fg_muted"],
+                           capstyle="round", joinstyle="round", tags="line")
+
+    def circle(x: int, y: int, radius: float) -> None:
+        from math import cos, sin, pi
+        line(*(p for i in range(41) for p in (x + radius*cos(i*pi/20), y + radius*sin(i*pi/20))))
+
+    if icon == "explorer":
+        line(7, 6, 15, 6, 20, 11, 20, 22, 7, 22, 7, 6)
+        line(15, 6, 15, 11, 20, 11)
+        line(4, 18, 3, 18, 3, 2, 14, 2, 14, 3)
+    elif icon == "search":
+        circle(14, 9, 7)
+        line(9, 14, 2, 21)
+    elif icon == "run":
+        line(3, 3, 3, 21, 10, 17)
+        line(3, 3, 14, 10)
+        line(13, 14, 20, 14, 20, 19, 18, 21, 15, 21, 13, 19, 13, 14)
+        for y in (15, 18):
+            line(11, y, 13, y)
+            line(20, y, 22, y)
+        line(14, 11, 16, 13, 17, 13, 19, 11)
+    elif icon == "docs":
+        line(12, 6, 9, 4, 2, 4, 2, 19, 9, 19, 12, 21, 15, 19, 22, 19, 22, 4, 15, 4, 12, 6, 12, 21)
+        for y in (8, 12):
+            line(5, y, 8, y)
+            line(16, y, 19, y)
+    elif icon == "settings":
+        for y, x in ((5, 8), (12, 16), (19, 10)):
+            line(3, y, x - 2, y)
+            line(x + 2, y, 21, y)
+            circle(x, y, 2.2)
+    elif icon == "command":
+        line(5, 7, 10, 12, 5, 17)
+        line(12, 17, 19, 17)
+    else:
+        line(4, 5, 20, 5, 20, 19, 4, 19, 4, 5)
+        if icon == "panel":
+            line(4, 14, 20, 14)
+        elif icon == "terminal":
+            line(7, 9, 10, 12, 7, 15)
+            line(12, 15, 16, 15)
+        else:
+            x = 9 if icon == "sidebar" else 12
+            line(x, 5, x, 19)
+    for event in ("<Button-1>", "<Return>", "<space>"):
+        canvas.bind(event, lambda _e: action())
+    for event in ("<Enter>", "<FocusIn>"):
+        canvas.bind(event, lambda _e: canvas.configure(bg=COLORS["bg_hover"]))
+    for event in ("<Leave>", "<FocusOut>"):
+        canvas.bind(event, lambda _e: canvas.configure(bg=bg))
+    Tooltip(canvas, tk, tip)
+    return canvas
+
+
+class CodeHelp:
+    """Completion or hover overlay. The Text widget retains keyboard focus."""
+
+    def __init__(self, parent: Any, tk: Any, font: Any, mono: Any, accept: Callable) -> None:
+        self.parent = parent
+        self.items: list[dict] = []
+        self.prefix = ""
+        self.index = ""
+        bg = COLORS["bg_menu"]
+        self.frame = tk.Frame(parent, bg=bg, highlightbackground=COLORS["border_light"], highlightthickness=1)
+        self.listbox = tk.Listbox(self.frame, bg=bg, fg=COLORS["fg"], font=mono, exportselection=False,
+                                  highlightthickness=0, bd=0, activestyle="none", takefocus=False,
+                                  selectbackground=COLORS["bg_selected"], selectforeground=COLORS["fg_bright"])
+        self.detail = tk.Label(self.frame, font=font, bg=COLORS["bg_input"], fg=COLORS["fg"], anchor="w",
+                               justify="left", padx=9, pady=6)
+        self.detail.pack(side="bottom", fill="x")
+        self.listbox.bind("<ButtonRelease-1>", lambda _e: accept())
+        self.listbox.bind("<<ListboxSelect>>", lambda _e: self._describe())
+
+    def hide(self) -> None:
+        self.items = []
+        self.frame.place_forget()
+
+    def show(self, doc: Any, index: str, message: str, items: Optional[list[dict]] = None, prefix: str = "") -> None:
+        text = doc.text
+        box = text.bbox(index)
+        if not box:
+            return
+        self.items = items or []
+        self.prefix, self.index = prefix, text.index(index)
+        x, y, _, height = box
+        x += text.winfo_rootx() - self.parent.winfo_rootx()
+        y += text.winfo_rooty() - self.parent.winfo_rooty()
+        width = min(410, self.parent.winfo_width() - 12)
+        self.detail.configure(wraplength=max(80, width - 22))
+        self.listbox.pack_forget()
+        if items:
+            self.listbox.pack(fill="x", padx=3, pady=3)
+            self.listbox.delete(0, "end")
+            kinds = {3: "ƒ", 6: "x", 9: "M", 14: "K"}
+            for item in items:
+                self.listbox.insert("end", f" {kinds.get(item['kind'], '·')}   {item['label']}")
+            self.listbox.configure(height=min(6, len(items)))
+            self.listbox.selection_set(0)
+            self.listbox.see(0)
+            self._describe()
+        else:
+            self.detail.configure(text=message[:340])
+        self.frame.update_idletasks()
+        available = self.parent.winfo_height()
+        x = max(4, min(x, self.parent.winfo_width() - width - 5))
+        if y + height + self.frame.winfo_reqheight() > available or (not items and y > self.frame.winfo_reqheight()):
+            y = max(0, y - self.frame.winfo_reqheight() - 2)
+        else:
+            y += height + 1
+        self.frame.place(x=x, y=y, width=width)
+        self.frame.lift()
+
+    def selected(self) -> dict:
+        return self.items[(self.listbox.curselection() or (0,))[0]]
+
+    def _describe(self) -> None:
+        if self.items:
+            current = self.selected()
+            text = current["detail"]
+            if current.get("documentation") and current["documentation"] != text:
+                text += "\n" + current["documentation"][:145]
+            self.detail.configure(text=text)
+
+    def move(self, delta: int) -> Optional[str]:
+        if not self.items:
+            return None
+        current = (self.listbox.curselection() or (0,))[0]
+        index = (current + delta) % len(self.items)
+        self.listbox.selection_clear(0, "end")
+        self.listbox.selection_set(index)
+        self.listbox.see(index)
+        self._describe()
+        return "break"

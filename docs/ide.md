@@ -1,15 +1,9 @@
 # Bibo IDE (`bibo ide`)
 
-`bibo ide` is a dark, Visual Studio-inspired workspace for the Bibo programming
-language. It is built with Tkinter and only Python's standard library, and
-turns the command-line tools into one focused application: a multi-tab editor
-with syntax highlighting and a minimap, project creation under a single
-projects folder, an Explorer with inline file and folder management,
-project-wide search, a Welcome page, a Ctrl+P quick open palette, an integrated
-Bibo terminal, a running Output panel, a Problems table, a debug console and a
-debugger that runs to the first breakpoint. The official Bibo `[B]` logo appears
-in the window icon, the top bar, the Welcome page, the Bibo Docs view and the
-About dialog.
+`bibo ide` is a Visual Studio Code-inspired desktop workspace for Bibo.
+It runs on Python and Tkinter. Completion, hover and definition navigation
+use the Bibo language server in process, without a network connection or
+additional dependencies.
 
 ## Starting the IDE
 
@@ -25,39 +19,26 @@ From a source checkout use `python -m bibo ide`. On a machine without Tkinter
 or without a graphical display the command prints an error and exits with
 status 2; use `bibo debug`, `bibo repl` or the VS Code extension there.
 
-The window is organised like a small Visual Studio:
+## Workspace
 
-1. **Top bar:** Bibo logo, menu buttons (`File`, `Edit`, `View`, `Run`,
-   `Terminal`, `Help`) with dark dropdown menus, and a `Search files Ctrl+P`
-   button on the right. The Bibo icon is also the window icon.
-2. **Toolbar:** icon buttons for New, Open File, Open Folder, Save, Save All,
-   Run, Run on VM, Debug, Stop, Check, Format, Search and Manual, with hover
-   tooltips and enabled/disabled states.
-3. **Activity bar (left):** Explorer, Search, Run and Debug, and Bibo Docs. The
-   active view has a blue indicator. The gear at the bottom opens About.
-4. **Side bar:** the selected activity view (folder tree and Outline, project
-   search, run controls and breakpoints, or Bibo Docs with the logo and
-   manual/API shortcuts).
-5. **Editor area:** document tabs, the active editor with a line-number gutter,
-   minimap and scrollbar, or the Welcome page when no file is open. The floating
-   debug toolbar appears here while debugging, and the Find/Replace overlay
-   docks at the top right.
-6. **Bottom panel:** Output, Problems, Debug Console and Terminal tabs, opened
-   by run/check/debug actions or with `Ctrl+J` / `Ctrl+backtick` and closed with the
-   panel `×` button.
-7. **Status bar (blue):** Bibo version and project folder on the left;
-   debugging indicator; problem count, `Ln`/`Col`, `Spaces: 4`, `UTF-8`, `LF`
-   and `Bibo` on the right. Click the position to go to a line, or the problem
-   count to open Problems.
+- The centered search control opens files, commands and symbols. The upper
+  right controls toggle the side bar and panel or open Terminal and Commands.
+- The activity bar switches between Explorer, Search, Run and Debug, and
+  Bibo Docs. The Manage button at the bottom controls the minimap, automatic
+  suggestions and live diagnostics. Use `Reset Layout` to restore pane sizes.
+- Drag the right edge of the side bar, the upper edge of the panel or the
+  divider between editors to resize. The play icon on the tab row runs the
+  active document. The arrow opens run options. The overflow menu includes
+  save, format, check and find.
+- Click the error and warning counts in the status bar for Problems, or
+  the cursor position to jump to a line.
 
 ## Welcome page
 
-With no file open the editor area shows a start page with the Bibo logo, quick
-actions (New Project, Open File, Open Folder, Open Offline Manual, Python API
-Docs), a Recent list, a keyboard shortcut card and the Bibo, Python and Tk
-versions. Opening a file closes the start page; closing the last editor brings
-it back. `Help -> Welcome` closes open editors (asking to save unsaved ones) to
-return to it. `New File` (`Ctrl+N`) stays on the toolbar.
+Start a project, open a file or folder, or return to a recent item. The
+links on the right open the offline manual, language guide, Python API
+and frequently used commands. Closing the last editor returns to Start.
+`Help -> Welcome` closes all editors after asking about unsaved changes.
 
 ## Projects and where programs live
 
@@ -93,7 +74,7 @@ used, including a OneDrive-redirected Documents folder, elsewhere
 
 ## Explorer and Outline
 
-- `File -> Open Folder...` (or the toolbar / Welcome button) opens a workspace.
+- `File -> Open Folder...` (or the Welcome button) opens a workspace.
   Opening a single file without a folder automatically uses the file's parent
   folder as the workspace.
 - The Explorer tree shows folders and files; folders expand lazily on click,
@@ -120,24 +101,28 @@ used, including a OneDrive-redirected Documents folder, elsewhere
   when a folder is renamed. Delete asks for confirmation, removes files or
   folder trees, and closes clean tabs that pointed inside the deleted item.
   The workspace root itself cannot be renamed or deleted from the Explorer.
-- A hint line under the tree repeats the two shortcuts: double-click empty
-  space for a new file, right-click for everything else.
-- The **Outline** section below the tree lists the top-level functions of the
-  active file with parentheses after their names. Double-click a function to
-  jump to its line; the number at the right is the function count.
+- Click a file to open it. Expand **Open Editors** to switch documents
+  and check for unsaved edits. Click a function in **Outline** to jump to it.
 - `Ctrl+B` hides or shows the side bar. Clicking the active activity icon also
   toggles it.
 
 ## Editor
 
-- **Document tabs:** several files and untitled buffers can be open at once.
-  The active tab is highlighted with a blue line; the close `×` appears on
-  hover, middle-click closes a tab, and an orange dot marks unsaved changes.
-  `Ctrl+W` closes the active editor; the last closed editor falls back to its
-  neighbour or the Welcome page.
-- **Syntax highlighting:** keywords, built-in functions, strings including
-  f-strings, numbers, comments (`#` and `//`), operators and brackets use a
-  dark Visual Studio-style palette. The scanner tolerates incomplete input.
+- Drag tabs to reorder. A light dot indicates unsaved edits. Middle-click
+  to close, or right-click to close others, copy the path or reveal the file.
+- `Ctrl+\` opens a second document beside the first. With only one file open
+  the second pane starts blank. Click in a pane before switching tabs to
+  replace that pane. Repeat the shortcut to join the editors. The minimap
+  reappears in the single-pane layout.
+- **Code assistance.** Type `import math`, then `math.sq` on the next line.
+  Select `sqrt` using the arrow keys and accept with Tab or Enter. Escape
+  dismisses suggestions. Use `Ctrl+Space` to request them manually. Hover
+  over a function for documentation and use `F12` or Ctrl+click to navigate
+  to its definition.
+- Syntax colors distinguish functions, variables, strings and comments.
+  Brackets and quotes automatically close and wrap a selection. Live
+  diagnostics mark errors without opening the panel. Hover over a marked
+  line for its message.
 - **Gutter:** line numbers, the current line in a brighter colour, red dots for
   breakpoints, a yellow arrow for the line where the debugger is stopped, and
   red/yellow dots for error and warning lines. Clicking the gutter toggles a
@@ -174,11 +159,10 @@ used, including a OneDrive-redirected Documents folder, elsewhere
 
 ## Quick open
 
-`Ctrl+P` (or the top-bar `Search files` button) opens a centered quick open
-palette. Typing filters project files by name and path; file names that start
-with the typed text rank first. Use `↑`/`↓` to choose and `Enter` (or
-double-click) to open the file in a tab. `Escape` closes the palette. The same
-file list powers the Explorer; hidden folders and binary suffixes are skipped.
+Type part of a name or path after `Ctrl+P`. For example, `utlbbo` matches
+`util.bibo`. Prefix a query with `>` for commands or `@` for functions in
+the active editor. Use the arrows and Enter, or click a result. Escape
+dismisses the palette. Without a folder it offers recent files and project actions.
 
 ## Project search
 
@@ -195,7 +179,7 @@ very large files are ignored; the result limit is 200 matches.
   such as `> bibo --python main.bibo (fast Python backend)`, the program output
   and a green `[program exited with code N]` line (red for a non-zero code).
 - **Ctrl+F5** runs the same file on the reference VM (`--vm`).
-- **Shift+F5**, the toolbar Stop button or `Run -> Stop` terminates the running
+- **Shift+F5**, the Stop button on the tab row or `Run -> Stop` terminates the running
   program without closing the IDE.
 - Programs run with the file's folder as the working directory and Bibo's
   standard environment, so local imports behave like on the command line. The
@@ -284,6 +268,13 @@ menu repeats these actions, opens the Welcome page and has About.
 | `F2` / `Delete` | Rename / delete the selected Explorer item |
 | `Ctrl+Shift+S` / `Ctrl+Alt+S` | Save as / save all |
 | `Ctrl+W` | Close the active editor |
+| `Ctrl+Shift+P` / `F1` | Show all commands |
+| `Ctrl+Shift+O` / `Ctrl+Alt+O` | Go to symbol / open folder |
+| `Ctrl+Space` / `F12` | Trigger suggestions / go to definition |
+| `Ctrl+\` | Split or join editors |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous editor |
+| `Alt+↑↓` / `Alt+Shift+↑↓` | Move / duplicate lines |
+| `Alt+Z` | Toggle word wrap |
 | `Ctrl+P` | Quick open a file in the project folder |
 | `Ctrl+F` / `Ctrl+G` | Find/replace, go to line |
 | `Ctrl+/` | Toggle comment on selected lines |
@@ -338,11 +329,10 @@ On headless CI those GUI tests are skipped while the helper tests still run.
 
 - Tkinter and a graphical display are required. A terminal-only session can
   use `bibo debug`, `bibo lint`, `bibo fmt`, `bibo profile` and `bibo docs`.
-- The IDE is a single-window, dark-themed editor. It has no split editor groups,
-  no project tree drag-and-drop, no extensions marketplace, and the Tk editor
-  intentionally omits calltips and semantic completion; the VS Code extension
-  with `bibo lsp` provides completion, hover, go-to-definition and formatting
-  for larger projects.
+- One window supports two different documents side by side. Duplicate
+  views of one buffer and an extension marketplace are not supported.
+  Automatic assistance and live linting apply to Bibo documents up to
+  120,000 characters. Use `Ctrl+Space` and `F6` manually for larger files.
 - Programs run in child processes; the Output panel is not a terminal and does
   not provide interactive `input()`. The Terminal tab and a real terminal/VS
   Code play button cover interactive programs.
@@ -350,8 +340,7 @@ On headless CI those GUI tests are skipped while the helper tests still run.
   preview. Find/replace works on the active buffer and replaces all matches in
   one pass.
 - `bibo ide` state is stored per user in `~/.bibo-ide.json` (recent files and
-  folders, window geometry, editor font size). Pass a different home or remove
-  the file to reset the workspace.
+  folders, window geometry, editor font size, panel dimensions, word wrap and code assistance preferences).
 
 See also [docs/offline-docs.md](offline-docs.md) for the manual and Python API
 reference, [docs/debug-profile.md](debug-profile.md) for the command-line

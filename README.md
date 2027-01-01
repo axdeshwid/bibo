@@ -11,7 +11,7 @@
 
 Bibo is a small programming language written from scratch in Python. I started it to learn how programming languages work, and I am growing it in public one version at a time.
 
-The implementation is about 28,700 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a reference stack VM, a fast Python backend, `web` and `sqlite` standard library engines, a template engine, a language server, a formatter, a REPL, an offline manual and Python API docs browser, a Visual Studio-inspired Tkinter IDE and a module loader. The standard library has ten core modules written in Bibo (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`) plus `py` for Python interoperability ([docs/python-interop.md](docs/python-interop.md)), `process` for external programs and `net` for sockets and TLS ([docs/process-net.md](docs/process-net.md)), `native` for calling C libraries ([docs/native-ffi.md](docs/native-ffi.md)), `gui`, `media` and `game` for desktop widgets, audio/video and game math ([docs/gui-media-game.md](docs/gui-media-game.md)), and `numeric` for arrays, linear algebra and small ML helpers ([docs/numeric-ml.md](docs/numeric-ml.md)). The test suite has 873 tests. Runtime benchmarks cover memory, web, templates and SQLite with a noise-robust performance gate in CI. The VS Code extension in `tools/vscode/` has its own 16 Node.js checks, 4 fake-host activation checks and a real VS Code Extension Host test.
+The implementation is about 29,500 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a reference stack VM, a fast Python backend, `web` and `sqlite` standard library engines, a template engine, a language server, a formatter, a REPL, an offline manual and Python API docs browser, a Visual Studio Code-inspired Tkinter IDE and a module loader. The standard library has ten core modules written in Bibo (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`) plus `py` for Python interoperability ([docs/python-interop.md](docs/python-interop.md)), `process` for external programs and `net` for sockets and TLS ([docs/process-net.md](docs/process-net.md)), `native` for calling C libraries ([docs/native-ffi.md](docs/native-ffi.md)), `gui`, `media` and `game` for desktop widgets, audio/video and game math ([docs/gui-media-game.md](docs/gui-media-game.md)), and `numeric` for arrays, linear algebra and small ML helpers ([docs/numeric-ml.md](docs/numeric-ml.md)). The test suite has 882 tests. Runtime benchmarks cover memory, web, templates and SQLite with a noise-robust performance gate in CI. The VS Code extension in `tools/vscode/` has its own 16 Node.js checks, 4 fake-host activation checks and a real VS Code Extension Host test.
 
 **Bibo v2.10.0** ships the desktop IDE, offline manual, Python API browser and new REPL commands. [Download Windows Setup](https://github.com/axdeshwid/bibo/releases/latest/download/BiboSetup.exe) or [read the release notes](docs/github/release-v2.10.0.md).
 
@@ -20,6 +20,8 @@ The implementation is about 28,700 lines of Python 3.10+ with no dependencies: a
 **Performance improvements in v2.10.0** lazy CLI and `web` imports (launcher startup back to CPython parity), fast codegen paths for `append`, `pop`, `len`, `str` and `type` with direct string and integer comparisons, a bounded bytecode cache for imported Bibo modules, template parse/expression/merge caches with direct dotted-path lookups, fast SQLite row maps and thin library checks, fused VM opcodes for closure list indexing and constant-left binary expressions, and a benchmark comparison tool. See [docs/performance-plan.md](docs/performance-plan.md) for the plan, baseline, targets and slice results.
 
 **Manual and IDE in v2.10.0** `bibo docs` serves the Markdown guides and READMEs offline on 127.0.0.1 with Turkish-aware search, tables of contents, responsive light/dark styling and a static HTML export (`bibo docs --build DIR`); `bibo docs --search QUERY` searches from a terminal and `bibo docs api [module]` opens local Python API pages for the `bibo` package modules on the same loopback server. `bibo ide [file.bibo] [--folder DIR]` is a dark, Visual Studio-inspired Tkinter workspace with the official Bibo logo in the window icon, top bar, Welcome page, Docs view and About dialog: custom menu bar and toolbar, activity bar, New Project that creates `Documents/Bibo/<name>/main.bibo` and opens it, Explorer with lazy folder tree, inline file/folder creation, rename and delete, and function Outline, project-wide search, Ctrl+P quick open, multi-tab editor with line numbers, minimap, bracket matching, auto-indent, find/replace, comment toggle and zoom, dark Problems table, Output panel, Debug Console, integrated Terminal (Bibo REPL), and a debugger that runs to the first breakpoint with a floating debug toolbar, gutter breakpoints and step/continue controls. `bibo repl` is the explicit REPL entry with `:help`, `:vars`, `:quit` and readline completion. See [docs/offline-docs.md](docs/offline-docs.md) and [docs/ide.md](docs/ide.md).
+
+**IDE in this checkout** Search commands with `Ctrl+Shift+P` and edit two files side by side with `Ctrl+\`. Bibo language services provide suggestions, hover help and `F12` definition navigation. See the [IDE guide](docs/ide.md).
 
 Version labels such as v0.10.0 and v0.12.0 elsewhere in the repository are historical: they mark the release that introduced a web feature, the old release notes in `docs/github/` and the benchmark files kept for comparison. They are not the current version. v2.10.0 includes all of those features, and the latest benchmark results are in `tools/benchmarks/results/v1.0.0-python.json` and `v1.0.0-vm.json`. The VS Code extension is versioned separately (0.8.0); the language and installer report `2.10.0`.
 
@@ -421,7 +423,7 @@ Bibo/
 ├── docs/
 │   ├── web.md           # web module guide (English)
 │   ├── offline-docs.md  # bibo docs, search, static export and bibo docs api
-│   ├── ide.md           # Visual Studio-inspired Bibo IDE: editor, Explorer, search, terminal, linter, debugger
+│   ├── ide.md           # Visual Studio Code-inspired Bibo IDE: editor, Explorer, search, terminal, linter, debugger
 │   ├── website.md       # the Bibo-built website and how to add a release
 │   ├── examples.md      # every example with its code and output
 │   ├── comparisons.md   # speed and ease comparison hub (English)
@@ -478,7 +480,7 @@ When something goes wrong, the lexer, parser or engine raises a `BiboSyntaxError
 From the project root:
 
 ```bash
-bibo test                                                  # all 873 tests, about a minute
+bibo test                                                  # all 882 tests, about a minute
 bibo new --list                                            # project templates: cli, web, api, gui, game2d, game3d, mobile, ml
 bibo doctor                                                # optional packages and external tools with install hints
 bibo build desktop myapp --dry-run                         # show the PyInstaller command for a project

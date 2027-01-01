@@ -1,15 +1,9 @@
 # Bibo IDE (`bibo ide`)
 
-`bibo ide`, Bibo programlama dili için koyu temalı, Visual Studio'dan esinlenmiş
-bir çalışma alanıdır. Tkinter ve yalnızca Python standart kütüphanesiyle
-yazılmıştır; komut satırı araçlarını tek uygulamada toplar: çok sekmeli,
-sözdizimi renklendirmeli ve minimap'li editör; tek bir projeler klasörü
-altında proje oluşturma; satır içi dosya/klasör yönetimli Explorer; proje
-geneli arama; Karşılama sayfası; Ctrl+P hızlı açma paleti; gömülü Bibo
-terminali; çalıştırma çıktısı paneli; Sorunlar tablosu; debug konsolu ve ilk
-kesme noktasına kadar otomatik koşan bir debugger. Resmi Bibo `[B]` logosu
-pencere ikonunda, üst çubukta, Karşılama sayfasında, Bibo Docs görünümünde ve
-Hakkında penceresinde yer alır.
+`bibo ide`, Visual Studio Code düzeninden esinlenen, Bibo için geliştirilmiş
+bir masaüstü editörüdür. Python ve Tkinter ile çalışır. Kod önerileri, imleç
+üzerindeki açıklamalar ve tanıma gitme için aynı süreçte Bibo dil sunucusunu
+kullanır. Harici eklenti veya ağ bağlantısı gerekmez.
 
 ## IDE'yi başlatma
 
@@ -25,39 +19,27 @@ Kaynak depodan `python -m bibo ide` kullan. Tkinter ya da grafik ekran
 olmayan makinede komut hata yazar ve 2 koduyla çıkar; orada `bibo debug`,
 `bibo repl` ya da VS Code eklentisini kullan.
 
-Pencere küçük bir Visual Studio gibi düzenlenir:
+## Çalışma alanı
 
-1. **Üst çubuk:** Bibo logosu, `File`, `Edit`, `View`, `Run`, `Terminal`,
-   `Help` menü düğmeleri (koyu açılır menülerle) ve sağda `Search files Ctrl+P`
-   düğmesi. Bibo ikonu aynı zamanda pencere ikonudur.
-2. **Araç çubuğu:** Yeni, Dosya Aç, Klasör Aç, Kaydet, Tümünü Kaydet, Çalıştır,
-   VM'de Çalıştır, Debug, Durdur, Denetle, Biçimlendir, Ara ve Kılavuz ikon
-   düğmeleri; üzerine gelince ipucu ve etkin/devre dışı durumu gösterir.
-3. **Etkinlik çubuğu (sol):** Explorer, Search, Run and Debug ve Bibo Docs.
-   Etkin görünümün mavi göstergesi vardır. Alttaki dişli Hakkında penceresini
-   açar.
-4. **Yan çubuk:** Seçili etkinlik görünümü (klasör ağacı ve Outline, proje
-   araması, çalıştırma düğmeleri ve kesme noktaları ya da logo ve
-   kılavuz/API kısayollarıyla Bibo Docs).
-5. **Editör alanı:** Belge sekmeleri, satır numarası kenarı, minimap ve
-   kaydırma çubuklu etkin editör ya da dosya yokken Karşılama sayfası.
-   Debug sırasında burada yüzen debug araç çubuğu, sağ üstte Bul/Değiştir
-   katmanı görünür.
-6. **Alt panel:** Output, Problems, Debug Console ve Terminal sekmeleri;
-   çalıştırma/denetleme/debug eylemleriyle ya da `Ctrl+J` / `Ctrl+backtick` ile açılır,
-   panelin `×` düğmesiyle kapanır.
-7. **Durum çubuğu (mavi):** Solda Bibo sürümü ve proje klasörü; debug göstergesi;
-   sağda sorun sayısı, `Ln`/`Col`, `Spaces: 4`, `UTF-8`, `LF` ve `Bibo`. Konuma
-   tıklayınca satıra gidilir, sorun sayısına tıklayınca Problems açılır.
+- Ortadaki arama kutusu dosyalara, komutlara ve fonksiyonlara ulaşır.
+  Sağ üstteki düğmeler yan çubuğu, alt paneli, terminali veya komut paletini açar.
+- Soldaki simgeler Explorer, Search, Run and Debug ve Bibo Docs görünümlerini
+  değiştirir. En alttaki Manage menüsünden kod önerilerini, anlık denetimi ve
+  minimap'i yönetebilirsin. `Reset Layout` panel boyutlarını ve düzeni sıfırlar.
+- Yan çubuğun sağ kenarını, alt panelin üst kenarını veya iki editörün arasını
+  sürükleyebilirsin. Editör sekmelerinin sağındaki üçgen etkin dosyayı çalıştırır.
+  Yanındaki ok diğer çalıştırma seçeneklerini açar. Üç nokta menüsünde
+  kaydetme, biçimlendirme, denetleme ve arama komutları bulunur.
+- En alttaki durum çubuğunda hata ve uyarı sayılarına tıklayarak Problems
+  panelini, imleç konumuna tıklayarak satıra gitme kutusunu açabilirsin.
 
 ## Karşılama sayfası
 
-Dosya yokken editör alanında Bibo logosu, hızlı eylemler (New Project, Open
-File, Open Folder, Open Offline Manual, Python API Docs), son dosyalar, klavye
-kısayolları kartı ve Bibo, Python ile Tk sürümleri görünür. Dosya açılınca
-Karşılama kapanır; son editör kapanınca geri gelir. `Help -> Welcome` açık
-editörleri (kaydedilmemişler için sorarak) kapatıp Karşılama sayfasına döner.
-`New File` (`Ctrl+N`) araç çubuğunda kalır.
+Start sayfası yeni proje oluşturur, dosya veya klasör açar ve son kullanılan
+öğeleri listeler. Sağdaki bağlantılar çevrimdışı kılavuzu, dil rehberini,
+Python API sayfalarını ve sık kullanılan komutları açar. Son sekmeyi kapattığında
+bu sayfaya dönersin. `Help -> Welcome` açık sekmeleri kapatmadan önce
+kaydedilmemiş değişiklikler için onay ister.
 
 ## Projeler ve programlar nereye konur
 
@@ -93,7 +75,7 @@ Belgeler dahil gerçek Documents bilinen klasörü kullanılır, diğer sistemle
 
 ## Explorer ve Outline
 
-- `File -> Open Folder...` (ya da araç çubuğu / Karşılama düğmesi) bir çalışma
+- `File -> Open Folder...` (ya da Karşılama düğmesi) bir çalışma
   alanı açar. Klasör seçmeden tek dosya açılırsa dosyanın üst klasörü otomatik
   çalışma alanı olur.
 - Explorer ağacı klasör ve dosyaları gösterir; klasörler tıklanınca tembel
@@ -121,25 +103,29 @@ Belgeler dahil gerçek Documents bilinen klasörü kullanılır, diğer sistemle
   taşınır. Delete onay ister, dosyayı ya da klasör ağacını siler ve silinen
   öğenin içindeki temiz sekmeleri kapatır. Çalışma alanı kökü Explorer'dan
   yeniden adlandırılamaz veya silinemez.
-- Ağacın altındaki ipucu satırı iki kısayolu hatırlatır: boş alana çift tıkla
-  yeni dosya, sağ tıkla diğer her şey.
-- Ağacın altındaki **Outline** bölümü etkin dosyanın üst düzey fonksiyonlarını
-  adları ve parantezleriyle listeler. Çift tıkla satıra gidilir; sağdaki sayı
-  fonksiyon sayısıdır.
+- Dosyayı tek tıklamayla açabilirsin. **Open Editors** bölümünü genişleterek
+  açık belgeleri ve kaydedilmemiş değişiklikleri gör. **Outline** bölümünde
+  bir fonksiyona tıklayarak ilgili satıra git.
 - `Ctrl+B` yan çubuğu gizler/gösterir. Etkin etkinlik ikonuna tıklamak da onu
   açar/kapatır.
 
 ## Editör
 
-- **Belge sekmeleri:** Aynı anda birden çok dosya ve adsız tampon açılabilir.
-  Etkin sekme mavi çizgiyle vurgulanır; kapatma `×` üzerine gelince görünür,
-  orta tık sekmeyi kapatır, turuncu nokta kaydedilmemiş değişikliği gösterir.
-  `Ctrl+W` etkin editörü kapatır; son editör kapanınca komşusu ya da Karşılama
-  sayfası açılır.
-- **Sözdizimi renklendirme:** Anahtar kelimeler, yerleşik fonksiyonlar,
-  f-string dahil dizeler, sayılar, yorumlar (`#` ve `//`), işleçler ve
-  parantezler koyu Visual Studio paletini kullanır. Tarayıcı eksik girdiye
-  dayanıklıdır.
+- Sekmeleri sürükleyerek sırala. Açık renkli nokta kaydedilmemiş değişiklikleri
+  gösterir. Orta tık sekmeyi kapatır. Sağ tıkla diğer sekmeleri kapatabilir,
+  dosya yolunu kopyalayabilir veya dosyayı klasöründe gösterebilirsin.
+- `Ctrl+\` iki farklı belgeyi yan yana gösterir. Tek belge varsa ikinci
+  bölmede boş bir sekme açılır. Bir bölmeye tıklayıp sekme seçtiğinde yalnız
+  o bölme değişir. Aynı kısayol iki bölmeyi birleştirir. Minimap tek bölmeye
+  dönünce yeniden görünür.
+- **Kod yardımı.** `import math` yaz, sonraki satırda `math.sq` gir.
+  `sqrt` önerisini oklarla seçip Tab veya Enter ile tamamla. Escape önerileri
+  kapatır. `Ctrl+Space` elle öneri ister. Fonksiyonun üzerine gelerek
+  açıklamasını oku. `F12` veya Ctrl+tık ile tanımını aç.
+- Sözdizimi renkleri fonksiyon, değişken, yorum ve dizeleri ayırır. Parantez ve
+  tırnak yazdığında kapanış karakteri eklenir. Önceden seçtiğin metin bu
+  karakterlerin arasına alınır. Anlık denetim, Problems panelini açmadan
+  hataları gösterir. Açıklamayı görmek için hatalı satırın üzerinde bekle.
 - **Kenar (gutter):** Satır numaraları, geçerli satır (daha parlak), kırmızı
   kesme noktası noktaları, debugger'ın durduğu satırda sarı ok, hata ve uyarı
   satırlarında kırmızı/sarı noktalar. Kenara tıklamak kesme noktasını değiştirir.
@@ -175,11 +161,10 @@ Belgeler dahil gerçek Documents bilinen klasörü kullanılır, diğer sistemle
 
 ## Hızlı açma
 
-`Ctrl+P` (veya üst çubuktaki `Search files` düğmesi) ortada bir hızlı açma
-paleti açar. Yazdıkça proje dosyaları ad ve yola göre süzülür; adı yazılan
-metinle başlayanlar öne geçer. `↑`/`↓` ile seç, `Enter` (veya çift tık) ile
-aç. `Escape` paleti kapatır. Explorer ile aynı dosya listesini kullanır; gizli
-klasörler ve ikili uzantılar atlanır.
+`Ctrl+P` ile ad veya yolun bir kısmını yaz. Örneğin `utlbbo` ile
+`util.bibo` dosyasını bulabilirsin. Başına `>` koyarak komutları, `@` koyarak
+etkin dosyadaki fonksiyonları ara. Oklarla seçim yap, Enter veya tek tıkla aç.
+Escape ile kapat. Klasör açmadıysan son dosyalar ve proje işlemleri görünür.
 
 ## Proje araması
 
@@ -196,7 +181,7 @@ büyük dosyalar yok sayılır; sonuç sınırı 200 eşleşmedir.
   Python backend)` başlığı, program çıktısı ve yeşil `[program exited with code
   N]` satırı (sıfır dışı kodda kırmızı).
 - **Ctrl+F5** aynı dosyayı referans VM'de (`--vm`) çalıştırır.
-- **Shift+F5**, araç çubuğundaki Stop veya `Run -> Stop` çalışan programı IDE'yi
+- **Shift+F5**, sekme satırındaki Stop veya `Run -> Stop` çalışan programı IDE'yi
   kapatmadan sonlandırır.
 - Programlar dosyanın klasörünü çalışma klasörü ve Bibo'nun normal ortamını
   kullanır; yerel `import` komut satırındaki gibi davranır. Output paneli
@@ -283,6 +268,13 @@ eylemleri, Welcome sayfasını ve Hakkında'yı tekrarlar.
 | `F2` / `Delete` | Seçili Explorer öğesini yeniden adlandır / sil |
 | `Ctrl+Shift+S` / `Ctrl+Alt+S` | Farklı kaydet / tümünü kaydet |
 | `Ctrl+W` | Etkin editörü kapat |
+| `Ctrl+Shift+P` / `F1` | Komut paleti |
+| `Ctrl+Shift+O` / `Ctrl+Alt+O` | Fonksiyona git / klasör aç |
+| `Ctrl+Space` / `F12` | Önerileri aç / tanıma git |
+| `Ctrl+\` | Editörü böl veya birleştir |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Sonraki / önceki sekme |
+| `Alt+Z` | Uzun satırları kaydır |
+| `Alt+↑↓` / `Alt+Shift+↑↓` | Satırları taşı / çoğalt |
 | `Ctrl+P` | Proje klasöründe hızlı dosya açma |
 | `Ctrl+F` / `Ctrl+G` | Bul/değiştir, satıra git |
 | `Ctrl+/` | Seçili satırlarda yorumu aç/kapat |
@@ -338,11 +330,10 @@ testleri atlanır, yardımcı testleri koşar.
 
 - Tkinter ve grafik ekran gerekir. Yalnız terminalde `bibo debug`, `bibo lint`,
   `bibo fmt`, `bibo profile` ve `bibo docs` kullanılabilir.
-- IDE tek pencereli, koyu temalı bir editördür. Bölünmüş editör grupları, proje
-  ağacında sürükle-bırak, eklenti mağazası yoktur; Tk editörü bilinçli olarak
-  calltip ve anlamsal tamamlama sunmaz. Büyük projelerde tamamlama, hover,
-  tanıma gitme ve biçimlendirme için `bibo lsp` kullanan VS Code eklentisi
-  vardır.
+- Tek pencerede iki farklı belge yan yana düzenlenebilir. Aynı dosyayı
+  iki ayrı görünümde açma ve eklenti mağazası desteği yoktur.
+  Otomatik kod yardımı ve anlık denetim en çok 120.000 karakterlik Bibo
+  belgelerinde çalışır. Daha büyük belgelerde `Ctrl+Space` ve `F6` kullan.
 - Programlar alt süreçlerde çalışır; Output paneli terminal değildir ve
   etkileşimli `input()` sunmaz. Terminal sekmesi ile gerçek terminal/VS Code
   oynat düğmesi etkileşimli programları karşılar.
@@ -350,8 +341,7 @@ testleri atlanır, yardımcı testleri koşar.
   değildir. Bul/değiştir etkin tamponda çalışır ve bütün eşleşmeleri tek geçişte
   değiştirir.
 - `bibo ide` durumu kullanıcı başına `~/.bibo-ide.json` dosyasında saklanır (son
-  dosyalar ve klasörler, pencere geometrisi, editör yazı boyutu). Sıfırlamak
-  için dosyayı sil.
+  dosyalar ve klasörler, pencere geometrisi, yazı boyutu, panel boyutları, satır kaydırma ve kod yardımı tercihleri).
 
 Ayrıca bkz. çevrimdışı kılavuz ve Python API başvurusu için
 [cevrimdisi-kilavuz.md](cevrimdisi-kilavuz.md), komut satırı debugger ve

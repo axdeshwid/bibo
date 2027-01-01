@@ -1,9 +1,9 @@
-"""Bibo IDE: a Visual Studio-inspired Tkinter editor, shell, runner and debugger.
+"""Bibo IDE: a Visual Studio Code-inspired Tkinter editor, shell, runner and debugger.
 
 ``bibo ide [file.bibo] [--folder DIR]`` opens a dark, multi-tab workspace built
 for Bibo:
 
-- custom top menu bar, toolbar, activity bar, Explorer, Search, Run/Debug and
+- command center, editor actions, activity bar, Explorer, Search, Run/Debug and
   Docs side bars;
 - multi-document editor tabs, line numbers, Bibo syntax highlighting, a
   minimap, bracket matching, auto-indent, find/replace, go to line, comment
@@ -112,7 +112,7 @@ _QUICK_OPEN_SKIP_SUFFIXES = {
     ".vsix",
 }
 
-IDE_USAGE = """Open the Bibo IDE (Visual Studio-inspired editor, shell, runner and debugger).
+IDE_USAGE = """Open the Bibo IDE (Visual Studio Code-inspired editor, shell, runner and debugger).
 
 Usage:
   bibo ide                         Open the Welcome page
@@ -134,6 +134,13 @@ Keyboard shortcuts:
   Ctrl+Shift+S  Save as
   Ctrl+W        Close the active editor
   Ctrl+P        Quick open a file in the project folder
+  Ctrl+Shift+P  Command Palette (also F1)
+  Ctrl+Shift+O  Go to Symbol in Editor
+  Ctrl+Alt+O    Open Folder
+  Ctrl+Space    Trigger suggestions
+  F12           Go to Definition (also Ctrl+click)
+  Ctrl+\\        Split or join two editors
+  Alt+Z         Toggle word wrap
   Ctrl+F/G      Find/replace, go to line
   Ctrl+/        Comment or uncomment the selected lines
   Ctrl+B        Toggle the side bar
@@ -243,9 +250,15 @@ def highlight_source(source: str) -> list[HighlightSpan]:
                 while end < length and (line[end].isalnum() or line[end] == "_"):
                     end += 1
                 word = line[index:end]
-                tag = "kw" if word in KEYWORDS else ("bi" if word in _PUBLIC_BUILTINS else "")
-                if tag:
-                    spans.append(HighlightSpan(line_number, index, end, tag))
+                if word in KEYWORDS:
+                    tag = "kw"
+                elif spans and spans[-1].line == line_number and line[spans[-1].start:spans[-1].end] == "fn":
+                    tag = "fn"
+                elif word in _PUBLIC_BUILTINS:
+                    tag = "bi"
+                else:
+                    tag = "fn" if re.compile(r"\s*\(").match(line, end) else "var"
+                spans.append(HighlightSpan(line_number, index, end, tag))
                 index = end
                 continue
             if char in "{}()[]":
@@ -298,6 +311,36 @@ def lint_diagnostics(source: str, filename: str = "") -> list[Problem]:
         Problem(line=item.line, col=item.col, code=item.code, severity=item.severity, message=item.message)
         for item in diagnostics
     ]
+
+
+def language_query(source: str, path: Optional[Path], line: int, before: str, feature: str) -> Any:
+    """Ask the Bibo language server about this exact unsaved buffer, without a subprocess."""
+    from .lsp import BiboLanguageServer
+
+    server = BiboLanguageServer()
+    uri = path.as_uri() if path else "untitled:bibo"
+    server.documents[uri] = source
+    position = {"line": line - 1, "character": len(before.encode("utf-16-le")) // 2}
+    params = {"textDocument": {"uri": uri}, "position": position}
+    try:
+        result = server.handle({"id": 1, "method": f"textDocument/{feature}", "params": params})
+        return result[0].get("result")
+    except (OSError, ValueError, RecursionError):
+        return None
+
+
+def completion_items(source: str, path: Optional[Path], line: int, before: str) -> tuple[str, list[dict]]:
+    """Narrow LSP proposals, keeping member completion separate from local names."""
+    match = re.search(r"\w+$", before)
+    prefix = match.group() if match else ""
+    result = language_query(source, path, line, before, "completion") or {}
+    items = {item["label"]: item for item in result.get("items", [])}
+    if not before.removesuffix(prefix).endswith("."):
+        for name, params in re.findall(r"(?m)^\s*fn\s+(\w+)\s*\(([^)\n]*)\)", source):
+            items[name] = {"label": name, "kind": 3, "detail": f"fn {name}({params})", "sortText": "0"}
+    matches = [item for name, item in items.items() if name.casefold().startswith(prefix.casefold()) and name != prefix]
+    matches.sort(key=lambda item: (item.get("sortText", ""), item["label"]))
+    return prefix, matches[:80]
 
 
 def format_document(source: str) -> str:
@@ -659,6 +702,8 @@ class EditorDocument:
         self.problem_lines: dict[int, str] = {}
         self.outline_items: list[OutlineItem] = []
         self.debug_line: Optional[int] = None
+        self.map_height = 1
+        self.spans: list[HighlightSpan] = []
         self._gutter_lines: list[tuple[int, int, int]] = []
         self._suppress_modified = False
         self._refresh_job: Optional[str] = None
@@ -668,7 +713,12 @@ class EditorDocument:
 
         tk = ide.tk
         self.frame = tk.Frame(ide.editor_stack, bg=COLORS["bg_editor"])
-        self.frame.rowconfigure(0, weight=1)
+        self.crumb = tk.Label(self.frame, font=ide.ui_small, bg=COLORS["bg_editor"], fg=COLORS["fg_muted"],
+                              anchor="w", padx=14, pady=4, cursor="hand2")
+        self.crumb.grid(row=0, column=0, columnspan=4, sticky="ew")
+        self.crumb.bind("<Button-1>", lambda _e: ide._open_crumb(self))
+        ui.Tooltip(self.crumb, tk, "Go to Symbol (Ctrl+Shift+O) or Quick Open")
+        self.frame.rowconfigure(1, weight=1)
         self.frame.columnconfigure(1, weight=1)
         self.gutter = tk.Canvas(
             self.frame,
@@ -678,10 +728,10 @@ class EditorDocument:
             bd=0,
             takefocus=0,
         )
-        self.gutter.grid(row=0, column=0, sticky="ns")
+        self.gutter.grid(row=1, column=0, sticky="ns")
         self.text = tk.Text(
             self.frame,
-            wrap="none",
+            wrap="word" if ide.word_wrap else "none",
             undo=True,
             maxundo=-1,
             font=ide.mono_font,
@@ -692,36 +742,59 @@ class EditorDocument:
             selectbackground="#264f78",
             selectforeground=COLORS["fg_bright"],
             padx=10,
-            pady=8,
+            pady=5,
+            spacing1=2,
+            spacing3=2,
             relief="flat",
             bd=0,
             highlightthickness=0,
             yscrollcommand=self._on_scroll,
         )
-        self.text.grid(row=0, column=1, sticky="nsew")
+        self.text.grid(row=1, column=1, sticky="nsew")
         self.minimap = tk.Canvas(
             self.frame,
-            width=68,
+            width=88,
             bg=COLORS["bg_editor"],
             highlightthickness=0,
             bd=0,
             takefocus=0,
         )
-        self.minimap.grid(row=0, column=2, sticky="ns")
+        self.minimap.grid(row=1, column=2, sticky="ns")
         self.vscroll = ide.ttk.Scrollbar(
             self.frame,
             orient="vertical",
             command=self.text.yview,
             style="Bibo.Vertical.TScrollbar",
         )
-        self.vscroll.grid(row=0, column=3, sticky="ns")
+        self.vscroll.grid(row=1, column=3, sticky="ns")
+        self.text.bind("<Alt-Up>", lambda _e: ide._move_lines(self, -1))
+        self.text.bind("<Alt-Down>", lambda _e: ide._move_lines(self, 1))
+        self.text.bind("<Alt-Shift-Up>", lambda _e: ide._move_lines(self, -1, copy=True))
+        self.text.bind("<Alt-Shift-Down>", lambda _e: ide._move_lines(self, 1, copy=True))
+        self.text.bind("<Control-Tab>", lambda _e: ide._cycle_tab(1))
+        self.text.bind("<Control-Shift-Tab>", lambda _e: ide._cycle_tab(-1))
+        self.text.bind("<FocusIn>", lambda _e: ide._focus_editor(self))
+        self.text.bind("<Button-3>", lambda e: ide._editor_menu(self, e))
+        self.hscroll = ide.ttk.Scrollbar(self.frame, orient="horizontal", command=self.text.xview,
+                                          style="Bibo.Horizontal.TScrollbar")
+        self.text.configure(xscrollcommand=self._xscroll)
         ide._configure_text_tags(self.text)
 
         self.text.bind("<<Modified>>", lambda _e: ide._on_document_modified(self))
-        self.text.bind("<KeyRelease>", lambda _e: ide._on_document_key(self), add="+")
+        self.text.bind("<KeyRelease>", lambda e: ide._on_document_key(self, e), add="+")
+        self.text.bind("<Control-space>", lambda _e: ide.suggest())
+        self.text.bind("<Control-Button-1>", lambda e: ide.go_definition(self, f"@{e.x},{e.y}"))
+        self.text.bind("<KeyPress>", lambda e: ide._pair_key(self, e))
+        self.text.bind("<BackSpace>", lambda _e: ide._erase_pair(self))
+        self.text.bind("<Motion>", lambda e: ide._schedule_hover(self, e))
+        self.text.bind("<Leave>", lambda _e: ide._leave_text())
+        self.text.bind("<FocusOut>", lambda _e: ide._hide_help())
+        self.text.bind("<Escape>", lambda _e: ide._hide_help())
+        self.text.bind("<Down>", lambda _e: ide.assist.move(1))
+        self.text.bind("<Up>", lambda _e: ide.assist.move(-1))
         self.text.bind("<Button-1>", self._on_click, add="+")
-        self.text.bind("<Return>", lambda _e: ide._on_return(self))
-        self.text.bind("<Tab>", lambda _e: ide._indent_selection(False, self))
+        self.text.bind("<Return>", lambda _e: ide._accept_suggestion() or ide._on_return(self))
+        self.text.bind("<Tab>", lambda _e: ide._accept_suggestion() or ide._indent_selection(False, self))
         self.text.bind("<Shift-Tab>", lambda _e: ide._indent_selection(True, self))
         try:
             self.text.bind("<ISO_Left_Tab>", lambda _e: ide._indent_selection(True, self))
@@ -756,15 +829,26 @@ class EditorDocument:
         return self.text.get("1.0", "end-1c")
 
     def _on_click(self, _event: Any = None) -> None:
+        self.ide._hide_help()
+        if self._click_job:
+            self.text.after_cancel(self._click_job)
         self._click_job = self.text.after_idle(self._click_refresh)
 
     def _click_refresh(self) -> None:
         self._click_job = None
         self.ide._on_document_click(self)
 
+    def _xscroll(self, first: str, last: str) -> None:
+        if float(first) <= 0 and float(last) >= 1:
+            self.hscroll.grid_remove()
+        else:
+            self.hscroll.grid(row=2, column=1, sticky="ew")
+            self.hscroll.set(first, last)
+
     def _on_scroll(self, first: str, last: str) -> None:
         self.vscroll.set(first, last)
         self.ide._update_minimap_viewport(self)
+        self.ide._redraw_gutter(self)
 
 
 class BiboIDE:
@@ -829,6 +913,14 @@ class BiboIDE:
         self._inline_state: Optional[dict[str, Any]] = None
         self._inline_committing = False
 
+        self.sidebar_width = 258
+        self.panel_height = 254
+        self.word_wrap = False
+        self.show_minimap = True
+        self.auto_suggest = True
+        self.live_check = True
+        self.split_ids: list[str] = []
+        self.split_ratio = 0.5
         self._load_state()
         import tkinter.font as tkfont
 
@@ -847,8 +939,10 @@ class BiboIDE:
             pass
         self.root.title("Bibo IDE")
         self.root.configure(bg=COLORS["bg_editor"])
-        self.root.geometry("1380x860")
-        self.root.minsize(1020, 640)
+        width = min(1440, int(root.winfo_screenwidth() * 0.92))
+        height = min(900, int(root.winfo_screenheight() * 0.86))
+        self.root.geometry(f"{width}x{height}")
+        self.root.minsize(840, 540)
         if self._saved_geometry:
             try:
                 self.root.geometry(self._saved_geometry)
@@ -873,7 +967,6 @@ class BiboIDE:
             self.load_file(initial_path)
         else:
             self._show_welcome()
-        self._apply_geometry_state()
         self._ensure_shell()
         self._update_command_states()
         self._poll_job = self.root.after(40, self._poll_processes)
@@ -889,6 +982,12 @@ class BiboIDE:
         except (OSError, ValueError):
             return
         if isinstance(data, dict):
+            for key in ("show_minimap", "auto_suggest", "live_check", "sidebar_visible", "word_wrap"):
+                if isinstance(data.get(key), bool):
+                    setattr(self, key, data[key])
+            for key, low, high in (("sidebar_width", 220, 600), ("panel_height", 130, 750)):
+                if type(data.get(key)) is int:
+                    setattr(self, key, min(high, max(low, data[key])))
             geometry = data.get("geometry")
             if isinstance(geometry, str) and re.match(r"^\d+x\d+[+-]\d+[+-]\d+$", geometry):
                 self._saved_geometry = geometry
@@ -911,6 +1010,13 @@ class BiboIDE:
             geometry = ""
         payload = {
             "geometry": geometry,
+            "sidebar_visible": self.sidebar_visible,
+            "sidebar_width": self.sidebar_width,
+            "panel_height": self.panel_height,
+            "auto_suggest": self.auto_suggest,
+            "live_check": self.live_check,
+            "show_minimap": self.show_minimap,
+            "word_wrap": self.word_wrap,
             "font_size": int(self.editor_font_size),
             "recent_files": self.recent_files[:10],
             "recent_folders": self.recent_folders[:8],
@@ -932,15 +1038,6 @@ class BiboIDE:
         self.recent_folders = self.recent_folders[:8]
         self._refresh_welcome()
 
-    def _apply_geometry_state(self) -> None:
-        if self._saved_font_size is not None:
-            self.editor_font_size = self._saved_font_size
-            try:
-                self.mono_font.configure(size=self.editor_font_size)
-            except Exception:  # noqa: BLE001
-                pass
-            self._refresh_all_documents()
-
     # --- fonts, styles and focus -------------------------------------------
     def _build_focus(self) -> None:
         """Update the root so Tk sends keyboard focus to the first mapped widget."""
@@ -954,11 +1051,11 @@ class BiboIDE:
         mono_family = ui.choose_font_family(tkfont, ui.MONO_FONT_CANDIDATES, "TkFixedFont")
         self.ui_family = ui_family
         self.mono_family = mono_family
-        self.ui_font = tkfont.Font(root=self.root, family=ui_family, size=9)
-        self.ui_bold = tkfont.Font(root=self.root, family=ui_family, size=9, weight="bold")
-        self.ui_small = tkfont.Font(root=self.root, family=ui_family, size=8)
+        self.ui_font = tkfont.Font(root=self.root, family=ui_family, size=10)
+        self.ui_bold = tkfont.Font(root=self.root, family=ui_family, size=10, weight="bold")
+        self.ui_small = tkfont.Font(root=self.root, family=ui_family, size=9)
         self.ui_small_bold = tkfont.Font(root=self.root, family=ui_family, size=8, weight="bold")
-        self.ui_title = tkfont.Font(root=self.root, family=ui_family, size=22, weight="bold")
+        self.ui_title = tkfont.Font(root=self.root, family=ui_family, size=28)
         self.ui_subtitle = tkfont.Font(root=self.root, family=ui_family, size=10)
         self.ui_heading = tkfont.Font(root=self.root, family=ui_family, size=11, weight="bold")
         self.editor_font_size = self._saved_font_size or 10
@@ -992,6 +1089,9 @@ class BiboIDE:
             background=[("active", "#4f4f4f"), ("pressed", "#5a5a5a")],
             arrowcolor=[("active", "#ffffff")],
         )
+        style.configure("Bibo.Horizontal.TScrollbar", background=COLORS["border_light"],
+                        troughcolor=COLORS["bg_editor"], borderwidth=0, arrowsize=10,
+                        darkcolor=COLORS["border_light"], lightcolor=COLORS["border_light"])
         style.configure(
             "Bibo.Treeview",
             background=COLORS["bg_sidebar"],
@@ -999,7 +1099,7 @@ class BiboIDE:
             foreground=COLORS["fg"],
             borderwidth=0,
             relief="flat",
-            rowheight=23,
+            rowheight=max(24, self.ui_font.metrics("linespace") + 4),
             font=self.ui_font,
             indent=14,
         )
@@ -1009,12 +1109,22 @@ class BiboIDE:
             foreground=[("selected", COLORS["fg_bright"])],
         )
         try:
+            style.layout("Bibo.Vertical.TScrollbar", [
+                ("Vertical.Scrollbar.trough", {"sticky": "ns", "children": [
+                    ("Vertical.Scrollbar.thumb", {"expand": "1", "sticky": "nswe"})
+                ]})
+            ])
+            style.layout("Bibo.Horizontal.TScrollbar", [
+                ("Horizontal.Scrollbar.trough", {"sticky": "we", "children": [
+                    ("Horizontal.Scrollbar.thumb", {"expand": "1", "sticky": "nswe"})
+                ]})
+            ])
             style.layout("Bibo.Treeview", [("Treeview.treearea", {"sticky": "nswe"})])
         except Exception:  # noqa: BLE001
             pass
         style.configure(
             "Bibo.Treeview.Heading",
-            background="#2d2d30",
+            background=COLORS["bg_input"],
             foreground=COLORS["fg"],
             relief="flat",
             padding=(6, 4),
@@ -1035,9 +1145,9 @@ class BiboIDE:
     # --- UI construction ----------------------------------------------------
     def _build_ui(self) -> None:
         self._build_topbar()
-        self._build_toolbar()
         self._build_workbench()
         self._build_statusbar()
+        self._refresh_explorer()
 
     def _make_menu_items(self, name: str) -> list[ui.PopupItem]:
         doc = self.doc
@@ -1053,7 +1163,7 @@ class BiboIDE:
                 item("New Folder in Project Folder", self.new_folder_in_explorer, "", self.project_folder is not None),
                 ui.PopupItem(separator=True),
                 item("Open File...", self.open_file, "Ctrl+O"),
-                item("Open Folder...", self.open_folder, "Ctrl+Shift+O"),
+                item("Open Folder...", self.open_folder, "Ctrl+Alt+O"),
                 item("Open Projects Folder", self.open_projects_folder),
                 ui.PopupItem(separator=True),
                 item("Save", self.save_file, "Ctrl+S", has_doc),
@@ -1080,8 +1190,39 @@ class BiboIDE:
                 ui.PopupItem(separator=True),
                 item("Format Document", self.format_code, "F7", has_doc),
             ]
+        if name == "Go":
+            return [
+                item("Go to File...", self.show_quick_open, "Ctrl+P"),
+                item("Go to Symbol in Editor...", self.show_symbols, "Ctrl+Shift+O", has_doc),
+                item("Go to Definition", self.go_definition, "F12", has_doc),
+                item("Go to Line...", self.go_to_line, "Ctrl+G", has_doc),
+                item("Next Editor", lambda: self._cycle_tab(1), "Ctrl+Tab", has_doc),
+                item("Previous Editor", lambda: self._cycle_tab(-1), "Ctrl+Shift+Tab", has_doc),
+            ]
+        if name == "Editor":
+            return [
+                item("Save", self.save_file, "Ctrl+S", has_doc),
+                item("Check", self.check_problems, "F6", has_doc),
+                item("Format Document", self.format_code, "F7", has_doc),
+                item("Find / Replace...", self.show_find_dialog, "Ctrl+F", has_doc),
+                item("Trigger Suggestions", self.suggest, "Ctrl+Space", has_doc),
+                item("Toggle Minimap", lambda: self._preference("show_minimap"), check=self.show_minimap),
+                item("Close Other Editors", lambda: self._close_others(self.active_id), enabled=len(self.doc_order)>1),
+            ]
+        if name == "Settings":
+            return [
+                item("Command Palette...", self.show_commands, "Ctrl+Shift+P"),
+                item("Toggle Minimap", lambda: self._preference("show_minimap"), check=self.show_minimap),
+                item("Automatic Suggestions", lambda: self._preference("auto_suggest"), check=self.auto_suggest),
+                item("Live Diagnostics", lambda: self._preference("live_check"), check=self.live_check),
+                item("Reset Layout", self._reset_layout),
+                item("About Bibo IDE", self.show_about),
+            ]
         if name == "View":
             return [
+                item("Command Palette...", self.show_commands, "Ctrl+Shift+P"),
+                item("Word Wrap", lambda: self._preference("word_wrap"), "Alt+Z", check=self.word_wrap),
+                item("Split Editor", self.toggle_split, "Ctrl+\\", has_doc, check=bool(self.split_ids)),
                 item("Explorer", lambda: self.show_sidebar_view("explorer"), "Ctrl+Shift+E", check=self.current_sidebar == "explorer" and self.sidebar_visible),
                 item("Search", lambda: self.show_sidebar_view("search"), "Ctrl+Shift+F", check=self.current_sidebar == "search" and self.sidebar_visible),
                 item("Run and Debug", lambda: self.show_sidebar_view("run"), "Ctrl+Shift+D", check=self.current_sidebar == "run" and self.sidebar_visible),
@@ -1132,118 +1273,170 @@ class BiboIDE:
             item("About Bibo IDE", self.show_about),
         ]
 
+    def _settings_menu(self) -> None:
+        self.popup_menu.show(self.settings_button, self._make_menu_items("Settings"))
+
+    def _preference(self, name: str) -> None:
+        setattr(self, name, not getattr(self, name))
+        if name == "word_wrap":
+            for doc in self.documents.values():
+                doc.text.configure(wrap="word" if self.word_wrap else "none")
+        elif name == "show_minimap":
+            self._place_documents()
+            if self.doc:
+                self._draw_minimap(self.doc)
+        elif name == "live_check":
+            self._refresh_all_documents()
+
+    def _reset_layout(self) -> None:
+        self.sidebar_width, self.panel_height = 258, 254
+        self.show_minimap = True
+        self.split_ids.clear()
+        self.split_ratio = .5
+        self.show_sidebar_view("explorer")
+        self.hide_panel()
+        self._resize_workspace()
+        self._place_documents()
+
+    def _cycle_tab(self, delta: int) -> str:
+        if self.active_id:
+            index = (self.doc_order.index(self.active_id) + delta) % len(self.doc_order)
+            self._activate_document(self.doc_order[index])
+        return "break"
+
+    def _close_others(self, keep: Optional[str]) -> None:
+        for key in self.doc_order.copy():
+            if key != keep and not self.close_document(key):
+                return
+
+    def _tab_menu(self, key: str, x: int, y: int) -> None:
+        if key not in self.documents:
+            return
+        doc = self.documents[key]
+        self.popup_menu.show_at(x, y, [
+            ui.PopupItem("Close", lambda: self.close_document(key)),
+            ui.PopupItem("Close Others", lambda: self._close_others(key), enabled=len(self.doc_order)>1),
+            ui.PopupItem("Save", lambda: self.save_file(doc=doc)),
+            ui.PopupItem("Copy Path", lambda: self.copy_path_to_clipboard(doc.path), enabled=doc.path is not None),
+            ui.PopupItem("Reveal in File Explorer", lambda: self.reveal_in_explorer(doc.path), enabled=doc.path is not None),
+        ])
+
+    def _editor_menu(self, doc: EditorDocument, event: Any) -> str:
+        self._focus_editor(doc)
+        if not doc.text.tag_ranges("sel"):
+            doc.text.mark_set("insert", f"@{event.x},{event.y}")
+            self._update_cursor(doc)
+        self.popup_menu.show_at(event.x_root, event.y_root, [
+            ui.PopupItem("Go to Definition", self.go_definition, "F12"),
+            ui.PopupItem("Trigger Suggestions", self.suggest, "Ctrl+Space"),
+            ui.PopupItem(separator=True),
+            *[item for item in self._make_menu_items("Edit") if item.label in
+              ("Cut", "Copy", "Paste", "Toggle Comment", "Format Document")],
+        ])
+        return "break"
+
     def _open_menu(self, name: str, button: Any) -> None:
         self.popup_menu.show(button.widget, self._make_menu_items(name))
 
     def _build_topbar(self) -> None:
         tk = self.tk
-        topbar = tk.Frame(self.root, bg=COLORS["bg_topbar"], height=38)
-        topbar.grid(row=0, column=0, sticky="ew")
-        topbar.grid_propagate(False)
-        self.topbar = topbar
-        logo = self.assets.logo(24)
-        if logo is not None:
-            tk.Label(topbar, image=logo, bg=COLORS["bg_topbar"], bd=0).pack(side="left", padx=(10, 6), pady=5)
-        tk.Label(
-            topbar,
-            text="Bibo IDE",
-            bg=COLORS["bg_topbar"],
-            fg=COLORS["fg_bright"],
-            font=self.ui_bold,
-        ).pack(side="left", padx=(0, 12))
+        bg = COLORS["bg_topbar"]
+        bar = self.topbar = tk.Frame(self.root, bg=bg, height=max(40, self.ui_font.metrics("linespace") + 19))
+        bar.grid(row=0, column=0, sticky="ew")
+        bar.pack_propagate(False)
+        tk.Frame(bar, height=1, bg=COLORS["border"]).pack(side="bottom", fill="x")
+        tk.Label(bar, image=self.assets.logo(24), bg=bg, bd=0).pack(side="left", padx=(11, 7))
         self.popup_menu = ui.PopupMenu(self.root, tk, self.ui_font, mono_font=self.ui_small)
         self.menu_buttons: dict[str, ui.FlatButton] = {}
-        for name in ("File", "Edit", "View", "Run", "Terminal", "Help"):
+        for name in ("File", "Edit", "View", "Go", "Run", "Terminal", "Help"):
             button = ui.FlatButton(
-                topbar,
-                tk,
-                name,
-                lambda n=name: self._open_menu(n, self.menu_buttons[n]),
-                bg=COLORS["bg_topbar"],
-                fg=COLORS["fg"],
-                hover_bg=COLORS["bg_hover"],
-                hover_fg=COLORS["fg_bright"],
-                font=self.ui_font,
-                padx=9,
-                pady=5,
+                bar, tk, name, lambda n=name: self._open_menu(n, self.menu_buttons[n]),
+                bg=bg, fg=COLORS["fg"], hover_bg=COLORS["bg_hover"], font=self.ui_font, padx=7, pady=4,
             )
-            button.pack(side="left", padx=1)
+            button.pack(side="left")
             self.menu_buttons[name] = button
-        quick = ui.FlatButton(
-            topbar,
-            tk,
-            "Search files  Ctrl+P",
-            self.show_quick_open,
-            bg="#3c3c3c",
-            fg="#a9a9a9",
-            hover_bg="#4a4a4f",
-            hover_fg=COLORS["fg_bright"],
-            font=self.ui_font,
-            padx=10,
-            pady=4,
-            image=self.assets.icon("search"),
-            compound="left",
-            border="#474747",
-            anchor="w",
+        tools = tk.Frame(bar, bg=bg)
+        tools.pack(side="right", padx=9)
+        for icon, action, tip in [
+            ("sidebar", self.toggle_sidebar, "Toggle Primary Side Bar (Ctrl+B)"),
+            ("panel", self.toggle_panel, "Toggle Panel (Ctrl+J)"),
+            ("terminal", lambda: self.show_panel("terminal"), "Focus Terminal (Ctrl+`)"),
+            ("command", self.show_commands, "Show All Commands (Ctrl+Shift+P)"),
+        ]:
+            ui.line_button(tools, tk, icon, action, tip, bg, 30).pack(side="left")
+        center = tk.Frame(bar, bg=bg)
+        center.pack(side="left", fill="both", expand=True)
+        self.quick_open_button = ui.FlatButton(
+            center, tk, "Search files and commands", self.show_quick_open,
+            bg=COLORS["bg_input"], fg=COLORS["fg"], hover_bg=COLORS["bg_hover"],
+            font=self.ui_small, image=self.assets.icon("search"), border=COLORS["border_light"],
+            padx=9, pady=2, tooltip="Quick Open (Ctrl+P)   ·   Commands (Ctrl+Shift+P)",
         )
-        quick.pack(side="right", padx=(0, 10), pady=5)
-        self.quick_open_button = quick
 
-    def _build_toolbar(self) -> None:
+        def position(event: Any) -> None:
+            width = min(event.width - 14, max(210, int(bar.winfo_width() * .34)))
+            x = max(7, (bar.winfo_width() - width) // 2 - center.winfo_x())
+            self.quick_open_button.place(x=x, rely=.5, anchor="w", width=width, height=event.height-11)
+
+        center.bind("<Configure>", position)
+
+    def _build_editor_actions(self) -> None:
         tk = self.tk
-        toolbar = tk.Frame(self.root, bg=COLORS["bg_toolbar"], height=40)
-        toolbar.grid(row=1, column=0, sticky="ew")
-        toolbar.grid_propagate(False)
-        self.toolbar = toolbar
+        bg = COLORS["bg_tabs"]
+        row = self.editor_actions = tk.Frame(self.editor_container, bg=bg)
+        row.grid(row=0, column=1, sticky="ns")
+        tk.Frame(row, bg=COLORS["border"], height=1).pack(side="bottom", fill="x")
         self.tool_buttons: dict[str, ui.FlatButton] = {}
+        for key, icon, action, tip in [
+            ("run", "run", self._f5, "Run or Continue (F5)"),
+            ("options", "chevron-down", lambda: self._open_menu("Run", self.tool_buttons["options"]), "Run Options"),
+            ("stop", "stop", self.stop_active, "Stop (Shift+F5)"),
+        ]:
+            button = ui.FlatButton(row, tk, command=action, image=self.assets.icon(icon), bg=bg,
+                                   hover_bg=COLORS["bg_hover"], tooltip=tip)
+            button.widget.configure(width=22, height=26)
+            button.pack(side="left")
+            self.tool_buttons[key] = button
+        self.split_button = ui.line_button(row, tk, "split", self.toggle_split, "Toggle Split Editor (Ctrl+\\)", bg, 30)
+        self.split_button.pack(side="left", padx=(4, 0))
+        more = ui.FlatButton(row, tk, "•••", lambda: self._open_menu("Editor", more), font=self.ui_font,
+                             bg=bg, hover_bg=COLORS["bg_hover"], tooltip="More Editor Actions", padx=6)
+        more.pack(side="left", padx=(0, 6))
 
-        def add_tool(name: str, icon: str, command: Any, tooltip: str) -> None:
-            button = ui.FlatButton(
-                toolbar,
-                tk,
-                "",
-                command,
-                bg=COLORS["bg_toolbar"],
-                fg=COLORS["fg"],
-                hover_bg=COLORS["bg_hover"],
-                hover_fg=COLORS["fg_bright"],
-                padx=7,
-                pady=5,
-                image=self.assets.icon(icon),
-                tooltip=tooltip,
-            )
-            button.pack(side="left", padx=1, pady=2)
-            self.tool_buttons[name] = button
+    def _resize_workspace(self, _event: Any = None) -> None:
+        width = min(self.sidebar_width, max(220, self.main_area.winfo_width() - 540))
+        height = min(self.panel_height, max(130, self.main_area.winfo_height() - 248))
+        self.sidebar.configure(width=width)
+        self.bottom_container.configure(height=height)
 
-        def add_separator() -> None:
-            tk.Frame(toolbar, width=1, bg=COLORS["border"]).pack(side="left", fill="y", padx=6, pady=8)
+    def _resize_handle(self, parent: Any, kind: str) -> Any:
+        vertical = kind != "panel"
+        sash = self.tk.Frame(parent, bg=COLORS["bg_editor"], cursor="sb_h_double_arrow" if vertical else "sb_v_double_arrow")
+        line = self.tk.Frame(sash, bg=COLORS["border"])
+        if vertical:
+            line.place(x=1, width=1, relheight=1)
+        else:
+            line.place(y=1, height=1, relwidth=1)
 
-        add_tool("new", "new-file", self.new_file, "New File (Ctrl+N)")
-        add_tool("open", "open-file", self.open_file, "Open File... (Ctrl+O)")
-        add_tool("open_folder", "open-folder", self.open_folder, "Open Folder... (Ctrl+Shift+O)")
-        add_tool("save", "save", self.save_file, "Save (Ctrl+S)")
-        add_tool("save_all", "save-all", self.save_all, "Save All (Ctrl+Alt+S)")
-        add_separator()
-        add_tool("run", "run", self.run_program, "Run Active File (F5)")
-        add_tool("run_vm", "run-view", lambda: self.run_program(use_vm=True), "Run on VM (Ctrl+F5)")
-        add_tool("debug", "debug", self.start_debug, "Debug on VM (F8)")
-        add_tool("stop", "stop", self.stop_active, "Stop (Shift+F5)")
-        add_separator()
-        add_tool("check", "check", self.check_problems, "Check with the linter (F6)")
-        add_tool("format", "format", self.format_code, "Format Document (F7)")
-        add_separator()
-        add_tool("search", "search", lambda: self.show_sidebar_view("search"), "Search in Project (Ctrl+Shift+F)")
-        add_tool("manual", "docs", self.open_manual, "Open Bibo Manual")
-        spacer = tk.Frame(toolbar, bg=COLORS["bg_toolbar"])
-        spacer.pack(side="left", fill="x", expand=True)
-        self.toolbar_title = tk.Label(
-            toolbar,
-            text="Bibo IDE",
-            bg=COLORS["bg_toolbar"],
-            fg=COLORS["fg_muted"],
-            font=self.ui_small,
-        )
-        self.toolbar_title.pack(side="right", padx=12)
+        def move(event: Any) -> None:
+            if kind == "sidebar":
+                width = event.x_root - self.sidebar.winfo_rootx()
+                self.sidebar_width = max(220, min(600, width, self.main_area.winfo_width() - 540))
+            elif kind == "panel":
+                height = self.editor_area.winfo_rooty() + self.editor_area.winfo_height() - event.y_root
+                self.panel_height = max(130, min(750, height, self.main_area.winfo_height() - 248))
+            else:
+                ratio = (event.x_root - parent.winfo_rootx()) / max(1, parent.winfo_width())
+                self.split_ratio = min(.68, max(.32, ratio))
+                self._place_documents()
+                return
+            self._resize_workspace()
+
+        for widget in (sash, line):
+            widget.bind("<B1-Motion>", move)
+            widget.bind("<Enter>", lambda _e: line.configure(bg=COLORS["accent_bright"]))
+            widget.bind("<Leave>", lambda _e: line.configure(bg=COLORS["border"]))
+        return sash
 
     def _build_workbench(self) -> None:
         tk = self.tk
@@ -1256,42 +1449,38 @@ class BiboIDE:
         self.main_area = main
 
         # Activity bar
-        self.activity_bar = tk.Frame(main, bg=COLORS["bg_activity"], width=50)
+        bg = COLORS["bg_activity"]
+        self.activity_bar = tk.Frame(main, bg=bg, width=50)
         self.activity_bar.grid(row=0, column=0, sticky="ns")
         self.activity_bar.grid_propagate(False)
+        self.activity_bar.columnconfigure(0, weight=1)
         self.activity_bar.grid_rowconfigure(10, weight=1)
         self._activity: dict[str, tuple[Any, Any, Any]] = {}
-        for position, (key, icon, tooltip) in enumerate(
-            (
-                ("explorer", "explorer", "Explorer (Ctrl+Shift+E)"),
-                ("search", "search", "Search (Ctrl+Shift+F)"),
-                ("run", "run-view", "Run and Debug (Ctrl+Shift+D)"),
-                ("docs", "docs", "Bibo Docs"),
-            )
-        ):
-            frame = tk.Frame(self.activity_bar, bg=COLORS["bg_activity"], cursor="hand2")
+        for position, (key, tooltip) in enumerate((
+            ("explorer", "Explorer (Ctrl+Shift+E)"),
+            ("search", "Search (Ctrl+Shift+F)"),
+            ("run", "Run and Debug (Ctrl+Shift+D)"),
+            ("docs", "Bibo Docs"),
+        )):
+            frame = tk.Frame(self.activity_bar, bg=bg)
             frame.grid(row=position, column=0, sticky="ew")
-            indicator = tk.Frame(frame, width=2, bg=COLORS["bg_activity"])
+            indicator = tk.Frame(frame, width=2, bg=bg)
             indicator.pack(side="left", fill="y")
-            label = tk.Label(frame, image=self.assets.icon(icon), bg=COLORS["bg_activity"], bd=0, padx=0, pady=8, cursor="hand2")
-            label.pack(side="left", fill="x", expand=True)
-            for widget in (frame, label):
-                widget.bind("<Button-1>", lambda _e, k=key: self._activity_clicked(k))
-                widget.bind("<Enter>", lambda _e, k=key: self._activity_hover(k, True))
-                widget.bind("<Leave>", lambda _e, k=key: self._activity_hover(k, False))
-            ui.Tooltip(label, tk, tooltip, font=self.ui_small)
+            label = ui.line_button(frame, tk, key, lambda k=key: self._activity_clicked(k), tooltip, bg, 48)
+            label.pack(side="left")
+            label.bind("<Leave>", lambda _e, k=key: self._activity_hover(k, False), add="+")
             self._activity[key] = (frame, indicator, label)
-        bottom = tk.Frame(self.activity_bar, bg=COLORS["bg_activity"])
-        bottom.grid(row=11, column=0, sticky="ew", pady=(0, 4))
-        gear = tk.Label(bottom, image=self.assets.icon("gear"), bg=COLORS["bg_activity"], cursor="hand2", pady=8)
-        gear.pack(fill="x")
-        gear.bind("<Button-1>", lambda _e: self.show_about())
-        ui.Tooltip(gear, tk, "About Bibo IDE", font=self.ui_small)
+        gear = ui.line_button(self.activity_bar, tk, "settings", self._settings_menu, "Manage", bg, 48)
+        gear.grid(row=11, column=0, pady=3)
+        self.settings_button = gear
 
         # Sidebar
-        self.sidebar = tk.Frame(main, bg=COLORS["bg_sidebar"], width=272)
+        self.sidebar = tk.Frame(main, bg=COLORS["bg_sidebar"], width=self.sidebar_width)
         self.sidebar.grid(row=0, column=1, sticky="ns")
-        self.sidebar.grid_propagate(False)
+        self.sidebar.pack_propagate(False)
+        handle = self._resize_handle(self.sidebar, "sidebar")
+        handle.configure(width=4)
+        handle.pack(side="right", fill="y")
         self.sidebar_content = tk.Frame(self.sidebar, bg=COLORS["bg_sidebar"])
         self.sidebar_content.pack(fill="both", expand=True)
         self.sidebar_views: dict[str, Any] = {}
@@ -1314,20 +1503,24 @@ class BiboIDE:
             self.editor_container,
             tk,
             self.ui_font,
-            height=35,
+            height=37,
             bg=COLORS["bg_tabs"],
             active_bg=COLORS["bg_editor"],
             inactive_bg=COLORS["bg_tabs"],
-            fg="#9da3a9",
+            fg=COLORS["fg_muted"],
             active_fg=COLORS["fg_bright"],
             indicator="top",
             closable=True,
             on_select=self._on_editor_tab_selected,
             on_close=self.close_document,
+            on_context=self._tab_menu,
+            on_move=self._move_tab,
         )
         self.editor_tabs.canvas.grid(row=0, column=0, sticky="ew")
+        self._build_editor_actions()
         self.editor_stack = tk.Frame(self.editor_container, bg=COLORS["bg_editor"])
-        self.editor_stack.grid(row=1, column=0, sticky="nsew")
+        self.editor_stack.grid(row=1, column=0, columnspan=2, sticky="nsew")
+        self.split_handle = self._resize_handle(self.editor_stack, "editors")
         self._build_welcome()
         self.find_bar = ui.FindBar(
             self.editor_stack,
@@ -1339,9 +1532,14 @@ class BiboIDE:
             self._close_find,
         )
         self._build_debug_bar()
+        self.assist = ui.CodeHelp(self.editor_stack, tk, self.ui_font, self.mono_font, self._accept_suggestion)
+        self._help_job: Optional[str] = None
 
         # Bottom panel
         self._build_bottom_panel(editor_area)
+        self.panel_handle = self._resize_handle(self.bottom_container, "panel")
+        self.panel_handle.place(relwidth=1, height=4)
+        main.bind("<Configure>", self._resize_workspace)
         self._apply_sidebar_state()
         self.hide_panel()
 
@@ -1387,20 +1585,37 @@ class BiboIDE:
         self._sidebar_action(header, "refresh", self._refresh_explorer, "Refresh Explorer")
         self._sidebar_action(header, "new-folder", self.new_folder_in_explorer, "New Folder (right-click for more)")
         self._sidebar_action(header, "new-file", self.new_file_in_explorer, "New File in Folder (double-click empty space)")
+        self.open_section = tk.Frame(view, bg=COLORS["bg_sidebar"])
+        self.open_section.pack(fill="x")
+        self.open_heading = ui.FlatButton(self.open_section, tk, "›    OPEN EDITORS", self._toggle_open_editors,
+                                          font=self.ui_small_bold, bg=COLORS["bg_sidebar"], anchor="w", padx=16,
+                                          fg=COLORS["fg"], hover_bg=COLORS["bg_hover"], pady=4)
+        self.open_heading.pack(fill="x")
+        self.open_list = tk.Listbox(self.open_section, bd=0, highlightthickness=0, activestyle="none",
+                                    exportselection=False, font=self.ui_font, bg=COLORS["bg_sidebar"],
+                                    fg=COLORS["fg"], selectbackground=COLORS["bg_selected"],
+                                    selectforeground=COLORS["fg_bright"])
+        self.open_list.bind("<ButtonRelease-1>", self._open_selected_editor)
+        self.open_list.bind("<Return>", self._open_selected_editor)
+        self.open_expanded = False
+        tk.Frame(self.open_section, bg=COLORS["border"], height=1).pack(side="bottom", fill="x")
         self.outline_frame = tk.Frame(view, bg=COLORS["bg_sidebar"])
         self.outline_frame.pack(side="bottom", fill="x")
+        tk.Frame(self.outline_frame, bg=COLORS["border"], height=1).pack(fill="x")
+        self.outline_expanded = True
         outline_header = tk.Frame(self.outline_frame, bg=COLORS["bg_sidebar"], height=28)
         outline_header.pack(fill="x")
         outline_header.pack_propagate(False)
-        tk.Label(
+        self.outline_title = tk.Label(
             outline_header,
-            text="OUTLINE",
+            text="⌄   OUTLINE",
             bg=COLORS["bg_sidebar"],
             fg=COLORS["fg_muted"],
             font=self.ui_small_bold,
             anchor="w",
             padx=16,
-        ).pack(side="left", fill="y")
+        )
+        self.outline_title.pack(side="left", fill="y")
         self.outline_count_label = tk.Label(
             outline_header,
             text="",
@@ -1410,11 +1625,13 @@ class BiboIDE:
             padx=12,
         )
         self.outline_count_label.pack(side="right", fill="y")
-        outline_body = tk.Frame(self.outline_frame, bg=COLORS["bg_sidebar"])
-        outline_body.pack(fill="both", expand=True, padx=(8, 4), pady=(0, 6))
+        for widget in (outline_header, self.outline_title, self.outline_count_label):
+            widget.configure(cursor="hand2")
+            widget.bind("<Button-1>", self._toggle_outline)
+        outline_body = self.outline_body = tk.Frame(self.outline_frame, bg=COLORS["bg_sidebar"])
         self.outline_list = tk.Listbox(
             outline_body,
-            height=7,
+            height=6,
             bg=COLORS["bg_sidebar"],
             fg=COLORS["fg"],
             selectbackground=COLORS["bg_selected"],
@@ -1429,14 +1646,14 @@ class BiboIDE:
         outline_scroll = ttk.Scrollbar(outline_body, orient="vertical", command=self.outline_list.yview, style="Bibo.Vertical.TScrollbar")
         outline_scroll.pack(side="right", fill="y")
         self.outline_list.configure(yscrollcommand=outline_scroll.set)
-        self.outline_list.bind("<Double-Button-1>", self._on_outline_activate)
+        self.outline_list.bind("<ButtonRelease-1>", self._on_outline_activate)
         self.outline_list.bind("<Return>", self._on_outline_activate)
         self.explorer_body = tk.Frame(view, bg=COLORS["bg_sidebar"])
         self.explorer_body.pack(fill="both", expand=True)
         self.explorer_placeholder = tk.Frame(self.explorer_body, bg=COLORS["bg_sidebar"])
         placeholder_title = tk.Label(
             self.explorer_placeholder,
-            text="No folder opened",
+            text="NO FOLDER OPENED",
             bg=COLORS["bg_sidebar"],
             fg=COLORS["fg_muted"],
             font=self.ui_font,
@@ -1456,41 +1673,30 @@ class BiboIDE:
             image=self.assets.icon("open-folder"),
             compound="left",
         )
-        open_button.pack(pady=4)
+        open_button.pack(fill="x", padx=9, pady=7)
         placeholder_help = tk.Label(
             self.explorer_placeholder,
-            text="or double-click here to pick a folder.\nYou can also open a single .bibo file from File > Open File.",
-            bg=COLORS["bg_sidebar"],
-            fg=COLORS["fg_dim"],
-            font=self.ui_small,
-            wraplength=230,
-            justify="center",
+            text="Open a folder to explore files, search your project and run Bibo programs.",
+            bg=COLORS["bg_sidebar"], fg=COLORS["fg_muted"], font=self.ui_font, wraplength=180, justify="left",
         )
         placeholder_help.pack(pady=(8, 0))
         for widget in (placeholder_title, placeholder_help):
             widget.bind("<Double-Button-1>", lambda _e: self.open_folder())
         self.explorer_tree_frame = tk.Frame(self.explorer_body, bg=COLORS["bg_sidebar"])
-        self.explorer_hint = tk.Label(
-            self.explorer_body,
-            text="Double-click empty space: New File  ·  Right-click: more",
-            bg=COLORS["bg_sidebar"],
-            fg=COLORS["fg_dim"],
-            font=self.ui_small,
-            anchor="w",
-            padx=12,
-            pady=4,
-        )
-        self.explorer_hint.pack(side="bottom", fill="x")
         self.project_tree = ttk.Treeview(
             self.explorer_tree_frame,
             show="tree",
             style="Bibo.Treeview",
             selectmode="browse",
         )
+        self.project_tree.column("#0", width=160, minwidth=70)
+        self.project_tree.tag_configure("workspace", font=self.ui_bold, foreground=COLORS["fg_bright"])
         self.project_tree.pack(side="left", fill="both", expand=True)
+        self.project_tree.bind("<ButtonRelease-1>", self._open_tree_file)
         tree_scroll = ttk.Scrollbar(self.explorer_tree_frame, orient="vertical", command=self.project_tree.yview, style="Bibo.Vertical.TScrollbar")
         tree_scroll.pack(side="right", fill="y")
         self.project_tree.configure(yscrollcommand=tree_scroll.set)
+        self.project_tree.bind("<Map>", self._reveal_selection)
         self.project_tree.bind("<<TreeviewOpen>>", self._on_tree_open)
         self.project_tree.bind("<<TreeviewClose>>", self._on_tree_close)
         self.project_tree.bind("<Double-Button-1>", self._on_tree_double_click)
@@ -1580,9 +1786,9 @@ class BiboIDE:
             tk,
             "Debug Active File",
             self.start_debug,
-            bg="#2d5a27",
+            bg=COLORS["bg_hover"],
             fg=COLORS["fg_bright"],
-            hover_bg="#3a7332",
+            hover_bg=COLORS["bg_active"],
             font=self.ui_font,
             padx=12,
             pady=7,
@@ -1656,15 +1862,15 @@ class BiboIDE:
         tk = self.tk
         view = tk.Frame(self.sidebar_content, bg=COLORS["bg_sidebar"])
         self.sidebar_views["docs"] = view
-        self._sidebar_header(view, "BIBO")
+        self._sidebar_header(view, "BIBO DOCS")
         body = tk.Frame(view, bg=COLORS["bg_sidebar"])
         body.pack(fill="both", expand=True, padx=20, pady=(10, 12))
-        logo = self.assets.logo(96)
+        logo = self.assets.logo(64)
         if logo is not None:
             tk.Label(body, image=logo, bg=COLORS["bg_sidebar"]).pack(pady=(6, 8))
         tk.Label(body, text="Bibo IDE", bg=COLORS["bg_sidebar"], fg=COLORS["fg_bright"], font=self.ui_heading).pack()
         tk.Label(body, text=f"Version {__version__}  ·  Python {platform.python_version()}", bg=COLORS["bg_sidebar"], fg=COLORS["fg_muted"], font=self.ui_small).pack(pady=(2, 8))
-        tk.Label(
+        description = tk.Label(
             body,
             text="A small language you can read, with a focused editor, shell and debugger.",
             bg=COLORS["bg_sidebar"],
@@ -1672,11 +1878,14 @@ class BiboIDE:
             font=self.ui_font,
             wraplength=220,
             justify="center",
-        ).pack(pady=(0, 14))
+        )
+        description.pack(pady=(0, 14))
+        links = tk.Frame(body, bg=COLORS["bg_sidebar"])
+        links.pack(fill="x")
 
         def docs_button(label: str, icon: str, command: Any) -> None:
             ui.FlatButton(
-                body,
+                links,
                 tk,
                 label,
                 command,
@@ -1697,112 +1906,94 @@ class BiboIDE:
         docs_button("Language Guide", "file-bibo", self.open_language_guide)
         docs_button("Website", "globe", self.open_website)
         docs_button("About Bibo IDE", "gear", self.show_about)
-        tk.Frame(body, height=1, bg=COLORS["border"]).pack(fill="x", pady=12)
-        tk.Label(body, text="TIP", bg=COLORS["bg_sidebar"], fg=COLORS["fg_muted"], font=self.ui_small_bold, anchor="w").pack(fill="x")
-        tk.Label(
-            body,
-            text="Ctrl+P opens files by name. Ctrl+Shift+F searches every file in the project folder. F8 starts debugging and runs to the first breakpoint.",
-            bg=COLORS["bg_sidebar"],
-            fg=COLORS["fg_muted"],
-            font=self.ui_small,
-            wraplength=232,
-            justify="left",
-            anchor="w",
-        ).pack(fill="x", pady=(4, 0))
+        def fit_help(event: Any) -> None:
+            if event.height < body.winfo_reqheight() and description.winfo_manager():
+                description.pack_forget()
+            elif (not description.winfo_manager() and
+                  event.height >= body.winfo_reqheight() + description.winfo_reqheight() + 14):
+                description.pack(before=links, pady=(0, 14))
+            description.configure(wraplength=max(120, event.width - 8))
+
+        body.bind("<Configure>", fit_help)
 
     def _build_welcome(self) -> None:
         tk = self.tk
-        frame = tk.Frame(self.editor_stack, bg=COLORS["bg_editor"])
-        self.welcome_frame = frame
-        center = tk.Frame(frame, bg=COLORS["bg_editor"])
-        center.place(relx=0.5, rely=0.49, anchor="center")
-        logo = self.assets.logo(96)
-        if logo is not None:
-            tk.Label(center, image=logo, bg=COLORS["bg_editor"]).pack(pady=(0, 8))
-        tk.Label(center, text="Bibo IDE", bg=COLORS["bg_editor"], fg=COLORS["fg_bright"], font=self.ui_title).pack()
-        tk.Label(
-            center,
-            text="A clean, fast editor, terminal and debugger for the Bibo programming language",
-            bg=COLORS["bg_editor"],
-            fg=COLORS["fg_muted"],
-            font=self.ui_subtitle,
-        ).pack(pady=(4, 18))
-        columns = tk.Frame(center, bg=COLORS["bg_editor"])
-        columns.pack()
+        bg = COLORS["bg_editor"]
+        frame = self.welcome_frame = tk.Frame(self.editor_stack, bg=bg)
+        scroll = tk.Canvas(frame, bg=bg, highlightthickness=0)
+        scroll.pack(fill="both", expand=True)
+        body = tk.Frame(scroll, bg=bg)
+        window = scroll.create_window(0, 0, anchor="n", window=body)
+        head = tk.Frame(body, bg=bg)
+        head.pack(fill="x", pady=(0, 26))
+        tk.Label(head, image=self.assets.logo(64), bg=bg, bd=0).pack(side="left", padx=(0, 18))
+        tk.Label(head, text="Bibo IDE", font=self.ui_title, fg=COLORS["fg_bright"], bg=bg).pack(anchor="w")
+        tk.Label(head, text=f"Version {__version__}    /    Python {platform.python_version()}    /    Tk {tk.TkVersion}",
+                 font=self.ui_font, fg=COLORS["fg_muted"], bg=bg).pack(anchor="w")
+        columns = tk.Frame(body, bg=bg)
+        columns.pack(fill="x")
+        columns.columnconfigure((0, 1), weight=1, uniform="welcome")
+        left, right = (tk.Frame(columns, bg=bg) for _ in range(2))
+        left.grid(row=0, column=0, sticky="new", padx=(0, 16))
+        right.grid(row=0, column=1, sticky="new", padx=(16, 0))
 
-        def card(title: str) -> Any:
-            wrapper = tk.Frame(columns, bg=COLORS["border"], padx=1, pady=1)
-            wrapper.pack(side="left", padx=8, anchor="n")
-            inner = tk.Frame(wrapper, bg=COLORS["bg_sidebar"], width=384, height=396)
-            inner.pack(fill="both", expand=True)
-            inner.pack_propagate(False)
-            tk.Label(inner, text=title.upper(), bg=COLORS["bg_sidebar"], fg=COLORS["fg_muted"], font=self.ui_small_bold, anchor="w", padx=14).pack(fill="x", pady=(12, 6))
-            return inner
+        def heading(parent: Any, title: str, pad: int = 0) -> None:
+            tk.Label(parent, text=title, fg=COLORS["fg_bright"], font=self.ui_heading, bg=bg).pack(
+                anchor="w", pady=(pad, 8))
 
-        start_card = card("Start")
+        heading(left, "Start")
+        for caption, icon, action in [
+            ("New Project...", "new-folder", self.new_project),
+            ("New File", "new-file", self.new_file),
+            ("Open File...", "open-file", self.open_file),
+            ("Open Folder...", "open-folder", self.open_folder),
+        ]:
+            ui.FlatButton(left, tk, caption, action, image=self.assets.icon(icon), font=self.ui_font, bg=bg,
+                          fg=COLORS["accent_bright"], hover_bg=COLORS["bg_hover"], padx=8, pady=5,
+                          anchor="w").pack(fill="x")
+        heading(left, "Recent", 19)
+        self.welcome_recent_frame = tk.Frame(left, bg=bg)
+        self.welcome_recent_frame.pack(fill="x")
+        heading(right, "Get started")
+        for title, icon, action in [
+            ("Explore the Bibo language", "file-bibo", self.open_language_guide),
+            ("Open offline manual", "docs", self.open_manual),
+            ("Browse Python API", "symbol", self.open_api_docs),
+        ]:
+            ui.FlatButton(right, tk, title, action, image=self.assets.icon(icon), font=self.ui_font,
+                          anchor="w", bg=COLORS["bg_input"], fg=COLORS["fg"], hover_bg=COLORS["bg_hover"],
+                          padx=12, pady=9).pack(fill="x", pady=(0, 5))
+        heading(right, "Quick access", 17)
+        for label, shortcut, action in [
+            ("Show All Commands", "Ctrl+Shift+P", self.show_commands),
+            ("Go to File", "Ctrl+P", self.show_quick_open),
+            ("Focus Terminal", "Ctrl+`", lambda: self.show_panel("terminal")),
+            ("Search in Files", "Ctrl+Shift+F", lambda: self.show_sidebar_view("search")),
+        ]:
+            row = tk.Frame(right, bg=bg)
+            row.pack(fill="x", pady=3)
+            tk.Label(row, text=shortcut, bg=COLORS["bg_input"], fg=COLORS["fg"], padx=5,
+                     font=self.ui_small).pack(side="right")
+            ui.FlatButton(row, tk, label, action, bg=bg, fg=COLORS["accent_bright"], font=self.ui_font,
+                          hover_bg=COLORS["bg_hover"], padx=2, pady=2).pack(side="left")
 
-        def welcome_button(parent: Any, text: str, icon: str, shortcut: str, command: Any) -> None:
-            row = tk.Frame(parent, bg=COLORS["bg_sidebar"])
-            row.pack(fill="x", padx=8, pady=2)
-            button = ui.FlatButton(
-                row,
-                tk,
-                text,
-                command,
-                bg=COLORS["bg_sidebar"],
-                fg=COLORS["fg"],
-                hover_bg=COLORS["bg_hover"],
-                hover_fg=COLORS["fg_bright"],
-                font=self.ui_font,
-                padx=8,
-                pady=6,
-                image=self.assets.icon(icon),
-                compound="left",
-                anchor="w",
-            )
-            button.pack(side="left", fill="x", expand=True)
-            tk.Label(row, text=shortcut, bg=COLORS["bg_sidebar"], fg=COLORS["fg_muted"], font=self.ui_small).pack(side="right", padx=(4, 8))
+        def arrange(_event: Any) -> None:
+            w, h = scroll.winfo_width(), scroll.winfo_height()
+            width = min(760, max(300, w - 54))
+            if width < 560:
+                left.grid_configure(columnspan=2, padx=0)
+                right.grid_configure(row=1, column=0, columnspan=2, padx=0, pady=(16, 0))
+            else:
+                left.grid_configure(columnspan=1, padx=(0, 16))
+                right.grid_configure(row=0, column=1, columnspan=1, padx=(16, 0), pady=0)
+            scroll.itemconfigure(window, width=width)
+            scroll.coords(window, w // 2, max(20, (h - body.winfo_reqheight()) // 2 - 16))
+            scroll.configure(scrollregion=(0, 0, w, max(h, body.winfo_reqheight() + 42)))
 
-        welcome_button(start_card, "New Project...", "new-folder", "", self.new_project)
-        welcome_button(start_card, "Open File...", "open-file", "Ctrl+O", self.open_file)
-        welcome_button(start_card, "Open Folder...", "open-folder", "Ctrl+Shift+O", self.open_folder)
-        welcome_button(start_card, "Open Offline Manual", "docs", "", self.open_manual)
-        welcome_button(start_card, "Python API Docs", "symbol", "", self.open_api_docs)
-        tk.Frame(start_card, height=1, bg=COLORS["border"]).pack(fill="x", padx=12, pady=(8, 4))
-        tk.Label(start_card, text="RECENT", bg=COLORS["bg_sidebar"], fg=COLORS["fg_muted"], font=self.ui_small_bold, anchor="w", padx=14).pack(fill="x", pady=(2, 2))
-        self.welcome_recent_frame = tk.Frame(start_card, bg=COLORS["bg_sidebar"])
-        self.welcome_recent_frame.pack(fill="x", padx=8)
-        self._refresh_welcome()
-
-        shortcuts = card("Keyboard Shortcuts")
-        rows = [
-            ("Run active file", "F5"),
-            ("Run on VM", "Ctrl+F5"),
-            ("Stop", "Shift+F5"),
-            ("Debug (runs to breakpoint)", "F8"),
-            ("Toggle breakpoint", "F9"),
-            ("Step over / Step into", "F10 / F11"),
-            ("Check with linter", "F6"),
-            ("Format document", "F7"),
-            ("Find / Replace", "Ctrl+F"),
-            ("Quick open file", "Ctrl+P"),
-            ("Search in project", "Ctrl+Shift+F"),
-            ("Terminal / Problems", "Ctrl+` / Ctrl+Shift+M"),
-            ("Toggle side bar / panel", "Ctrl+B / Ctrl+J"),
-            ("Zoom editor", "Ctrl+= / - / 0"),
-        ]
-        grid = tk.Frame(shortcuts, bg=COLORS["bg_sidebar"])
-        grid.pack(fill="x", padx=14, pady=(0, 8))
-        for index, (label, keys) in enumerate(rows):
-            tk.Label(grid, text=label, bg=COLORS["bg_sidebar"], fg=COLORS["fg"], font=self.ui_font, anchor="w").grid(row=index, column=0, sticky="w", pady=2)
-            tk.Label(grid, text=keys, bg=COLORS["bg_sidebar"], fg=COLORS["fg_muted"], font=self.mono_small, anchor="e").grid(row=index, column=1, sticky="e", padx=(16, 0), pady=2)
-        tk.Label(
-            center,
-            text=f"Bibo {__version__}  ·  Python {platform.python_version()}  ·  Tk {self.root.tk.call('info', 'patchlevel')}",
-            bg=COLORS["bg_editor"],
-            fg=COLORS["fg_dim"],
-            font=self.ui_small,
-        ).pack(pady=(16, 0))
+        scroll.bind("<Configure>", arrange)
+        body.bind("<Configure>", arrange)
+        self.root.bind("<MouseWheel>", lambda e: scroll.yview_scroll(-1 if e.delta > 0 else 1, "units")
+                       if not self.doc and str(e.widget).startswith(str(frame)) else None, add="+")
 
     def _build_debug_bar(self) -> None:
         tk = self.tk
@@ -1851,13 +2042,13 @@ class BiboIDE:
         self.panel_tabs = ui.TabStrip(
             header,
             tk,
-            self.ui_font,
+            self.ui_small,
             height=35,
             bg=COLORS["bg_panel"],
             active_bg=COLORS["bg_panel"],
             inactive_bg=COLORS["bg_panel"],
             hover_bg="#2a2d2e",
-            fg="#9da3a9",
+            fg=COLORS["fg_muted"],
             active_fg=COLORS["fg_bright"],
             indicator="bottom",
             closable=False,
@@ -2084,6 +2275,8 @@ class BiboIDE:
             "debug": debug_frame,
             "terminal": terminal_frame,
         }
+        for console in (self.shell_text, self.output_text, self.debug_text):
+            console.configure(bg=COLORS["bg_panel"], padx=15, pady=6)
         self._show_panel_frame("output")
         self._set_debug_enabled(False)
 
@@ -2093,7 +2286,12 @@ class BiboIDE:
         bar.grid(row=3, column=0, sticky="ew")
         bar.grid_propagate(False)
         self.status_bar = bar
-        tk.Label(bar, textvariable=self.status_left_var, bg=COLORS["bg_status"], fg=COLORS["fg_bright"], font=self.ui_small, padx=10).pack(side="left", fill="y")
+        bar.pack_propagate(False)
+        tk.Frame(bar, bg=COLORS["border"], height=1).pack(side="top", fill="x")
+        ui.FlatButton(bar, tk, "  >_  ", lambda: self.show_panel("terminal"), bg=COLORS["accent"],
+                      hover_bg=COLORS["accent_hover"], font=self.ui_bold, padx=4, pady=0,
+                      tooltip="Focus Bibo Terminal").pack(side="left", fill="y")
+        tk.Label(bar, textvariable=self.status_left_var, bg=COLORS["bg_status"], fg=COLORS["fg_bright"], font=self.ui_small, padx=10, anchor="w").pack(side="left", fill="both", expand=True)
         self.status_debug_label = tk.Label(bar, textvariable=self.status_debug_var, bg=COLORS["bg_status"], fg=COLORS["fg_bright"], font=self.ui_small_bold, padx=8)
         self.status_debug_label.pack(side="left", fill="y")
         for var in (self.status_language_var, self.status_eol_var, self.status_encoding_var, self.status_indent_var):
@@ -2102,13 +2300,16 @@ class BiboIDE:
         position.pack(side="right", fill="y")
         position.bind("<Button-1>", lambda _e: self.go_to_line())
         self.status_position_label = position
-        problems = tk.Label(bar, textvariable=self.status_problems_var, bg=COLORS["bg_status"], fg=COLORS["fg_bright"], font=self.ui_small, padx=8, cursor="hand2")
+        self.status_counts = tk.StringVar(value="⊗  0    △  0")
+        problems = tk.Label(bar, textvariable=self.status_counts, bg=COLORS["bg_status"], fg=COLORS["fg_bright"], font=self.ui_small, padx=8, cursor="hand2")
         problems.pack(side="right", fill="y")
         problems.bind("<Button-1>", lambda _e: self.show_panel("problems"))
         self.status_problems_label = problems
+        ui.Tooltip(problems, tk, "Errors and warnings (Ctrl+Shift+M)", font=self.ui_small)
 
     def _bind_shortcuts(self) -> None:
         bindings = {
+            "<Alt-z>": lambda _e: self._preference("word_wrap"),
             "<Control-n>": lambda _e: self.new_file(),
             "<Control-o>": lambda _e: self.open_file(),
             "<Control-s>": lambda _e: self.save_file(),
@@ -2123,8 +2324,14 @@ class BiboIDE:
             "<Control-p>": lambda _e: self.show_quick_open(),
             "<Control-Shift-N>": lambda _e: self.new_file_in_explorer(),
             "<Control-Shift-n>": lambda _e: self.new_file_in_explorer(),
-            "<Control-Shift-O>": lambda _e: self.open_folder(),
-            "<Control-Shift-o>": lambda _e: self.open_folder(),
+            "<Control-Alt-o>": lambda _e: self.open_folder(),
+            "<Control-Shift-O>": lambda _e: self.show_symbols(),
+            "<Control-Shift-P>": lambda _e: self.show_commands(),
+            "<F1>": lambda _e: self.show_commands(),
+            "<F12>": lambda _e: self.go_definition(),
+            "<Control-backslash>": lambda _e: self.toggle_split(),
+            "<Control-Tab>": lambda _e: self._cycle_tab(1),
+            "<Control-Shift-Tab>": lambda _e: self._cycle_tab(-1),
             "<Control-Shift-E>": lambda _e: self.show_sidebar_view("explorer"),
             "<Control-Shift-e>": lambda _e: self.show_sidebar_view("explorer"),
             "<Control-Shift-F>": lambda _e: self.show_sidebar_view("search"),
@@ -2262,9 +2469,7 @@ class BiboIDE:
         if self.sidebar_visible and self.current_sidebar == key:
             self.toggle_sidebar()
             return
-        self.sidebar_visible = True
-        self.current_sidebar = key
-        self._apply_sidebar_state()
+        self.show_sidebar_view(key)
 
     def _apply_sidebar_state(self) -> None:
         if self.sidebar_visible:
@@ -2276,7 +2481,8 @@ class BiboIDE:
             bg = COLORS["bg_sidebar"] if active else COLORS["bg_activity"]
             frame.configure(bg=bg)
             label.configure(bg=bg)
-            indicator.configure(bg=COLORS["accent"] if active else COLORS["bg_activity"])
+            indicator.configure(bg=COLORS["accent_bright"] if active else COLORS["bg_activity"])
+            label.itemconfigure("line", fill=COLORS["fg_bright"] if active else COLORS["fg_muted"])
         for view in self.sidebar_views.values():
             view.pack_forget()
         view = self.sidebar_views.get(self.current_sidebar)
@@ -2330,6 +2536,8 @@ class BiboIDE:
     def hide_panel(self) -> None:
         self.panel_visible = False
         self.bottom_container.grid_remove()
+        if self.doc:
+            self.doc.text.focus_set()
 
     def toggle_panel(self) -> None:
         if self.panel_visible:
@@ -2345,36 +2553,27 @@ class BiboIDE:
         tk = self.tk
         for child in frame.winfo_children():
             child.destroy()
-        existing = [path for path in self.recent_files if Path(path).is_file()][:5]
-        if not existing:
-            tk.Label(frame, text="No recent files", bg=COLORS["bg_sidebar"], fg=COLORS["fg_dim"], font=self.ui_small, anchor="w", padx=6, pady=4).pack(fill="x")
-            return
-        for path_text in existing:
-            path = Path(path_text)
-            row = tk.Frame(frame, bg=COLORS["bg_sidebar"])
-            row.pack(fill="x", pady=1)
-            button = ui.FlatButton(
-                row,
-                tk,
-                path.name,
-                lambda p=path: self.load_file(p),
-                bg=COLORS["bg_sidebar"],
-                fg=COLORS["fg"],
-                hover_bg=COLORS["bg_hover"],
-                hover_fg=COLORS["fg_bright"],
-                font=self.ui_font,
-                padx=7,
-                pady=4,
-                image=self.assets.icon("file-bibo" if path.suffix.lower() == ".bibo" else "file"),
-                compound="left",
-                anchor="w",
-            )
-            button.pack(side="left", fill="x", expand=True)
-            ui.Tooltip(button.widget, tk, str(path), font=self.ui_small)
+        bg = COLORS["bg_editor"]
+        paths = [Path(p) for p in self.recent_folders if Path(p).is_dir()][:2]
+        paths += [Path(p) for p in self.recent_files if Path(p).is_file()]
+        if not paths:
+            tk.Label(frame, text="Open a file or folder to see it here.", bg=bg, fg=COLORS["fg_muted"],
+                     anchor="w", font=self.ui_small).pack(fill="x")
+        for path in paths[:5]:
+            folder = path.is_dir()
+            action = (lambda p=path: self.set_project_folder(p)) if folder else (lambda p=path: self.load_file(p))
+            icon = "folder" if folder else ("file-bibo" if path.suffix == ".bibo" else "file")
+            ui.FlatButton(frame, tk, f"{path.name}    {path.parent.name}", action, bg=bg, fg=COLORS["fg"],
+                          hover_bg=COLORS["bg_hover"], font=self.ui_font, padx=7, pady=4,
+                          tooltip=str(path), image=self.assets.icon(icon), anchor="w").pack(fill="x")
 
     def _show_welcome(self) -> None:
+        self._hide_help()
+        self.status_language_var.set("Bibo")
+        self.split_ids.clear()
+        self.split_handle.place_forget()
         for doc in self.documents.values():
-            doc.frame.pack_forget()
+            doc.frame.place_forget()
         self.welcome_frame.pack(fill="both", expand=True)
         self.find_bar.hide()
         self._refresh_welcome()
@@ -2382,8 +2581,7 @@ class BiboIDE:
         self._update_title()
         self._update_status()
         self._update_command_states()
-        self.outline_list.delete(0, "end")
-        self.outline_count_label.configure(text="")
+        self._refresh_outline_panel()
         self._refresh_breakpoints_view()
         self._populate_problems_panel(None)
 
@@ -2395,7 +2593,44 @@ class BiboIDE:
             self._show_welcome()
 
     # --- tabs ---------------------------------------------------------------
+    def _open_selected_editor(self, _event: Any = None) -> None:
+        selection = self.open_list.curselection()
+        if selection and self.doc_order:
+            self._activate_document(self.doc_order[selection[0]])
+
+    def _toggle_open_editors(self) -> None:
+        self.open_expanded = not self.open_expanded
+        self._refresh_open_editors()
+
+    def _refresh_open_editors(self) -> None:
+        count = len(self.doc_order)
+        unsaved = sum(d.dirty for d in self.documents.values())
+        suffix = f"     {unsaved} unsaved" if unsaved else ""
+        self.open_heading.set_text(("⌄" if self.open_expanded else "›") + "    OPEN EDITORS" + suffix)
+        self.open_list.delete(0, "end")
+        if not count or not self.open_expanded:
+            self.open_list.pack_forget()
+            return
+        self.open_list.configure(height=min(count, 6))
+        self.open_list.pack(fill="x", pady=(1, 6))
+        for index, key in enumerate(self.doc_order):
+            doc = self.documents[key]
+            marker = "●" if doc.dirty else " "
+            parent = "    " + doc.path.parent.name if doc.path else ""
+            self.open_list.insert("end", f"    {marker}   {doc.title}{parent}")
+            if key == self.active_id:
+                self.open_list.selection_set(index)
+                self.open_list.see(index)
+
+    def _move_tab(self, key: str, other: str) -> None:
+        if key in self.doc_order and other in self.doc_order and key != other:
+            index = self.doc_order.index(other)
+            self.doc_order.remove(key)
+            self.doc_order.insert(index, key)
+            self._rebuild_tabs()
+
     def _rebuild_tabs(self) -> None:
+        self._refresh_open_editors()
         if not self.doc_order:
             items = [ui.TabItem("__welcome__", "Start", self.assets.logo(24), closable=False)]
             self.editor_tabs.set_tabs(items, "__welcome__")
@@ -2408,7 +2643,10 @@ class BiboIDE:
         self.editor_tabs.set_tabs(items, self.active_id)
 
     def _update_tab_for(self, doc: EditorDocument) -> None:
-        self.editor_tabs.update_item(doc.id, label=doc.title, dirty=doc.dirty)
+        self._refresh_open_editors()
+        self._update_crumb(doc)
+        icon = self.assets.icon("file-bibo" if doc.path and doc.path.suffix.lower() == ".bibo" else "file")
+        self.editor_tabs.update_item(doc.id, label=doc.title, dirty=doc.dirty, icon=icon, set_icon=True)
 
     def _on_editor_tab_selected(self, doc_id: str) -> None:
         if doc_id == "__welcome__":
@@ -2432,17 +2670,89 @@ class BiboIDE:
         self._rebuild_tabs()
         self._activate_document(doc.id)
 
+    def _focus_editor(self, doc: EditorDocument) -> None:
+        if doc.id != self.active_id and doc.id in self.split_ids and not self._closing:
+            self._activate_document(doc.id)
+
+    def toggle_split(self) -> None:
+        if self.doc is None:
+            return
+        self._hide_help()
+        if self.split_ids:
+            self.split_ids.clear()
+        else:
+            first = self.doc.id
+            if len(self.doc_order) == 1:
+                self.new_file()
+            other = self.doc_order[(self.doc_order.index(first) + 1) % len(self.doc_order)]
+            self.split_ids = [first, other]
+            self._activate_document(other)
+        self._place_documents()
+        self._update_status()
+
+    def _place_documents(self) -> None:
+        visible = self.split_ids or ([self.active_id] if self.active_id else [])
+        for doc in self.documents.values():
+            if doc.id not in visible:
+                doc.frame.place_forget()
+                continue
+            if self.split_ids:
+                right = self.split_ids[1] == doc.id
+                doc.frame.place(relx=self.split_ratio if right else 0, x=2 if right else 0,
+                                relwidth=1-self.split_ratio if right else self.split_ratio, width=-2, relheight=1)
+            else:
+                doc.frame.place(relx=0, x=0, relwidth=1, width=0, relheight=1)
+            if self.show_minimap and not self.split_ids:
+                doc.minimap.grid()
+            else:
+                doc.minimap.grid_remove()
+            self._update_crumb(doc)
+        if self.split_ids:
+            self.split_handle.place(relx=self.split_ratio, x=-2, width=4, relheight=1)
+        else:
+            self.split_handle.place_forget()
+
+    def _update_crumb(self, doc: EditorDocument) -> None:
+        parts = [doc.title]
+        if doc.path and self.project_folder:
+            try:
+                relative = doc.path.relative_to(self.project_folder)
+                parts = [self.project_folder.name, *relative.parts][-4:]
+            except ValueError:
+                parts = [doc.path.parent.name, doc.title]
+        line = int(doc.text.index("insert").split(".")[0])
+        symbol = next((item for item in reversed(doc.outline_items) if item.line <= line), None)
+        if symbol and not any(row.startswith("}") for row in doc.text.get(f"{symbol.line}.0", f"{line}.0").splitlines()):
+            parts.append(f"ƒ  {symbol.name}({symbol.detail})")
+        doc.crumb.configure(text="   ›   ".join(parts),
+                            fg=COLORS["accent_bright"] if self.split_ids and doc.id == self.active_id else COLORS["fg_muted"])
+
+    def _open_crumb(self, doc: EditorDocument) -> None:
+        self._activate_document(doc.id)
+        if doc.outline_items:
+            self.show_symbols()
+        else:
+            self.show_quick_open()
+
     def _activate_document(self, doc_id: str) -> None:
         doc = self.documents.get(doc_id)
         if doc is None:
             return
-        for other in self.documents.values():
-            other.frame.pack_forget()
+        if self.split_ids and doc_id not in self.split_ids:
+            side = self.split_ids.index(self.active_id) if self.active_id in self.split_ids else 1
+            self.split_ids[side] = doc_id
+        self._hide_help()
         self.welcome_frame.pack_forget()
-        doc.frame.pack(fill="both", expand=True)
         self.active_id = doc_id
+        self._place_documents()
+        if doc.path and not self._inline_state:
+            self._expand_tree_to_path(doc.path)
+            if self.project_tree.exists(str(doc.path)):
+                self.project_tree.selection_set(str(doc.path))
+                self.project_tree.focus(str(doc.path))
         self.find_bar.hide()
         self.editor_tabs.set_active(doc_id)
+        self._refresh_open_editors()
         self._populate_problems_panel(doc)
         self._refresh_outline_panel()
         self._refresh_breakpoints_view()
@@ -2552,6 +2862,8 @@ class BiboIDE:
         target_doc.dirty = False
         self._update_tab_for(target_doc)
         self._remember_recent_file(target_doc.path)
+        if self.project_folder and not self.project_tree.exists(str(target_doc.path)):
+            self._refresh_explorer()
         if self.project_folder is None:
             self.set_project_folder(target_doc.path.parent)
         if target_doc.id == self.active_id:
@@ -2607,12 +2919,17 @@ class BiboIDE:
             doc.frame.destroy()
         except Exception:  # noqa: BLE001
             pass
-        if self.active_id == doc_id:
-            self.active_id = None
-        if self.doc_order:
+        if doc_id in self.split_ids:
+            self.split_ids.remove(doc_id)
+            self.active_id = self.split_ids[0]
+            self.split_ids.clear()
+        if self.active_id in self.documents:
+            self._activate_document(self.active_id)
+        elif self.doc_order:
             index = min(len(self.doc_order) - 1, max(0, getattr(self, "_removed_index", 0)))
             self._activate_document(self.doc_order[index])
         else:
+            self.active_id = None
             self._show_welcome()
         self._rebuild_tabs()
         self._refresh_breakpoints_view()
@@ -2681,13 +2998,13 @@ class BiboIDE:
                 text.tag_configure(tag, foreground=color, font=self.mono_bold)
             else:
                 text.tag_configure(tag, foreground=color)
-        text.tag_configure("currentline", background="#282828")
+        text.tag_configure("currentline", background="#262a31")
         text.tag_configure("debugline", background="#3a3418")
         text.tag_configure("warnline", background="#332f1c")
         text.tag_configure("errline", background="#3a1d1d")
         text.tag_configure("match", background="#3a3d41", foreground=COLORS["fg_bright"])
         text.tag_configure("searchhit", background="#515c6a")
-        for tag in ("currentline", "debugline", "warnline", "errline", "searchhit", "match"):
+        for tag in ("errline", "warnline", "debugline", "currentline", "searchhit", "match"):
             text.tag_lower(tag)
         text.tag_raise("match")
 
@@ -2706,6 +3023,11 @@ class BiboIDE:
             self._update_tab_for(doc)
             self._update_title()
         self._update_command_states()
+        if (not self.live_check or not self._supports_assist(doc)) and doc.problems:
+            doc.problems.clear()
+            doc.problem_lines.clear()
+            if doc is self.doc:
+                self._populate_problems_panel(doc)
         self._schedule_document_refresh(doc)
 
     def _schedule_document_refresh(self, doc: EditorDocument) -> None:
@@ -2718,11 +3040,156 @@ class BiboIDE:
                 pass
         doc._refresh_job = self.root.after(140, self._refresh_analysis, doc)
 
-    def _on_document_key(self, doc: EditorDocument) -> None:
+    def _hide_help(self) -> str:
+        if self._help_job:
+            self.root.after_cancel(self._help_job)
+            self._help_job = None
+        self.assist.hide()
+        return "break"
+
+    def _leave_text(self) -> None:
+        if not self.assist.items:
+            self._hide_help()
+
+    def _schedule_hover(self, doc: EditorDocument, event: Any) -> None:
+        if self.assist.items or doc is not self.doc:
+            return
+        self._hide_help()
+        index = doc.text.index(f"@{event.x},{event.y}")
+        box = doc.text.bbox(index)
+        if box and event.x <= box[0] + box[2]:
+            self._help_job = self.root.after(480, self._show_hover, doc, index)
+
+    def _show_hover(self, doc: EditorDocument, index: str) -> None:
+        self._help_job = None
+        if self.doc is not doc or self._closing or self.find_bar.visible:
+            return
+        line = int(index.split(".")[0])
+        problem = next((p for p in doc.problems if p.line == line), None)
+        if problem:
+            message = f"{problem.code}   {problem.message}"
+        else:
+            if not self._supports_assist(doc) or not re.match(r"\w", doc.text.get(index)):
+                return
+            before = doc.text.get(f"{line}.0", index)
+            result = language_query(doc.get_text(), doc.path, line, before, "hover")
+            if not result:
+                return
+            message = result["contents"]["value"].replace("\x60\x60\x60bibo\n", "").replace("\x60", "").replace("**", "")
+        self.assist.show(doc, index, message.strip())
+
+    def go_definition(self, doc: Optional[EditorDocument] = None, index: str = "insert") -> str:
+        from .lsp import _uri_to_path
+
+        self._hide_help()
+        target = doc or self.doc
+        if not target:
+            return "break"
+        self._focus_editor(target)
+        text = target.text
+        line = int(text.index(index).split(".")[0])
+        before = text.get(f"{line}.0", index)
+        tail = re.match(r"\w+", text.get(index, f"{line}.end"))
+        if tail:
+            before += tail.group()
+        found = language_query(target.get_text(), target.path, line, before, "definition")
+        if found:
+            uri = found[0]["uri"]
+            start = found[0]["range"]["start"]
+            if uri.startswith("untitled:") or self.load_file(_uri_to_path(uri)):
+                self.jump_to(start["line"] + 1, start["character"] + 1)
+        else:
+            self.status_left_var.set("No definition found at this position")
+        return "break"
+
+    def _supports_assist(self, doc: EditorDocument) -> bool:
+        return (not doc.path or doc.path.suffix.lower() == ".bibo") and len(doc.get_text()) <= 120_000
+
+    def suggest(self, automatic: bool = False) -> str:
+        self._hide_help()
+        doc = self.doc
+        if not doc or (automatic and not self._supports_assist(doc)):
+            return "break"
+        text = doc.text
+        before = text.get("insert linestart", "insert")
+        if automatic:
+            if not re.search(r"(?:[^\W\d]\w+|\w+\.\w*)$", before):
+                return "break"
+            if any(span.tag in ("str", "com") and span.end == len(before) for span in highlight_source(before)):
+                return "break"
+        line = int(text.index("insert").split(".")[0])
+        prefix, items = completion_items(doc.get_text(), doc.path, line, before)
+        if items:
+            self.assist.show(doc, "insert", "", items, prefix)
+        elif not automatic:
+            self.status_left_var.set("No matching suggestions")
+        return "break"
+
+    def _accept_suggestion(self) -> Optional[str]:
+        if not self.assist.items or self.doc is None:
+            return None
+        text = self.doc.text
+        start = f"insert-{len(self.assist.prefix)}c"
+        if self.assist.index == text.index("insert") and text.get(start, "insert") == self.assist.prefix:
+            proposal = self.assist.selected()["label"]
+            tail = re.match(r"\w*", text.get("insert", "insert lineend"))
+            count = len(tail.group()) if tail else 0
+            text.edit_separator()
+            text.replace(start, f"insert+{count}c", proposal)
+            text.edit_separator()
+            text.see("insert")
+            self._update_cursor()
+        return self._hide_help()
+
+    def _pair_key(self, doc: EditorDocument, event: Any) -> Optional[str]:
+        key = event.char
+        pairs = {**_PAIRS, '"': '"', "'": "'"}
+        if not key or (key not in pairs and key not in pairs.values()):
+            return None
+        text = doc.text
+        if key in pairs and text.tag_ranges("sel"):
+            selected = text.get("sel.first", "sel.last")
+            text.replace("sel.first", "sel.last", key + selected + pairs[key])
+            return "break"
+        if text.tag_ranges("sel"):
+            return None
+        before = text.get("insert linestart", "insert")
+        after = text.get("insert")
+        if before.endswith("\\"):
+            return None
+        if key in pairs.values() and key == after:
+            text.mark_set("insert", "insert+1c")
+            return "break"
+        if key not in pairs or (after and not after.isspace() and after not in ")]},:"):
+            return None
+        if any(span.tag in ("str", "com") and span.end == len(before) for span in highlight_source(before)):
+            return None
+        text.insert("insert", key + pairs[key])
+        text.mark_set("insert", "insert-1c")
+        text.see("insert")
+        return "break"
+
+    def _erase_pair(self, doc: EditorDocument) -> Optional[str]:
+        text = doc.text
+        pair = text.get("insert-1c", "insert+1c")
+        if not text.tag_ranges("sel") and pair in ("()", "[]", "{}", '""', "''"):
+            text.delete("insert-1c", "insert+1c")
+            return "break"
+        return None
+
+    def _on_document_key(self, doc: EditorDocument, event: Any = None) -> None:
         if doc.id != self.active_id:
             return
         self._update_cursor(doc)
-        self._schedule_document_refresh(doc)
+        if event and event.keysym in ("Up", "Down", "Control_L", "Control_R", "Shift_L", "Shift_R"):
+            return
+        if event and event.state & 4 and event.keysym == "space":
+            return
+        if event and event.keysym in ("F12", "F1"):
+            return
+        self._hide_help()
+        if event and self.auto_suggest and event.char and (event.char.isalnum() or event.char in "_."):
+            self._help_job = self.root.after(125, self.suggest, True)
 
     def _on_document_click(self, doc: EditorDocument) -> None:
         if doc.id == self.active_id:
@@ -2732,13 +3199,24 @@ class BiboIDE:
         target = doc or self.doc
         if target is None or self._closing:
             return
-        target._refresh_job = None
+        if target._refresh_job is not None:
+            self.root.after_cancel(target._refresh_job)
+            target._refresh_job = None
         self._highlight_syntax(target)
         self._refresh_outline(target)
+        if self.live_check and self._supports_assist(target):
+            try:
+                problems = lint_diagnostics(target.get_text(), str(target.path or target.title))
+            except (RecursionError, ValueError):
+                problems = []
+            if problems != target.problems:
+                target.problems = problems
+                target.problem_lines = {p.line: p.severity for p in problems}
+                if target is self.doc:
+                    self._populate_problems_panel(target)
         self._apply_line_tags(target)
         self._redraw_gutter(target)
         self._draw_minimap(target)
-        self._update_minimap_viewport(target)
         if target.id == self.active_id:
             self._refresh_outline_panel()
             self._update_status()
@@ -2749,23 +3227,40 @@ class BiboIDE:
 
     def _highlight_syntax(self, doc: EditorDocument) -> None:
         content = doc.get_text()
-        for tag in ("kw", "bi", "str", "num", "com", "op", "br"):
+        for tag in SYNTAX_COLORS:
             doc.text.tag_remove(tag, "1.0", "end")
-        spans = highlight_source(content)
-        for span in spans:
+        doc.spans = highlight_source(content)
+        for span in doc.spans:
             doc.text.tag_add(span.tag, f"{span.line}.{span.start}", f"{span.line}.{span.end}")
 
     def _refresh_outline(self, doc: EditorDocument) -> None:
-        doc.outline_items = outline_source(doc.get_text())
+        source = doc.get_text()
+        doc.outline_items = outline_source(source)
+        if not doc.outline_items:
+            # Keep navigation usable while an incomplete statement prevents a full parse.
+            for number, row in enumerate(source.splitlines(), 1):
+                match = re.match(r"^fn\s+(\w+)\s*\(([^)]*)\)", row)
+                if match:
+                    doc.outline_items.append(OutlineItem(match[1], number, match[2]))
+
+    def _toggle_outline(self, _event: Any = None) -> None:
+        self.outline_expanded = not self.outline_expanded
+        self._refresh_outline_panel()
 
     def _refresh_outline_panel(self) -> None:
         doc = self.doc
         self.outline_list.delete(0, "end")
+        opened = self.outline_expanded and doc is not None and bool(doc.outline_items)
+        self.outline_title.configure(text=("⌄" if opened else "›") + "    OUTLINE")
+        if opened:
+            self.outline_body.pack(fill="both", expand=True, padx=(12, 3), pady=(0, 6))
+        else:
+            self.outline_body.pack_forget()
         if doc is None:
             self.outline_count_label.configure(text="")
             return
         for item in doc.outline_items:
-            self.outline_list.insert("end", f"  {item.name}({item.detail})")
+            self.outline_list.insert("end", f"  ƒ    {item.name}({item.detail})")
         self.outline_count_label.configure(text=str(len(doc.outline_items)) if doc.outline_items else "")
 
     def _on_outline_activate(self, _event: Any = None) -> None:
@@ -2828,7 +3323,7 @@ class BiboIDE:
         self._redraw_gutter(target)
 
     def _on_editor_resize(self, doc: EditorDocument) -> None:
-        if doc.id == self.active_id and not self._closing:
+        if (doc.id == self.active_id or doc.id in self.split_ids) and not self._closing:
             self._redraw_gutter(doc)
             self._draw_minimap(doc)
             self._update_minimap_viewport(doc)
@@ -2961,47 +3456,33 @@ class BiboIDE:
             return
         if height <= 1:
             height = 240
-        if width < 10 or height < 10 or doc.id != self.active_id:
+        if not self.show_minimap or self.split_ids or width < 10 or height < 10 or doc.id != self.active_id:
             return
         content = doc.get_text()
         lines = content.split("\n")
         total = max(1, len(lines))
         padding = 4
-        usable = max(1, height - 2 * padding)
+        usable = min(max(1, height - 2 * padding), total * 3)
+        doc.map_height = usable
         step = usable / total
-        max_columns = max((len(line) for line in lines), default=1) or 1
-        spans = highlight_source(content)
-        spans_by_line: dict[int, list[HighlightSpan]] = {}
-        for span in spans:
-            spans_by_line.setdefault(span.line, []).append(span)
-        colors = {"kw": "#4f8fca", "bi": "#b8b77c", "str": "#b07a62", "num": "#9aa889", "com": "#5a8a55", "op": "#6f6f6f", "br": "#8a8a8a"}
-        max_items = 2200
-        stride = max(1, total // max_items)
-        for line_number in range(1, total + 1, stride):
-            line = lines[line_number - 1]
-            if not line.strip():
+        stride = max(1, (total + usable - 1) // usable)
+        drawn = 0
+        for span in doc.spans:
+            if (span.line - 1) % stride or span.start >= width - 8:
                 continue
-            y = padding + (line_number - 1) * step * stride
-            if y > height - padding:
+            y = padding + (span.line - 1) * step
+            color = SYNTAX_COLORS.get(span.tag, COLORS["fg_muted"])
+            canvas.create_line(padding + span.start, y, min(width - 4, padding + span.end), y,
+                               fill=color, width=1, tags="code")
+            drawn += 1
+            if drawn >= 5000:
                 break
-            line_spans = spans_by_line.get(line_number)
-            if line_spans:
-                for span in line_spans:
-                    x1 = padding + (span.start / max_columns) * (width - 2 * padding)
-                    x2 = padding + (span.end / max_columns) * (width - 2 * padding)
-                    if x2 - x1 < 1:
-                        x2 = x1 + 1
-                    color = colors.get(span.tag, "#7a7a7a")
-                    canvas.create_line(x1, y, min(x2, width - padding), y, fill=color, width=1, tags="code")
-            else:
-                x2 = padding + (min(len(line), max_columns) / max_columns) * (width - 2 * padding)
-                canvas.create_line(padding, y, min(x2, width - padding), y, fill="#6c6c6c", width=1, tags="code")
         self._update_minimap_viewport(doc)
 
     def _update_minimap_viewport(self, doc: EditorDocument) -> None:
         canvas = doc.minimap
         canvas.delete("viewport")
-        if doc.id != self.active_id:
+        if not self.show_minimap or self.split_ids or doc.id != self.active_id:
             return
         try:
             height = max(1, canvas.winfo_height())
@@ -3010,12 +3491,12 @@ class BiboIDE:
         except Exception:  # noqa: BLE001
             return
         padding = 4
-        usable = max(1, height - 2 * padding)
+        usable = min(max(1, height - 2 * padding), doc.map_height)
         y1 = padding + float(first) * usable
         y2 = padding + float(last) * usable
         if y2 - y1 < 10:
             y2 = min(height - padding, y1 + 10)
-        canvas.create_rectangle(1, y1, width - 1, y2, outline="#4a4a4a", fill="#2a2d2e", tags="viewport")
+        canvas.create_rectangle(1, y1, width - 1, y2, outline="", fill="#292d33", tags="viewport")
         if canvas.find_withtag("code"):
             canvas.tag_lower("viewport", "code")
 
@@ -3027,7 +3508,7 @@ class BiboIDE:
             first, last = doc.text.yview()
         except Exception:  # noqa: BLE001
             return "break"
-        fraction = max(0.0, min(1.0, (event.y - 4) / max(1, height - 8)))
+        fraction = max(0.0, min(1.0, (event.y - 4) / min(doc.map_height, max(1, height - 8))))
         span = max(0.0, float(last) - float(first))
         doc.text.yview_moveto(max(0.0, min(1.0, fraction - span / 2)))
         self._update_minimap_viewport(doc)
@@ -3115,6 +3596,38 @@ class BiboIDE:
             return start, end
         line = int(text.index("insert").split(".")[0])
         return line, line
+
+    def _move_lines(self, doc: EditorDocument, direction: int, copy: bool = False) -> str:
+        text = doc.text
+        first, last = self._selected_line_range(doc)
+        total = int(text.index("end-1c").split(".")[0])
+        selected = bool(text.tag_ranges("sel"))
+        col = int(text.index("insert").split(".")[1])
+        block = text.get(f"{first}.0", f"{last}.end")
+        begin, end = first, last
+        if copy:
+            offset = last - first + 1 if direction > 0 else 0
+            replacement = block + "\n" + block
+        else:
+            if (direction < 0 and first == 1) or (direction > 0 and last == total):
+                return "break"
+            offset = direction
+            if direction < 0:
+                begin -= 1
+                replacement = block + "\n" + self.get_line(begin, doc)
+            else:
+                end += 1
+                replacement = self.get_line(end, doc) + "\n" + block
+        text.edit_separator()
+        text.replace(f"{begin}.0", f"{end}.end", replacement)
+        text.edit_separator()
+        text.tag_remove("sel", "1.0", "end")
+        if selected:
+            text.tag_add("sel", f"{first + offset}.0", f"{last + offset}.end")
+        text.mark_set("insert", f"{first + offset}.{col}")
+        text.see("insert")
+        self._update_cursor(doc)
+        return "break"
 
     def _comment_shortcut(self, doc: EditorDocument) -> str:
         self.toggle_comment(doc)
@@ -3400,10 +3913,13 @@ class BiboIDE:
         if remember:
             self._remember_recent_folder(self.project_folder)
         self._refresh_explorer()
+        if remember:
+            self.show_sidebar_view("explorer")
         if self.project_folder.name:
-            self.toolbar_title.configure(text=self.project_folder.name)
+            self.quick_open_button.set_text(self.project_folder.name[:35] + "    ·    Ctrl+P")
             self.status_left_var.set(f"Bibo {__version__}  ·  {self.project_folder.name}")
         self._refresh_welcome()
+        self._place_documents()
 
     def _refresh_explorer(self) -> None:
         if self._inline_state is not None:
@@ -3414,24 +3930,22 @@ class BiboIDE:
         self._tree_nodes = {}
         if self.project_folder is None:
             self.explorer_tree_frame.pack_forget()
-            self.explorer_hint.pack_forget()
             self.explorer_placeholder.pack(fill="both", expand=True, padx=12, pady=20)
             return
         self.explorer_placeholder.pack_forget()
-        if not self.explorer_hint.winfo_manager():
-            if self.explorer_tree_frame.winfo_manager():
-                self.explorer_hint.pack(side="bottom", fill="x", before=self.explorer_tree_frame)
-            else:
-                self.explorer_hint.pack(side="bottom", fill="x")
         if not self.explorer_tree_frame.winfo_manager():
             self.explorer_tree_frame.pack(fill="both", expand=True)
         root_path = self.project_folder
         iid = str(root_path)
         self._tree_nodes[iid] = root_path
-        tree.insert("", "end", iid=iid, text=root_path.name, image=self.assets.icon("folder-open"), open=True)
+        tree.insert("", "end", iid=iid, text=root_path.name, tags=("workspace",), image=self.assets.icon("folder-open"), open=True)
         self._populate_tree_node(iid, root_path)
         tree.item(iid, open=True)
         self._expand_root(iid)
+        if self.doc and self.doc.path and not self._inline_state:
+            self._expand_tree_to_path(self.doc.path)
+            if tree.exists(str(self.doc.path)):
+                tree.selection_set(str(self.doc.path))
 
     def _expand_root(self, iid: str) -> None:
         # Children are inserted lazily when the node opens; fill the root now.
@@ -3499,6 +4013,12 @@ class BiboIDE:
         if self.project_tree.exists(root_iid):
             self._refresh_explorer()
             self.project_tree.item(root_iid, open=True)
+
+    def _open_tree_file(self, event: Any) -> None:
+        iid = self.project_tree.identify_row(event.y)
+        path = self._tree_nodes.get(iid)
+        if path and path.is_file() and not self._inline_state and iid in self.project_tree.selection():
+            self.load_file(path)
 
     def _on_tree_activate(self, _event: Any = None) -> str:
         selection = self.project_tree.selection()
@@ -3582,8 +4102,13 @@ class BiboIDE:
                     self._on_tree_open_by_iid(iid)
                 tree.item(iid, open=True)
         target_iid = str(Path(path).resolve())
-        if tree.exists(target_iid):
+        if tree.exists(target_iid) and tree.winfo_height() > 1:
             tree.see(target_iid)
+
+    def _reveal_selection(self, _event: Any = None) -> None:
+        selection = self.project_tree.selection()
+        if selection:
+            self.project_tree.see(selection[0])
 
     def new_file_in_explorer(self, parent: Optional[Path] = None) -> None:
         if self.project_folder is None:
@@ -3841,6 +4366,7 @@ class BiboIDE:
         self.recent_folders = updated_folders[:8]
         self._update_title()
         self._update_status()
+        self._place_documents()
         self._update_command_states()
 
     def rename_in_explorer(self, path: Optional[Path] = None) -> None:
@@ -4071,27 +4597,57 @@ class BiboIDE:
             self.jump_to(line, col)
 
     # --- quick open ---------------------------------------------------------
+    def show_commands(self) -> None:
+        self._palette(">")
+
+    def show_symbols(self) -> None:
+        if self.doc:
+            self._palette("@")
+
     def show_quick_open(self) -> None:
-        if self.project_folder is None:
-            self._show_message("Quick Open", "Open a folder first to browse its files.")
-            return
-        if getattr(self, "quick_open", None) is not None and self.quick_open.is_open:
+        self._palette("")
+
+    def _palette(self, prefix: str) -> None:
+        if self.quick_open and self.quick_open.is_open:
             self.quick_open.close()
-            return
-        root = self.project_folder
-        items = [(rel, str(root / rel)) for rel in quick_open_files(root)]
-        if not items:
-            self._show_message("Quick Open", "No files found in the project folder.")
-            return
-        self.quick_open = ui.QuickOpenPalette(
-            self.root,
-            self.tk,
-            self.ui_font,
-            self.mono_font,
-            lambda: items,
-            lambda value: self.load_file(Path(value)),
-        )
-        self.quick_open.show()
+        actions: dict[str, Any] = {}
+        groups: dict[str, list[tuple[str, str]]] = {"": [], ">": [], "@": []}
+
+        def add(group: str, label: str, command: Any) -> None:
+            key = str(len(actions))
+            actions[key] = command
+            groups[group].append((label, key))
+
+        seen = set()
+        for group in (*self.menu_buttons, "Settings", "Editor"):
+            for item in self._make_menu_items(group):
+                if item.command and item.enabled and item.label not in seen:
+                    seen.add(item.label)
+                    key = "      " + item.accelerator if item.accelerator else ""
+                    add(">", f"{group}: {item.label}{key}", item.command)
+        if self.doc:
+            if prefix == "@":
+                self._refresh_outline(self.doc)
+            for symbol in self.doc.outline_items:
+                add("@", f"ƒ   {symbol.name}({symbol.detail})    ·    {symbol.line}",
+                    lambda line=symbol.line: self.jump_to(line))
+        if not self.project_folder:
+            for path in self.recent_files:
+                if Path(path).is_file():
+                    add("", path, lambda p=path: self.load_file(Path(p)))
+            add("", "Open File...", self.open_file)
+            add("", "Open Folder...", self.open_folder)
+            add("", "New Project...", self.new_project)
+
+        def provider(mode: str) -> list[tuple[str, str]]:
+            if mode == "" and not groups[""] and self.project_folder:
+                for name in quick_open_files(self.project_folder):
+                    add("", name, lambda path=self.project_folder/name: self.load_file(path))
+            return groups[mode]
+
+        self.quick_open = ui.QuickOpenPalette(self.root, self.tk, self.ui_font, self.mono_font,
+                                              provider, lambda value: actions[value]())
+        self.quick_open.show(prefix)
 
     # --- running programs ---------------------------------------------------
     def _spawn(
@@ -4134,7 +4690,7 @@ class BiboIDE:
             widget.insert("end", text, tag)
         else:
             widget.insert("end", text)
-        widget.see("end")
+        widget.see("end-1c")
         widget.configure(state="disabled")
 
     def _append_output(self, text: str, tag: Optional[str] = None) -> None:
@@ -4155,7 +4711,7 @@ class BiboIDE:
             self.stop_debug()
         self._clear_output()
         backend = "reference VM" if use_vm else "fast Python backend"
-        self._append_output(f"> bibo {'--vm' if use_vm else '--python'} {path.name}   ({backend})\n\n", "header")
+        self._append_output(f"> bibo {'--vm' if use_vm else '--python'} {path.name}   ({backend})\n", "header")
         arguments = (["--vm"] if use_vm else ["--python"]) + [str(path)]
         self.run_process = self._spawn(arguments, self.run_queue, path.parent)
         self.show_panel("output")
@@ -4182,19 +4738,17 @@ class BiboIDE:
         has_doc = doc is not None
         running = self.run_process is not None and self.run_process.poll() is None
         debugging = self.debug_process is not None and self.debug_process.poll() is None
-        for name, enabled in (
-            ("save", has_doc),
-            ("save_all", any(item.dirty for item in self.documents.values())),
-            ("run", has_doc and not debugging),
-            ("run_vm", has_doc and not debugging),
-            ("debug", has_doc and not running),
-            ("stop", running or debugging),
-            ("check", has_doc),
-            ("format", has_doc),
-        ):
-            button = self.tool_buttons.get(name)
-            if button is not None:
-                button.set_enabled(enabled)
+        self.tool_buttons["run"].set_enabled(has_doc and not running and (not debugging or self._debug_waiting))
+        if has_doc:
+            self.editor_actions.grid()
+        else:
+            self.editor_actions.grid_remove()
+        stop = self.tool_buttons["stop"].widget
+        if running or debugging:
+            if not stop.winfo_manager():
+                stop.pack(side="left", before=self.split_button)
+        else:
+            stop.pack_forget()
         for button, enabled in (
             (getattr(self, "run_sidebar_button", None), has_doc and not debugging),
             (getattr(self, "debug_sidebar_button", None), has_doc and not running),
@@ -4258,6 +4812,7 @@ class BiboIDE:
         self.debug_process = None
         self.status_debug_var.set("")
         self.run_status_label.configure(text="Not running", fg=COLORS["fg_muted"])
+        self.status_left_var.set("Debugger stopped")
         self._update_command_states()
 
     def _show_debug_bar(self, state: str = "Running...") -> None:
@@ -4290,6 +4845,8 @@ class BiboIDE:
             self.debug_entry.configure(state=state)
         except Exception:  # noqa: BLE001
             pass
+        if self.debug_process is not None:
+            self.tool_buttons["run"].set_enabled(enabled)
         for button in getattr(self, "debug_buttons", []):
             button.set_enabled(enabled)
         bar_buttons = getattr(self, "debug_bar_buttons", {})
@@ -4527,7 +5084,12 @@ class BiboIDE:
         for item in tree.get_children():
             tree.delete(item)
         self._problem_rows = {}
+        issues = doc.problems if doc else []
+        errors = sum(issue.severity == "error" for issue in issues)
+        self.status_counts.set(f"⊗  {errors}    △  {len(issues)-errors}")
+        self.status_problems_label.configure(fg=COLORS["red"] if errors else COLORS["fg_bright"])
         if doc is None:
+            self.status_problems_var.set("0 problems")
             self.problems_status_var.set("No active file")
             self.panel_tabs.update_item("problems", label="Problems")
             return
@@ -4665,7 +5227,7 @@ class BiboIDE:
         except Exception:  # noqa: BLE001
             pass
         message = (
-            f"A Visual Studio-inspired editor, terminal, runner and debugger for Bibo.\n\n"
+            f"A Visual Studio Code-inspired editor, terminal, runner and debugger for Bibo.\n\n"
             f"Bibo {__version__}\nPython {platform.python_version()}\nTk {tk_version}\n\n"
             "F5 run / continue · Ctrl+F5 run on VM · Shift+F5 stop\n"
             "F8 debug · F9 breakpoint · F10 step over · F11 step into\n"
@@ -4702,6 +5264,10 @@ class BiboIDE:
         except Exception:  # noqa: BLE001
             line, col = "1", "0"
         self.status_var.set(f"Ln {line}, Col {int(col) + 1}")
+        self._update_crumb(doc)
+        suffix = doc.path.suffix.lower() if doc.path else ".bibo"
+        language = {".bibo": "Bibo", ".md": "Markdown", ".json": "JSON", ".py": "Python"}
+        self.status_language_var.set(language.get(suffix, "Plain Text"))
 
     # --- cleanup ------------------------------------------------------------
     @staticmethod
@@ -4752,7 +5318,7 @@ class BiboIDE:
         if self._closing:
             return
         self._closing = True
-        for job_name in ("_poll_job",):
+        for job_name in ("_poll_job", "_help_job"):
             job = getattr(self, job_name, None)
             if job is not None:
                 try:
