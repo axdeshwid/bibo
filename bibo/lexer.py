@@ -8,7 +8,54 @@ becomes:
 """
 
 from .errors import BiboSyntaxError
-from .tokens import Token, TokenType
+
+
+class TokenType:
+    """The kind of a token.
+
+    A tiny class with singleton members instead of enum.Enum keeps the
+    interpreter's startup path light; the members are compared by identity
+    and have .name and .value like an enum member.
+    """
+
+    __slots__ = ("name", "value")
+
+    def __init__(self, name: str) -> None:
+        self.name = name
+        self.value = name
+
+    def __repr__(self) -> str:
+        return f"<TokenType.{self.name}: {self.value!r}>"
+
+
+TokenType.NUMBER = TokenType("NUMBER")
+TokenType.STRING = TokenType("STRING")
+TokenType.IDENT = TokenType("IDENT")
+TokenType.KEYWORD = TokenType("KEYWORD")
+TokenType.OP = TokenType("OP")
+TokenType.NEWLINE = TokenType("NEWLINE")
+TokenType.EOF = TokenType("EOF")
+
+
+class Token:
+    """A single piece of source code.
+
+    value: int/float for NUMBER, str for STRING/IDENT/KEYWORD/OP, None for
+           NEWLINE and EOF.
+    line/col: 1-based position in the source; used in error messages.
+    """
+
+    __slots__ = ("type", "value", "line", "col")
+
+    def __init__(self, type: TokenType, value: object, line: int, col: int) -> None:
+        self.type = type
+        self.value = value
+        self.line = line
+        self.col = col
+
+    def __repr__(self) -> str:
+        return f"Token({self.type.name}, {self.value!r}, {self.line}:{self.col})"
+
 
 KEYWORDS = {
     "if",
@@ -59,21 +106,28 @@ class Lexer:
     def tokenize(self) -> list[Token]:
         """Scan the whole source and return the list of tokens."""
         tokens: list[Token] = []
-        while True:
-            ch = self.peek()
-            if ch == "":
-                break
+        source = self.source
+        size = len(source)
+        while self.pos < size:
+            ch = source[self.pos]
 
             if ch in " \t\r":
-                self.advance()
+                end = self.pos + 1
+                while end < size and source[end] in " \t\r":
+                    end += 1
+                self.col += end - self.pos
+                self.pos = end
             elif ch == "\n":
                 if self.bracket_depth == 0:
                     tokens.append(Token(TokenType.NEWLINE, None, self.line, self.col))
                 self.advance()
             elif ch == "#" or (ch == "/" and self.peek(1) == "/"):
                 # A comment runs from // or # to the end of the line.
-                while self.peek() not in ("", "\n"):
-                    self.advance()
+                end = source.find("\n", self.pos)
+                if end < 0:
+                    end = size
+                self.col += end - self.pos
+                self.pos = end
             elif ch in "([":
                 self.bracket_depth += 1
                 tokens.append(Token(TokenType.OP, ch, self.line, self.col))
@@ -398,9 +452,14 @@ class Lexer:
         """Read a variable name or a keyword. Unicode letters are allowed."""
         start_line, start_col = self.line, self.col
         start = self.pos
-        while self.peek() != "" and (self.peek().isalnum() or self.peek() == "_"):
-            self.advance()
-        word = self.source[start : self.pos]
+        source = self.source
+        end = start
+        size = len(source)
+        while end < size and (source[end].isalnum() or source[end] == "_"):
+            end += 1
+        self.pos = end
+        self.col += end - start
+        word = source[start:end]
         if word in KEYWORDS:
             return Token(TokenType.KEYWORD, word, start_line, start_col)
         return Token(TokenType.IDENT, word, start_line, start_col)

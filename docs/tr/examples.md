@@ -14,7 +14,7 @@ python -m bibo examples/hello.bibo
 ```
 
 Bibo'nun kendi komutları da proje klasöründe çalışır: `bibo test` bütün
-testleri (1285 test), `bibo test v12 -v` tek grubu her
+testleri (1300 test), `bibo test v12 -v` tek grubu her
 test adıyla çalıştırır, `bibo serve examples/web/notes_site.bibo 8080` ise
 bir web örneğini başlatır (bkz. [Web örnekleri](#web-örnekleri)).
 

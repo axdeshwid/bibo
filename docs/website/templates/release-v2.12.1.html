@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title }}</title>
+    <meta name="description" content="{{ description }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ title }}">
+    <meta name="twitter:description" content="{{ description }}">
+    <meta name="twitter:image" content="{{ og_image }}">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:image" content="{{ og_image }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="{{ og_image_alt }}">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="{{ page_url }}">
+    <meta property="og:locale" content="en_US">
+    <meta name="theme-color" content="#0f766e">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <link rel="alternate" type="application/rss+xml" title="Bibo Blog (RSS)" href="{{ feed_href }}">
+    <script type="application/ld+json">{{ jsonld | raw }}</script>
+    <link rel="icon" href="{{ assets }}favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ assets }}release.css">
+    <script src="{{ assets }}release-theme.js"></script>
+</head>
+<body>
+    {% include "dev-counter.html" %}
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    {% include "navigation.html" %}
+
+    <main id="main-content">
+        <header class="post-hero" id="bibo-{{ release_version }}-release">
+            <div class="post-wrap">
+                <a class="post-back" href="{{ blog_href }}">&larr; Bibo Blog</a>
+                <p class="post-kicker">Release &middot; {{ release_date }}</p>
+                <h1 class="post-title">{{ post_title }}</h1>
+                <p class="post-dek">{{ summary }}</p>
+                <div class="publish-date-author">{{ release_date }} &middot; The Bibo Team</div>
+            </div>
+        </header>
+
+        <article class="post-section">
+            <div class="post-wrap">
+                <div class="post">
+                    <p>An empty program was our first clue. In 2.12.0 the default engine loaded the full scope analysis module and an unused Python language feature import on every run. Together their median self times were about 2.9 ms. We moved shared declaration traversal into the existing syntax tree module. Token classes now load with the scanner. Existing imports still work.</p>
+                    <h2>Try it with an existing loop</h2>
+                    <p><a href="{{ latest_download }}/BiboSetup.exe">BiboSetup.exe</a> · <a href="{{ releases }}/tag/v{{ release_version }}">GitHub</a></p>
+<pre tabindex="0"><code>i = 1
+total = 0
+while i &lt;= 200000 {
+    total += i
+    i += 1
+}
+print(total, i)</code></pre>
+                    <p>Both engines print 20000100000 200001. The Python compiler can now use an integer range when the bound is stable and the counter advances by one. The ordinary loop remains available for changing bounds, early exits or dynamic types. The VM loads path utilities on demand.</p>
+                    <h2>Include startup in the timing</h2>
+                    <p>With 18 measured runs per version on Windows, median startup fell from 60.49 ms to 56.47 ms. The 200,000-step loop benchmark fell from 86.37 ms to 73.16 ms. The report also includes small regressions relative to 2.11.0.</p>
+                    <p><a href="../../../../../comparisons.html">All test results and samples</a></p>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    {% include "footer.html" %}
+</body>
+</html>

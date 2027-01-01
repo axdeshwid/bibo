@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [2.12.1] - 2027-01-02
+
+### Fixed
+
+- Removed unnecessary startup imports. Both compilers read declarations from the syntax tree. The VM resolves module directories on demand.
+- The Python backend now lowers eligible integer loops to lazy ranges and reuses built-in name translations. The lexer skips comments, whitespace and identifiers in runs.
+- Earlier arguments keep their error locations and are evaluated before a later call, even when a local is unbound.
+- The test suite now has 1300 tests. See the three-version launch comparison, import profile and raw samples in tools/benchmarks/results.
+
 ## [2.12.0] - 2027-01-01
 
 ### Added

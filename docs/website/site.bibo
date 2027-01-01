@@ -502,10 +502,10 @@ fn number_or_zero(m, key) {
 fn load_benchmarks(version) {
     # Read the raw benchmark results and build one row per benchmark.
     path = "tools/benchmarks/results/v"
-    base = json.parse(files.read(path + "2.11.0-python-rerun.json"))
+    base = json.parse(files.read(path + "2.12.0-python-rerun.json"))
     fast = json.parse(files.read(path + version + "-python.json"))
     virtual = json.parse(files.read(path + version + "-vm.json"))
-    if fast["version"] != version or virtual["version"] != version or base["version"] != "2.11.0" {
+    if fast["version"] != version or virtual["version"] != version or base["version"] != "2.12.0" {
         raise "Benchmark versions do not match this release"
     }
     base_map = index_by_label(base["results"])
@@ -946,6 +946,31 @@ fn blog_posts() {
     # generated from this list; adding a post only needs its metadata, a
     # template pair and a social card image.
     return [
+        {
+            "version": "2.12.1",
+            "slug": "Bibo-2.12.1",
+            "date": "2027-01-02",
+            "year": "2027",
+            "month": "01",
+            "day": "02",
+            "date_en": "Jan. 2, 2027",
+            "date_tr": "2 Ocak 2027",
+            "month_label_en": "Jan 2027",
+            "month_label_tr": "Oca 2027",
+            "tag_en": "Release",
+            "tag_tr": "Sürüm",
+            "title_en": "Bibo 2.12.1 cuts startup time and speeds up integer loops",
+            "title_tr": "Bibo 2.12.1 daha hızlı açılıyor, tam sayı döngüleri hızlanıyor",
+            "summary_en": "We traced a startup regression to extra imports and compared three versions in six different orders.",
+            "summary_tr": "Açılışta gereksiz yüklenen modülleri bulduk. Üç sürümü altı farklı sırada karşılaştırdık.",
+            "description_en": "A reproducible comparison of Bibo 2.11.0, 2.12.0 and 2.12.1 with startup, compiler and VM results.",
+            "description_tr": "Bibo 2.11.0, 2.12.0 ve 2.12.1 için tekrarlanabilir açılış, derleyici ve sanal makine ölçümleri.",
+            "card": "social-card.png",
+            "rss_date": "Fri, 01 Jan 2027 22:10:00 GMT",
+            "template_en": "release-v2.12.1.html",
+            "template_tr": "tr/release-v2.12.1.html",
+            "redirect": false
+        },
         {
             "version": "2.12.0",
             "slug": "Bibo-2.12.0",
@@ -1544,9 +1569,9 @@ fn build_comparisons(version, tests, rows, summary, ease, lang = "en") {
     values = page_values(links, title, description, "comparisons", version, "", page_path)
     values["tests"] = tests
     path = "tools/benchmarks/results/v"
-    previous = json.parse(files.read(path + "2.11.0-libraries.json"))
+    previous = json.parse(files.read(path + "2.12.0-libraries-rerun.json"))
     current = json.parse(files.read(path + version + "-libraries.json"))
-    if current["version"] != version or previous["version"] != "2.11.0" {
+    if current["version"] != version or previous["version"] != "2.12.0" {
         raise "Library measurements do not match the release"
     }
     libraries = []
@@ -1562,6 +1587,22 @@ fn build_comparisons(version, tests, rows, summary, ease, lang = "en") {
         append(libraries, {"name": name, "task": text_for(lang, entry[1], entry[2]), "before": fmt3(before), "now": fmt3(now), "ratio": fmt1(before / now)})
     }
     values["libraries"] = libraries
+    comparison = json.parse(files.read(path + version + "-paired.json"))
+    if comparison["versions"] != ["2.11.0", "2.12.0", version] {
+        raise "Invalid launch comparison"
+    }
+    samples = index_by_label(comparison["results"])
+    launches = []
+    for entry in SPEED_LABELS {
+        times = samples[entry[0]]["median_ms"]
+        change = (times[2] / times[1] - 1) * 100
+        append(launches, {
+            "task": text_for(lang, entry[1], entry[2]),
+            "old": fmt3(times[0]), "previous": fmt3(times[1]), "new": fmt3(times[2]),
+            "change": fmt1(math.abs(change)), "faster": change < 0
+        })
+    }
+    values["launches"] = launches
     runtime = json.parse(files.read(path + version + "-runtime-windows.json"))
     values["rss"] = runtime["memory"][0]["bibo"]["peak_rss_mb"]
     values["p95"] = runtime["web"][0]["bibo"]["p95_ms"]
@@ -1646,7 +1687,7 @@ import json
 import web
 
 web.set_templates("docs/website/templates")
-data = json.parse(files.read("tools/benchmarks/results/v2.12.0-python.json"))
+data = json.parse(files.read("tools/benchmarks/results/v2.12.1-python.json"))
 html = web.render_file("page.html", {"rows": data["results"]})
 files.make_dir("_site")
 files.write("_site/page.html", html)"""

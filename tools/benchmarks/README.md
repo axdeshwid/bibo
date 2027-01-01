@@ -64,32 +64,49 @@ The saved results in `results/` are:
   performance slices on the same machine. The host was loaded during some runs;
   compare Bibo/CPython ratios from the same file.
 
-## Results · v2.12.0
+## Results · v2.12.1
 
-Windows x64, Python 3.11.6, 1 January 2027. Medians in seconds from five fresh processes after one warm-up per case, including startup. Both versions ran on the same machine. All eight launcher medians increased by 0.5–10.7%. Small differences can reflect load and startup noise. The separate module invocation improved. [Alternating versions](https://github.com/axdeshwid/bibo/blob/v2.12.0/tools/benchmarks/results/v2.12.0-paired.json) for 12 runs per case after two warm-ups gave a smaller 0.8–5.3% increase.
+Windows x64, Python 3.11.6, 2 January 2027. Three checkouts ran identical scripts in fresh processes. The six possible orders ran three times each after two warm-ups. All outputs checked. Medians in milliseconds include startup.
 
-| Program | 2.11.0 Python | 2.12.0 VM | 2.12.0 Python | CPython |
+| Program | 2.11.0 (ms) | 2.12.0 (ms) | 2.12.1 (ms) | Δ / 2.12.0 |
 |---|---:|---:|---:|---:|
-| fib(25) | 0.091 | 0.436 | 0.101 | 0.082 |
-| loop 200000 | 0.081 | 1.029 | 0.088 | 0.106 |
-| loop local 200000 | 0.080 | 0.973 | 0.088 | 0.080 |
-| for range 200000 | 0.071 | 0.708 | 0.074 | 0.088 |
-| closures 100000 | 0.089 | 0.461 | 0.089 | 0.082 |
-| string build 4000 | 0.063 | 0.131 | 0.064 | 0.061 |
-| map ops 50000 | 0.110 | 1.013 | 0.115 | 0.111 |
-| startup | 0.062 | 0.114 | 0.067 | 0.062 |
-| startup (python -m) | 0.116 | 0.138 | 0.101 | 0.060 |
+| fib(25) | 94.530 | 95.300 | 90.115 | -5.44% |
+| loop 200000 | 83.662 | 86.374 | 73.163 | -15.30% |
+| loop local 200000 | 90.112 | 93.213 | 79.008 | -15.24% |
+| for range 200000 | 70.749 | 72.368 | 68.225 | -5.72% |
+| closures 100000 | 88.921 | 89.374 | 81.558 | -8.75% |
+| string build 4000 | 61.204 | 65.777 | 61.288 | -6.83% |
+| map ops 50000 | 111.652 | 116.955 | 116.561 | -0.34% |
+| startup | 57.697 | 60.492 | 56.475 | -6.64% |
 
-Library calls in the Python backend, median milliseconds across seven runs after one warm-up. Outputs verified. Local dispatch excludes network time.
+All eight medians fell against 2.12.0. Compared with 2.11.0, map operations took 4.40% longer and string building took 0.14% longer. Small differences can reflect process variability. The independent five-run series below, in seconds with one warm-up, showed mixed results including slower global loops (+6.7%), closures (+18.0%) and VM loops (+15.7% and +4.3%).
 
-| Workload | 2.11.0 (ms) | 2.12.0 (ms) |
+A [12-run alternating VM check](https://github.com/axdeshwid/bibo/blob/v2.12.1/tools/benchmarks/results/v2.12.1-vm-paired.json) after two warm-ups showed shorter startup (112.07 to 60.94 ms) and shorter loops (928.87 to 865.44 ms and 933.61 to 895.37 ms).
+
+| Program | 2.12.0 Python | 2.12.1 Python | 2.12.0 VM | 2.12.1 VM | CPython |
+|---|---:|---:|---:|---:|---:|
+| fib(25) | 0.100 | 0.097 | 0.471 | 0.387 | 0.077 |
+| loop 200000 | 0.079 | 0.085 | 0.975 | 1.127 | 0.102 |
+| loop local 200000 | 0.078 | 0.069 | 1.083 | 1.130 | 0.077 |
+| for range 200000 | 0.071 | 0.068 | 0.754 | 0.643 | 0.080 |
+| closures 100000 | 0.085 | 0.100 | 0.477 | 0.411 | 0.103 |
+| string build 4000 | 0.063 | 0.061 | 0.151 | 0.076 | 0.064 |
+| map ops 50000 | 0.115 | 0.107 | 1.063 | 0.977 | 0.116 |
+| startup | 0.063 | 0.061 | 0.141 | 0.067 | 0.064 |
+| startup (python -m) | 0.102 | 0.097 | 0.202 | 0.098 | 0.068 |
+
+Library operations in the Python engine, one warm-up and seven measured runs. No network for local dispatch. GUI and matrix times rose by 7.1% and 1.8% in this series.
+
+| Operation | 2.12.0 (ms) | 2.12.1 (ms) |
 |---|---:|---:|
-| `gui.listbox` · 2,000 items | 47.333 | 25.107 |
-| `game.mat4_multiply` · 500 products | 27.029 | 9.777 |
-| `web.handle` · 100 requests, 20 routes | 343.168 | 10.843 |
-| `text.split` · 4,000 separators | 73.759 | 0.222 |
+| `gui.listbox` · 2,000 items | 32.878 | 35.215 |
+| `game.mat4_multiply` · 500 products | 8.953 | 9.113 |
+| `web.handle` · 100 calls, 20 routes | 14.790 | 8.857 |
+| `text.split` · 4,000 separators | 0.344 | 0.186 |
 
-[Raw samples](https://github.com/axdeshwid/bibo/tree/v2.12.0/tools/benchmarks/results) · [HTTP latency and memory](https://axdeshwid.github.io/bibo/comparisons.html#libraries)
+[Raw measurements](https://github.com/axdeshwid/bibo/tree/v2.12.1/tools/benchmarks/results) · [Test report](https://axdeshwid.github.io/bibo/comparisons.html#launch)
+
+Run `python tools/benchmarks/compare_launch.py ../v211 ../v212 ../v2121 --json paired.json` with clean copies of the three tags. For the import breakdown, run `python -X importtime -S bibo/launcher.py tools/benchmarks/startup_empty.bibo` in each tree. The `no-future` control removes only `from __future__ import annotations` from the 2.12.0 bindings module. The profile uses two warm-ups and 21 rotating measurements. Self times exclude nested imports. Profile overhead means that the separate uninstrumented launch comparison above is the primary result.
 
 ## The programs
 

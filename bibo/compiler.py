@@ -18,7 +18,7 @@ import operator
 
 from . import ast_nodes as ast
 from . import bytecode as bc
-from .bindings import declarations
+from .ast_nodes import declarations
 from .bytecode import Code
 
 def _callee_label(node: ast.Node) -> str | None:

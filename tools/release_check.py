@@ -362,6 +362,13 @@ def main(argv: list[str] | None = None) -> int:
     check.ok(len(fast) >= 9 and [r["label"] for r in fast] == [r["label"] for r in virtual], "Both engines cover the same workloads")
     paired = json.loads(read(prefix + "paired.json"))
     check.ok(paired["versions"][-1] == version and len(paired["results"]) == len(fast) - 1, "Paired runs match release")
+    check.ok(paired["repeats"] >= 18 and all(
+        len(row["samples_ms"][v]) == paired["repeats"] for row in paired["results"] for v in paired["versions"]
+    ), "All three checkouts have complete launch samples")
+    vm_pair = json.loads(read(prefix + "vm-paired.json"))
+    check.ok(vm_pair["versions"][-1] == version and len(vm_pair["results"]) == 3, "VM follow-up matches release")
+    imports = json.loads(read(prefix + "imports.json"))
+    check.ok(len(imports[version]["process_ms"]) >= 21, "Startup import profile present")
     runtime = json.loads(read(prefix + "runtime-windows.json"))
     check.ok(all(runtime.get(k) for k in ("web", "memory", "template", "sqlite")), "Runtime measurements present")
     for lang in ("", "tr/"):

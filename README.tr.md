@@ -1,7 +1,7 @@
 # Bibo
 
 [![CI](https://github.com/axdeshwid/bibo/actions/workflows/ci.yml/badge.svg)](https://github.com/axdeshwid/bibo/actions/workflows/ci.yml)
-[![Bibo 2.12.0](https://img.shields.io/badge/Bibo-2.12.0-0f766e)](https://axdeshwid.github.io/bibo/)
+[![Bibo 2.12.1](https://img.shields.io/badge/Bibo-2.12.1-0f766e)](https://axdeshwid.github.io/bibo/)
 
 [English](README.md) | **Türkçe**
 
@@ -11,9 +11,9 @@
 
 Bibo, Python ile sıfırdan yazdığım küçük bir programlama dili. Bir dilin nasıl çalıştığını öğrenmek için başladım ve her sürümde biraz daha büyütüyorum.
 
-Uygulama, harici bağımlılık olmadan Python 3.10+ ile yazılmış yaklaşık 30.400 satır: lexer, parser, bytecode derleyici, referans yığın sanal makinesi, hızlı Python arka ucu, `web` ve `sqlite` standart kütüphane motorları, şablon motoru, dil sunucusu, biçimlendirici, REPL, çevrimdışı kılavuz ve Python API belgeleri tarayıcısı, Visual Studio Code'dan esinlenmiş Tkinter IDE ve modül yükleyici. Standart kütüphane `bibo/lib/` içinde Bibo ile yazılmış on çekirdek modülden (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`), Python birlikte çalışabilirliği için `py` ([docs/tr/python-koprusu.md](docs/tr/python-koprusu.md)), harici programlar için `process` ve soketler ile TLS için `net` ([docs/tr/surec-ve-ag.md](docs/tr/surec-ve-ag.md)), C kütüphaneleri için `native` ([docs/tr/yerel-ffi.md](docs/tr/yerel-ffi.md)), masaüstü widget'ları, ses/video ile oyun matematiği için `gui`, `media`, `game` ([docs/tr/gui-medya-oyun.md](docs/tr/gui-medya-oyun.md)) ve diziler, doğrusal cebir ile küçük ML yardımcıları için `numeric` ([docs/tr/sayisal-ml.md](docs/tr/sayisal-ml.md)) modüllerinden oluşuyor; test sayısı 1285. Bellek, web, şablon ve SQLite çalışma zamanı benchmark'ları ile CI'da gürültüye dayanıklı bir performans kapısı var. `tools/vscode/` klasöründeki VS Code eklentisinin de Node.js ile çalışan 16 kontrolü, 4 sahte-host aktivasyon kontrolü ve gerçek bir VS Code Extension Host testi var.
+Uygulama, harici bağımlılık olmadan Python 3.10+ ile yazılmış yaklaşık 30.500 satır: lexer, parser, bytecode derleyici, referans yığın sanal makinesi, hızlı Python arka ucu, `web` ve `sqlite` standart kütüphane motorları, şablon motoru, dil sunucusu, biçimlendirici, REPL, çevrimdışı kılavuz ve Python API belgeleri tarayıcısı, Visual Studio Code'dan esinlenmiş Tkinter IDE ve modül yükleyici. Standart kütüphane `bibo/lib/` içinde Bibo ile yazılmış on çekirdek modülden (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`), Python birlikte çalışabilirliği için `py` ([docs/tr/python-koprusu.md](docs/tr/python-koprusu.md)), harici programlar için `process` ve soketler ile TLS için `net` ([docs/tr/surec-ve-ag.md](docs/tr/surec-ve-ag.md)), C kütüphaneleri için `native` ([docs/tr/yerel-ffi.md](docs/tr/yerel-ffi.md)), masaüstü widget'ları, ses/video ile oyun matematiği için `gui`, `media`, `game` ([docs/tr/gui-medya-oyun.md](docs/tr/gui-medya-oyun.md)) ve diziler, doğrusal cebir ile küçük ML yardımcıları için `numeric` ([docs/tr/sayisal-ml.md](docs/tr/sayisal-ml.md)) modüllerinden oluşuyor; test sayısı 1300. Bellek, web, şablon ve SQLite çalışma zamanı benchmark'ları ile CI'da gürültüye dayanıklı bir performans kapısı var. `tools/vscode/` klasöründeki VS Code eklentisinin de Node.js ile çalışan 16 kontrolü, 4 sahte-host aktivasyon kontrolü ve gerçek bir VS Code Extension Host testi var.
 
-**Bibo v2.12.0** çizim araçları, çarpışma kontrolleri, daha hızlı yönlendirme ve SQLite satır akışı sunuyor. [Windows kurulumu](https://github.com/axdeshwid/bibo/releases/latest/download/BiboSetup.exe) · [Sürüm notları](docs/github/release-v2.12.0-tr.md)
+**Bibo v2.12.1** Varsayılan motor açılışta kapsam analizi modülünü ve gereksiz bir Python modülünü yüklemiyor. Sanal makine dosya yollarını ihtiyaç anında hazırlıyor. Uygun tam sayı döngüleri artık tembel aralık kullanıyor. Mevcut kodunu değiştirmen gerekmiyor. [Windows kurulumu](https://github.com/axdeshwid/bibo/releases/latest/download/BiboSetup.exe) · [Sürüm notları](docs/github/release-v2.12.1-tr.md)
 
 [Seken top örneği](examples/libraries/court.bibo) · [Çevrimdışı rota testi](examples/libraries/routes.bibo) · [Ölçümler](#performans)
 
@@ -25,7 +25,7 @@ Uygulama, harici bağımlılık olmadan Python 3.10+ ile yazılmış yaklaşık 
 
 **Kaynak kopyadaki IDE** `Ctrl+Shift+P` ile komutları ara, `Ctrl+\` ile iki dosyayı yan yana düzenle. Bibo dil sunucusu yazarken öneriler ve açıklamalar sunar. `F12` ile tanıma git. [IDE kılavuzu](docs/tr/ide.md)
 
-Eski etiketler geçmiş sürümleri gösterir. Bibo ve kurulum sürümü 2.12.0, VS Code eklentisi 0.8.1.
+Eski etiketler geçmiş sürümleri gösterir. Bibo ve kurulum sürümü 2.12.1, VS Code eklentisi 0.8.1.
 
 GitHub'ın dil çubuğu `.bibo` henüz `github/linguist` içinde kayıtlı olmadığı için bu repoyu şu an Python olarak gösteriyor. TextMate grameri [axdeshwid/bibo-grammar](https://github.com/axdeshwid/bibo-grammar) deposunda; kullanım sayacı, hazırlık kontrol listesi ve gönderilmeye hazır Linguist pull request taslağı [`docs/tr/linguist-basvurusu.md`](docs/tr/linguist-basvurusu.md) dosyasında.
 
@@ -39,9 +39,9 @@ Bibo ile Python'u hızlıca karşılaştırmak için buradan başla:
 - **[Kolaylık karşılaştırması](docs/comparisons/ease.md)**: aynı küçük web uygulamasının Bibo ve Python ile yan yana kodu, satır sayıları ve gerçek hata çıktıları.
 
 | Hızlı karşılaştırma | Bibo ana dal | Python 3.11 | Kaynak |
-|---| 0,101 sn | 0,082 sn |---|
-| Özyinelemeli `fib(25)` | 0,088 sn | 0,106 sn | [benchmarks](tools/benchmarks/README.md) |
-| `while` döngüsü, 200.000 tur | 0,067 sn | 0,062 sn | [benchmarks](tools/benchmarks/README.md) |
+|---| 0,097 sn | 0,077 sn |---|
+| Özyinelemeli `fib(25)` | 0,085 sn | 0,102 sn | [benchmarks](tools/benchmarks/README.md) |
+| `while` döngüsü, 200.000 tur | 0,061 sn | 0,064 sn | [benchmarks](tools/benchmarks/README.md) |
 | Launcher başlangıcı | 0,055 sn | 0,057 sn | [benchmarks](tools/benchmarks/README.md) |
 | Küçük web uygulaması kod boyutu | 36 satır (22 kod) | 63 satır (52 kod) | [docs/comparisons/bibo/hello_web.bibo](docs/comparisons/bibo/hello_web.bibo) ve [docs/comparisons/python/hello_web.py](docs/comparisons/python/hello_web.py) |
 | O web uygulaması için bağımlılık | yok, `web` yerleşik | karşılaştırılan dosyada yalnızca standart kütüphane; Flask/FastAPI `pip` ister | [docs/comparisons/ease.md](docs/comparisons/ease.md) |
@@ -159,32 +159,227 @@ Bibo'yu dillerin nasıl yapıldığını öğrenmek için geliştiriyorum; bu y�
 - **Karşılaştırma merkezi:** [`docs/tr/karsilastirma.md`](docs/tr/karsilastirma.md), [`docs/comparisons.md`](docs/comparisons.md), [`docs/comparisons/ease.md`](docs/comparisons/ease.md) ve çalıştırılabilir karşılaştırma uygulamaları README'nin üstünde kalıyor
 - **Bibo ile üretilen proje sitesi:** [axdeshwid.github.io/bibo](https://axdeshwid.github.io/bibo/) sitesini Bibo'nun kendisi üretiyor: `docs/website/site.bibo` changelog'u, benchmark'ları, karşılaştırmaları ve örnekleri okuyup `docs/website/templates/` içindeki şablonları dolduruyor; `.github/workflows/pages.yml` siteyi yayınlıyor. İngilizce sayfalar kökte, eksiksiz Türkçe sürüm `tr/` altında ve her sayfada dil değiştirme bağlantısı var. Yeni web sürümleri `docs/website/site.bibo` içindeki `showcase_entries()` listesine (Türkçesi için `showcase_translations()` listesine) ekleniyor; ayrıntılar [`docs/website.md`](docs/website.md) dosyasında
 
-### Performans
+## Hızlı Başlangıç
 
-Windows x64, Python 3.11.6, 1 Ocak 2027. İki sürüm aynı bilgisayarda çalıştı. Bir ısınma turu ve başlangıç dahil beş ayrı sürecin saniye cinsinden medyanı. Sekiz başlatıcı ölçümü %0,5–10,7 uzadı. Sistem yükü ve başlatma maliyeti küçük farklara yol açabilir. Ayrı ölçülen modül komutu hızlandı. İki ısınmadan sonra her örneği 12 kez [sürümleri sırayla değiştirerek](https://github.com/axdeshwid/bibo/blob/v2.12.0/tools/benchmarks/results/v2.12.0-paired.json) çalıştırdığımızda artış %0,8–5,3 oldu.
+Python 3.10 veya üzeri gerekir.
 
-| Program | 2.11.0 Python | 2.12.0 VM | 2.12.0 Python | CPython |
+### Windows'ta: kurulum dosyası
+
+[En son sürümden](https://github.com/axdeshwid/bibo/releases/latest) `BiboSetup.exe` dosyasını indir ve çift tıkla. Kurulum şunları yapar:
+
+- Python 3.10 veya üzerinin kurulu olup olmadığını kontrol eder (`py -3` ya da `python`); yoksa python.org'u açan bir düğme gösterir;
+- Bibo'yu standart kütüphane, örnekler, Türkçe rehberler ve bu README ile birlikte `%LOCALAPPDATA%\Programs\Bibo` klasörüne çıkarır;
+- Bu klasörü kullanıcı PATH'ine ekler, böylece yeni bir terminalde `bibo` komutu çalışır;
+- Başlat menüsüne bir "Bibo" klasörü koyar; içinde konsol (REPL), IDE, çevrimdışı kılavuz ve Python API belgeleri kısayolları bulunur. Windows Ayarlar → Yüklü uygulamalar listesine **Bibo Language 2.12.1** olarak kaydeder (`bibo` diye aratınca çıkar), Bibo ikonu ve çalışan bir kaldırma girdisiyle birlikte;
+- VS Code kuruluysa (stable ya da Insiders) Bibo eklentisini VS Code'a kurar; böylece `.bibo` dosyaları renklenir ve oynat düğmesiyle çalışır.
+
+Kurduktan sonra **yeni** bir terminal aç ve şunları çalıştır:
+
+```powershell
+bibo --version
+bibo examples\hello.bibo
+bibo
+bibo docs
+bibo docs api
+bibo ide examples\hello.bibo
+```
+
+Kurulum ayrıca `/S` (sessiz), `/D=<klasör>` (başka bir klasöre kur), `/NOPATH`, `/NOSTARTMENU`, `/NOREG` ve `/NOVSCODE` (PATH, kısayol, kayıt defteri ya da VS Code eklentisini atla) seçeneklerini kabul eder. Sessizce kaldırmak için `"%LOCALAPPDATA%\Programs\Bibo\uninstall.exe" /UNINSTALL /S` komutunu çalıştır. Sessiz kurulum başarısız olursa `%TEMP%\BiboSetup-error.log` dosyasına hata yazar ve 1 koduyla çıkar.
+
+### VS Code'da
+
+Kurulum VS Code'u bulursa Bibo eklentisini kurar. VS Code'u yeniden aç (zaten açıksa **Developer: Reload Window** komutunu çalıştır), sonra herhangi bir `.bibo` dosyasını aç. `.bibo` dosyaları Gezgin'de `.py` dosyalarındaki Python ikonu gibi Bibo `[B]` dosya ikonuyla görünür. Dosya renklenir ve düzenleyici başlığında bir oynat düğmesi çıkar; bu düğme dosyayı kaydedip terminalde çalıştırır, yani `input()` kullanan programlar da çalışır. Komut paletinden **Bibo: Open Bibo REPL** komutuyla etkileşimli kabuğu açabilirsin.
+
+Code Runner da kuruluysa **Run Code** düğmesi artık `.bibo` dosyalarıyla da çalışır. Bir `.bibo` dosyası açıldığında Bibo eklentisi, kullanıcı ayarlarındaki `code-runner.executorMapByFileExtension` ayarına `".bibo": "bibo"` girdisini ekler; kullanıcı, çalışma alanı ya da klasör ayarlarında `.bibo` girdisini zaten yazdıysa dokunmaz. Code Runner'ın diğer varsayılanları olduğu gibi kalır. Code Runner komutu varsayılan olarak Output panelinde çalıştırdığı için `input()` orada çalışmaz; girdi okuyan programlar için `code-runner.runInTerminal` ayarını `true` yap ya da her zaman terminal açan Bibo'nun oynat düğmesini kullan.
+
+Bibo'nun kendisi hiç kurulu değilse (örneğin yalnızca eklentiyi kurduysan) Bibo'nun oynat düğmesi ve **Bibo: Open Bibo REPL** komutu, indirme bağlantısını gösteren bir uyarı ve **Open download page** düğmesi çıkarır.
+
+Kurulum VS Code'u bulamadıysa ya da eklentiyi atladıysan [en son sürümden](https://github.com/axdeshwid/bibo/releases/latest) `bibo-0.8.1.vsix` dosyasını indir ve şu komutla kur:
+
+```bash
+code --install-extension bibo-0.8.1.vsix
+```
+
+VS Code içinde **Extensions: Install from VSIX...** komutuyla indirdiğin dosyayı seçmek de olur. Eklentiyi kaldırmak için `code --uninstall-extension axdeshwid.bibo` yazabilirsin.
+
+Kaynak klasöründen kendin derlemek istersen:
+
+```bash
+python tools/build_vscode_extension.py
+code --install-extension dist/bibo-0.8.1.vsix
+```
+
+### Kaynak klasöründen
+
+```bash
+git clone https://github.com/axdeshwid/bibo.git
+cd bibo
+
+# Bir programı çalıştır ve etkileşimli kabuğu aç (Windows başlatıcısı)
+bibo.cmd run examples\hello.bibo
+bibo.cmd
+
+# Testleri Bibo'nun kendi komutuyla çalıştır
+bibo.cmd test
+
+# Çevrimdışı kılavuz, terminal araması ve Python API belgeleri
+bibo.cmd docs
+bibo.cmd docs --search "yerel ffi"
+bibo.cmd docs api
+
+# Tkinter editör, kabuk, çalıştırma ve debugger
+bibo.cmd ide examples\hello.bibo
+
+# Hızlı arka ucun ürettiği Python kodunu yazdır
+bibo.cmd run --emit-python examples/hello.bibo
+
+# Referans yığın VM'iyle çalıştır
+bibo.cmd run --vm examples/hello.bibo
+
+# CPython ile hızı karşılaştır
+python tools/benchmarks/run_benchmarks.py
+python tools/benchmarks/run_benchmarks.py --backend vm --repeats 5
+```
+
+Windows'ta `bibo.cmd` senin yerine Bibo'yu çağırır; hiçbir şey kurmadan `bibo.cmd run examples\hello.bibo` çalışır. Linux veya macOS'ta (ya da Windows başlatıcısı olmadan) `bibo.cmd` yerine `python -m bibo` yaz ya da bir kez `pip install .` çalıştırıp her yerde `bibo` kullan: `bibo test v08 -v`, `bibo run examples/hello.bibo`, `bibo serve examples/web/notes_site.bibo 8080`.
+
+### pip ile
+
+```bash
+pip install .
+bibo --version
+bibo run examples/hello.bibo
+bibo test v08 -v
+```
+
+Bu komut, bu depoyu klonladığın klasörden `bibo-lang` paketini, standart kütüphane dosyalarını ve `bibo` komutunu kurar. Kaldırmak için `pip uninstall bibo-lang` yaz. Paket PyPI'da yayınlanmadı.
+
+### Kurulum dosyasını kendin oluşturmak
+
+```bash
+python tools/build_installer.py
+```
+
+Bu komut .NET Framework 4.x ile gelen C# derleyicisini (`csc.exe`, Windows'ta) kullanır. `tools/build_vscode_extension.py` ile `dist/bibo-0.8.1.vsix` dosyasını yeniden üretir, `dist/BiboSetup.exe` dosyasını oluşturur ve ikisini de kurulumun içine gömer. Dışarıdan hiçbir şey indirmez.
+
+### Merhaba, Bibo!
+
+```bibo
+# hello.bibo
+print("Hello, Bibo!")
+
+name = input("What is your name? ")
+print("Hello, " + name + "!")
+
+age = num(input("How old are you? "))
+
+if age >= 18 {
+    print("Welcome aboard!")
+} else {
+    print("Keep learning, you'll get there!")
+}
+```
+
+Dosyayı `hello.bibo` adıyla kaydet ve `bibo run hello.bibo` (ya da `bibo hello.bibo`; kurulum yapmadan Windows kaynak klasöründe `bibo.cmd run hello.bibo`) ile çalıştır.
+
+### Fonksiyonlar
+
+```bibo
+fn factorial(n) {
+    if n <= 1 {
+        return 1
+    }
+    return n * factorial(n - 1)
+}
+
+print(factorial(5))   # 120
+```
+
+## Dil Kılavuzu
+
+Dil rehberinin tamam?, standart k?t?phane ba?vurusu, web rehberi ve g?ncel s?n?rlar [`docs/tr/dil-rehberi.md`](docs/tr/dil-rehberi.md) dosyas?nda. Bibo'ya yeni ba?l?yorsan k?sa [ba?lang?? rehberiyle](docs/tr/getting-started.md) ba?la ya da [`first_program.bibo`](first_program.bibo) dosyas?n? dene.
+
+## Örnekler
+
+Her örneğin tam kodu ve gerçek çıktısı [`docs/tr/examples.md`](docs/tr/examples.md) sayfasında.
+
+| Dosya | Gösterdikleri |
+|---|---|
+| [`examples/hello.bibo`](examples/hello.bibo) | Değişkenler, metinler ve `print` |
+| [`examples/factorial.bibo`](examples/factorial.bibo) | 5! = 120 hesaplayan bir `while` döngüsü |
+| [`examples/even_or_odd.bibo`](examples/even_or_odd.bibo) | `input`, `num`, `%` ve `if` / `else` |
+| [`examples/star_triangle.bibo`](examples/star_triangle.bibo) | İç içe döngüler ve metin oluşturma |
+| [`examples/sum_1_to_10.bibo`](examples/sum_1_to_10.bibo) | Toplayıcı deseni, 1'den 10'a toplam |
+| [`examples/fizzbuzz.bibo`](examples/fizzbuzz.bibo) | Klasik FizzBuzz ve `else if` zinciri |
+| [`examples/functions.bibo`](examples/functions.bibo) | Fonksiyon tanımlama, `return`, fonksiyonu argüman olarak verme |
+| [`examples/recursion.bibo`](examples/recursion.bibo) | Özyinelemeli faktöriyel ve Fibonacci |
+| [`examples/closures.bibo`](examples/closures.bibo) | Closure döndüren bir fonksiyon |
+| [`examples/break_continue.bibo`](examples/break_continue.bibo) | Döngüde `break` ve `continue` |
+| [`examples/lists.bibo`](examples/lists.bibo) | Liste oluşturma, indeksleme, `append` ve `pop` |
+| [`examples/for_loop.bibo`](examples/for_loop.bibo) | `break` ve `continue` içeren bir `for` döngüsü |
+| [`examples/times_table.bibo`](examples/times_table.bibo) | `for` ve `range`: 7'ler tablosunu yazdırır |
+| [`examples/todo_list.bibo`](examples/todo_list.bibo) | `input`, liste ve `for` ile etkileşimli yapılacaklar listesi |
+| [`examples/string_loop.bibo`](examples/string_loop.bibo) | Metin üzerinde döngü ve metin indeksleme |
+| [`examples/flexible_syntax.bibo`](examples/flexible_syntax.bibo) | `#` yorumları, serbest girinti, `elif`, satır devamı ve doğruluk değerleri |
+| [`examples/repeat_and_join.bibo`](examples/repeat_and_join.bibo) | `*` ile metin ve liste tekrarı, `+` ile değer birleştirme |
+| [`examples/modules.bibo`](examples/modules.bibo) | `math`, `text`, `lists` ve `random` standart kütüphane modüllerini kullanma |
+| [`examples/word_stats.bibo`](examples/word_stats.bibo) | `text` ile kelime sayma, en uzun kelimeyi bulma ve metni ters çevirme |
+| [`examples/guess_number.bibo`](examples/guess_number.bibo) | `random`, `input` ve `while` ile sayı tahmin oyunu |
+| [`examples/maps.bibo`](examples/maps.bibo) | Map'ler, `maps.keys/values`, f-string'ler ve anahtarları sıralama |
+| [`examples/word_frequency.bibo`](examples/word_frequency.bibo) | Map ile kelime sayma ve anahtarları sırayla yazdırma |
+| [`examples/try_catch.bibo`](examples/try_catch.bibo) | `try` / `catch` ile sıfıra bölme hatasını yakalama |
+
+Web örnekleri `examples/web/` klasöründe kendi şablonları, statik dosyaları ve veritabanı kurulumuyla durur:
+
+- [`examples/web/notes_site.bibo`](examples/web/notes_site.bibo): şablonlar, statik CSS/JS, SQLite, oturumlar, flash mesajları, arama, düzenleme/silme, JSON API ve özel 404 sayfası olan tam not defteri sitesi
+- [`examples/web/hello_site.bibo`](examples/web/hello_site.bibo): küçük HTML sayfası ve JSON API
+- [`examples/web/guestbook.bibo`](examples/web/guestbook.bibo): dosya tabanlı defter
+
+```bash
+bibo serve examples/web/notes_site.bibo 8080
+```
+
+## Performans
+
+Windows x64, Python 3.11.6, 2 Ocak 2027. Üç sürümde aynı betikler ayrı süreçlerde çalıştı. İki ısınmadan sonra altı olası sıra üçer kez uygulandı. Her çıktı doğrulandı. Milisaniye cinsinden medyanlara açılış dahil.
+
+| Program | 2.11.0 (ms) | 2.12.0 (ms) | 2.12.1 (ms) | Δ / 2.12.0 |
 |---|---:|---:|---:|---:|
-| fib(25) | 0,091 | 0,436 | 0,101 | 0,082 |
-| loop 200000 | 0,081 | 1,029 | 0,088 | 0,106 |
-| loop local 200000 | 0,080 | 0,973 | 0,088 | 0,080 |
-| for range 200000 | 0,071 | 0,708 | 0,074 | 0,088 |
-| closures 100000 | 0,089 | 0,461 | 0,089 | 0,082 |
-| string build 4000 | 0,063 | 0,131 | 0,064 | 0,061 |
-| map ops 50000 | 0,110 | 1,013 | 0,115 | 0,111 |
-| startup | 0,062 | 0,114 | 0,067 | 0,062 |
-| startup (python -m) | 0,116 | 0,138 | 0,101 | 0,060 |
+| fib(25) | 94,530 | 95,300 | 90,115 | -5,44% |
+| loop 200000 | 83,662 | 86,374 | 73,163 | -15,30% |
+| loop local 200000 | 90,112 | 93,213 | 79,008 | -15,24% |
+| for range 200000 | 70,749 | 72,368 | 68,225 | -5,72% |
+| closures 100000 | 88,921 | 89,374 | 81,558 | -8,75% |
+| string build 4000 | 61,204 | 65,777 | 61,288 | -6,83% |
+| map ops 50000 | 111,652 | 116,955 | 116,561 | -0,34% |
+| startup | 57,697 | 60,492 | 56,475 | -6,64% |
 
-Python motorunda kütüphane çağrıları. Bir ısınma ve yedi tekrarın medyanı, milisaniye. Çıktılar doğrulandı. Yerel yönlendirme ağ süresini kapsamaz.
+2.12.0’a göre sekiz medyan da düştü. 2.11.0’a göre harita işlemleri %4,40 ve metin oluşturma %0,14 daha uzun sürdü. Küçük farklar sistem yükünden kaynaklanabilir. Aşağıdaki bağımsız seri saniye cinsinden, bir ısınma ve beş tekrar ile ölçüldü. Genel döngü %6,7, dış değişkene erişen fonksiyon %18,0, sanal makine döngüleri %15,7 ve %4,3 yavaşladı.
 
-| İşlem | 2.11.0 (ms) | 2.12.0 (ms) |
+[12 tekrarlı sıralı VM karşılaştırmasında](https://github.com/axdeshwid/bibo/blob/v2.12.1/tools/benchmarks/results/v2.12.1-vm-paired.json) iki ısınmadan sonra açılış 112,07’den 60,94 ms’ye, döngüler 928,87’den 865,44 ms’ye ve 933,61’den 895,37 ms’ye indi.
+
+| Program | 2.12.0 Python | 2.12.1 Python | 2.12.0 VM | 2.12.1 VM | CPython |
+|---|---:|---:|---:|---:|---:|
+| fib(25) | 0,100 | 0,097 | 0,471 | 0,387 | 0,077 |
+| loop 200000 | 0,079 | 0,085 | 0,975 | 1,127 | 0,102 |
+| loop local 200000 | 0,078 | 0,069 | 1,083 | 1,130 | 0,077 |
+| for range 200000 | 0,071 | 0,068 | 0,754 | 0,643 | 0,080 |
+| closures 100000 | 0,085 | 0,100 | 0,477 | 0,411 | 0,103 |
+| string build 4000 | 0,063 | 0,061 | 0,151 | 0,076 | 0,064 |
+| map ops 50000 | 0,115 | 0,107 | 1,063 | 0,977 | 0,116 |
+| startup | 0,063 | 0,061 | 0,141 | 0,067 | 0,064 |
+| startup (python -m) | 0,102 | 0,097 | 0,202 | 0,098 | 0,068 |
+
+Python motorunda kütüphane işlemleri, bir ısınma ve yedi ölçüm. Yerel yönlendirmeye ağ süresi dahil değil. Bu seride arayüz ve matris süreleri %7,1 ve %1,8 uzadı.
+
+| İşlem | 2.12.0 (ms) | 2.12.1 (ms) |
 |---|---:|---:|
-| `gui.listbox` · 2.000 satır | 47,333 | 25,107 |
-| `game.mat4_multiply` · 500 çarpım | 27,029 | 9,777 |
-| `web.handle` · 100 istek, 20 rota | 343,168 | 10,843 |
-| `text.split` · 4.000 ayırıcı | 73,759 | 0,222 |
+| `gui.listbox` · 2.000 satır | 32,878 | 35,215 |
+| `game.mat4_multiply` · 500 çarpım | 8,953 | 9,113 |
+| `web.handle` · 100 çağrı, 20 rota | 14,790 | 8,857 |
+| `text.split` · 4.000 ayırıcı | 0,344 | 0,186 |
 
-[Ham veriler](https://github.com/axdeshwid/bibo/tree/v2.12.0/tools/benchmarks/results) · [HTTP gecikmesi ve bellek](https://axdeshwid.github.io/bibo/tr/comparisons.html#libraries)
+[Ham ölçümler](https://github.com/axdeshwid/bibo/tree/v2.12.1/tools/benchmarks/results) · [Test raporu](https://axdeshwid.github.io/bibo/tr/comparisons.html#launch)
 
 ## Proje Yapısı
 
@@ -252,7 +447,7 @@ Bir şey ters giderse lexer, parser ya da motor bir `BiboSyntaxError` veya `Bibo
 Proje klasöründe:
 
 ```bash
-bibo test                                                  # 1285 testin hepsi (pip ile kuruluysa)
+bibo test                                                  # 1300 testin hepsi (pip ile kuruluysa)
 .\bibo.cmd test                                            # Windows'ta kurulum yapmadan aynı komut
 bibo new --list                                            # proje şablonları: cli, web, api, gui, game2d, game3d, mobile, ml
 bibo doctor                                                # isteğe bağlı paketler ve harici araçlar, kurulum ipuçlarıyla
@@ -329,9 +524,9 @@ Türkçe anlatımlar: [`docs/tr/getting-started.md`](docs/tr/getting-started.md)
 | **v2.2.0** | Proje araçları: `bibo lint`, hazır assertion'lı Bibo test dosyaları, paket klasörleri ve noktalı import'lar, tarayıcı oyun alanı, wheel/sdist paketleme ve paket CI, 713 test | Bitti |
 | **v2.9.0** | Platform sürümü: `py`, `process`, `net`, üretim `web.serve`, C yapıştırıcı ve sürücü örneğiyle `native`, `gui`, `media`, `game`, `numeric`, `bibo new`/`doctor`/`build`, `bibo debug`/`profile`, 38 tohumlu fuzz corpus'u, 797 test | Bitti |
 | **v2.10.0** | IDE, çevrimdışı belgeler, REPL komutları, performans ve yeni web sitesi | Bitti |
-| **v2.12.0** | Dil çekirdeği, büyük veri ve tanılama | Yerel aday |
 | **v2.11.0** | İki motorda profil, bellek yönetimi, toplu SQLite işlemleri, bölünmüş IDE | Bitti |
 | **v2.12.0** | Kütüphaneler, derleyici uyumu, SQL akışı ve yeni ölçümler | Tamamlandı |
+| **v2.12.1** | Daha hızlı başlangıç ve tam sayı döngüleri | Tamamlandı |
 
 ## Katkı
 

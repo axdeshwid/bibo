@@ -105,7 +105,7 @@ class ReplToolsTests(unittest.TestCase):
         result = cli("repl", input_text="x = 21\nx * 2\n:vars\n:quit\n")
         self.assertEqual(result.returncode, 0, result.stderr)
         output = result.stdout
-        self.assertIn("Bibo 2.12.0 - interactive shell", output)
+        self.assertIn("Bibo 2.12.1 - interactive shell", output)
         self.assertIn("42", output)
         self.assertIn("  x = 21", output)
         self.assertIn(":help", REPL_COMMANDS_HELP)

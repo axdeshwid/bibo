@@ -45,7 +45,7 @@ def package_files() -> list[tuple[str, bytes]]:
     guides = [ROOT / "README.md", ROOT / "README.tr.md"]
     guides.extend(sorted((ROOT / "docs").glob("*.md")))
     guides.extend(sorted((ROOT / "docs" / "tr").glob("*.md")))
-    guides.extend(sorted((ROOT / "docs" / "github").glob("release-v2.12.0*.md")))
+    guides.extend(sorted((ROOT / "docs" / "github").glob("release-v2.12.*md")))
     for guide in guides:
         files.append(("bibo/manual_data/" + guide.relative_to(ROOT).as_posix(), guide.read_bytes()))
     return files

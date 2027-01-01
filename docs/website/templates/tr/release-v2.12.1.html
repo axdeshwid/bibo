@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title }}</title>
+    <meta name="description" content="{{ description }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ title }}">
+    <meta name="twitter:description" content="{{ description }}">
+    <meta name="twitter:image" content="{{ og_image }}">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:image" content="{{ og_image }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="{{ og_image_alt }}">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="{{ page_url }}">
+    <meta property="og:locale" content="tr_TR">
+    <meta name="theme-color" content="#0f766e">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <link rel="alternate" type="application/rss+xml" title="Bibo Blog Türkçe (RSS)" href="{{ feed_href }}">
+    <script type="application/ld+json">{{ jsonld | raw }}</script>
+    <link rel="icon" href="{{ assets }}favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ assets }}release.css">
+    <script src="{{ assets }}release-theme.js"></script>
+</head>
+<body>
+    {% include "tr/dev-counter.html" %}
+    <a class="skip-link" href="#main-content">İçeriğe geç</a>
+    {% include "tr/navigation.html" %}
+
+    <main id="main-content">
+        <header class="post-hero" id="bibo-{{ release_version }}-surumu">
+            <div class="post-wrap">
+                <a class="post-back" href="{{ blog_href }}">&larr; Bibo Blog</a>
+                <p class="post-kicker">Sürüm &middot; {{ release_date }}</p>
+                <h1 class="post-title">{{ post_title }}</h1>
+                <p class="post-dek">{{ summary }}</p>
+                <div class="publish-date-author">{{ release_date }} &middot; Bibo Ekibi</div>
+            </div>
+        </header>
+
+        <article class="post-section">
+            <div class="post-wrap">
+                <div class="post">
+                    <p>İlk ipucunu boş program verdi. 2.12.0’da varsayılan motor her açılışta kapsam analizi modülünü ve kullanılmayan bir Python özellik modülünü yüklüyordu. Bu iki modülün kendi yükleme sürelerinin medyanları toplamı yaklaşık 2,9 ms idi. Ortak tanım taramasını zaten yüklenen sözdizimi ağacına taşıdık. Eski import yolları çalışmaya devam ediyor.</p>
+                    <h2>Mevcut bir döngüyle dene</h2>
+                    <p><a href="{{ latest_download }}/BiboSetup.exe">BiboSetup.exe</a> · <a href="{{ releases }}/tag/v{{ release_version }}">GitHub</a></p>
+<pre tabindex="0"><code>i = 1
+total = 0
+while i &lt;= 200000 {
+    total += i
+    i += 1
+}
+print(total, i)</code></pre>
+                    <p>İki motor da 20000100000 200001 yazdırır. Python derleyicisi sınırı sabit kalan, sayacı birer ilerleyen uygun döngülerde tam sayı aralığı kullanabiliyor. Değişen sınır, erken çıkış veya belirsiz türlerde normal döngü korunuyor. Sanal makine dosya yolu araçlarını gerekince yüklüyor.</p>
+                    <h2>Açılış süresini de hesaba kat</h2>
+                    <p>Windows’ta sürüm başına 18 ölçümde açılış medyanı 60,49 ms’den 56,47 ms’ye indi. 200.000 adımlık döngü testi 86,37 ms’den 73,16 ms’ye düştü. Raporda 2.11.0’a göre küçük gerilemeler de var.</p>
+                    <p><a href="../../../../../comparisons.html">Tüm test sonuçları ve ham veriler</a></p>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    {% include "tr/footer.html" %}
+</body>
+</html>

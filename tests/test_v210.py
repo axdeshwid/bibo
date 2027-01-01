@@ -516,7 +516,7 @@ class StartupLazyImportTests(unittest.TestCase):
     def test_launcher_version_and_help_without_site(self):
         version = self.run_python("bibo/launcher.py", "--version")
         self.assertEqual(version.returncode, 0, version.stderr)
-        self.assertTrue(version.stdout.startswith("Bibo 2.12.0"))
+        self.assertTrue(version.stdout.startswith("Bibo 2.12.1"))
         helped = self.run_python("bibo/launcher.py", "--help")
         self.assertEqual(helped.returncode, 0, helped.stderr)
         self.assertIn("bibo new", helped.stdout)

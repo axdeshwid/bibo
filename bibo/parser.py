@@ -57,7 +57,7 @@ Notes:
 
 from . import ast_nodes as ast
 from .errors import BiboSyntaxError
-from .tokens import Token, TokenType
+from .lexer import Token, TokenType
 
 COMPARISON_OPS = ("==", "!=", "<", "<=", ">", ">=")
 BIT_OR_OPS = ("|",)

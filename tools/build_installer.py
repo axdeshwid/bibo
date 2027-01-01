@@ -66,6 +66,8 @@ TOP_LEVEL_FILES = (
     "docs/core-212.md",
     "docs/github/release-v2.12.0.md",
     "docs/github/release-v2.12.0-tr.md",
+    "docs/github/release-v2.12.1.md",
+    "docs/github/release-v2.12.1-tr.md",
     "docs/grammar.md",
     "docs/web.md",
     "docs/getting-started.md",

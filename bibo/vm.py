@@ -25,10 +25,13 @@ Bibo's operators are friendly rather than strict:
 
 from __future__ import annotations
 
+import os
 import sys
-from pathlib import Path
 from time import perf_counter
-from typing import Any, Callable, TextIO
+
+if False:  # pragma: no cover - imports for type checkers only
+    from pathlib import Path
+    from typing import Any, Callable, TextIO
 
 from . import ast_nodes as ast
 from . import bytecode as bc
@@ -204,8 +207,10 @@ class VM:
         self.echo = echo
         # Where local modules are looked for. The command line passes the
         # folder of the running program; the REPL uses the current folder.
-        self.base_dir = Path(base_dir) if base_dir is not None else Path.cwd()
-        self.stdlib_dir = Path(__file__).resolve().parent / "lib"
+        # Capture cwd now, but only load pathlib when a path is actually used.
+        self._program_dir = os.fspath(base_dir) if base_dir is not None else os.getcwd()
+        self._base_path: Path | None = None
+        self._stdlib_path: Path | None = None
         self.argv = list(argv or [])
         self.builtins: dict[str, Any] = {
             name: BuiltinFunction(name, func) for name, func in BUILTINS.items()
@@ -232,6 +237,34 @@ class VM:
         self.stdout.flush()
 
     # --- modules --------------------------------------------------------------
+    @property
+    def base_dir(self) -> Path:
+        if self._base_path is None:
+            from pathlib import Path
+
+            self._base_path = Path(self._program_dir)
+        return self._base_path
+
+    @base_dir.setter
+    def base_dir(self, directory: str | Path) -> None:
+        from pathlib import Path
+
+        self._base_path = Path(directory)
+
+    @property
+    def stdlib_dir(self) -> Path:
+        if self._stdlib_path is None:
+            from pathlib import Path
+
+            self._stdlib_path = Path(__file__).resolve().parent / "lib"
+        return self._stdlib_path
+
+    @stdlib_dir.setter
+    def stdlib_dir(self, directory: str | Path) -> None:
+        from pathlib import Path
+
+        self._stdlib_path = Path(directory)
+
     def find_module(self, name: str, line: int, col: int) -> Path:
         """Find name.bibo or a package module in the stdlib or program folder.
 
@@ -240,8 +273,8 @@ class VM:
         loads pkg/mod.bibo (or pkg/mod/__init__.bibo) relative to the program
         folder; ``import pkg.mod`` binds the last segment (or the alias).
         """
-        stdlib = Path(self.stdlib_dir)
-        base = Path(self.base_dir)
+        stdlib = self.stdlib_dir
+        base = self.base_dir
         parts = name.split(".")
         candidates: list[Path] = []
         if len(parts) == 1:

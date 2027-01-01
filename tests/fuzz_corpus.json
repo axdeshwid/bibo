@@ -44,5 +44,7 @@
   "if first < second { print(0) }\n",
   "for n in lazy_range(2) { print(missing) }\n",
   "tptal = 0\nfor i in range(4) { total = tota + i }\n",
-  "xs = []\nappend(xs, missing)\n"
+  "xs = []\nappend(xs, missing)\n",
+  "import math\nx = -7\nprint(x % 3,fx / 2, math. loor(-1.2), math.abs(-4))\n",
+  "fn side() { print(\"side\") }\nfn outer() { print(unbound, side())\nunbound = 3 }\nouter()\n"
 ]

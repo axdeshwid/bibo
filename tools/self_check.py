@@ -95,7 +95,14 @@ def main() -> int:
     output = (proc.stdout or "") + "\n" + (proc.stderr or "")
     summary_lines = [line.strip() for line in output.splitlines() if line.strip().startswith("Ran ")]
     summary = summary_lines[-1] if summary_lines else "summary not found"
+    outcomes = [line.strip() for line in output.splitlines() if line.startswith(("OK", "FAILED ("))]
+    if outcomes:
+        summary += " - " + outcomes[-1]
     passed &= check(f"Tests: {summary}", proc.returncode == 0, "(for details run: python -m unittest)")
+    if proc.returncode:
+        for line in output.splitlines():
+            if line.startswith(("FAIL: ", "ERROR: ")):
+                print("        " + line)
 
     print("\n3) Version features")
     checks = [

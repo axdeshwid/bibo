@@ -10,6 +10,7 @@ Turkish guides and the Turkish announcement are in [`docs/tr/`](../tr/).
 | File | What it is for |
 |---|---|
 | `repo-about.md` | Repository "About" description and topics |
+| `release-v2.12.1.md` | [Startup and loop performance](release-v2.12.1.md) · [Türkçe](release-v2.12.1-tr.md) |
 | `release-v2.12.0.md` | [Release notes](release-v2.12.0.md) · [Türkçe](release-v2.12.0-tr.md) · BiboSetup.exe, VSIX 0.8.1, wheel, source and SHA-256 on GitHub Releases |
 | `release-v2.11.0.md` | Dual-engine profiling, memory, SQLite and IDE. Turkish edition in `release-v2.11.0-tr.md`. |
 | `release-v2.10.0.md` | Bibo IDE, offline docs, REPL and runtime updates. Turkish edition in `release-v2.10.0-tr.md`. |

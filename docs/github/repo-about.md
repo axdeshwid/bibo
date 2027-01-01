@@ -7,7 +7,7 @@ and topics. Update this file at the same time so it stays in sync.
 ## Description (About)
 
 ```text
-Bibo is a small programming language built from scratch in Python. Desktop IDE, offline manual, REPL, profiler, debugger, GUI, game math, web toolkit, SQLite, compiler and VM. v2.12.0. Site (built by Bibo itself): https://axdeshwid.github.io/bibo/ · Grammar https://github.com/axdeshwid/bibo-grammar
+Bibo is a small programming language built from scratch in Python. Desktop IDE, offline manual, REPL, profiler, debugger, GUI, game math, web toolkit, SQLite, compiler and VM. v2.12.1. Site (built by Bibo itself): https://axdeshwid.github.io/bibo/ · Grammar https://github.com/axdeshwid/bibo-grammar
 ```
 
 ## Website

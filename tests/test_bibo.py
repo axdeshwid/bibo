@@ -2913,7 +2913,7 @@ class TestCommandLine(unittest.TestCase):
     def test_version(self):
         result = run_cli("--version")
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout, "Bibo 2.12.0\n")
+        self.assertEqual(result.stdout, "Bibo 2.12.1\n")
 
     def test_help(self):
         result = run_cli("--help")

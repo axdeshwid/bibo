@@ -12,32 +12,47 @@ script'ler yazmak ve okunabilir web uygulamaları yapmak için sıfırdan
 geliştirilen küçük bir dil. Aşağıdaki karşılaştırma iki tarafın da
 eksiklerini saklamıyor.
 
-## 1. Hız · v2.12.0
+## 1. Hız · v2.12.1
 
-Windows x64, Python 3.11.6, 1 Ocak 2027. İki sürüm aynı bilgisayarda çalıştı. Bir ısınma turu ve başlangıç dahil beş ayrı sürecin saniye cinsinden medyanı. Sekiz başlatıcı ölçümü %0,5–10,7 uzadı. Sistem yükü ve başlatma maliyeti küçük farklara yol açabilir. Ayrı ölçülen modül komutu hızlandı. İki ısınmadan sonra her örneği 12 kez [sürümleri sırayla değiştirerek](https://github.com/axdeshwid/bibo/blob/v2.12.0/tools/benchmarks/results/v2.12.0-paired.json) çalıştırdığımızda artış %0,8–5,3 oldu.
+Windows x64, Python 3.11.6, 2 Ocak 2027. Üç sürümde aynı betikler ayrı süreçlerde çalıştı. İki ısınmadan sonra altı olası sıra üçer kez uygulandı. Her çıktı doğrulandı. Milisaniye cinsinden medyanlara açılış dahil.
 
-| Program | 2.11.0 Python | 2.12.0 VM | 2.12.0 Python | CPython |
+| Program | 2.11.0 (ms) | 2.12.0 (ms) | 2.12.1 (ms) | Δ / 2.12.0 |
 |---|---:|---:|---:|---:|
-| fib(25) | 0,091 | 0,436 | 0,101 | 0,082 |
-| loop 200000 | 0,081 | 1,029 | 0,088 | 0,106 |
-| loop local 200000 | 0,080 | 0,973 | 0,088 | 0,080 |
-| for range 200000 | 0,071 | 0,708 | 0,074 | 0,088 |
-| closures 100000 | 0,089 | 0,461 | 0,089 | 0,082 |
-| string build 4000 | 0,063 | 0,131 | 0,064 | 0,061 |
-| map ops 50000 | 0,110 | 1,013 | 0,115 | 0,111 |
-| startup | 0,062 | 0,114 | 0,067 | 0,062 |
-| startup (python -m) | 0,116 | 0,138 | 0,101 | 0,060 |
+| fib(25) | 94,530 | 95,300 | 90,115 | -5,44% |
+| loop 200000 | 83,662 | 86,374 | 73,163 | -15,30% |
+| loop local 200000 | 90,112 | 93,213 | 79,008 | -15,24% |
+| for range 200000 | 70,749 | 72,368 | 68,225 | -5,72% |
+| closures 100000 | 88,921 | 89,374 | 81,558 | -8,75% |
+| string build 4000 | 61,204 | 65,777 | 61,288 | -6,83% |
+| map ops 50000 | 111,652 | 116,955 | 116,561 | -0,34% |
+| startup | 57,697 | 60,492 | 56,475 | -6,64% |
 
-Python motorunda kütüphane çağrıları. Bir ısınma ve yedi tekrarın medyanı, milisaniye. Çıktılar doğrulandı. Yerel yönlendirme ağ süresini kapsamaz.
+2.12.0’a göre sekiz medyan da düştü. 2.11.0’a göre harita işlemleri %4,40 ve metin oluşturma %0,14 daha uzun sürdü. Küçük farklar sistem yükünden kaynaklanabilir. Aşağıdaki bağımsız seri saniye cinsinden, bir ısınma ve beş tekrar ile ölçüldü. Genel döngü %6,7, dış değişkene erişen fonksiyon %18,0, sanal makine döngüleri %15,7 ve %4,3 yavaşladı.
 
-| İşlem | 2.11.0 (ms) | 2.12.0 (ms) |
+[12 tekrarlı sıralı VM karşılaştırmasında](https://github.com/axdeshwid/bibo/blob/v2.12.1/tools/benchmarks/results/v2.12.1-vm-paired.json) iki ısınmadan sonra açılış 112,07’den 60,94 ms’ye, döngüler 928,87’den 865,44 ms’ye ve 933,61’den 895,37 ms’ye indi.
+
+| Program | 2.12.0 Python | 2.12.1 Python | 2.12.0 VM | 2.12.1 VM | CPython |
+|---|---:|---:|---:|---:|---:|
+| fib(25) | 0,100 | 0,097 | 0,471 | 0,387 | 0,077 |
+| loop 200000 | 0,079 | 0,085 | 0,975 | 1,127 | 0,102 |
+| loop local 200000 | 0,078 | 0,069 | 1,083 | 1,130 | 0,077 |
+| for range 200000 | 0,071 | 0,068 | 0,754 | 0,643 | 0,080 |
+| closures 100000 | 0,085 | 0,100 | 0,477 | 0,411 | 0,103 |
+| string build 4000 | 0,063 | 0,061 | 0,151 | 0,076 | 0,064 |
+| map ops 50000 | 0,115 | 0,107 | 1,063 | 0,977 | 0,116 |
+| startup | 0,063 | 0,061 | 0,141 | 0,067 | 0,064 |
+| startup (python -m) | 0,102 | 0,097 | 0,202 | 0,098 | 0,068 |
+
+Python motorunda kütüphane işlemleri, bir ısınma ve yedi ölçüm. Yerel yönlendirmeye ağ süresi dahil değil. Bu seride arayüz ve matris süreleri %7,1 ve %1,8 uzadı.
+
+| İşlem | 2.12.0 (ms) | 2.12.1 (ms) |
 |---|---:|---:|
-| `gui.listbox` · 2.000 satır | 47,333 | 25,107 |
-| `game.mat4_multiply` · 500 çarpım | 27,029 | 9,777 |
-| `web.handle` · 100 istek, 20 rota | 343,168 | 10,843 |
-| `text.split` · 4.000 ayırıcı | 73,759 | 0,222 |
+| `gui.listbox` · 2.000 satır | 32,878 | 35,215 |
+| `game.mat4_multiply` · 500 çarpım | 8,953 | 9,113 |
+| `web.handle` · 100 çağrı, 20 rota | 14,790 | 8,857 |
+| `text.split` · 4.000 ayırıcı | 0,344 | 0,186 |
 
-[Ham veriler](https://github.com/axdeshwid/bibo/tree/v2.12.0/tools/benchmarks/results) · [HTTP gecikmesi ve bellek](https://axdeshwid.github.io/bibo/tr/comparisons.html#libraries)
+[Ham ölçümler](https://github.com/axdeshwid/bibo/tree/v2.12.1/tools/benchmarks/results) · [Test raporu](https://axdeshwid.github.io/bibo/tr/comparisons.html#launch)
 
 ## 2. Kolaylık karşılaştırması
 

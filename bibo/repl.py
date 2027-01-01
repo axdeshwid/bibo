@@ -10,10 +10,9 @@ from typing import Callable, Iterable, Optional
 from . import __version__
 from . import ast_nodes as ast
 from .errors import BiboError, BiboExit, BiboSyntaxError, format_error
-from .lexer import KEYWORDS, Lexer
+from .lexer import KEYWORDS, Lexer, Token, TokenType
 from .parser import AUGMENTED_OPS, Parser
 from .runtime import BUILTINS, format_repr
-from .tokens import Token, TokenType
 from .vm import VM
 
 BANNER = (

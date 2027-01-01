@@ -1,7 +1,7 @@
 # Bibo
 
 [![CI](https://github.com/axdeshwid/bibo/actions/workflows/ci.yml/badge.svg)](https://github.com/axdeshwid/bibo/actions/workflows/ci.yml)
-[![Bibo 2.12.0](https://img.shields.io/badge/Bibo-2.12.0-0f766e)](https://axdeshwid.github.io/bibo/)
+[![Bibo 2.12.1](https://img.shields.io/badge/Bibo-2.12.1-0f766e)](https://axdeshwid.github.io/bibo/)
 
 **English** | [Türkçe](README.tr.md)
 
@@ -11,9 +11,9 @@
 
 Bibo is a small programming language written from scratch in Python. I started it to learn how programming languages work, and I am growing it in public one version at a time.
 
-The implementation is about 30,400 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a reference stack VM, a fast Python backend, `web` and `sqlite` standard library engines, a template engine, a language server, a formatter, a REPL, an offline manual and Python API docs browser, a Visual Studio Code-inspired Tkinter IDE and a module loader. The standard library has ten core modules written in Bibo (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`) plus `py` for Python interoperability ([docs/python-interop.md](docs/python-interop.md)), `process` for external programs and `net` for sockets and TLS ([docs/process-net.md](docs/process-net.md)), `native` for calling C libraries ([docs/native-ffi.md](docs/native-ffi.md)), `gui`, `media` and `game` for desktop widgets, audio/video and game math ([docs/gui-media-game.md](docs/gui-media-game.md)), and `numeric` for arrays, linear algebra and small ML helpers ([docs/numeric-ml.md](docs/numeric-ml.md)). The test suite has 1285 tests. Runtime benchmarks cover memory, web, templates and SQLite with a noise-robust performance gate in CI. The VS Code extension in `tools/vscode/` has its own 16 Node.js checks, 4 fake-host activation checks and a real VS Code Extension Host test.
+The implementation is about 30,500 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a reference stack VM, a fast Python backend, `web` and `sqlite` standard library engines, a template engine, a language server, a formatter, a REPL, an offline manual and Python API docs browser, a Visual Studio Code-inspired Tkinter IDE and a module loader. The standard library has ten core modules written in Bibo (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`) plus `py` for Python interoperability ([docs/python-interop.md](docs/python-interop.md)), `process` for external programs and `net` for sockets and TLS ([docs/process-net.md](docs/process-net.md)), `native` for calling C libraries ([docs/native-ffi.md](docs/native-ffi.md)), `gui`, `media` and `game` for desktop widgets, audio/video and game math ([docs/gui-media-game.md](docs/gui-media-game.md)), and `numeric` for arrays, linear algebra and small ML helpers ([docs/numeric-ml.md](docs/numeric-ml.md)). The test suite has 1300 tests. Runtime benchmarks cover memory, web, templates and SQLite with a noise-robust performance gate in CI. The VS Code extension in `tools/vscode/` has its own 16 Node.js checks, 4 fake-host activation checks and a real VS Code Extension Host test.
 
-**Bibo v2.12.0** adds canvas controls, collision helpers, faster routing and SQLite row streaming. [Windows installer](https://github.com/axdeshwid/bibo/releases/latest/download/BiboSetup.exe) · [Release notes](docs/github/release-v2.12.0.md)
+**Bibo v2.12.1** The default engine no longer loads the full scope analysis and an unused Python feature module at startup. The VM delays path handling until needed. Eligible integer loops use a lazy range. Existing scripts need no changes. [Windows Setup](https://github.com/axdeshwid/bibo/releases/latest/download/BiboSetup.exe) · [Release notes](docs/github/release-v2.12.1.md)
 
 [Try the bouncing ball](examples/libraries/court.bibo) · [Test routes offline](examples/libraries/routes.bibo) · [Measurements](#performance)
 
@@ -25,7 +25,7 @@ The implementation is about 30,400 lines of Python 3.10+ with no dependencies: a
 
 **IDE in this checkout** Search commands with `Ctrl+Shift+P` and edit two files side by side with `Ctrl+\`. Bibo language services provide suggestions, hover help and `F12` definition navigation. See the [IDE guide](docs/ide.md).
 
-Older labels mark historical releases. Bibo and Setup report 2.12.0. The VS Code extension has its own version, 0.8.1.
+Older labels mark historical releases. Bibo and Setup report 2.12.1. The VS Code extension has its own version, 0.8.1.
 
 GitHub's language bar currently reports this repository as Python because `.bibo` is not yet registered in `github/linguist`. The TextMate grammar lives in [axdeshwid/bibo-grammar](https://github.com/axdeshwid/bibo-grammar), and the usage counter, readiness checklist and ready-to-submit Linguist pull request are in [`docs/linguist-submission.md`](docs/linguist-submission.md).
 
@@ -39,9 +39,9 @@ Want to compare Bibo with Python quickly? Start here:
 
 | Quick comparison | Bibo main branch | Python 3.11 | Source |
 |---|---:|---:|---|
-| Recursive `fib(25)` | 0.101 s | 0.082 s | [benchmarks](tools/benchmarks/README.md) |
-| `while` loop, 200,000 iterations | 0.088 s | 0.106 s | [benchmarks](tools/benchmarks/README.md) |
-| Launcher startup | 0.067 s | 0.062 s | [benchmarks](tools/benchmarks/README.md) |
+| Recursive `fib(25)` | 0.097 s | 0.077 s | [benchmarks](tools/benchmarks/README.md) |
+| `while` loop, 200,000 iterations | 0.085 s | 0.102 s | [benchmarks](tools/benchmarks/README.md) |
+| Launcher startup | 0.061 s | 0.064 s | [benchmarks](tools/benchmarks/README.md) |
 | Small web app code size | 36 lines (22 code) | 63 lines (52 code) | [docs/comparisons/bibo/hello_web.bibo](docs/comparisons/bibo/hello_web.bibo) vs [docs/comparisons/python/hello_web.py](docs/comparisons/python/hello_web.py) |
 | Dependencies for that web app | none, `web` is built in | standard library only in the compared file; Flask/FastAPI need pip | [docs/comparisons/ease.md](docs/comparisons/ease.md) |
 
@@ -158,32 +158,227 @@ Run `bibo ide`, select **New Project** and press F5 to run the starter. Set a br
 - **Comparison hub:** [`docs/comparisons.md`](docs/comparisons.md), [`docs/comparisons/ease.md`](docs/comparisons/ease.md) and runnable [`docs/comparisons/bibo/hello_web.bibo`](docs/comparisons/bibo/hello_web.bibo) vs [`docs/comparisons/python/hello_web.py`](docs/comparisons/python/hello_web.py) stay near the top of this README
 - **Bibo-built project website:** [axdeshwid.github.io/bibo](https://axdeshwid.github.io/bibo/) is generated by Bibo itself: [`docs/website/site.bibo`](docs/website/site.bibo) reads the changelog, benchmarks, comparisons and examples, fills the templates in [`docs/website/templates/`](docs/website/templates/) and writes the static site; `.github/workflows/pages.yml` deploys it. English pages live at the root and a full Turkish edition lives under `tr/`, with a language switch on every page. Future web releases are added to `showcase_entries()` (and `showcase_translations()` for Turkish) in `docs/website/site.bibo`; see [`docs/website.md`](docs/website.md)
 
-### Performance
+## Quick start
 
-Windows x64, Python 3.11.6, 1 January 2027. Medians in seconds from five fresh processes after one warm-up per case, including startup. Both versions ran on the same machine. All eight launcher medians increased by 0.5–10.7%. Small differences can reflect load and startup noise. The separate module invocation improved. [Alternating versions](https://github.com/axdeshwid/bibo/blob/v2.12.0/tools/benchmarks/results/v2.12.0-paired.json) for 12 runs per case after two warm-ups gave a smaller 0.8–5.3% increase.
+Requires Python 3.10 or newer.
 
-| Program | 2.11.0 Python | 2.12.0 VM | 2.12.0 Python | CPython |
+### On Windows: the installer
+
+Download `BiboSetup.exe` from the [latest release](https://github.com/axdeshwid/bibo/releases/latest) and double-click it. The installer:
+
+- checks whether Python 3.10 or newer is available (`py -3` or `python`) and offers a button to open python.org if it is missing;
+- extracts Bibo to `%LOCALAPPDATA%\Programs\Bibo`, including the standard library, examples, Turkish guides and this README;
+- adds that folder to your user PATH, so `bibo` works in a new terminal window;
+- creates a "Bibo" folder in the Start Menu with shortcuts for the console (REPL), the IDE, the offline manual and the Python API docs, and registers **Bibo Language 2.12.1** in Windows Settings -> Installed apps (search for `bibo`), with the Bibo icon and a working uninstall entry;
+- installs the Bibo extension into VS Code when VS Code is found (stable or Insiders), so `.bibo` files get syntax highlighting and a play button.
+
+Open a **new** terminal after installing, then run:
+
+```powershell
+bibo --version
+bibo examples\hello.bibo
+bibo
+bibo docs
+bibo docs api
+bibo ide examples\hello.bibo
+```
+
+The installer also takes `/S` (silent), `/D=<folder>` (install somewhere else), `/NOPATH`, `/NOSTARTMENU`, `/NOREG` and `/NOVSCODE` (skip PATH, shortcut, registry or the VS Code extension). To remove it silently, run `"%LOCALAPPDATA%\Programs\Bibo\uninstall.exe" /UNINSTALL /S`. If a silent install fails, it writes `%TEMP%\BiboSetup-error.log` and exits with code 1.
+
+### In VS Code
+
+When the installer finds VS Code, it adds the Bibo extension. Open VS Code again (or run **Developer: Reload Window** if it was already open), then open any `.bibo` file. `.bibo` files show the Bibo `[B]` file icon in the Explorer, alongside the Python icon for `.py` files. You get syntax highlighting and a play button in the editor title; it saves the file and runs it in a terminal, so programs using `input()` work. **Bibo: Open Bibo REPL** from the Command Palette opens the interactive shell.
+
+If Code Runner is also installed, its **Run Code** button works with `.bibo` files too. When a `.bibo` file is opened, the Bibo extension adds `".bibo": "bibo"` to `code-runner.executorMapByFileExtension` in your user settings, unless you have already set a `.bibo` entry in user, workspace or folder settings. Code Runner's other defaults stay as they are. Code Runner runs the command in its Output panel by default, where `input()` does not work; for programs that read input, either set `code-runner.runInTerminal` to `true` or use the Bibo play button, which always opens a terminal.
+
+If Bibo itself is not installed (for example when you installed only the extension), the Bibo play button and **Bibo: Open Bibo REPL** show a warning with the download link and an **Open download page** button.
+
+If the installer did not find VS Code or you skipped the extension, download `bibo-0.8.1.vsix` from the [latest release](https://github.com/axdeshwid/bibo/releases/latest) and install it with:
+
+```bash
+code --install-extension bibo-0.8.1.vsix
+```
+
+In VS Code you can also use **Extensions: Install from VSIX...** and pick the downloaded file. To remove the extension later, run `code --uninstall-extension axdeshwid.bibo`.
+
+To build the extension from the source folder instead:
+
+```bash
+python tools/build_vscode_extension.py
+code --install-extension dist/bibo-0.8.1.vsix
+```
+
+### From the source folder
+
+```bash
+git clone https://github.com/axdeshwid/bibo.git
+cd bibo
+
+# Run a program and start the interactive shell (Windows launcher)
+bibo.cmd run examples\hello.bibo
+bibo.cmd
+
+# Run the test suite with Bibo's own command
+bibo.cmd test
+
+# Offline manual, terminal search and Python API docs
+bibo.cmd docs
+bibo.cmd docs --search "native ffi"
+bibo.cmd docs api
+
+# Tkinter editor, shell, runner and debugger
+bibo.cmd ide examples\hello.bibo
+
+# Print the Python code generated by the fast backend
+bibo.cmd run --emit-python examples/hello.bibo
+
+# Run with the reference stack VM instead
+bibo.cmd run --vm examples/hello.bibo
+
+# Compare speed with CPython
+python tools/benchmarks/run_benchmarks.py
+python tools/benchmarks/run_benchmarks.py --backend vm --repeats 5
+```
+
+On Windows, where `python` is not on your PATH, `bibo.cmd` runs Bibo for you, so `bibo.cmd run examples\hello.bibo` works even before installing anything. On Linux and macOS (or anywhere without the Windows launcher), write `python -m bibo` in place of `bibo.cmd`, or run `pip install .` once and use `bibo` everywhere: `bibo test v08 -v`, `bibo run examples/hello.bibo`, `bibo serve examples/web/notes_site.bibo 8080`.
+
+### With pip
+
+```bash
+pip install .
+bibo --version
+bibo run examples/hello.bibo
+bibo test v08 -v
+```
+
+This installs the `bibo-lang` package, the standard library files and a `bibo` command from a clone of this repository. Remove it with `pip uninstall bibo-lang`. The package is not published on PyPI.
+
+### Building the installer yourself
+
+```bash
+python tools/build_installer.py
+```
+
+This needs the C# compiler that comes with .NET Framework 4.x (`csc.exe` on Windows). It writes `dist/BiboSetup.exe` and rebuilds `dist/bibo-0.8.1.vsix` with `tools/build_vscode_extension.py`, then embeds both in the installer. Nothing extra is downloaded.
+
+### Hello, Bibo!
+
+```bibo
+# hello.bibo
+print("Hello, Bibo!")
+
+name = input("What is your name? ")
+print("Hello, " + name + "!")
+
+age = num(input("How old are you? "))
+
+if age >= 18 {
+    print("Welcome aboard!")
+} else {
+    print("Keep learning, you'll get there!")
+}
+```
+
+Save it as `hello.bibo` and run `bibo run hello.bibo` (or `bibo hello.bibo`; in the Windows source folder without installing, `bibo.cmd run hello.bibo`).
+
+### Functions
+
+```bibo
+fn factorial(n) {
+    if n <= 1 {
+        return 1
+    }
+    return n * factorial(n - 1)
+}
+
+print(factorial(5))   # 120
+```
+
+## Language guide
+
+The complete language guide, standard library reference, web guide and current limitations live in [`docs/language.md`](docs/language.md). New to Bibo? Start with the short [getting-started guide](docs/getting-started.md) or try [`first_program.bibo`](first_program.bibo).
+
+## Examples
+
+Every example is shown with its full code and real output in [`docs/examples.md`](docs/examples.md).
+
+| File | What it shows |
+|---|---|
+| [`examples/hello.bibo`](examples/hello.bibo) | Variables, strings and `print` |
+| [`examples/factorial.bibo`](examples/factorial.bibo) | A `while` loop that computes 5! = 120 |
+| [`examples/even_or_odd.bibo`](examples/even_or_odd.bibo) | `input`, `num`, `%` and `if` / `else` |
+| [`examples/star_triangle.bibo`](examples/star_triangle.bibo) | Nested loops and building a string |
+| [`examples/sum_1_to_10.bibo`](examples/sum_1_to_10.bibo) | Accumulator pattern, sums 1..10 |
+| [`examples/fizzbuzz.bibo`](examples/fizzbuzz.bibo) | `else if` chains with FizzBuzz |
+| [`examples/functions.bibo`](examples/functions.bibo) | Defining functions, `return`, passing functions as arguments |
+| [`examples/recursion.bibo`](examples/recursion.bibo) | Recursive factorial and Fibonacci |
+| [`examples/closures.bibo`](examples/closures.bibo) | A function that returns a closure |
+| [`examples/break_continue.bibo`](examples/break_continue.bibo) | `break` and `continue` in a loop |
+| [`examples/lists.bibo`](examples/lists.bibo) | Creating lists, indexing, `append` and `pop` |
+| [`examples/for_loop.bibo`](examples/for_loop.bibo) | A `for` loop with `break` and `continue` |
+| [`examples/times_table.bibo`](examples/times_table.bibo) | `for` and `range`: prints the 7 times table |
+| [`examples/todo_list.bibo`](examples/todo_list.bibo) | An interactive to-do list with `input`, lists and `for` |
+| [`examples/string_loop.bibo`](examples/string_loop.bibo) | Looping over a string and string indexing |
+| [`examples/flexible_syntax.bibo`](examples/flexible_syntax.bibo) | `#` comments, free indentation, `elif`, line continuation and truthiness |
+| [`examples/repeat_and_join.bibo`](examples/repeat_and_join.bibo) | Repeating text and lists with `*`, joining values with `+` |
+| [`examples/modules.bibo`](examples/modules.bibo) | Using the standard library modules `math`, `text`, `lists` and `random` |
+| [`examples/word_stats.bibo`](examples/word_stats.bibo) | Counting words, the longest word and reversed text with `text` |
+| [`examples/guess_number.bibo`](examples/guess_number.bibo) | A number guessing game with `random`, `input` and `while` |
+| [`examples/maps.bibo`](examples/maps.bibo) | Maps, `maps.keys/values`, f-strings and sorting keys |
+| [`examples/word_frequency.bibo`](examples/word_frequency.bibo) | Counting words in a map and printing the keys in order |
+| [`examples/try_catch.bibo`](examples/try_catch.bibo) | Catching a division-by-zero error with `try` / `catch` |
+
+Web examples live in `examples/web/` and have their own templates, static files and database setup:
+
+- [`examples/web/notes_site.bibo`](examples/web/notes_site.bibo): complete notes website with templates, static CSS/JS, SQLite, sessions, flash messages, search, edit/delete, JSON API and custom 404
+- [`examples/web/hello_site.bibo`](examples/web/hello_site.bibo): small HTML page plus JSON API
+- [`examples/web/guestbook.bibo`](examples/web/guestbook.bibo): file-backed guestbook
+
+```bash
+bibo serve examples/web/notes_site.bibo 8080
+```
+
+## Performance
+
+Windows x64, Python 3.11.6, 2 January 2027. Three checkouts ran identical scripts in fresh processes. The six possible orders ran three times each after two warm-ups. All outputs checked. Medians in milliseconds include startup.
+
+| Program | 2.11.0 (ms) | 2.12.0 (ms) | 2.12.1 (ms) | Δ / 2.12.0 |
 |---|---:|---:|---:|---:|
-| fib(25) | 0.091 | 0.436 | 0.101 | 0.082 |
-| loop 200000 | 0.081 | 1.029 | 0.088 | 0.106 |
-| loop local 200000 | 0.080 | 0.973 | 0.088 | 0.080 |
-| for range 200000 | 0.071 | 0.708 | 0.074 | 0.088 |
-| closures 100000 | 0.089 | 0.461 | 0.089 | 0.082 |
-| string build 4000 | 0.063 | 0.131 | 0.064 | 0.061 |
-| map ops 50000 | 0.110 | 1.013 | 0.115 | 0.111 |
-| startup | 0.062 | 0.114 | 0.067 | 0.062 |
-| startup (python -m) | 0.116 | 0.138 | 0.101 | 0.060 |
+| fib(25) | 94.530 | 95.300 | 90.115 | -5.44% |
+| loop 200000 | 83.662 | 86.374 | 73.163 | -15.30% |
+| loop local 200000 | 90.112 | 93.213 | 79.008 | -15.24% |
+| for range 200000 | 70.749 | 72.368 | 68.225 | -5.72% |
+| closures 100000 | 88.921 | 89.374 | 81.558 | -8.75% |
+| string build 4000 | 61.204 | 65.777 | 61.288 | -6.83% |
+| map ops 50000 | 111.652 | 116.955 | 116.561 | -0.34% |
+| startup | 57.697 | 60.492 | 56.475 | -6.64% |
 
-Library calls in the Python backend, median milliseconds across seven runs after one warm-up. Outputs verified. Local dispatch excludes network time.
+All eight medians fell against 2.12.0. Compared with 2.11.0, map operations took 4.40% longer and string building took 0.14% longer. Small differences can reflect process variability. The independent five-run series below, in seconds with one warm-up, showed mixed results including slower global loops (+6.7%), closures (+18.0%) and VM loops (+15.7% and +4.3%).
 
-| Workload | 2.11.0 (ms) | 2.12.0 (ms) |
+A [12-run alternating VM check](https://github.com/axdeshwid/bibo/blob/v2.12.1/tools/benchmarks/results/v2.12.1-vm-paired.json) after two warm-ups showed shorter startup (112.07 to 60.94 ms) and shorter loops (928.87 to 865.44 ms and 933.61 to 895.37 ms).
+
+| Program | 2.12.0 Python | 2.12.1 Python | 2.12.0 VM | 2.12.1 VM | CPython |
+|---|---:|---:|---:|---:|---:|
+| fib(25) | 0.100 | 0.097 | 0.471 | 0.387 | 0.077 |
+| loop 200000 | 0.079 | 0.085 | 0.975 | 1.127 | 0.102 |
+| loop local 200000 | 0.078 | 0.069 | 1.083 | 1.130 | 0.077 |
+| for range 200000 | 0.071 | 0.068 | 0.754 | 0.643 | 0.080 |
+| closures 100000 | 0.085 | 0.100 | 0.477 | 0.411 | 0.103 |
+| string build 4000 | 0.063 | 0.061 | 0.151 | 0.076 | 0.064 |
+| map ops 50000 | 0.115 | 0.107 | 1.063 | 0.977 | 0.116 |
+| startup | 0.063 | 0.061 | 0.141 | 0.067 | 0.064 |
+| startup (python -m) | 0.102 | 0.097 | 0.202 | 0.098 | 0.068 |
+
+Library operations in the Python engine, one warm-up and seven measured runs. No network for local dispatch. GUI and matrix times rose by 7.1% and 1.8% in this series.
+
+| Operation | 2.12.0 (ms) | 2.12.1 (ms) |
 |---|---:|---:|
-| `gui.listbox` · 2,000 items | 47.333 | 25.107 |
-| `game.mat4_multiply` · 500 products | 27.029 | 9.777 |
-| `web.handle` · 100 requests, 20 routes | 343.168 | 10.843 |
-| `text.split` · 4,000 separators | 73.759 | 0.222 |
+| `gui.listbox` · 2,000 items | 32.878 | 35.215 |
+| `game.mat4_multiply` · 500 products | 8.953 | 9.113 |
+| `web.handle` · 100 calls, 20 routes | 14.790 | 8.857 |
+| `text.split` · 4,000 separators | 0.344 | 0.186 |
 
-[Raw samples](https://github.com/axdeshwid/bibo/tree/v2.12.0/tools/benchmarks/results) · [HTTP latency and memory](https://axdeshwid.github.io/bibo/comparisons.html#libraries)
+[Raw measurements](https://github.com/axdeshwid/bibo/tree/v2.12.1/tools/benchmarks/results) · [Test report](https://axdeshwid.github.io/bibo/comparisons.html#launch)
 
 ## Project structure
 
@@ -253,7 +448,7 @@ When something goes wrong, the lexer, parser or engine raises a `BiboSyntaxError
 From the project root:
 
 ```bash
-bibo test                                                  # all 1285 tests
+bibo test                                                  # all 1300 tests
 bibo new --list                                            # project templates: cli, web, api, gui, game2d, game3d, mobile, ml
 bibo doctor                                                # optional packages and external tools with install hints
 bibo build desktop myapp --dry-run                         # show the PyInstaller command for a project
@@ -329,9 +524,9 @@ See the [v2.12.0 to v3.0.0 language roadmap](docs/language-roadmap.md) for the c
 | **v2.2.0** | Project tools: `bibo lint`, Bibo test files with built-in assertions, package folders and dotted imports, browser playground, wheel/sdist packaging and package CI, 713 tests | Done |
 | **v2.9.0** | Platform release: `py`, `process`, `net`, production `web.serve`, `native` with C shim and driver example, `gui`, `media`, `game`, `numeric`, `bibo new`/`doctor`/`build`, `bibo debug`/`profile`, 38-seed fuzz corpus, 797 tests | Done |
 | **v2.10.0** | Desktop IDE, offline docs, REPL commands, runtime improvements and website redesign | Done |
-| **v2.12.0** | Language core, larger data and diagnostics | Local candidate |
 | **v2.11.0** | Dual-engine profiling, memory improvements, SQLite batches, split editor | Done |
 | **v2.12.0** | Libraries, compiler consistency, streaming SQL, benchmark refresh | Done |
+| **v2.12.1** | Faster startup and integer loops | Done |
 
 ## Contributing
 

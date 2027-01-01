@@ -30,7 +30,7 @@ if False:  # pragma: no cover - imports for type checkers only
     from typing import Any
 
 from . import ast_nodes as ast
-from .bindings import scope_names
+from .ast_nodes import scope_names
 from .errors import BiboError, BiboErrorValue, BiboRuntimeError
 from .lexer import Lexer
 from .parser import Parser
@@ -1373,7 +1373,7 @@ class GeneratedCode:
 # Bytecode cache for imported Bibo modules. The key covers the source text,
 # the Bibo version, the Python version/cache tag and this schema number; bump
 # the schema whenever code generation changes so old cache files are ignored.
-_MODULE_CACHE_SCHEMA = 6
+_MODULE_CACHE_SCHEMA = 7
 _MODULE_CACHE_LIMIT = 512
 
 
@@ -1632,6 +1632,88 @@ class PythonCodeGen:
     def is_local_or_free(self, name: str) -> bool:
         return any(name in scope for scope in self.func_scopes)
 
+    def emit_counted_loop(self, node: ast.While, *, integer_body: bool = False) -> bool:
+        """Lower a local, unit-step integer loop with a fixed bound to a lazy range.
+
+        Only accept straight-line assignments before the step. This excludes
+        early exits, calls, changes to either operand and hidden assignments.
+        Keep the original counter visible to a failing statement. On normal
+        exit a nonempty loop leaves the first value outside the range.
+        """
+        condition = node.condition
+        if isinstance(condition, ast.Compare) and len(condition.ops) == 1:
+            lhs, bound = condition.operands
+            op = condition.ops[0]
+        elif isinstance(condition, ast.BinOp):
+            lhs, bound, op = condition.left, condition.right, condition.op
+        else:
+            return False
+        if op not in ("<", "<=", ">", ">=") or not node.body or not isinstance(lhs, ast.Var):
+            return False
+        if not isinstance(bound, ast.Var) and not self.is_int_literal(bound):
+            return False
+        protected = {lhs.name}
+        if isinstance(bound, ast.Var):
+            protected.add(bound.name)
+        if not integer_body:
+            if any(not self.is_call_stable(name) for name in protected):
+                return False
+            if self.known_type(lhs) != "int" or self.known_type(bound) != "int":
+                return False
+
+        step = 1 if op in ("<", "<=") else -1
+        symbol = "+" if step == 1 else "-"
+        last = node.body[-1]
+        if isinstance(last, ast.Assign) and last.name == lhs.name and isinstance(last.value, ast.BinOp):
+            expr = last.value
+            if expr.op != symbol or not isinstance(expr.left, ast.Var) or expr.left.name != lhs.name:
+                return False
+            delta = expr.right
+        elif (isinstance(last, ast.AugAssign) and isinstance(last.target, ast.Var)
+              and last.target.name == lhs.name and last.op == symbol + "="):
+            delta = last.value
+        else:
+            return False
+        if not isinstance(delta, ast.NumberLit) or type(delta.value) is not int or delta.value != 1:
+            return False
+
+        body = node.body[:-1]
+        for stmt in body:
+            if isinstance(stmt, ast.Assign):
+                target = stmt.name
+            elif isinstance(stmt, ast.AugAssign) and isinstance(stmt.target, ast.Var):
+                target = stmt.target.name
+            else:
+                return False
+            if target in protected or _contains_call(stmt.value):
+                return False
+
+        iterator = self.new_temp()
+        counter = py_identifier(lhs.name)
+        self.note_var(lhs)
+        if isinstance(bound, ast.Var):
+            self.note_var(bound)
+            stop = py_identifier(bound.name)
+        else:
+            stop = repr(bound.value)
+        if op in ("<=", ">="):
+            stop = f"({stop} {symbol} 1)"
+        self.emit(f"{iterator} = {helper('counted_range')}({counter}, {stop}, {step})",
+                  condition.line, condition.col)
+        self.emit(f"for {counter} in {iterator}:", node.line, node.col)
+        self.indent += 1
+        self.loop_depth += 1
+        try:
+            if integer_body and body:
+                self.emit_int_block(body)
+            else:
+                self.compile_block(body, node.line, node.col)
+        finally:
+            self.loop_depth -= 1
+            self.indent -= 1
+        self.emit(f"if {iterator}: {counter} = {iterator}.stop", last.line, last.col)
+        return True
+
     # --- statements -------------------------------------------------------
     def compile_statement(self, node: ast.Node) -> None:
         if isinstance(node, ast.Assign):
@@ -1753,6 +1835,8 @@ class PythonCodeGen:
                 self.compile_block(node.else_branch, node.line, node.col)
                 self.indent -= 1
         elif isinstance(node, ast.While):
+            if self.emit_counted_loop(node):
+                return
             if not _contains_call(node.condition):
                 cache: dict[str, str] = {}
                 if not self.has_short_circuit(node.condition):
@@ -2067,6 +2151,8 @@ class PythonCodeGen:
                     self.emit_int_block(stmt.else_branch)
                     self.indent -= 1
             elif isinstance(stmt, ast.While):
+                if self.emit_counted_loop(stmt, integer_body=True):
+                    continue
                 condition = self.int_expr(stmt.condition)
                 self.emit(f"while {condition}:", stmt.condition.line, stmt.condition.col)
                 self.indent += 1
@@ -2153,28 +2239,23 @@ class PythonCodeGen:
         before the call runs, so they are evaluated at the right moment.
         """
         parts: list[str] = []
-        pending: list[tuple[str, ast.Node | None]] = []
+        pending: list[ast.Node | None] = []
         for child in children:
-            if child is None:
-                pending.append(("None", None))
+            if child is None or not _contains_call(child):
+                pending.append(child)
                 continue
-            if _contains_call(child):
-                for expression, pending_node in pending:
-                    if (
-                        isinstance(pending_node, ast.Var)
-                        and self.is_call_stable(pending_node.name)
-                    ):
-                        # Reading this local variable again after the call is
-                        # safe: no function can see or change it.
-                        parts.append(expression)
-                    else:
-                        parts.append(self.lock_value(expression, pending_node, line, col))
-                pending = []
-                parts.append(self.compile_expr(child))
-            else:
-                pending.append((self.compile_pure(child), child))
-        for expression, _pending_node in pending:
-            parts.append(expression)
+            # Compile each operand immediately before emitting its line. This
+            # attaches its variable positions to the correct temporary. Even
+            # a stable local must be read before a later call if it is unbound.
+            for operand in pending:
+                if operand is None:
+                    parts.append("None")
+                else:
+                    parts.append(self.lock_value(self.compile_pure(operand), operand, line, col))
+            pending.clear()
+            parts.append(self.compile_expr(child))
+        for operand in pending:
+            parts.append("None" if operand is None else self.compile_pure(operand))
         return parts
 
     # --- expressions ------------------------------------------------------
@@ -3044,6 +3125,12 @@ def _compile_main(source: str, filename: str):
     return code
 
 
+# Built-in objects remain private to each engine. Only their source-name
+# translations can be reused across executions and module namespaces.
+_BUILTIN_NAMES = frozenset(BUILTINS)
+_BUILTIN_ALIASES = {name: alias for name in _BUILTIN_NAMES if (alias := py_identifier(name)) != name}
+
+
 class PyBackend:
     """Engine that executes Bibo programs through generated CPython code."""
 
@@ -3082,16 +3169,21 @@ class PyBackend:
 
     # --- namespace --------------------------------------------------------
     def _new_namespace(self, include_args: bool) -> 'dict[str, Any]':
-        ns: 'dict[str, Any]' = {}
-        for builtin_name, builtin_value in self.builtins.items():
-            ns[builtin_name] = builtin_value
-            ns[py_identifier(builtin_name)] = builtin_value
+        ns: 'dict[str, Any]' = self.builtins.copy()
+        for name, alias in _BUILTIN_ALIASES.items():
+            if name in self.builtins:
+                ns[alias] = self.builtins[name]
+        # Embedders may have registered additional built-ins.
+        if not self.builtins.keys() <= _BUILTIN_NAMES:
+            for name in self.builtins.keys() - _BUILTIN_NAMES:
+                ns[py_identifier(name)] = self.builtins[name]
         ns["__builtins__"] = {}
         ns[helper("CATCH_ERRORS")] = (BiboRuntimeError, NameError, RecursionError)
         ns[helper("pytype")] = _PY_TYPE
         ns[helper("pyint")] = _PY_INT
         ns[helper("PyFunction")] = _PY_FUNCTION_TYPE
         ns[helper("TypeError")] = TypeError
+        ns[helper("counted_range")] = range
         ns[helper("text")] = str
         ns[helper("len")] = len
         ns[helper("list")] = list

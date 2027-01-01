@@ -4,50 +4,8 @@ The engines need only the binding stream. Tools can additionally request
 reads, first writes, source locations and closure depths without executing code.
 """
 
-from __future__ import annotations
-
 from . import ast_nodes as ast
-
-
-def declarations(block):
-    """Yield (name, defining statement) in VM slot order, without child scopes."""
-    for stmt in block:
-        if isinstance(stmt, (ast.Assign, ast.FunctionDef)):
-            yield stmt.name, stmt
-        elif isinstance(stmt, ast.UnpackAssign):
-            for name in stmt.names:
-                yield name, stmt
-        elif isinstance(stmt, ast.AugAssign):
-            if isinstance(stmt.target, ast.Var):
-                yield stmt.target.name, stmt
-        elif isinstance(stmt, ast.For):
-            yield stmt.name, stmt
-            yield from declarations(stmt.body)
-        elif isinstance(stmt, ast.While):
-            yield from declarations(stmt.body)
-        elif isinstance(stmt, ast.If):
-            yield from declarations(stmt.then_branch)
-            if stmt.else_branch:
-                yield from declarations(stmt.else_branch)
-        elif isinstance(stmt, ast.Try):
-            # The catch slot precedes names from the protected block.
-            if stmt.catch_name is not None:
-                yield stmt.catch_name, stmt
-            yield from declarations(stmt.try_branch)
-            if stmt.catch_branch:
-                yield from declarations(stmt.catch_branch)
-            if stmt.finally_branch:
-                yield from declarations(stmt.finally_branch)
-        elif isinstance(stmt, ast.Import):
-            for module, alias in stmt.names:
-                yield ast.import_binding(module, alias), stmt
-        elif isinstance(stmt, ast.ImportFrom):
-            for member, alias in stmt.names:
-                yield alias or member, stmt
-
-
-def scope_names(block):
-    return list(dict.fromkeys(name for name, _ in declarations(block)))
+from .ast_nodes import declarations as declarations, scope_names as scope_names
 
 
 class Scope:

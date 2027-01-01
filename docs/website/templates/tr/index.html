@@ -88,7 +88,7 @@ Tanıştığımıza sevindim, Ada!</pre>
     <div class="wrap">
         <div class="section-head">
             <h2>Hız ve kolaylık</h2>
-            <p>v{{ version }} için {{ tests }} testin kapsamını ve arayüz, oyun, yönlendirme ve metin ölçümlerini incele. <a href="comparisons.html#libraries">Sonuçlar ve ham veriler</a></p>
+            <p>Bibo v{{ version }} için {{ tests }} test var. Üç sürümün açılış ve döngü sürelerini karşılaştır. <a href="comparisons.html#launch">Sonuçlar ve ham veriler</a></p>
         </div>
         <div class="compare-grid">
             <div class="compare-card">
@@ -104,10 +104,10 @@ Tanıştığımıza sevindim, Ada!</pre>
         </div>
         <div class="table-wrap mt-2">
             <table class="timings">
-                <thead><tr><th>Benchmark</th><th class="num">v2.11.0 (Python)</th><th class="num">Bibo (Python)</th><th class="num">CPython 3.11</th><th class="num">Eski / yeni</th><th class="num">CPython süresine oranı</th></tr></thead>
+                <thead><tr><th>Benchmark</th><th class="num">v2.12.0 (Python)</th><th class="num">Bibo (Python)</th><th class="num">CPython 3.11</th><th class="num">Eski / yeni</th><th class="num">CPython süresine oranı</th></tr></thead>
                 <tbody>
 {% for row in quick_rows %}
-                    <tr><td data-title="Benchmark">{{ row.display_tr }}</td><td data-title="v2.11.0 (Python)" class="num">{{ row.baseline_s }} sn</td><td data-title="Bibo (Python)" class="num"><strong>{{ row.fast_s }} sn</strong></td><td data-title="CPython 3.11" class="num">{{ row.cpython_s }} sn</td><td data-title="Eski / yeni" class="num"><strong>{{ row.speedup_s }}x</strong></td><td data-title="CPython süresine oranı" class="num">{{ row.ratio_s }}x {{ row.ratio_note_tr }}</td></tr>
+                    <tr><td data-title="Benchmark">{{ row.display_tr }}</td><td data-title="v2.12.0 (Python)" class="num">{{ row.baseline_s }} sn</td><td data-title="Bibo (Python)" class="num"><strong>{{ row.fast_s }} sn</strong></td><td data-title="CPython 3.11" class="num">{{ row.cpython_s }} sn</td><td data-title="Eski / yeni" class="num"><strong>{{ row.speedup_s }}x</strong></td><td data-title="CPython süresine oranı" class="num">{{ row.ratio_s }}x {{ row.ratio_note_tr }}</td></tr>
 {% endfor %}
                 </tbody>
             </table>

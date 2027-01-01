@@ -413,3 +413,45 @@ class ImportFrom(Node):
         self.names = names
         self.line = line
         self.col = col
+
+
+# Shared by both compilers. The full scope analysis is only needed by tools.
+def declarations(block):
+    """Yield (name, defining statement) in VM slot order, without child scopes."""
+    for stmt in block:
+        if isinstance(stmt, (Assign, FunctionDef)):
+            yield stmt.name, stmt
+        elif isinstance(stmt, UnpackAssign):
+            for name in stmt.names:
+                yield name, stmt
+        elif isinstance(stmt, AugAssign):
+            if isinstance(stmt.target, Var):
+                yield stmt.target.name, stmt
+        elif isinstance(stmt, For):
+            yield stmt.name, stmt
+            yield from declarations(stmt.body)
+        elif isinstance(stmt, While):
+            yield from declarations(stmt.body)
+        elif isinstance(stmt, If):
+            yield from declarations(stmt.then_branch)
+            if stmt.else_branch:
+                yield from declarations(stmt.else_branch)
+        elif isinstance(stmt, Try):
+            # The catch slot precedes names from the protected block.
+            if stmt.catch_name is not None:
+                yield stmt.catch_name, stmt
+            yield from declarations(stmt.try_branch)
+            if stmt.catch_branch:
+                yield from declarations(stmt.catch_branch)
+            if stmt.finally_branch:
+                yield from declarations(stmt.finally_branch)
+        elif isinstance(stmt, Import):
+            for module, alias in stmt.names:
+                yield import_binding(module, alias), stmt
+        elif isinstance(stmt, ImportFrom):
+            for member, alias in stmt.names:
+                yield alias or member, stmt
+
+
+def scope_names(block):
+    return list(dict.fromkeys(name for name, _ in declarations(block)))
