@@ -1,8 +1,8 @@
-"""Bibo - a small, beginner-friendly programming language.
+"""Bibo programming language with its own compiler, virtual machine and standard library.
 
-Bibo is written from scratch in Python. This package contains the whole
-implementation: lexer, parser, bytecode compiler, virtual machine, the fast
-Python backend and the REPL.
+Bibo has its own syntax and language rules. This Python package includes
+Bibo’s lexer, parser, bytecode compiler, virtual machine, default engine
+and interactive shell.
 
 Example:
     from bibo import run
@@ -77,7 +77,7 @@ def run(
     defaults to the current working directory. argv holds the strings for the
     program's 'args' list.
 
-    backend='auto' (the default) uses the fast Python backend; backend='vm'
+    backend='auto' (the default) uses the default Bibo engine; backend='vm'
     runs the reference stack VM instead.
     """
     from .lexer import Lexer
@@ -96,4 +96,4 @@ def run(
         machine = VM(stdout=stdout, stdin=stdin, echo=echo, base_dir=base_dir, argv=argv)
         machine.run(Parser(Lexer(source).tokenize()).parse())
         return machine
-    raise ValueError(f"Unknown backend: {backend!r}. Use 'auto' (fast Python backend) or 'vm'.")
+    raise ValueError(f"Unknown backend: {backend!r}. Use 'auto' (default Bibo engine) or 'vm'.")

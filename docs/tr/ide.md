@@ -176,11 +176,10 @@ büyük dosyalar yok sayılır; sonuç sınırı 200 eşleşmedir.
 
 ## Programları çalıştırma
 
-- **F5** etkin dosyayı gerekirse kaydedip hızlı Python arka ucunda alt süreçte
-  çalıştırır. Output paneli otomatik açılır: `> bibo --python main.bibo (fast
-  Python backend)` başlığı, program çıktısı ve yeşil `[program exited with code
+- **F5** etkin dosyayı gerekirse kaydedip varsayılan Bibo motorunda alt süreçte
+  çalıştırır. Output paneli otomatik açılır: `> bibo --python main.bibo (default Bibo engine)` başlığı, program çıktısı ve yeşil `[program exited with code
   N]` satırı (sıfır dışı kodda kırmızı).
-- **Ctrl+F5** aynı dosyayı referans VM'de (`--vm`) çalıştırır.
+- **Ctrl+F5** aynı dosyayı Bibo VM’de (`--vm`) çalıştırır.
 - **Shift+F5**, sekme satırındaki Stop veya `Run -> Stop` çalışan programı IDE'yi
   kapatmadan sonlandırır.
 - Programlar dosyanın klasörünü çalışma klasörü ve Bibo'nun normal ortamını

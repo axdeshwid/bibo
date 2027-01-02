@@ -143,8 +143,8 @@ def main(argv: list[str]) -> int:
     if argv[1] == "site":
         make_card(
             ASSETS / "social-card.png",
-            "A small language you can read",
-            "Built from scratch, with a fast backend, web toolkit and SQLite. The website builds itself with Bibo.",
+            "The Bibo Programming Language",
+            "Bibo has its own syntax, compiler, virtual machine and standard library. This website is built with Bibo.",
             "Bibo Language",
         )
         return 0

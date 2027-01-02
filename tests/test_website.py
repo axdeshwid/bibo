@@ -508,7 +508,7 @@ class WebsiteTests(unittest.TestCase):
         for expected in (
             "Baştan sona",
             "Web vitrinini keşfet",
-            "satır Python",
+            "satır kütüphane kodu",
             "otomatik test",
             "İlk web modülü",
             "Bibo Notes ve tam web araç seti",
@@ -536,7 +536,7 @@ class WebsiteTests(unittest.TestCase):
             "daha hızlı",
             "başa baş",
             "daha yavaş",
-            "Python'un hâlâ daha iyi olduğu yerler",
+            "Dil ve araç seçimi",
         ):
             self.assertIn(expected, comparisons_tr)
         timeline_tr = self.pages["tr/timeline.html"]
@@ -625,9 +625,9 @@ class WebsiteTests(unittest.TestCase):
         website_html = (self.output / "showcase" / "bibo-website" / "index.html").read_text(encoding="utf-8")
         self.assertIn("This website builds itself with Bibo", website_html)
         self.assertIn("bibo run docs/website/site.bibo build _site", website_html)
-        self.assertIn("{{ stats.py_lines_s }}", website_html)
-        current_py_lines = sum(len(path.read_text(encoding="utf-8").splitlines()) for path in sorted((PROJECT_ROOT / "bibo").glob("*.py")))
-        self.assertIn(f"{current_py_lines:,}", website_html)
+        self.assertIn("{{ stats.lib_lines_s }}", website_html)
+        current_lib_lines = sum(len(path.read_text(encoding="utf-8").splitlines()) for path in sorted((PROJECT_ROOT / "bibo" / "lib").glob("*.bibo")))
+        self.assertIn(f"{current_lib_lines:,}", website_html)
         counted = ""
         for name, _date, body in parse_changelog_sections():
             counted = section_test_count(body)
@@ -682,6 +682,13 @@ class WebsiteTests(unittest.TestCase):
         paired = json.loads((results_dir / f"v{version}-paired.json").read_text(encoding="utf-8"))
         for prefix in ("", "tr/"):
             page = self.pages[prefix + "comparisons.html"]
+            for path in ("index.html", "comparisons.html"):
+                html = self.pages[prefix + path]
+                for label in ("Bibo v2.12.0", f"Bibo v{version}", f"Bibo VM v{version}", "Python 3.11"):
+                    self.assertIn(f">{label}</th>", html)
+                    self.assertIn(f'data-title="{label}"', html)
+                self.assertNotIn("(Python)", html)
+                self.assertIn("CPython 3.11.6", html)
             self.assertIn('id="launch"', page)
             for case in paired["results"]:
                 for median in case["median_ms"]:

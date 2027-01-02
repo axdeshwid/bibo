@@ -35,7 +35,9 @@ Windows x64, Python 3.11.6, 2 Ocak 2027. Üç sürümde aynı betikler ayrı sü
 
 [12 tekrarlı sıralı VM karşılaştırmasında](https://github.com/axdeshwid/bibo/blob/v2.12.1/tools/benchmarks/results/v2.12.1-vm-paired.json) iki ısınmadan sonra açılış 112,07’den 60,94 ms’ye, döngüler 928,87’den 865,44 ms’ye ve 933,61’den 895,37 ms’ye indi.
 
-| Program | 2.12.0 Python | 2.12.1 Python | 2.12.0 VM | 2.12.1 VM | CPython |
+Bibo sütunları varsayılan motoru, Bibo VM sütunları sanal makineyi gösterir. İkisi de `.bibo` dosyalarını çalıştırır. Python sütunu aynı işi yapan `.py` dosyalarının CPython ile ölçülen sürelerini gösterir.
+
+| Program | Bibo v2.12.0 | Bibo v2.12.1 | Bibo VM v2.12.0 | Bibo VM v2.12.1 | Python 3.11 |
 |---|---:|---:|---:|---:|---:|
 | fib(25) | 0,100 | 0,097 | 0,471 | 0,387 | 0,077 |
 | loop 200000 | 0,079 | 0,085 | 0,975 | 1,127 | 0,102 |
@@ -47,7 +49,7 @@ Windows x64, Python 3.11.6, 2 Ocak 2027. Üç sürümde aynı betikler ayrı sü
 | startup | 0,063 | 0,061 | 0,141 | 0,067 | 0,064 |
 | startup (python -m) | 0,102 | 0,097 | 0,202 | 0,098 | 0,068 |
 
-Python motorunda kütüphane işlemleri, bir ısınma ve yedi ölçüm. Yerel yönlendirmeye ağ süresi dahil değil. Bu seride arayüz ve matris süreleri %7,1 ve %1,8 uzadı.
+Bibo’nun varsayılan motorunda kütüphane işlemleri, bir ısınma ve yedi ölçüm. Yerel yönlendirmeye ağ süresi dahil değil. Bu seride arayüz ve matris süreleri %7,1 ve %1,8 uzadı.
 
 | İşlem | 2.12.0 (ms) | 2.12.1 (ms) |
 |---|---:|---:|

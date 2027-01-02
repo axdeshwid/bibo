@@ -82,7 +82,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--filter", default="", help="only run cases whose label contains this text")
     parser.add_argument(
         "--backend", choices=("python", "vm"), default="python",
-        help="Bibo engine to measure: the fast Python backend (default) or the reference VM",
+        help="Bibo engine to measure: the default Bibo engine or Bibo VM",
     )
     parser.add_argument("--json", dest="json_path", default="", help="also write the results to this JSON file")
     args = parser.parse_args(argv)
@@ -95,7 +95,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     print(f"Python {platform.python_version()} on {platform.system()} {platform.machine()}")
-    print(f"Bibo engine: {args.backend}")
+    print("Engine: Bibo VM" if args.backend == "vm" else "Engine: Bibo (default)")
     print("Bibo command: python -S bibo/launcher.py (launcher; the python -m row is kept for comparison)")
     print(f"Runs per program: {args.warmups} warm-up, {args.repeats} measured (fresh process each time)\n")
     header = (

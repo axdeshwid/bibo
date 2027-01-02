@@ -14,7 +14,7 @@ Güçlendirilmesi gereken taraflar üç başlıkta toplanıyor:
 
 1. **Güvenlik ve veri kaybı riskleri:** Varsayılan oturum anahtarı, `web.fetch` ile yerel dosya okuma ve sınırsız yanıt, yanıt başlıklarında doğrulama eksikliği ve kurulum kaldırıcısının kullanıcı klasörünü tamamen silmesi.
 2. **Sürüm ve dağıtım sertleştirmesi:** İmzasız kurulum dosyası, exe sürüm bilgisi eksikliği, yükseltmede eski dosya/klasör artıkları, CI'da kurulum dosyası ve gerçek VS Code eklenti testi olmaması, GitHub Actions etiketlerinin SHA'ya sabitlenmemesi ve website yayınının CI'a bağlı olmaması.
-3. **Bakım ve otomasyon:** İki motorun (VM ve Python arka ucu) ayrı ayrı geliştirilmesi, REPL'in yalnızca VM kullanması, blog/sürüm sayfası/kart görselinin elle eklenmesi, README'deki "18 Python dosyası" ifadesinin gerçek sayı olan 19 ile uyuşmaması, kapsam (coverage) ve lint/type-check ölçümü olmaması.
+3. **Bakım ve otomasyon:** İki motorun (VM ve Bibo’nun varsayılan motoru) ayrı ayrı geliştirilmesi, REPL'in yalnızca VM kullanması, blog/sürüm sayfası/kart görselinin elle eklenmesi, README'deki "18 Python dosyası" ifadesinin gerçek sayı olan 19 ile uyuşmaması, kapsam (coverage) ve lint/type-check ölçümü olmaması.
 
 Genel puan kartı:
 
@@ -52,7 +52,7 @@ Test dağılımı: `test_bibo.py` 393, `test_v06.py` 123, `test_v07.py` 30, `tes
 ## 3. Güçlü yönler
 
 - **Sıfır çalışma zamanı bağımlılığı:** `pyproject.toml:1-32` yalnızca setuptools derleme bağımlılığı içeriyor; dil, standart kütüphane, web sunucusu, SQLite ve şablon motoru Python standart kütüphanesiyle çalışıyor.
-- **İki motor ve eşdeğerlik testleri:** VM (`bibo/vm.py`) referans motor, Python arka ucu (`bibo/pybackend.py`) varsayılan hızlı motor. `tests/test_v07.py`, `tests/test_v10.py`, `tests/test_v11.py`, `tests/test_v12.py` aynı programları iki motorda karşılaştırıyor; hata satırı/sütunu/izleri için eşdeğerlik hedefleniyor.
+- **İki motor ve eşdeğerlik testleri:** VM (`bibo/vm.py`) referans motor, varsayılan Bibo motoru (`bibo/pybackend.py`) ise CPython için kod üretiyor. `tests/test_v07.py`, `tests/test_v10.py`, `tests/test_v11.py`, `tests/test_v12.py` aynı programları iki motorda karşılaştırıyor; hata satırı/sütunu/izleri için eşdeğerlik hedefleniyor.
 - **Güvenli şablon motoru:** `bibo/webtemplate.py:307-473` ifadeleri Python `ast` üzerinden sınırlı bir değerlendiriciyle çalıştırıyor; fonksiyon çağrıları (`ast.Call`, satır 471) ve rastgele öznitelik erişimi reddediliyor, çıktı varsayılan olarak HTML kaçışından geçiyor. Şablon dosyası yolu `realpath` + `commonpath` ile klasör dışına çıkmaya karşı korunuyor (`webtemplate.py:569-574`).
 - **Statik dosya ve oturum yollarında temel savunma:** `_static_response` (`bibo/websupport.py:377-426`) sembolik bağlantıları çözen `realpath` ve `commonpath` kontrolü kullanıyor; oturum kimliği 32 hex karakter ve HMAC imzalı (`websupport.py:314-327`).
 - **Parola ve CSRF yardımcıları:** PBKDF2-HMAC-SHA256, 16 baytlık rastgele tuz ve sabit zamanlı karşılaştırma var (`websupport.py:187-216`); CSRF tokenı sabit zamanlı karşılaştırılıyor (`web.bibo:460-486`, `websupport.py:179-184`).
@@ -197,7 +197,7 @@ Test dağılımı: `test_bibo.py` 393, `test_v06.py` 123, `test_v07.py` 30, `tes
 **Kanıt:**
 
 - `bibo/pybackend.py` 2.967 satır, `bibo/vm.py` 1.381 satır; iki ayrı motor aynı dili çalıştırıyor. Eşdeğerlik testleri iyi olsa da her yeni dil özelliği iki yerde uygulanıyor.
-- CLI varsayılan olarak Python arka ucunu kullanıyor (`bibo/__main__.py:159,233-235`); REPL ise `VM` kullanıyor (`bibo/repl.py:66`). REPL'de hız, hata veya davranış farkı oluşursa kullanıcı bunu CLI'da göremez.
+- CLI Bibo’nun varsayılan motorunu kullanıyor (`bibo/__main__.py:159,233-235`); REPL ise `VM` kullanıyor (`bibo/repl.py:66`). REPL'de hız, hata veya davranış farkı oluşursa kullanıcı bunu CLI'da göremez.
 - `bibo/pybackend.py:2862-2876` `sys.setrecursionlimit(2500)` değerini global olarak değiştirip geri alıyor; `bibo/webtemplate.py:562` modül düzeyinde sınırsız `_TEMPLATE_CACHE` sözlüğü tutuyor; `bibo/lib/random.bibo:11` global `_state` kullanıyor; SQLite bağlantısı `check_same_thread=False`. Aynı Python sürecinde birden çok Bibo programı paralel çalıştırılırsa bu durumlar paylaşılır.
 - `bibo/pybackend.py:2861-2867` üretilen Python kodunu `exec` ile çalıştırıyor ve `__builtins__` sözlüğünü boşaltıyor; dil kasıtlı olarak Python `eval`'ine erişim vermiyor. Ancak Bibo programları `files.*` ile kullanıcının erişebildiği her dosyayı okuyup yazabilir/silebilir; `files.remove` klasörleri özyinelemeli siler (`files.bibo:97-101`). Güvenilmeyen Bibo kodunu çalıştırmak için OS seviyesinde sandbox gerekir.
 - `bibo/webtemplate.py:641-696` `{% include %}` döngüsü için görünür bir döngü koruması yok; kendini include eden şablon Python özyineleme hatasına yol açabilir (şablonlar geliştirici tarafından yazıldığı için düşük risk).

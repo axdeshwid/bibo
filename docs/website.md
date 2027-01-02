@@ -14,6 +14,13 @@ names. Every page has a language switch in the navigation bar; the
 Turkish pages use their own templates in `docs/website/templates/tr/` and
 share the same data, assets, previews and copied showcase sources.
 
+In both languages, use **Bibo vX.Y.Z** for a default-engine run and
+**Bibo VM vX.Y.Z** for a virtual machine run. **Python X.Y** identifies
+a separate Python program. Explain code generation and the CPython version
+in the methodology. Keep mobile `data-title` values aligned with table headers.
+The homepage counts lines in `bibo/lib/*.bibo` and lists the desktop runtime
+requirement next to the download link.
+
 The main site and the blog share a design system in
 `docs/website/assets/release.css`. Main pages extend `base.html` and load
 `release.css` plus `site.css`. The home page pairs the Bibo island illustration
@@ -97,7 +104,7 @@ A failed runtime download offers a retry without losing the edited code.
   demos.
 - **Comparisons (`comparisons.html`):** the speed table from
   `tools/benchmarks/results/` and the ease comparison from `docs/comparisons/`.
-- **Learn (`learn.html`, `tr/learn.html`):** a small language tour.
+- **Learn (`learn.html`, `tr/learn.html`):** a tour of Bibo syntax.
 
 Previews under `showcase/<slug>/` are static demos that run entirely in the
 browser, so they work on GitHub Pages without a server. The real apps live in
@@ -181,7 +188,7 @@ server, for example `python -m http.server 8000 --directory _site`, then open
    `examples/web/<name>_site.bibo` with its templates and static files.
 2. Add a preview template at `docs/website/templates/previews/<name>.html`. Keep it
    self-contained: no CDNs and no external requests. It is rendered with
-   `version`, `github`, `site_url`, `open_braces`, `close_braces`, `py_lines`
+   `version`, `github`, `site_url`, `open_braces`, `close_braces`, `lib_lines`
   and `tests` values.
 3. Add one entry to `showcase_entries()` in `docs/website/site.bibo` with the
    version, date, slug, title, tagline, summary, tags, highlights,

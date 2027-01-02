@@ -1,6 +1,6 @@
 {
   "version": "2.11.0",
-  "description": "Bibo - a small, beginner-friendly programming language written from scratch in Python",
+  "description": "Bibo programming language with its own compiler, virtual machine and standard library",
   "homepage": "https://axdeshwid.github.io/bibo/",
   "license": "MIT",
   "url": "https://github.com/axdeshwid/bibo/releases/download/v2.11.0/BiboSetup.exe",

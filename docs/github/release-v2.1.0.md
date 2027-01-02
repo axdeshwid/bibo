@@ -12,8 +12,7 @@ built with `python tools/build_installer.py`). Run
 
 ## Bibo 2.1.0
 
-Bibo is a small, beginner-friendly programming language written from scratch in
-Python with no dependencies. v2.1.0 is a backward-compatible minor release
+Bibo is a programming language with its own syntax, compiler, virtual machine and standard library. The runtime uses Python’s standard library. v2.1.0 is a backward-compatible minor release
 focused on developer tools: existing programs written for 2.0.0 keep working.
 
 ### Highlights

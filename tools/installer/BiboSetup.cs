@@ -1060,7 +1060,7 @@ namespace BiboSetup
                 key.SetValue("InstallDate", DateTime.Now.ToString("yyyyMMdd"));
                 key.SetValue("URLInfoAbout", "https://axdeshwid.github.io/bibo/");
                 key.SetValue("HelpLink", "https://github.com/axdeshwid/bibo");
-                key.SetValue("Comments", "A small, beginner-friendly programming language written from scratch.");
+                key.SetValue("Comments", "Bibo programming language with its own compiler, virtual machine and standard library.");
                 key.SetValue("Contact", "https://github.com/axdeshwid/bibo/issues");
                 key.SetValue("AppPublisher", "Bibo Language");
                 key.SetValue("VersionMajor", major, RegistryValueKind.DWord);

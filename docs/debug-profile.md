@@ -3,7 +3,7 @@
 Bibo ships an interactive debugger (`bibo debug`), a function profiler
 (`bibo profile`) and a differential fuzzer (`tools/fuzz.py`). The debugger and
 profiler run programs on the reference stack VM so line and call events are
-exact; the fast Python backend is unaffected and stays the default for normal
+exact; the default Bibo engine is unaffected and stays the default for normal
 runs. Both commands need only the Python standard library. The [Bibo IDE](ide.md)
 (`bibo ide`) runs this debugger in a Debugger tab with gutter breakpoints and
 quick command buttons.

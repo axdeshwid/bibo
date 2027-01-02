@@ -48,7 +48,7 @@ Amaç: kullanıcının her dokunduğu yolda Bibo'nun sade olmasının bedeli ola
 görünür "Bibo vergisini" kaldırmak:
 
 1. süreç başlangıcı (launcher ve `python -m`),
-2. hesaplama ağırlıklı programlarda hızlı Python arka ucu,
+2. hesaplama ağırlıklı programlarda varsayılan Bibo motoru,
 3. hesaplama ağırlıklı programlarda referans VM,
 4. çalışma zamanı servisleri: şablonlar, SQLite, yerel HTTP sunucusu ve bellek,
 5. hızı ölçen ve koruyan geliştirici araçları.
@@ -207,7 +207,7 @@ gereken testler var. Sıra öncelik sırasıdır.
   CPython'un <= 1.1 katı; `python -m bibo` en iyi <= 0.095 s. Paylaşımlı CI
   koşucularında kırılgan zaman kapısı yerine yerel/sürüm makinesi kontrolü.
 
-### P1. Hızlı Python arka ucu
+### P1. Varsayılan Bibo motoru
 
 - **P1.1 Doğrudan `append` / `pop` hızlı yolu.** `compile_call` içinde çağrılan
   isim gölgelenmemiş ve hiç atanmamış bir hazır fonksiyonsa (`_binding_counts`

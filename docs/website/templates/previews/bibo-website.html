@@ -33,21 +33,21 @@
             <div>
                 <p class="panel-label">docs/website/templates/index.html (excerpt)</p>
                 <pre>&lt;div class="stat"&gt;
-  &lt;strong&gt;{{ open_braces }} stats.py_lines_s {{ close_braces }}&lt;/strong&gt;
-  &lt;span&gt;lines of Python&lt;/span&gt;
+  &lt;strong&gt;{{ open_braces }} stats.lib_lines_s {{ close_braces }}&lt;/strong&gt;
+  &lt;span&gt;lines of Bibo in the library&lt;/span&gt;
 &lt;/div&gt;
 &lt;strong&gt;{{ open_braces }} tests {{ close_braces }}&lt;/strong&gt;</pre>
             </div>
             <div>
                 <p class="panel-label">Example output for the local working tree</p>
                 <pre>&lt;div class="stat"&gt;
-  &lt;strong&gt;{{ py_lines }}&lt;/strong&gt;
-  &lt;span&gt;lines of Python&lt;/span&gt;
+  &lt;strong&gt;{{ lib_lines }}&lt;/strong&gt;
+  &lt;span&gt;lines of Bibo in the library&lt;/span&gt;
 &lt;/div&gt;
 &lt;strong&gt;{{ tests }}&lt;/strong&gt;</pre>
             </div>
         </div>
-        <p>This example uses the Python line count in the local source tree. The homepage shows the tagged release so that its numbers match the download.</p>
+        <p>This example counts the lines of Bibo code in the standard library, just like the homepage.</p>
 
         <h2>What is in the showcase</h2>
         <p>The code browser below this preview lists the real sources: <code>docs/website/site.bibo</code> (the build program) and the main templates <code>base.html</code>, <code>navigation.html</code>, <code>footer.html</code>, <code>index.html</code>, <code>timeline.html</code>, <code>showcase.html</code>, <code>comparisons.html</code>, <code>learn.html</code> and <code>404.html</code>. Future website releases are added to <code>showcase_entries()</code> in <code>site.bibo</code> and to <code>docs/website/templates/</code>.</p>

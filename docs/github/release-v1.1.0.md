@@ -12,8 +12,7 @@ built with `python tools/build_installer.py`). Run
 
 ## Bibo 1.1.0
 
-Bibo is a small, beginner-friendly programming language written from scratch in
-Python with no dependencies. v1.1.0 keeps the stable v1.0.0 language runtime
+Bibo is a programming language with its own syntax, compiler, virtual machine and standard library. The runtime uses Python’s standard library. v1.1.0 keeps the stable v1.0.0 language runtime
 and focuses on the website, Windows installer, VS Code extension and project
 files.
 
@@ -82,8 +81,7 @@ CPython 3.11 and launcher startup is 0.055 s vs 0.057 s. See
 
 ### Thank you
 
-Thanks to everyone who tried Bibo, read the code or sent feedback. The
-language is still small enough to read from top to bottom, and the new site
-and blog make the project easier to follow.
+Thanks to everyone who tried Bibo, read the code or sent feedback. The new site
+and blog make the language and its development easier to follow.
 
 **Compare:** [v1.0.0...v1.1.0](https://github.com/axdeshwid/bibo/compare/v1.0.0...v1.1.0)

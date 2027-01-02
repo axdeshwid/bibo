@@ -33,7 +33,7 @@ What has been prepared:
 - [x] Representative MIT-licensed samples in [`linguist/samples/`](../linguist/samples).
 - [x] Filled-in pull request body in [`linguist/pr-body.md`](../linguist/pr-body.md).
 - [x] Repository topics include `bibo` and the About description starts with
-  "Bibo is a small programming language...".
+  "Bibo is a programming language...".
 - [x] README badge shows the Bibo version without mislabelling `.bibo` files as
   another language.
 

@@ -5,13 +5,13 @@
 
 [English](README.md) | **Türkçe**
 
+Bibo kendi söz dizimi, derleyicisi, sanal makinesi ve standart kütüphanesi olan bir programlama dilidir. Bir `.bibo` dosyasını ister varsayılan Bibo motoruyla ister Bibo VM ile çalıştırabilirsin. İki motor da aynı dil kurallarını uygular.
+
 > **Bibo'yu ilk kez kullanacaksan:** sıfırdan adım adım anlatan [docs/tr/getting-started.md](docs/tr/getting-started.md) rehberinden başla (Türkçe). İçinde hazır bir `first_program.bibo` dosyası ve çift tıklamalık `bibo.cmd` başlatıcısı da var.
 
 **Website: [axdeshwid.github.io/bibo](https://axdeshwid.github.io/bibo/)** her web sürümünü canlı tarayıcı önizlemesi ve kaynak koduyla, tüm sürüm zaman çizelgesini, hız ve kolaylık karşılaştırmalarını ve kısa bir dil turunu gösterir. Sitede sürüm yazıları için bir **[Bibo Blog](https://axdeshwid.github.io/bibo/blog/)** var ve site Bibo'nun kendi teal ve mint tasarımını, Açık/Koyu/Sistem tema düğmesini kullanıyor. Siteyi Bibo'nun kendisi üretiyor: [`docs/website/site.bibo`](docs/website/site.bibo) ve [`docs/website/templates/`](docs/website/templates/) içindeki şablonlar `main` dalına her gönderimde siteyi yeniden oluşturuyor. Site iki dilli: kökte İngilizce, `tr/` altında Türkçe ve her sayfada dil değiştirme bağlantısı var.
 
-Bibo, Python ile sıfırdan yazdığım küçük bir programlama dili. Bir dilin nasıl çalıştığını öğrenmek için başladım ve her sürümde biraz daha büyütüyorum.
-
-Uygulama, harici bağımlılık olmadan Python 3.10+ ile yazılmış yaklaşık 30.500 satır: lexer, parser, bytecode derleyici, referans yığın sanal makinesi, hızlı Python arka ucu, `web` ve `sqlite` standart kütüphane motorları, şablon motoru, dil sunucusu, biçimlendirici, REPL, çevrimdışı kılavuz ve Python API belgeleri tarayıcısı, Visual Studio Code'dan esinlenmiş Tkinter IDE ve modül yükleyici. Standart kütüphane `bibo/lib/` içinde Bibo ile yazılmış on çekirdek modülden (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`), Python birlikte çalışabilirliği için `py` ([docs/tr/python-koprusu.md](docs/tr/python-koprusu.md)), harici programlar için `process` ve soketler ile TLS için `net` ([docs/tr/surec-ve-ag.md](docs/tr/surec-ve-ag.md)), C kütüphaneleri için `native` ([docs/tr/yerel-ffi.md](docs/tr/yerel-ffi.md)), masaüstü widget'ları, ses/video ile oyun matematiği için `gui`, `media`, `game` ([docs/tr/gui-medya-oyun.md](docs/tr/gui-medya-oyun.md)) ve diziler, doğrusal cebir ile küçük ML yardımcıları için `numeric` ([docs/tr/sayisal-ml.md](docs/tr/sayisal-ml.md)) modüllerinden oluşuyor; test sayısı 1300. Bellek, web, şablon ve SQLite çalışma zamanı benchmark'ları ile CI'da gürültüye dayanıklı bir performans kapısı var. `tools/vscode/` klasöründeki VS Code eklentisinin de Node.js ile çalışan 16 kontrolü, 4 sahte-host aktivasyon kontrolü ve gerçek bir VS Code Extension Host testi var.
+Bibo’nun çalışma ortamı Python 3.10+ gerektirir ve Python standart kütüphanesini kullanır. Varsayılan motor CPython için Python kodu üretir. Bibo VM, Bibo bayt kodunu çalıştırır. Bibo ile birlikte `web` ve `sqlite` standart kütüphane motorları, şablon motoru, dil sunucusu, biçimlendirici, REPL, çevrimdışı kılavuz ve Python API belgeleri tarayıcısı, Visual Studio Code'dan esinlenmiş Tkinter IDE ve modül yükleyici gelir. Standart kütüphane `bibo/lib/` içinde Bibo ile yazılmış on çekirdek modülden (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`), Python birlikte çalışabilirliği için `py` ([docs/tr/python-koprusu.md](docs/tr/python-koprusu.md)), harici programlar için `process` ve soketler ile TLS için `net` ([docs/tr/surec-ve-ag.md](docs/tr/surec-ve-ag.md)), C kütüphaneleri için `native` ([docs/tr/yerel-ffi.md](docs/tr/yerel-ffi.md)), masaüstü widget'ları, ses/video ile oyun matematiği için `gui`, `media`, `game` ([docs/tr/gui-medya-oyun.md](docs/tr/gui-medya-oyun.md)) ve diziler, doğrusal cebir ile küçük ML yardımcıları için `numeric` ([docs/tr/sayisal-ml.md](docs/tr/sayisal-ml.md)) modüllerinden oluşuyor; test sayısı 1300. Bellek, web, şablon ve SQLite çalışma zamanı benchmark'ları ile CI'da gürültüye dayanıklı bir performans kapısı var. `tools/vscode/` klasöründeki VS Code eklentisinin de Node.js ile çalışan 16 kontrolü, 4 sahte-host aktivasyon kontrolü ve gerçek bir VS Code Extension Host testi var.
 
 **Bibo v2.12.1** Varsayılan motor açılışta kapsam analizi modülünü ve gereksiz bir Python modülünü yüklemiyor. Sanal makine dosya yollarını ihtiyaç anında hazırlıyor. Uygun tam sayı döngüleri artık tembel aralık kullanıyor. Mevcut kodunu değiştirmen gerekmiyor. [Windows kurulumu](https://github.com/axdeshwid/bibo/releases/latest/download/BiboSetup.exe) · [Sürüm notları](docs/github/release-v2.12.1-tr.md)
 
@@ -50,10 +50,10 @@ Bibo ile Python'u hızlıca karşılaştırmak için buradan başla:
 
 ## Bu proje hakkında
 
-Bibo'yu dillerin nasıl yapıldığını öğrenmek için geliştiriyorum; bu yüzden kodu baştan sona okunabilecek kadar küçük tutuyorum. Bazı tercihler bu hedeften geliyor:
+Bibo programları, standart kütüphane ve bu site aynı dil araçlarını kullanır.
 
-- Uygulama kırk küçük Python dosyasından oluşuyor; sade kod var, parser üreteci yok.
-- Standart kütüphane Bibo'nun kendisiyle (`bibo/lib/`) yazıldı; programlarınla aynı motorlarda çalışır, aynı zamanda okuma malzemesi olur. Yalnızca `web` ve `sqlite` modüllerinin düşük seviyeli yardımcıları Python standart kütüphanesini kullanır.
+- Bibo kaynak dosyalarını kendi sözcük ve söz dizimi çözümleyicileriyle okur.
+- [Standart kütüphane](bibo/lib/) doğrudan inceleyip çalıştırabileceğin Bibo modüllerinden oluşur. Bu modüller sistem hizmetlerine yerleşik fonksiyonlarla erişir.
 - Bloklar yalnızca `{ }` ile yazılır, girinti önemli değildir. Bir satır işlemden sonra, `( )` / `[ ]` içinde ya da bir map yazımının `{ }` parantezleri içinde alt satıra devam edebilir.
 - Bibo küçük konularda Python'dan daha rahattır: her değer koşul olabilir (`0`, `""`, `[]`, `{}` ve `null` yanlış sayılır), `+` metinle sayıyı birleştirir, `*` metni ve listeyi tekrarlar.
 - Hatalar dosyayı, satırı, sütunu, ilgili kaynak satırını ve tam karakteri gösterir. Hata içe aktarılan bir modülün içindeyse gösterilen dosya o modülün dosyasıdır.
@@ -154,7 +154,7 @@ Bibo'yu dillerin nasıl yapıldığını öğrenmek için geliştiriyorum; bu y�
 - **SQLite standart kütüphane modülü:** `sqlite.open`, `sqlite.execute`, `sqlite.query`, `sqlite.last_id`, `sqlite.close`; güvenli `?` parametreleri ve Bibo dostu hatalar
 - **Bibo Notes örnek sitesi:** [`examples/web/notes_site.bibo`](examples/web/notes_site.bibo); şablonlar, statik CSS/JS, SQLite, oturumlar, flash mesajları, arama, düzenleme/silme, JSON API ve özel 404 sayfası. `bibo serve examples/web/notes_site.bibo 8080` ile çalıştır
 - **Hâlâ sade ve bağımlılıksız:** rotalar Bibo map'i, handler'lar sıradan fonksiyon. `web.app({...})`, `web.input`, `web.html`, `web.text`, `web.json`, `web.redirect`, `web.handle`, `web.serve`, `web.get`, `web.post`, `web.fetch` aynen çalışmaya devam ediyor
-- **İki motor:** tüm yeni web özellikleri ve SQLite modülü hem hızlı Python arka ucunda hem referans VM'de `tests/test_v08.py` ve `tests/test_v09.py` ile test ediliyor. Test sayısı artık 648; statik proje sitesi için `tests/test_website.py`, yardımcılar, komutlar ve hızlı arka uç iyileştirmeleri için `tests/test_v10.py`, dil paketi için `tests/test_v11.py`, web sıkılaştırma yardımcıları için `tests/test_v12.py` de var
+- **İki motor:** tüm yeni web özellikleri ve SQLite modülü hem varsayılan Bibo motorunda hem referans VM'de `tests/test_v08.py` ve `tests/test_v09.py` ile test ediliyor. Test sayısı artık 648; statik proje sitesi için `tests/test_website.py`, yardımcılar, komutlar ve hızlı arka uç iyileştirmeleri için `tests/test_v10.py`, dil paketi için `tests/test_v11.py`, web sıkılaştırma yardımcıları için `tests/test_v12.py` de var
 - **Rehberler:** Türkçe [`docs/tr/web.md`](docs/tr/web.md) ve İngilizce [`docs/web.md`](docs/web.md) her özelliği örneklerle anlatır
 - **Karşılaştırma merkezi:** [`docs/tr/karsilastirma.md`](docs/tr/karsilastirma.md), [`docs/comparisons.md`](docs/comparisons.md), [`docs/comparisons/ease.md`](docs/comparisons/ease.md) ve çalıştırılabilir karşılaştırma uygulamaları README'nin üstünde kalıyor
 - **Bibo ile üretilen proje sitesi:** [axdeshwid.github.io/bibo](https://axdeshwid.github.io/bibo/) sitesini Bibo'nun kendisi üretiyor: `docs/website/site.bibo` changelog'u, benchmark'ları, karşılaştırmaları ve örnekleri okuyup `docs/website/templates/` içindeki şablonları dolduruyor; `.github/workflows/pages.yml` siteyi yayınlıyor. İngilizce sayfalar kökte, eksiksiz Türkçe sürüm `tr/` altında ve her sayfada dil değiştirme bağlantısı var. Yeni web sürümleri `docs/website/site.bibo` içindeki `showcase_entries()` listesine (Türkçesi için `showcase_translations()` listesine) ekleniyor; ayrıntılar [`docs/website.md`](docs/website.md) dosyasında
@@ -358,7 +358,9 @@ Windows x64, Python 3.11.6, 2 Ocak 2027. Üç sürümde aynı betikler ayrı sü
 
 [12 tekrarlı sıralı VM karşılaştırmasında](https://github.com/axdeshwid/bibo/blob/v2.12.1/tools/benchmarks/results/v2.12.1-vm-paired.json) iki ısınmadan sonra açılış 112,07’den 60,94 ms’ye, döngüler 928,87’den 865,44 ms’ye ve 933,61’den 895,37 ms’ye indi.
 
-| Program | 2.12.0 Python | 2.12.1 Python | 2.12.0 VM | 2.12.1 VM | CPython |
+Bibo sütunları varsayılan motoru, Bibo VM sütunları sanal makineyi gösterir. İkisi de `.bibo` dosyalarını çalıştırır. Python sütunu aynı işi yapan `.py` dosyalarının CPython ile ölçülen sürelerini gösterir.
+
+| Program | Bibo v2.12.0 | Bibo v2.12.1 | Bibo VM v2.12.0 | Bibo VM v2.12.1 | Python 3.11 |
 |---|---:|---:|---:|---:|---:|
 | fib(25) | 0,100 | 0,097 | 0,471 | 0,387 | 0,077 |
 | loop 200000 | 0,079 | 0,085 | 0,975 | 1,127 | 0,102 |
@@ -370,7 +372,7 @@ Windows x64, Python 3.11.6, 2 Ocak 2027. Üç sürümde aynı betikler ayrı sü
 | startup | 0,063 | 0,061 | 0,141 | 0,067 | 0,064 |
 | startup (python -m) | 0,102 | 0,097 | 0,202 | 0,098 | 0,068 |
 
-Python motorunda kütüphane işlemleri, bir ısınma ve yedi ölçüm. Yerel yönlendirmeye ağ süresi dahil değil. Bu seride arayüz ve matris süreleri %7,1 ve %1,8 uzadı.
+Bibo’nun varsayılan motorunda kütüphane işlemleri, bir ısınma ve yedi ölçüm. Yerel yönlendirmeye ağ süresi dahil değil. Bu seride arayüz ve matris süreleri %7,1 ve %1,8 uzadı.
 
 | İşlem | 2.12.0 (ms) | 2.12.1 (ms) |
 |---|---:|---:|
@@ -423,6 +425,8 @@ Bibo/
 ```
 
 ## Bibo nasıl çalışır?
+
+Çalışma ortamının `bibo/*.py` altındaki kaynak kodu 40 Python dosyası ve yaklaşık 30.500 satırdan oluşur. `bibo/lib` içindeki standart kütüphanede Bibo ile yazılmış 18 modül bulunur.
 
 Kaynak kod şu aşamalardan geçer:
 
@@ -511,7 +515,7 @@ Türkçe anlatımlar: [`docs/tr/getting-started.md`](docs/tr/getting-started.md)
 | **v0.5.1** | VS Code eklentisi (sözdizimi renklendirme, çalıştırma düğmesi, REPL komutu); Windows kurulum dosyası eklentiyi otomatik kurar | Bitti |
 | **v0.5.2** | VS Code eklentisi 0.2.0: Code Runner desteği ve Bibo eksikse indirme uyarısı | Bitti |
 | **v0.6.0** | Map'ler, dilimleme, `+=` / `in` / `**`, zincirleme karşılaştırmalar, çağrı zincirli `try` / `catch`, varsayılan parametreler, liste ayırma, f-string'ler, üç tırnaklı metinler, tembel `range` döngüleri, `files`, `args`, `exit`, `is_number`, daha fazla liste ve metin yardımcısı, VS Code eklentisi 0.3.0 | Bitti |
-| **v0.7.0** | Performans: hızlı Python arka ucu (varsayılan), iyileştirilmiş referans VM, `--vm` yedeği, `--emit-python`, daha hızlı başlangıç, eşdeğerlik ve rastgele ifade testleri, yeni benchmark aracı | Bitti |
+| **v0.7.0** | Performans: varsayılan Bibo motoru, iyileştirilmiş referans VM, `--vm` yedeği, `--emit-python`, daha hızlı başlangıç, eşdeğerlik ve rastgele ifade testleri, yeni benchmark aracı | Bitti |
 | **v0.8.0** | Web programlama: yerleşik `web` modülü, rota map'leri, güvenli HTML şablonları, yerel sunucu ve HTTP istemcisi, web örnekleri, karşılaştırma merkezi (hız ve kolaylık) | Bitti |
 | **v0.9.0** | Tam web araç seti: şablon kalıtımı/döngüleri/filtreleri, statik dosyalar, çerezler, imzalı oturumlar ve flash, ara katmanlar, özel hatalar, yükleme, rota grupları/jokerler, istek günlüğü, SQLite modülü ve tam Bibo Notes örnek sitesi | Bitti |
 | **v0.10.0** | Bibo ile üretilen site ve `bibo-website` vitrin girişi, `bibo run` / `serve` / `test` komutları, dosya ve JSON yardımcıları, daha hızlı arka uç (CPython'un 1,3-1,7 katı), sürüm öncesi kontrol aracı ve tazelenmiş örnek dokümanları | Bitti |

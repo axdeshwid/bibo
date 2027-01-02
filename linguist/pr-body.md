@@ -2,9 +2,8 @@
 
 Add support for the **Bibo** programming language (`.bibo`).
 
-Bibo is a small, beginner-friendly programming language written from scratch in
-Python. It has its own lexer, parser, bytecode compiler, stack VM, fast Python
-backend, standard library with a web toolkit and SQLite, REPL, formatter,
+Bibo is a programming language with its own lexer, parser, bytecode compiler,
+virtual machine and standard library. It includes a web toolkit, SQLite, REPL, formatter,
 language server and VS Code extension. `.bibo` is used for the standard
 library, examples, tools and the project website itself.
 

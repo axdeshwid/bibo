@@ -5,7 +5,7 @@ Choose the new tag `v0.7.0`, paste the title and the notes below, and upload
 `dist/BiboSetup.exe` and `dist/bibo-0.3.0.vsix` as release assets (both are
 built with `python tools/build_installer.py`).
 
-**Title:** Bibo v0.7.0 - faster programs with the new Python backend
+**Title:** Bibo v0.7.0 - faster programs with the new default Bibo engine
 
 ---
 
@@ -31,7 +31,7 @@ Windows machine with Python 3.11.6. That is 7.6x and 5.8x faster, and within
 
 ### Added
 
-- Fast Python backend (`bibo/pybackend.py`), the default for running programs
+- Bibo engine that generates Python code (`bibo/pybackend.py`), the default for running programs
   and `run()`. Bibo functions, locals, loops and closures become CPython
   functions, locals, loops and closures. Plain integer arithmetic and
   comparisons use guarded inline fast paths; exact-arity Bibo function calls

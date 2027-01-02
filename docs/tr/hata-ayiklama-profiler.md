@@ -3,7 +3,7 @@
 Bibo etkileşimli bir hata ayıklayıcı (`bibo debug`), fonksiyon profiler'ı
 (`bibo profile`) ve diferansiyel fuzzer (`tools/fuzz.py`) içerir. Hata
 ayıklayıcı ve profiler, satır ve çağrı olayları kesin olsun diye programları
-referans yığın sanal makinesinde çalıştırır; hızlı Python arka ucu etkilenmez
+referans yığın sanal makinesinde çalıştırır; varsayılan Bibo motoru etkilenmez
 ve normal çalıştırmalarda varsayılan olarak kalır. İki komut da yalnızca Python
 standart kütüphanesine ihtiyaç duyar. [Bibo IDE](ide.md) (`bibo ide`) bu
 debugger'ı Debugger sekmesinde kenar kesme noktaları ve hızlı komut

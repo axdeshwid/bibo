@@ -620,7 +620,7 @@ anlatılıyor.
   imzalı oturumlar, CSRF ve şifre yardımcıları, statik dosyalar, yerel
   sunucu ve HTTP istemcisi
 - `bibo/sqlitemodule.py`: SQLite yardımcıları
-- Tüm parçalar iki motorda (hızlı Python arka ucu ve referans VM) çalışır;
+- Tüm parçalar iki motorda (varsayılan Bibo motoru ve referans VM) çalışır;
   `tests/test_v08.py`, `tests/test_v09.py`, `tests/test_v12.py` ve
   `tests/test_hardening.py` bunları dener.
 - `docs/website/site.bibo` ve `docs/website/templates/` klasöründeki şablonlar statik

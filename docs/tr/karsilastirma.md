@@ -6,11 +6,7 @@ bölüm var: ölçülen hız ve günlük kullanım kolaylığı. Ayrıntılı ko
 [`comparisons/`](../comparisons/) klasörüne, ham ölçümler için
 [`tools/benchmarks/README.md`](../../tools/benchmarks/README.md) dosyasına bakabilirsin.
 
-Bibo, Python'un yerini almak için yazılmadı. Python çok daha geniş bir
-ekosisteme sahip, başka programlarda sıklıkla daha hızlı ve büyük programlar için daha uygun. Bibo öğrenmek, küçük
-script'ler yazmak ve okunabilir web uygulamaları yapmak için sıfırdan
-geliştirilen küçük bir dil. Aşağıdaki karşılaştırma iki tarafın da
-eksiklerini saklamıyor.
+Bibo kendi söz dizimi, derleyicisi, sanal makinesi ve standart kütüphanesi olan bir programlama dilidir. Örnekler her dil için ayrı kaynak dosyaları kullanır. Ölçümler bu programlar ve belirtilen çalışma ortamı için geçerlidir.
 
 ## 1. Hız · v2.12.1
 
@@ -31,7 +27,9 @@ Windows x64, Python 3.11.6, 2 Ocak 2027. Üç sürümde aynı betikler ayrı sü
 
 [12 tekrarlı sıralı VM karşılaştırmasında](https://github.com/axdeshwid/bibo/blob/v2.12.1/tools/benchmarks/results/v2.12.1-vm-paired.json) iki ısınmadan sonra açılış 112,07’den 60,94 ms’ye, döngüler 928,87’den 865,44 ms’ye ve 933,61’den 895,37 ms’ye indi.
 
-| Program | 2.12.0 Python | 2.12.1 Python | 2.12.0 VM | 2.12.1 VM | CPython |
+Bibo sütunları varsayılan motoru, Bibo VM sütunları sanal makineyi gösterir. İkisi de `.bibo` dosyalarını çalıştırır. Python sütunu aynı işi yapan `.py` dosyalarının CPython ile ölçülen sürelerini gösterir.
+
+| Program | Bibo v2.12.0 | Bibo v2.12.1 | Bibo VM v2.12.0 | Bibo VM v2.12.1 | Python 3.11 |
 |---|---:|---:|---:|---:|---:|
 | fib(25) | 0,100 | 0,097 | 0,471 | 0,387 | 0,077 |
 | loop 200000 | 0,079 | 0,085 | 0,975 | 1,127 | 0,102 |
@@ -43,7 +41,7 @@ Windows x64, Python 3.11.6, 2 Ocak 2027. Üç sürümde aynı betikler ayrı sü
 | startup | 0,063 | 0,061 | 0,141 | 0,067 | 0,064 |
 | startup (python -m) | 0,102 | 0,097 | 0,202 | 0,098 | 0,068 |
 
-Python motorunda kütüphane işlemleri, bir ısınma ve yedi ölçüm. Yerel yönlendirmeye ağ süresi dahil değil. Bu seride arayüz ve matris süreleri %7,1 ve %1,8 uzadı.
+Bibo’nun varsayılan motorunda kütüphane işlemleri, bir ısınma ve yedi ölçüm. Yerel yönlendirmeye ağ süresi dahil değil. Bu seride arayüz ve matris süreleri %7,1 ve %1,8 uzadı.
 
 | İşlem | 2.12.0 (ms) | 2.12.1 (ms) |
 |---|---:|---:|
@@ -94,25 +92,9 @@ Diğer günlük kolaylıklar:
 | Tanımsız isim önerisi | `Did you mean 'total'?`, satır, sütun ve `^` | İyi traceback; öneri sürüme göre değişir |
 | Varsayılan güvenli şablon | `web.render` her `{{ deger }}` değerini kaçırır | `html.escape` ya da şablon motoru |
 
-Bibo her konuda daha kolay değil. Python'un sınıfları, devasa kütüphane
-ekosistemi, daha iyi araçları var ve mutlak hızda daha hızlı. Bunlara
-ihtiyacın olduğunda Python kullan. Küçük, okunabilir ve tüm uygulamasını
-inceleyebileceğin bir dil ile web araçları kutudan çıksın istiyorsan Bibo'ya
-bakabilirsin.
+## Dil seçimi
 
-## Python'un hâlâ daha iyi olduğu yerler
-
-- **Kütüphaneler ve ekosistem:** Python'da neredeyse her iş için paket var.
-  Bibo'da on standart kütüphane modülü var.
-- **Hız:** v1.0 testlerinde launcher ile Bibo'nun hızlı arka ucu CPython
-  süresinin 0,8-1,1 katında çalışıyor; ancak CPython başka programlarda sıklıkla
-  daha hızlı ve optimize çalıştırıcılara sahip.
-- **Büyük programlar:** Sınıflar, tip ipuçları, paketleme, async ve olgun
-  hata ayıklayıcılar Python'u büyük kod tabanlarında daha güçlü yapar. Bibo
-  küçük programlar ve öğrenme içindir.
-- **Üçüncü taraf web çerçeveleri:** Flask, FastAPI ve Django Bibo'nun
-  `web` modülünden çok daha yetenekli. Bibo'nun sunucusu küçük bir yerel
-  geliştirme sunucusudur, üretim sunucusu değildir.
+Bibo ile birlikte web araçları, şablonlar ve SQLite gelir. [Web rehberi](web.md) yerel geliştirmeyi, işçi süreçlerini ve WSGI kullanımını anlatır. Python daha geniş bir web çatısı, eşzamansız programlama kütüphanesi ve tip denetleyicisi seçeneği sunar. Karar verirken projenin ihtiyaç duyduğu araçları ve iş yüklerini karşılaştır.
 
 ## Ayrıntılı sayfalar
 

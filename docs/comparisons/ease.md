@@ -191,20 +191,15 @@ a mistake when a number was not supposed to become text. Python's explicit
 syntax also means `7 // 2` is a comment, not division; that is why Bibo uses
 `math.idiv(7, 2)`.
 
-## 4. Honest limits
+## 4. What the example measures
 
-- **Speed:** through the v1.0 launcher Bibo's fast backend runs the benchmark
-  programs in 0.8x to 1.1x of CPython's time, and launcher startup is 0.055 s
-  against 0.057 s; CPython is still often faster on other programs. See
-  [`../comparisons.md`](../comparisons.md).
-- **Ecosystem:** Python has thousands of libraries; Bibo has ten standard
-  library modules.
-- **Language size:** Python has classes, generators, decorators, type hints,
-  async, packages and much more. Bibo deliberately keeps the language small
-  so it can be read and learned from start to finish.
-- **Web server:** Bibo's `web` module is a local development server built on
-  Python's `http.server`. For production websites, use a real web framework
-  and a production server.
+The line counts cover the same routes, templates and responses. They do not
+predict throughput or the size of a larger application. The [performance
+report](../comparisons.md) compares Bibo, Bibo VM and Python separately.
+
+Bibo includes routing, templates and SQLite in its standard library. Its
+[web toolkit](../web.md) supports local development, workers and WSGI.
+Python has a broader selection of third-party libraries and frameworks.
 
 ## 5. Run the comparisons yourself
 

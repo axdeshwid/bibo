@@ -778,7 +778,7 @@ Kaynak: [`examples/word_stats.bibo`](../../examples/word_stats.bibo)
 # Count the words in a sentence and find the longest one.
 import text
 
-sentence = "Bibo is a small language for learning to code"
+sentence = "Bibo has a compiler and its own virtual machine"
 words = text.words(sentence)
 
 longest = ""
@@ -798,11 +798,11 @@ print("Upper: " + text.upper(sentence))
 Çıktı:
 
 ```text
-Sentence: Bibo is a small language for learning to code
+Sentence: Bibo has a compiler and its own virtual machine
 Words: 9
-Longest word: language (8 letters)
-Reversed: edoc ot gninrael rof egaugnal llams a si obiB
-Upper: BIBO IS A SMALL LANGUAGE FOR LEARNING TO CODE
+Longest word: compiler (8 letters)
+Reversed: enihcam lautriv nwo sti dna relipmoc a sah obiB
+Upper: BIBO HAS A COMPILER AND ITS OWN VIRTUAL MACHINE
 ```
 
 

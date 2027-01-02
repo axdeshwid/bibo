@@ -4,7 +4,7 @@ Status: planning document, 28 December 2026. Target releases: v2.3.0 to v2.9.0. 
 
 ## 1. Purpose
 
-Bibo v2.2.0 is a small, dependency-free language for learning, small scripts, helper tools and small web applications. Its documentation currently lists desktop GUI, mobile applications, 2D/3D games, audio/video processing, heavy machine learning, drivers/system programming and high-traffic production web servers as things Bibo "is not for". That wording describes today's missing capabilities, not a permanent limit of the language.
+Bibo v2.2.0 supports scripting, command-line tools and web applications. Its documentation currently lists desktop GUI, mobile applications, 2D/3D games, audio/video processing, heavy machine learning, drivers/system programming and high-traffic production web servers as things Bibo "is not for". That wording describes today's missing capabilities, not a permanent limit of the language.
 
 This roadmap turns those limits into engineering work with a concrete architecture, release sequence, acceptance criteria and tests. After v2.9.0, a Bibo programmer must be able to build and run:
 
@@ -19,7 +19,7 @@ This roadmap turns those limits into engineering work with a concrete architectu
 ## 2. Principles
 
 1. **Zero mandatory dependencies.** The core interpreter and the built-in modules still run on Python 3.10+ with only the standard library. Optional packages (PySide6, Kivy, pygame, NumPy, PyTorch, FFmpeg, Gunicorn, Waitress, and so on) are never required to run Bibo itself.
-2. **Both engines stay in parity.** Every new builtin or module works on the fast Python backend and on the reference VM, with identical results and error messages. Tests run the same source on both engines.
+2. **Both engines stay in parity.** Every new builtin or module works on the default Bibo engine and on the reference VM, with identical results and error messages. Tests run the same source on both engines.
 3. **Explicit opt-in for native power.** Importing `py`, `process`, `native` or `net` is visible in the source. Code that can read files, start processes, open sockets or call native libraries says so at the top of the file.
 4. **Honest claims.** "Possible" means there is an API, documentation, a runnable example and a test. "Production" means measured concurrency, timeouts, limits, TLS and graceful shutdown. External toolchains and accounts (Android SDK, app stores, kernel build tools, PyPI) are named as prerequisites, not hidden.
 5. **Semantic versioning.** Each minor release v2.3 to v2.9 is backward compatible. Breaking cleanups wait for v3.0.0, which is not touched in this plan.
@@ -28,7 +28,7 @@ This roadmap turns those limits into engineering work with a concrete architectu
 
 ## 3. Current state (v2.2.0)
 
-- Runtime: lexer, parser, bytecode compiler, reference stack VM and fast Python backend in about 13,600 lines of Python with no third-party imports.
+- Runtime: lexer, parser, bytecode compiler, reference stack VM and default Bibo engine in about 13,600 lines of Python with no third-party imports.
 - Standard library: ten modules written in Bibo (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`) plus lazy Python helpers for the low-level parts.
 - Web: route maps, templates, sessions, cookies, CSRF helpers, password hashing, uploads, static files, SQLite and an HTTP client. The server is plain HTTP and serializes handler calls even in threaded mode.
 - Tooling: `bibo run`, `bibo serve`, `bibo test`, `bibo fmt`, `bibo lint`, `bibo lsp`, VS Code extension 0.8.0, browser playground, Windows installer, wheel and sdist.

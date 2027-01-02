@@ -15,7 +15,7 @@ built with `python tools/build_installer.py`). Run
 v0.12.0 hardens the Bibo web toolkit without adding a framework. Request
 bodies and uploads can be capped, session forms get CSRF protection, templates
 gain a `for-else` branch for empty loops, and two password helpers join the
-`web` module. Every helper works the same on the fast Python backend and the
+`web` module. Every helper works the same on the default Bibo engine and the
 reference VM, with the same errors and responses.
 
 ### Added

@@ -28,7 +28,7 @@ from bibo import __version__  # noqa: E402
 
 NAME = "bibo-lang"
 DIST_NAME = "bibo_lang"
-SUMMARY = "Bibo - a small, beginner-friendly programming language written from scratch in Python"
+SUMMARY = "Bibo programming language with its own compiler, virtual machine and standard library"
 ZIP_DATE = (2026, 1, 1, 0, 0, 0)
 
 

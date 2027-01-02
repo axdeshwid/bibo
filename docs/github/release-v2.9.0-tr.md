@@ -1,7 +1,6 @@
 # Bibo 2.9.0 sürüm notları
 
-Bibo, Python ile sıfırdan yazılmış, bağımlılığı olmayan küçük ve öğrenmesi
-kolay bir programlama dilidir. 2.9.0, v2.3.0 - v2.9.0 platform kilometre
+Bibo kendi söz dizimi, derleyicisi, sanal makinesi ve standart kütüphanesi olan bir programlama dilidir. Çalışma ortamı Python gerektirir. 2.9.0, v2.3.0 - v2.9.0 platform kilometre
 taşlarını tek bir geriye dönük uyumlu minor sürümde toplar. Bibo'nun daha önce
 uygun olmadığı söylenen alanları belgelenmiş ve test edilmiş iş akışlarına
 çevirir: masaüstü GUI, mobil paketleme, 2D/3D oyunlar, ses/video, küçük makine

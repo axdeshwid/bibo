@@ -33,8 +33,7 @@ Hazırlananlar:
 - [x] MIT lisanslı temsili örnekler: [`linguist/samples/`](../linguist/samples).
 - [x] Doldurulmuş pull request gövdesi:
   [`linguist/pr-body.md`](../linguist/pr-body.md).
-- [x] Repo konularında `bibo` var ve About açıklaması "Bibo is a small
-  programming language..." ile başlıyor.
+- [x] Repo konularında `bibo` var ve About açıklaması "Bibo is a programming language..." ile başlıyor.
 - [x] README rozeti Bibo sürümünü gösteriyor; `.bibo` dosyaları yanlış bir dile
   etiketlenmedi.
 

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "bibo-lang"
 version = "2.12.1"
-description = "Bibo - a small, beginner-friendly programming language written from scratch in Python"
+description = "Bibo programming language with its own compiler, virtual machine and standard library"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }

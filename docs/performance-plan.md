@@ -48,7 +48,7 @@ Goal: make Bibo fast enough that users do not pay a visible "Bibo tax" for the
 language's simplicity, in every path a user touches:
 
 1. process startup (launcher and `python -m`),
-2. the fast Python backend on compute-heavy programs,
+2. the default Bibo engine on compute-heavy programs,
 3. the reference VM on compute-heavy programs,
 4. runtime services: templates, SQLite, the local HTTP server and memory use,
 5. developer tooling that measures and guards speed.
@@ -240,7 +240,7 @@ Evidence: `pathlib` import chain costs ~42 to 47 ms; launcher startup 0.099 s vs
   checked in the performance slice tests, not as a brittle CI timing cap on
   shared runners.
 
-### P1. Fast Python backend compute
+### P1. Default Bibo engine performance
 
 Evidence: in-process compute is near v1.0 numbers; remaining slow rows are
 memory list (`append` goes through the generic builtin call path 100,000

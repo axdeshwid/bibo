@@ -1,6 +1,6 @@
 # Getting started with Bibo
 
-Bibo is a small programming language written from scratch in Python. This guide gets you from zero to a running program. For the full language reference see [`language.md`](language.md); the Turkish edition of this guide is [`tr/getting-started.md`](tr/getting-started.md).
+Bibo is a programming language with its own syntax, compiler, virtual machine and standard library. This guide gets you from zero to a running program. For the full language reference see [`language.md`](language.md); the Turkish edition of this guide is [`tr/getting-started.md`](tr/getting-started.md).
 
 ## 1. Install
 

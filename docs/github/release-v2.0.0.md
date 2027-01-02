@@ -12,8 +12,7 @@ built with `python tools/build_installer.py`). Run
 
 ## Bibo 2.0.0
 
-Bibo is a small, beginner-friendly programming language written from scratch in
-Python with no dependencies. v2.0.0 is a major hardening release: it adds no
+Bibo is a programming language with its own syntax, compiler, virtual machine and standard library. The runtime uses Python’s standard library. v2.0.0 is a major hardening release: it adds no
 new syntax, and makes the web toolkit, the Windows installer, the test pipeline
 and the website safer and more predictable.
 

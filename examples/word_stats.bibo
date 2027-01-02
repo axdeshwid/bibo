@@ -1,7 +1,7 @@
 # Count the words in a sentence and find the longest one.
 import text
 
-sentence = "Bibo is a small language for learning to code"
+sentence = "Bibo has a compiler and its own virtual machine"
 words = text.words(sentence)
 
 longest = ""

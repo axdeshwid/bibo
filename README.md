@@ -5,13 +5,13 @@
 
 **English** | [Türkçe](README.tr.md)
 
+Bibo is a programming language with its own syntax, compiler, virtual machine and standard library. Write a `.bibo` file and run it with the default Bibo engine or Bibo VM. Both follow the same language rules.
+
 > New to Bibo and speak Turkish? [`docs/tr/getting-started.md`](docs/tr/getting-started.md) is a step-by-step beginner guide (in Turkish), with a ready-to-edit `first_program.bibo` and a double-clickable `bibo.cmd` launcher.
 
 **Website: [axdeshwid.github.io/bibo](https://axdeshwid.github.io/bibo/)** shows every web release with a live browser preview and its source code, the full release timeline, speed and ease comparisons and a short language tour. The site has a **[Bibo Blog](https://axdeshwid.github.io/bibo/blog/)** for release posts and uses Bibo's own teal and mint design with a Light/Dark/System theme switch. The website is built by Bibo itself: [`docs/website/site.bibo`](docs/website/site.bibo) and the templates in [`docs/website/templates/`](docs/website/templates/) produce it on every push to `main`. It is bilingual: English at the root and Turkish under `tr/`, with a language switch on every page.
 
-Bibo is a small programming language written from scratch in Python. I started it to learn how programming languages work, and I am growing it in public one version at a time.
-
-The implementation is about 30,500 lines of Python 3.10+ with no dependencies: a lexer, a parser, a bytecode compiler, a reference stack VM, a fast Python backend, `web` and `sqlite` standard library engines, a template engine, a language server, a formatter, a REPL, an offline manual and Python API docs browser, a Visual Studio Code-inspired Tkinter IDE and a module loader. The standard library has ten core modules written in Bibo (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`) plus `py` for Python interoperability ([docs/python-interop.md](docs/python-interop.md)), `process` for external programs and `net` for sockets and TLS ([docs/process-net.md](docs/process-net.md)), `native` for calling C libraries ([docs/native-ffi.md](docs/native-ffi.md)), `gui`, `media` and `game` for desktop widgets, audio/video and game math ([docs/gui-media-game.md](docs/gui-media-game.md)), and `numeric` for arrays, linear algebra and small ML helpers ([docs/numeric-ml.md](docs/numeric-ml.md)). The test suite has 1300 tests. Runtime benchmarks cover memory, web, templates and SQLite with a noise-robust performance gate in CI. The VS Code extension in `tools/vscode/` has its own 16 Node.js checks, 4 fake-host activation checks and a real VS Code Extension Host test.
+Bibo’s runtime requires Python 3.10+ and uses the Python standard library. The default engine generates Python code for CPython. Bibo VM executes Bibo bytecode. The distribution includes `web` and `sqlite` standard library engines, a template engine, a language server, a formatter, a REPL, an offline manual and Python API docs browser, a Visual Studio Code-inspired Tkinter IDE and a module loader. The standard library has ten core modules written in Bibo (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`) plus `py` for Python interoperability ([docs/python-interop.md](docs/python-interop.md)), `process` for external programs and `net` for sockets and TLS ([docs/process-net.md](docs/process-net.md)), `native` for calling C libraries ([docs/native-ffi.md](docs/native-ffi.md)), `gui`, `media` and `game` for desktop widgets, audio/video and game math ([docs/gui-media-game.md](docs/gui-media-game.md)), and `numeric` for arrays, linear algebra and small ML helpers ([docs/numeric-ml.md](docs/numeric-ml.md)). The test suite has 1300 tests. Runtime benchmarks cover memory, web, templates and SQLite with a noise-robust performance gate in CI. The VS Code extension in `tools/vscode/` has its own 16 Node.js checks, 4 fake-host activation checks and a real VS Code Extension Host test.
 
 **Bibo v2.12.1** The default engine no longer loads the full scope analysis and an unused Python feature module at startup. The VM delays path handling until needed. Eligible integer loops use a lazy range. Existing scripts need no changes. [Windows Setup](https://github.com/axdeshwid/bibo/releases/latest/download/BiboSetup.exe) · [Release notes](docs/github/release-v2.12.1.md)
 
@@ -49,10 +49,10 @@ The sample notebook uses templates, static files, SQLite, sessions and a JSON AP
 
 ## About this project
 
-I am building Bibo to learn how languages are made, so the code is kept small enough to read from start to finish. A few choices follow from that goal:
+Bibo programs use the same language tools as the standard library and this website.
 
-- The implementation is forty small Python files with plain code and no parser generator.
-- The standard library is written in Bibo itself (`bibo/lib/`), so it uses the same engines as your programs and doubles as reading material; only the low-level `web` and `sqlite` helpers use Python's standard library.
+- Bibo parses source files with its own lexer and parser.
+- The [standard library](bibo/lib/) contains Bibo modules you can read and run. They use built-in functions to access system services.
 - Blocks use `{ }` only, so indentation does not matter. A line can continue on the next line after an operator, inside `( )` / `[ ]` or inside a map literal.
 - Bibo is less strict than Python in small ways: any value can be a condition (`0`, `""`, `[]`, `{}` and `null` count as false), `+` joins text with numbers, and `*` repeats text and lists.
 - Errors show the file, line, column, the source line and the exact character. When the error is inside an imported module, the file shown is that module.
@@ -153,7 +153,7 @@ Run `bibo ide`, select **New Project** and press F5 to run the starter. Set a br
 - **SQLite standard library module:** `sqlite.open`, `sqlite.execute`, `sqlite.query`, `sqlite.last_id` and `sqlite.close` wrap Python's built-in `sqlite3` with safe `?` parameters and Bibo-friendly errors
 - **Bibo Notes example website:** [`examples/web/notes_site.bibo`](examples/web/notes_site.bibo) with templates, static CSS/JS, SQLite storage, sessions, flash messages, search, edit/delete, a JSON API and a custom 404 page. Run `bibo serve examples/web/notes_site.bibo 8080`
 - **Still simple and dependency-free:** routes remain a Bibo map and handlers remain ordinary functions. `web.app({...})`, `web.input`, `web.html`, `web.text`, `web.json`, `web.redirect`, `web.handle`, `web.serve`, `web.get`, `web.post` and `web.fetch` all keep working
-- **Both engines:** every new web feature and the SQLite module are tested on the fast Python backend and the reference VM in `tests/test_v08.py` and `tests/test_v09.py`. The suite now has 648 tests, including `tests/test_website.py` for the project website, `tests/test_v10.py` for helpers, commands and fast-backend optimizations, `tests/test_v11.py` for the language pack and `tests/test_v12.py` for the web hardening helpers
+- **Both engines:** every new web feature and the SQLite module are tested on the default Bibo engine and the reference VM in `tests/test_v08.py` and `tests/test_v09.py`. The suite now has 648 tests, including `tests/test_website.py` for the project website, `tests/test_v10.py` for helpers, commands and fast-backend optimizations, `tests/test_v11.py` for the language pack and `tests/test_v12.py` for the web hardening helpers
 - **Guides:** [`docs/web.md`](docs/web.md) in English and [`docs/tr/web.md`](docs/tr/web.md) in Turkish cover every feature with examples
 - **Comparison hub:** [`docs/comparisons.md`](docs/comparisons.md), [`docs/comparisons/ease.md`](docs/comparisons/ease.md) and runnable [`docs/comparisons/bibo/hello_web.bibo`](docs/comparisons/bibo/hello_web.bibo) vs [`docs/comparisons/python/hello_web.py`](docs/comparisons/python/hello_web.py) stay near the top of this README
 - **Bibo-built project website:** [axdeshwid.github.io/bibo](https://axdeshwid.github.io/bibo/) is generated by Bibo itself: [`docs/website/site.bibo`](docs/website/site.bibo) reads the changelog, benchmarks, comparisons and examples, fills the templates in [`docs/website/templates/`](docs/website/templates/) and writes the static site; `.github/workflows/pages.yml` deploys it. English pages live at the root and a full Turkish edition lives under `tr/`, with a language switch on every page. Future web releases are added to `showcase_entries()` (and `showcase_translations()` for Turkish) in `docs/website/site.bibo`; see [`docs/website.md`](docs/website.md)
@@ -357,7 +357,9 @@ All eight medians fell against 2.12.0. Compared with 2.11.0, map operations took
 
 A [12-run alternating VM check](https://github.com/axdeshwid/bibo/blob/v2.12.1/tools/benchmarks/results/v2.12.1-vm-paired.json) after two warm-ups showed shorter startup (112.07 to 60.94 ms) and shorter loops (928.87 to 865.44 ms and 933.61 to 895.37 ms).
 
-| Program | 2.12.0 Python | 2.12.1 Python | 2.12.0 VM | 2.12.1 VM | CPython |
+Bibo columns use the default engine. Bibo VM columns use the virtual machine. Both run `.bibo` files. The Python column measures equivalent `.py` files run with CPython.
+
+| Program | Bibo v2.12.0 | Bibo v2.12.1 | Bibo VM v2.12.0 | Bibo VM v2.12.1 | Python 3.11 |
 |---|---:|---:|---:|---:|---:|
 | fib(25) | 0.100 | 0.097 | 0.471 | 0.387 | 0.077 |
 | loop 200000 | 0.079 | 0.085 | 0.975 | 1.127 | 0.102 |
@@ -369,7 +371,7 @@ A [12-run alternating VM check](https://github.com/axdeshwid/bibo/blob/v2.12.1/t
 | startup | 0.063 | 0.061 | 0.141 | 0.067 | 0.064 |
 | startup (python -m) | 0.102 | 0.097 | 0.202 | 0.098 | 0.068 |
 
-Library operations in the Python engine, one warm-up and seven measured runs. No network for local dispatch. GUI and matrix times rose by 7.1% and 1.8% in this series.
+Library operations on Bibo’s default engine, one warm-up and seven measured runs. No network for local dispatch. GUI and matrix times rose by 7.1% and 1.8% in this series.
 
 | Operation | 2.12.0 (ms) | 2.12.1 (ms) |
 |---|---:|---:|
@@ -424,6 +426,8 @@ Bibo/
 ```
 
 ## How Bibo works
+
+The runtime implementation in `bibo/*.py` spans 40 Python files and about 30,500 lines of Python. The standard library in `bibo/lib` contains 18 modules written in Bibo.
 
 Source code passes through these stages:
 
@@ -511,7 +515,7 @@ See the [v2.12.0 to v3.0.0 language roadmap](docs/language-roadmap.md) for the c
 | **v0.5.1** | VS Code extension (syntax highlighting, Run button, REPL command); the Windows installer sets it up automatically | Done |
 | **v0.5.2** | VS Code extension 0.2.0: Code Runner support and a download hint when Bibo is missing | Done |
 | **v0.6.0** | Maps, slicing, `+=` / `in` / `**`, chained comparisons, `try` / `catch` with call-site traces, default parameters, unpacking, f-strings, triple-quoted strings, lazy `range` loops, `files`, `args`, `exit`, `is_number`, more list and string helpers, VS Code extension 0.3.0 | Done |
-| **v0.7.0** | Performance: fast Python backend (default), optimized reference VM, `--vm` fallback, `--emit-python`, faster startup, parity tests and fuzzing, new benchmark harness | Done |
+| **v0.7.0** | Performance: default Bibo engine, optimized reference VM, `--vm` fallback, `--emit-python`, faster startup, parity tests and fuzzing, new benchmark harness | Done |
 | **v0.8.0** | Web programming: built-in `web` module, route maps, safe HTML templates, local server and HTTP client, web examples, comparison hub (speed and ease) | Done |
 | **v0.9.0** | Full web toolkit: template inheritance/loops/filters, static files, cookies, signed sessions and flash, middleware, custom errors, uploads, route groups/wildcards, logging, SQLite module and the complete Bibo Notes example website | Done |
 | **v0.10.0** | Bibo-built website with a `bibo-website` showcase entry, `bibo run` / `serve` / `test` commands, files and JSON helpers, faster backend (1.3x-1.7x of CPython), release check tool and refreshed examples docs | Done |

@@ -108,7 +108,7 @@
             return loading;
         }
         runButton.disabled = true;
-        setStatus(root.dataset.loading || "Loading Python...");
+        setStatus(root.dataset.loading || "Loading Bibo...");
         loading = new Promise(function (resolve, reject) {
             var script = document.createElement("script");
             script.src = PYODIDE_BASE + "pyodide.js";
@@ -150,8 +150,8 @@
             runButton.textContent = tr ? "Yeniden dene" : "Retry";
             setStatus(tr ? "Yüklenemedi" : "Load failed");
             output.textContent = tr
-                ? "Python veya Bibo kaynakları yüklenemedi. Bağlantını kontrol edip yeniden dene."
-                : "Could not load Python or Bibo. Check your connection and retry.";
+                ? "Bibo çalışma ortamı yüklenemedi. Bağlantını kontrol edip yeniden dene."
+                : "Could not load the Bibo runtime. Check your connection and retry.";
         });
         return loading;
     }

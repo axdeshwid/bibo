@@ -4,7 +4,7 @@ Durum: planlama belgesi, 28 Aralık 2026. Hedef sürümler: v2.3.0 - v2.9.0. v3.
 
 ## 1. Amaç
 
-Bibo v2.2.0; öğrenme, küçük betikler, yardımcı araçlar ve küçük web uygulamaları için bağımlılıksız küçük bir dildir. Dokümantasyonu şu an masaüstü GUI, mobil uygulamalar, 2D/3D oyunlar, ses/video işleme, ağır makine öğrenmesi, sürücü/sistem programlama ve yüksek trafikli üretim web sunucularını "Bibo'nun alanı değil" diye anlatıyor. Bu ifade bugünkü eksik yetenekleri tarif ediyor; dilin kalıcı sınırı değil.
+Bibo v2.2.0 betikleri, komut satırı araçlarını ve web uygulamalarını destekler. Dokümantasyonu şu an masaüstü GUI, mobil uygulamalar, 2D/3D oyunlar, ses/video işleme, ağır makine öğrenmesi, sürücü/sistem programlama ve yüksek trafikli üretim web sunucularını "Bibo'nun alanı değil" diye anlatıyor. Bu ifade bugünkü eksik yetenekleri tarif ediyor; dilin kalıcı sınırı değil.
 
 Bu yol haritası bu sınırları somut mimari, sürüm sırası, kabul kriterleri ve testlerle mühendislik işine çeviriyor. v2.9.0 sonrasında bir Bibo programcısı şunları yapıp çalıştırabilmelidir:
 
@@ -19,7 +19,7 @@ Bu yol haritası bu sınırları somut mimari, sürüm sırası, kabul kriterler
 ## 2. İlkeler
 
 1. **Zorunlu bağımlılık yok.** Çekirdek yorumlayıcı ve dahili modüller hâlâ yalnızca standart kütüphaneyle Python 3.10+ üzerinde çalışır. İsteğe bağlı paketler (PySide6, Kivy, pygame, NumPy, PyTorch, FFmpeg, Gunicorn, Waitress vb.) Bibo'yu çalıştırmak için hiçbir zaman zorunlu olmaz.
-2. **İki motor eşit kalır.** Her yeni hazır fonksiyon veya modül hem hızlı Python arka ucunda hem referans VM'de aynı sonucu ve hata mesajını verir. Testler aynı kaynağı iki motorda çalıştırır.
+2. **İki motor eşit kalır.** Her yeni hazır fonksiyon veya modül hem varsayılan Bibo motorunda hem referans VM'de aynı sonucu ve hata mesajını verir. Testler aynı kaynağı iki motorda çalıştırır.
 3. **Yerel güç açık rızayla gelir.** `py`, `process`, `native` veya `net` importu kaynakta görünür. Dosya okuyabilen, süreç başlatabilen, soket açabilen veya yerel kütüphane çağırabilen kod bunu dosyanın başında söyler.
 4. **Dürüst iddialar.** "Mümkün" demek için API, dokümantasyon, çalıştırılabilir örnek ve test gerekir. "Üretim" demek için ölçülmüş eşzamanlılık, zaman aşımları, limitler, TLS ve düzgün kapanma gerekir. Harici araç zincirleri ve hesaplar (Android SDK, uygulama mağazaları, çekirdek derleme araçları, PyPI) ön koşul olarak açıkça yazılır.
 5. **Anlamsal sürümleme.** v2.3 - v2.9 arası her minor sürüm geriye uyumludur. Kırıcı temizlikler v3.0.0'ı bekler; bu planda v3.0.0'a dokunulmaz.
@@ -28,7 +28,7 @@ Bu yol haritası bu sınırları somut mimari, sürüm sırası, kabul kriterler
 
 ## 3. Mevcut durum (v2.2.0)
 
-- Çalışma zamanı: lexer, parser, bytecode derleyici, referans yığın VM ve hızlı Python arka ucu; üçüncü taraf importu olmayan yaklaşık 13.600 satır Python.
+- Çalışma zamanı: lexer, parser, bytecode derleyici, referans yığın VM ve varsayılan Bibo motoru; üçüncü taraf importu olmayan yaklaşık 13.600 satır Python.
 - Standart kütüphane: Bibo ile yazılmış on modül (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`) ve düşük seviyeli parçalar için tembel yüklenen Python yardımcıları.
 - Web: rota map'leri, şablonlar, oturumlar, çerezler, CSRF yardımcıları, parola hash'i, dosya yükleme, statik dosyalar, SQLite ve HTTP istemcisi. Sunucu düz HTTP'dir ve thread'li modda bile işleyici çağrılarını sıraya sokar.
 - Araçlar: `bibo run`, `bibo serve`, `bibo test`, `bibo fmt`, `bibo lint`, `bibo lsp`, VS Code eklentisi 0.8.0, tarayıcı playground'u, Windows kurulumu, wheel ve sdist.

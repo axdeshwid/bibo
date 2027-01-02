@@ -7,10 +7,7 @@ For full side-by-side code and runnable programs, see
 [`docs/comparisons/ease.md`](comparisons/ease.md) and the
 [`docs/comparisons/`](comparisons/) folder.
 
-Bibo is not trying to replace Python. Python has a huge ecosystem and is often
-faster on other programs, and is better for large programs. Bibo is a small language built from scratch
-for learning, small scripts and readable web apps. The comparisons below are
-honest about both sides.
+Bibo is a programming language with its own syntax, compiler, virtual machine and standard library. The examples below use separate source files in each language. Results apply to these programs and the stated environment.
 
 ## 1. Speed · v2.12.1
 
@@ -31,7 +28,9 @@ All eight medians fell against 2.12.0. Compared with 2.11.0, map operations took
 
 A [12-run alternating VM check](https://github.com/axdeshwid/bibo/blob/v2.12.1/tools/benchmarks/results/v2.12.1-vm-paired.json) after two warm-ups showed shorter startup (112.07 to 60.94 ms) and shorter loops (928.87 to 865.44 ms and 933.61 to 895.37 ms).
 
-| Program | 2.12.0 Python | 2.12.1 Python | 2.12.0 VM | 2.12.1 VM | CPython |
+Bibo columns use the default engine. Bibo VM columns use the virtual machine. Both run `.bibo` files. The Python column measures equivalent `.py` files run with CPython.
+
+| Program | Bibo v2.12.0 | Bibo v2.12.1 | Bibo VM v2.12.0 | Bibo VM v2.12.1 | Python 3.11 |
 |---|---:|---:|---:|---:|---:|
 | fib(25) | 0.100 | 0.097 | 0.471 | 0.387 | 0.077 |
 | loop 200000 | 0.079 | 0.085 | 0.975 | 1.127 | 0.102 |
@@ -43,7 +42,7 @@ A [12-run alternating VM check](https://github.com/axdeshwid/bibo/blob/v2.12.1/t
 | startup | 0.063 | 0.061 | 0.141 | 0.067 | 0.064 |
 | startup (python -m) | 0.102 | 0.097 | 0.202 | 0.098 | 0.068 |
 
-Library operations in the Python engine, one warm-up and seven measured runs. No network for local dispatch. GUI and matrix times rose by 7.1% and 1.8% in this series.
+Library operations on Bibo’s default engine, one warm-up and seven measured runs. No network for local dispatch. GUI and matrix times rose by 7.1% and 1.8% in this series.
 
 | Operation | 2.12.0 (ms) | 2.12.1 (ms) |
 |---|---:|---:|
@@ -95,24 +94,9 @@ Other everyday conveniences:
 | Friendly unknown-name hint | `Did you mean 'total'?` with line, column and `^` | Good traceback; hints vary by version |
 | Safe template by default | `web.render` escapes every `{{ value }}` | Use `html.escape` or a template engine |
 
-Bibo is not easier at everything. Python has classes, a huge library
-ecosystem, better tooling and is faster in absolute terms. Use Python when
-you need those. Use Bibo when you want a small, readable language whose whole
-implementation you can study and whose web tools are built in.
+## Choosing a language
 
-## Where Python is still better
-
-- **Libraries and ecosystem:** Python has packages for almost everything.
-  Bibo has ten standard library modules.
-- **Speed:** on the v1.0 benchmarks through the launcher, Bibo's fast backend
-  runs in 0.8 to 1.1 times CPython's time, but CPython is still often faster
-  on other programs and has optimized runtime implementations.
-- **Big programs:** classes, type hints, packaging, async and mature debuggers
-  make Python better for large codebases. Bibo is for small programs and
-  learning.
-- **Third-party web frameworks:** Flask, FastAPI and Django are far more
-  capable than Bibo's built-in `web` module. Bibo's server is a small local
-  development server, not a production web server.
+Bibo ships with a web toolkit, templates and SQLite. The [web guide](web.md) covers local development, worker processes and WSGI. Python offers a larger ecosystem of third-party frameworks, asynchronous libraries and type checkers. Compare the tools and workloads your project needs.
 
 ## Detailed pages
 

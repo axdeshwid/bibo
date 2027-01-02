@@ -66,7 +66,7 @@ Wikipedia sayfası insan yazımının işaretleri olarak şunları listeliyor; b
 
 | AI kokan hâli | Daha iyisi |
 |---|---|
-| "Bibo is not just a language — it's a vibrant, meticulously crafted ecosystem that stands as a testament to open source." | "Bibo is a small programming language written in Python. It has 212 tests and runs on Python 3.10+." |
+| "Bibo is not just a language — it's a vibrant, meticulously crafted ecosystem that stands as a testament to open source." | "Bibo is a programming language with its own syntax, compiler, virtual machine and standard library." |
 | "We're thrilled to announce v0.2.0, featuring robust function support and seamless closures!" | "v0.2.0 adds functions (`fn`), `return`, closures and `break`/`continue`." |
 | "This release underscores our commitment to enhancing the developer experience." | "The benchmark table now includes process startup time." |
 | "Additionally, the parser now handles..." | "The parser now handles..." |

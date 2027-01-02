@@ -122,7 +122,7 @@ Usage:
   bibo ide -h                      Show this help
 
 Keyboard shortcuts:
-  F5            Run the active file on the fast Python backend (continues when debugging)
+  F5            Run the active file on the default Bibo engine (continues when debugging)
   Ctrl+F5       Run the active file on the reference VM
   Shift+F5      Stop the running program or debugger
   F6            Check the active file with the linter
@@ -1872,7 +1872,7 @@ class BiboIDE:
         tk.Label(body, text=f"Version {__version__}  ·  Python {platform.python_version()}", bg=COLORS["bg_sidebar"], fg=COLORS["fg_muted"], font=self.ui_small).pack(pady=(2, 8))
         description = tk.Label(
             body,
-            text="A small language you can read, with a focused editor, shell and debugger.",
+            text="Write, run and debug Bibo programs in one workspace.",
             bg=COLORS["bg_sidebar"],
             fg=COLORS["fg"],
             font=self.ui_font,
@@ -4710,7 +4710,7 @@ class BiboIDE:
         if self.debug_process is not None and self.debug_process.poll() is None:
             self.stop_debug()
         self._clear_output()
-        backend = "reference VM" if use_vm else "fast Python backend"
+        backend = "Bibo VM" if use_vm else "default Bibo engine"
         self._append_output(f"> bibo {'--vm' if use_vm else '--python'} {path.name}   ({backend})\n", "header")
         arguments = (["--vm"] if use_vm else ["--python"]) + [str(path)]
         self.run_process = self._spawn(arguments, self.run_queue, path.parent)

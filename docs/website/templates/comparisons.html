@@ -8,29 +8,29 @@
         </div>
         <div class="compare-grid">
             <div class="compare-card"><h3>Bibo v{{ version }}</h3><p class="big-number">{{ tests }} <small>automated tests</small></p><p><a href="#libraries">See GUI, game, web and text results</a></p></div>
-            <div class="compare-card"><h3>Time vs CPython</h3><p class="big-number">{{ best_ratio_s }}–{{ worst_ratio_s }}× <small>CPython 3.11</small></p><p>Lower times are better. The old / new column compares the two Bibo Python runs. Below 1 means a slowdown.</p></div>
+            <div class="compare-card"><h3>Time vs Python</h3><p class="big-number">{{ best_ratio_s }}–{{ worst_ratio_s }}× <small>Python 3.11</small></p><p>Lower times are better. The old / new column compares both versions of Bibo on the default engine. Below 1 means a slowdown.</p></div>
         </div>
         <h2 class="mt-3" id="launch">Three versions, six launch orders</h2>
-        <p>Windows x64, Python 3.11.6, 2 January 2027. Each cell shows the median of 18 fresh launches after two warm-ups. All six orders ran three times. Each process used the Python backend and its output was checked. Negative changes mean less time.</p>
+        <p>Windows x64, Python 3.11.6, 2 January 2027. Each cell shows the median of 18 fresh launches after two warm-ups. All six orders ran three times. Each process used Bibo’s default engine and its output was checked. Negative changes mean less time.</p>
         <div class="table-wrap mt-1">
             <table class="timings">
-                <thead><tr><th>Workload</th><th>2.11.0 (ms)</th><th>2.12.0 (ms)</th><th>{{ version }} (ms)</th><th>Δ / 2.12.0</th></tr></thead>
+                <thead><tr><th>Workload</th><th>Bibo v2.11.0 (ms)</th><th>Bibo v2.12.0 (ms)</th><th>Bibo v{{ version }} (ms)</th><th>Δ / 2.12.0</th></tr></thead>
                 <tbody>
 {% for item in launches %}
-                    <tr><td>{{ item.task }}</td><td data-title="2.11.0 (ms)">{{ item.old }}</td><td data-title="2.12.0 (ms)">{{ item.previous }}</td><td data-title="{{ version }} (ms)"><strong>{{ item.new }}</strong></td><td data-title="Δ / 2.12.0">{% if item.faster %}−{% else %}+{% endif %}{{ item.change }}%</td></tr>
+                    <tr><td>{{ item.task }}</td><td data-title="Bibo v2.11.0 (ms)">{{ item.old }}</td><td data-title="Bibo v2.12.0 (ms)">{{ item.previous }}</td><td data-title="Bibo v{{ version }} (ms)"><strong>{{ item.new }}</strong></td><td data-title="Δ / 2.12.0">{% if item.faster %}−{% else %}+{% endif %}{{ item.change }}%</td></tr>
 {% endfor %}
                 </tbody>
             </table>
         </div>
         <p class="muted mt-1">All eight medians fell against 2.12.0. Against 2.11.0 map operations took 4.40% longer and string building took 0.14% longer. Differences under 1% can reflect noise. <a href="{{ github }}/blob/main/tools/benchmarks/results/v{{ version }}-paired.json">Raw timings</a> · <a href="{{ github }}/blob/main/tools/benchmarks/results/v{{ version }}-imports.json">Import profiles</a></p>
         <h3 class="mt-3">Engine comparison</h3>
-        <p class="muted">Separate series of five fresh processes after one warm-up per case. The shorter run is more sensitive to system load.</p>
+        <p class="muted">Both Bibo versions run the same <code>.bibo</code> files. The default engine generates Python code for CPython. Bibo VM executes Bibo bytecode. The Python column measures separate <code>.py</code> programs on CPython 3.11.6. Medians include startup across five fresh processes after one warm-up. This shorter series is more sensitive to system load.</p>
         <div class="table-wrap mt-1">
             <table class="timings">
-                <thead><tr><th>Benchmark</th><th class="num">v2.12.0 (Python)</th><th class="num">current VM</th><th class="num">v{{ version }} (Python)</th><th class="num">CPython 3.11</th><th class="num">Old / new</th><th class="num">Fast time vs CPython</th></tr></thead>
+                <thead><tr><th>Benchmark</th><th class="num">Bibo v2.12.0</th><th class="num">Bibo v{{ version }}</th><th class="num">Bibo VM v{{ version }}</th><th class="num">Python 3.11</th><th class="num">Old / new</th><th class="num">Bibo / Python</th></tr></thead>
                 <tbody>
 {% for row in rows %}
-                    <tr><td data-title="Benchmark">{{ row.display }}</td><td data-title="v2.12.0 (Python)" class="num">{{ row.baseline_s }} s</td><td data-title="current VM" class="num">{{ row.vm_s }} s</td><td data-title="v{{ version }} (Python)" class="num" style="white-space:nowrap"><span class="duration" aria-hidden="true" style="--ratio:{{ row.bar_width_s }}%"></span><strong>{{ row.fast_s }} s</strong></td><td data-title="CPython 3.11" class="num">{{ row.cpython_s }} s</td><td data-title="Old / new" class="num"><strong>{{ row.speedup_s }}x</strong></td><td data-title="Fast time vs CPython" class="num">{{ row.ratio_s }}x {{ row.ratio_note }}</td></tr>
+                    <tr><td data-title="Benchmark">{{ row.display }}</td><td data-title="Bibo v2.12.0" class="num">{{ row.baseline_s }} s</td><td data-title="Bibo v{{ version }}" class="num" style="white-space:nowrap"><span class="duration" aria-hidden="true" style="--ratio:{{ row.bar_width_s }}%"></span><strong>{{ row.fast_s }} s</strong></td><td data-title="Bibo VM v{{ version }}" class="num">{{ row.vm_s }} s</td><td data-title="Python 3.11" class="num">{{ row.cpython_s }} s</td><td data-title="Old / new" class="num"><strong>{{ row.speedup_s }}x</strong></td><td data-title="Bibo / Python" class="num">{{ row.ratio_s }}x {{ row.ratio_note }}</td></tr>
 {% endfor %}
                 </tbody>
             </table>
@@ -41,17 +41,17 @@
         <p>Median milliseconds across seven timed runs after one warm-up. Each result is checked. In-process routing excludes networking.</p>
         <div class="table-wrap mt-1">
             <table class="timings">
-                <thead><tr><th>Operation</th><th>Workload</th><th>v2.12.0 (ms)</th><th>v{{ version }} (ms)</th><th>Old / new</th></tr></thead>
+                <thead><tr><th>Operation</th><th>Workload</th><th>Bibo v2.12.0 (ms)</th><th>Bibo v{{ version }} (ms)</th><th>Old / new</th></tr></thead>
                 <tbody>
 {% for item in libraries %}
-                    <tr><td data-title="Operation"><code>{{ item.name }}</code></td><td data-title="Workload">{{ item.task }}</td><td data-title="v2.12.0 (ms)">{{ item.before }}</td><td data-title="v{{ version }} (ms)"><strong>{{ item.now }}</strong></td><td data-title="Old / new">{{ item.ratio }}×</td></tr>
+                    <tr><td data-title="Operation"><code>{{ item.name }}</code></td><td data-title="Workload">{{ item.task }}</td><td data-title="Bibo v2.12.0 (ms)">{{ item.before }}</td><td data-title="Bibo v{{ version }} (ms)"><strong>{{ item.now }}</strong></td><td data-title="Old / new">{{ item.ratio }}×</td></tr>
 {% endfor %}
                 </tbody>
             </table>
         </div>
         <p class="mt-1">Local HTTP JSON requests took {{ p95 }} ms at the 95th percentile (20 warm-ups, 200 requests). The list of 100,000 items used {{ rss }} MiB peak process memory (median of three runs).</p>
         <h3 class="mt-2">Raw measurements</h3>
-        <p><a href="{{ github }}/blob/main/tools/benchmarks/results/v2.12.0-python-rerun.json">2.12.0 Python</a> · <a href="{{ github }}/blob/main/tools/benchmarks/results/v2.12.0-vm-rerun.json">2.12.0 VM</a> · <a href="{{ github }}/blob/main/tools/benchmarks/results/v{{ version }}-python.json">{{ version }} Python</a> · <a href="{{ github }}/blob/main/tools/benchmarks/results/v{{ version }}-vm.json">{{ version }} VM</a> · <a href="{{ github }}/blob/main/tools/benchmarks/results/v2.12.0-libraries-rerun.json">2.12.0 lib</a> · <a href="{{ github }}/blob/main/tools/benchmarks/results/v{{ version }}-libraries.json">{{ version }} lib</a> · <a href="{{ github }}/blob/main/tools/benchmarks/results/v{{ version }}-runtime-windows.json">HTTP / SQLite</a></p>
+        <p><a href="{{ github }}/blob/main/tools/benchmarks/results/v2.12.0-python-rerun.json">Bibo v2.12.0</a> · <a href="{{ github }}/blob/main/tools/benchmarks/results/v2.12.0-vm-rerun.json">Bibo VM v2.12.0</a> · <a href="{{ github }}/blob/main/tools/benchmarks/results/v{{ version }}-python.json">Bibo v{{ version }}</a> · <a href="{{ github }}/blob/main/tools/benchmarks/results/v{{ version }}-vm.json">Bibo VM v{{ version }}</a> · <a href="{{ github }}/blob/main/tools/benchmarks/results/v2.12.0-libraries-rerun.json">Bibo v2.12.0 libraries</a> · <a href="{{ github }}/blob/main/tools/benchmarks/results/v{{ version }}-libraries.json">Bibo v{{ version }} libraries</a> · <a href="{{ github }}/blob/main/tools/benchmarks/results/v{{ version }}-runtime-windows.json">HTTP / SQLite</a></p>
     </div>
 </section>
 
@@ -82,7 +82,7 @@
             <a class="button small secondary" href="{{ github }}/blob/main/docs/comparisons/python/hello_web.py" rel="noopener">Python app source</a>
             <a class="button small secondary" href="showcase.html#notes">See the full Bibo Notes site</a>
         </div>
-        <div class="callout mt-3"><div><strong>Where Python is still better</strong><p>Libraries and ecosystem, raw speed, classes and large-program tooling, async, type checkers and production web frameworks. Bibo's web server is a single-threaded local development server, not a production server. The comparison pages say this clearly.</p></div></div>
+        <div class="callout mt-3"><div><strong>Choosing a language and tools</strong><p>Bibo ships with routing, templates and SQLite support. Python offers a wider range of third-party web frameworks and type checkers. These measurements cover only the programs shown here.</p></div></div>
     </div>
 </section>
 {% endblock %}

@@ -15,7 +15,9 @@ bibo run examples/libraries/routes.bibo
 
 Windows x64, Python 3.11.6, 1 Ocak 2027. İki sürüm aynı bilgisayarda çalıştı. Bir ısınma turu ve başlangıç dahil beş ayrı sürecin saniye cinsinden medyanı. Sekiz başlatıcı ölçümü %0,5–10,7 uzadı. Sistem yükü ve başlatma maliyeti küçük farklara yol açabilir. Ayrı ölçülen modül komutu hızlandı. İki ısınmadan sonra her örneği 12 kez [sürümleri sırayla değiştirerek](https://github.com/axdeshwid/bibo/blob/v2.12.0/tools/benchmarks/results/v2.12.0-paired.json) çalıştırdığımızda artış %0,8–5,3 oldu.
 
-| Program | 2.11.0 Python | 2.12.0 VM | 2.12.0 Python | CPython |
+Bibo sütunları varsayılan motoru, Bibo VM sütunları sanal makineyi gösterir. İkisi de `.bibo` dosyalarını çalıştırır. Python sütunu aynı işi yapan `.py` dosyalarının CPython ile ölçülen sürelerini gösterir.
+
+| Program | Bibo v2.11.0 | Bibo VM v2.12.0 | Bibo v2.12.0 | Python 3.11 |
 |---|---:|---:|---:|---:|
 | fib(25) | 0,091 | 0,436 | 0,101 | 0,082 |
 | loop 200000 | 0,081 | 1,029 | 0,088 | 0,106 |
@@ -27,7 +29,7 @@ Windows x64, Python 3.11.6, 1 Ocak 2027. İki sürüm aynı bilgisayarda çalı�
 | startup | 0,062 | 0,114 | 0,067 | 0,062 |
 | startup (python -m) | 0,116 | 0,138 | 0,101 | 0,060 |
 
-Python motorunda kütüphane çağrıları. Bir ısınma ve yedi tekrarın medyanı, milisaniye. Çıktılar doğrulandı. Yerel yönlendirme ağ süresini kapsamaz.
+Bibo’nun varsayılan motorunda kütüphane çağrıları. Bir ısınma ve yedi tekrarın medyanı, milisaniye. Çıktılar doğrulandı. Yerel yönlendirme ağ süresini kapsamaz.
 
 | İşlem | 2.11.0 (ms) | 2.12.0 (ms) |
 |---|---:|---:|

@@ -1,6 +1,6 @@
 # Bibo architecture
 
-Bibo is a small language implemented in pure Python 3.10+ with no runtime dependencies. The repository is arranged so the whole implementation can be read in order.
+Bibo is a programming language with its own syntax, compiler, virtual machine and standard library. The runtime is implemented in Python 3.10+ without third-party dependencies. The repository is arranged so the whole implementation can be read in order.
 
 ## Pipeline
 

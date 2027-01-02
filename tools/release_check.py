@@ -337,11 +337,25 @@ def main(argv: list[str] | None = None) -> int:
     check.ok(match is not None and match.group(1) == f"{rounded:,}", f"README.md Python line count is about {rounded:,}", f"{py_lines} actual, {match.group(1) if match else 'missing'}")
     match = re.search(r"yaklaşık ([\d.]+) satır", read("README.tr.md"))
     check.ok(match is not None and int(match.group(1).replace(".", "")) == rounded, f"README.tr.md Python line count is about {rounded}")
-    check.ok(
-        len(py_files) == 40 and "forty small Python files" in readme and "kırk küçük Python dosyası" in read("README.tr.md"),
-        f"READMEs name the {len(py_files)} core Python files correctly",
-        f"bibo/*.py={len(py_files)}",
-    )
+    tr_readme = read("README.tr.md")
+    module_count = len(list((ROOT / "bibo" / "lib").glob("*.bibo")))
+    for doc, source, files_label, modules_label in (
+        ("README.md", readme, "Python files", "modules written in Bibo"),
+        ("README.tr.md", tr_readme, "Python dosyası", "modül bulunur"),
+    ):
+        for count, label in ((len(py_files), files_label), (module_count, modules_label)):
+            check.ok(
+                re.search(rf"\b{count} {re.escape(label)}\b", source) is not None,
+                f"{doc} reports {count} {label}",
+            )
+        check.ok(
+            any(
+                f"| Bibo v{version} |" in row and f"| Bibo VM v{version} |" in row
+                and "| Python " in row and "(Python)" not in row
+                for row in source.splitlines() if row.startswith("| Program |")
+            ),
+            f"{doc} distinguishes Bibo and Bibo VM in comparisons",
+        )
     node_checks = len(re.findall(r"^test\(", read("tools/test_vscode_extension.js"), re.MULTILINE))
     check.ok(
         node_checks == 16 and "16 Node.js checks" in readme and "16 kontrolü" in read("README.tr.md"),

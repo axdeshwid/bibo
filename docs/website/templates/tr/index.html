@@ -3,13 +3,13 @@
 <section class="hero">
     <div class="wrap hero-grid">
         <div>
-            <h1>Küçük bir dil. <span>Gerçek projeler.</span></h1>
-            <p class="lead">Bibo, Python ile yazılmış bir programlama dili. Kodun nasıl çalıştığını öğren, betikler yaz ve yalnızca standart kütüphaneyle web uygulamaları geliştir.</p>
+            <h1>Bibo <span>Programlama Dili</span></h1>
+            <p class="lead">Bibo’nun kendi söz dizimi, derleyicisi ve sanal makinesi var. Standart kütüphanesiyle web uygulamaları, masaüstü araçları ve oyunlar geliştir.</p>
             <div class="button-row">
                 <a class="button" href="{{ playground_href }}"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3 21 12 5 21Z"/></svg>Bibo'yu dene</a>
                 <a class="button secondary" href="{{ releases }}/latest"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>v{{ version }} indir</a>
             </div>
-            <p class="requirements">Python 3.10+ <span>·</span> Ek bağımlılık yok</p>
+            <p class="requirements">Masaüstünde çalıştırmak için Python 3.10+ gerekir</p>
         </div>
         <img class="island" src="{{ assets }}bibo-island.webp" alt="" width="1536" height="1024" fetchpriority="high">
     </div>
@@ -17,11 +17,11 @@
 
 <section class="wrap" aria-label="Proje sayıları">
     <div class="stats">
-        <div class="stat"><strong>{{ stats.py_lines_s }}</strong><span>satır Python</span></div>
-        <div class="stat"><strong>{{ stats.py_files }}</strong><span>Python dosyası</span></div>
+        <div class="stat"><strong>2</strong><span>çalıştırma motoru</span></div>
+        <div class="stat"><strong>{{ stats.lib_lines_s }}</strong><span>satır kütüphane kodu</span></div>
         <div class="stat"><strong>{{ stats.lib_files }}</strong><span>kütüphane modülü</span></div>
         <div class="stat"><strong>{{ tests }}</strong><span>otomatik test</span></div>
-        <div class="stat"><strong>0</strong><span>bağımlılık</span></div>
+        <div class="stat"><strong>0</strong><span>zorunlu ek paket</span></div>
     </div>
 </section>
 
@@ -48,9 +48,9 @@ Tanıştığımıza sevindim, Ada!</pre>
             <h2>Neden Bibo?</h2>
         </div>
         <div class="feature-grid">
-            <div class="card"><span class="icon">01</span><h3>Okunabilir kaynak kodu</h3><p>Dilin çekirdeği {{ stats.py_files }} Python dosyasından oluşuyor. Standart kütüphanedeki {{ stats.lib_files }} modülün kaynak kodunu Bibo ile okuyabilirsin.</p></div>
+            <div class="card"><span class="icon">01</span><h3>Bibo ile yazıldı</h3><p>Standart kütüphanedeki {{ stats.lib_files }} modülün kaynak kodunu <code>bibo/lib</code> içinde inceleyebilirsin. Bu siteyi de Bibo’nun şablon motoru üretiyor.</p></div>
             <div class="card"><span class="icon">02</span><h3>Anlaşılır hatalar</h3><p>Hatalar dosyayı, satırı, sütunu, kaynak satırını ve işareti gösterir. Yazım hatalarında <code>Did you mean 'total'?</code> gibi öneriler, yakalanmayan hatalarda çağrı yerleri çıkar.</p></div>
-            <div class="card"><span class="icon">03</span><h3>İki motor, tek dil</h3><p>Bibo varsayılan olarak Python kodu üretip çalıştırır. Üretilen kodu <code>--emit-python</code> ile inceleyebilir, aynı programı <code>--vm</code> ile sanal makinede çalıştırabilirsin.</p></div>
+            <div class="card"><span class="icon">03</span><h3>İki motor, tek dil</h3><p>Bibo’nun varsayılan motorunun ürettiği Python kodunu <code>--emit-python</code> ile inceleyebilirsin. <code>--vm</code> aynı programı Bibo bayt koduna derleyip Bibo VM’de çalıştırır.</p></div>
             <div class="card"><span class="icon">04</span><h3>Eksiksiz web araç seti</h3><p>Rotalarını tanımla, şablonlardan HTML üret ve oturumları yönet. Formlar, dosya yükleme ve özel hata sayfaları için hazır araçlar var.</p></div>
             <div class="card"><span class="icon">05</span><h3>SQLite ve JSON dahil</h3><p><code>sqlite</code>, <code>json</code> ve <code>web</code> modülleri Python'un yerleşik desteğiyle hiçbir paket kurmadan gerçek veri saklar ve JSON okur.</p></div>
             <div class="card"><span class="icon">06</span><h3>Öğrenmek için</h3><p>Etkileşimli kabukta ifadeleri tek tek dene. Ardından örnekleri değiştir ve bu siteyi tek bir Bibo komutuyla yeniden oluştur.</p></div>
@@ -94,7 +94,7 @@ Tanıştığımıza sevindim, Ada!</pre>
             <div class="compare-card">
                 <h3>Hız</h3>
                 <p class="big-number">{{ startup.fast_s }} sn <small>medyan başlangıç, beş ayrı süreç</small></p>
-                <p>Hızlı arka uç: fib(25) {{ fib.fast_s }} sn, CPython {{ fib.cpython_s }} sn. Launcher başlangıcı: {{ startup.fast_s }} sn, CPython {{ startup.cpython_s }} sn. <a href="comparisons.html">Tam tablo</a></p>
+                <p>fib(25) işlemi Bibo ile {{ fib.fast_s }} sn, Python ile {{ fib.cpython_s }} sn sürdü. <a href="comparisons.html">Tam tablo</a></p>
             </div>
             <div class="compare-card">
                 <h3>Kolaylık</h3>
@@ -104,15 +104,15 @@ Tanıştığımıza sevindim, Ada!</pre>
         </div>
         <div class="table-wrap mt-2">
             <table class="timings">
-                <thead><tr><th>Benchmark</th><th class="num">v2.12.0 (Python)</th><th class="num">Bibo (Python)</th><th class="num">CPython 3.11</th><th class="num">Eski / yeni</th><th class="num">CPython süresine oranı</th></tr></thead>
+                <thead><tr><th>Test</th><th class="num">Bibo v2.12.0</th><th class="num">Bibo v{{ version }}</th><th class="num">Bibo VM v{{ version }}</th><th class="num">Python 3.11</th><th class="num">Eski / yeni</th><th class="num">Bibo / Python</th></tr></thead>
                 <tbody>
 {% for row in quick_rows %}
-                    <tr><td data-title="Benchmark">{{ row.display_tr }}</td><td data-title="v2.12.0 (Python)" class="num">{{ row.baseline_s }} sn</td><td data-title="Bibo (Python)" class="num"><strong>{{ row.fast_s }} sn</strong></td><td data-title="CPython 3.11" class="num">{{ row.cpython_s }} sn</td><td data-title="Eski / yeni" class="num"><strong>{{ row.speedup_s }}x</strong></td><td data-title="CPython süresine oranı" class="num">{{ row.ratio_s }}x {{ row.ratio_note_tr }}</td></tr>
+                    <tr><td data-title="Test">{{ row.display_tr }}</td><td data-title="Bibo v2.12.0" class="num">{{ row.baseline_s }} sn</td><td data-title="Bibo v{{ version }}" class="num"><strong>{{ row.fast_s }} sn</strong></td><td data-title="Bibo VM v{{ version }}" class="num">{{ row.vm_s }} sn</td><td data-title="Python 3.11" class="num">{{ row.cpython_s }} sn</td><td data-title="Eski / yeni" class="num"><strong>{{ row.speedup_s }}x</strong></td><td data-title="Bibo / Python" class="num">{{ row.ratio_s }}x {{ row.ratio_note_tr }}</td></tr>
 {% endfor %}
                 </tbody>
             </table>
         </div>
-        <p class="muted mt-1">Windows ve Python 3.11.6 ile ölçülen en kısa süreler. Başlatma süresi ölçüme dahildir. Medyan ve MAD değerleri repodaki tools/benchmarks/results/ klasöründe.</p>
+        <p class="muted mt-1">Windows’ta açılış dahil beş çalıştırmanın medyanı gösteriliyor. Bibo ve Bibo VM aynı <code>.bibo</code> dosyalarını sırasıyla varsayılan motorda ve sanal makinede çalıştırır. Python sütunu, eşdeğer <code>.py</code> dosyalarının CPython 3.11.6 ile ölçülen sürelerini gösterir. Oranlar varsayılan motoru kullanır.</p>
     </div>
 </section>
 

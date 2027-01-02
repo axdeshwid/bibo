@@ -3,13 +3,13 @@
 <section class="hero">
     <div class="wrap hero-grid">
         <div>
-            <h1>Small language. <span>Real programs.</span></h1>
-            <p class="lead">Bibo is a programming language written in Python.<br class="wide-break"> Learn how code runs, write scripts, and build web apps with just the standard library.</p>
+            <h1>Bibo <span>Programming Language</span></h1>
+            <p class="lead">Bibo has its own syntax, compiler and virtual machine. Build web apps, desktop tools and games with its standard library.</p>
             <div class="button-row">
                 <a class="button" href="{{ playground_href }}"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3 21 12 5 21Z"/></svg>Try Bibo</a>
                 <a class="button secondary" href="{{ releases }}/latest"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>Download v{{ version }}</a>
             </div>
-            <p class="requirements">Python 3.10+ <span>·</span> No runtime dependencies</p>
+            <p class="requirements">Desktop runtime requires Python 3.10+</p>
         </div>
         <img class="island" src="{{ assets }}bibo-island.webp" alt="" width="1536" height="1024" fetchpriority="high">
     </div>
@@ -17,11 +17,11 @@
 
 <section class="wrap" aria-label="Project numbers">
     <div class="stats">
-        <div class="stat"><strong>{{ stats.py_lines_s }}</strong><span>lines of Python</span></div>
-        <div class="stat"><strong>{{ stats.py_files }}</strong><span>core Python files</span></div>
+        <div class="stat"><strong>2</strong><span>Bibo engines</span></div>
+        <div class="stat"><strong>{{ stats.lib_lines_s }}</strong><span>lines of Bibo in the library</span></div>
         <div class="stat"><strong>{{ stats.lib_files }}</strong><span>library modules</span></div>
         <div class="stat"><strong>{{ tests }}</strong><span>automated tests</span></div>
-        <div class="stat"><strong>0</strong><span>dependencies</span></div>
+        <div class="stat"><strong>0</strong><span>required third-party packages</span></div>
     </div>
 </section>
 
@@ -48,9 +48,9 @@ Nice to meet you, Ada!</pre>
             <h2>Why Bibo</h2>
         </div>
         <div class="feature-grid">
-            <div class="card"><span class="icon">01</span><h3>Readable by design</h3><p>The whole implementation is {{ stats.py_files }} small Python files and {{ stats.lib_files }} Bibo standard library modules. No parser generators, no hidden packages.</p></div>
+            <div class="card"><span class="icon">01</span><h3>Written in Bibo</h3><p>Read the {{ stats.lib_files }} standard library modules in <code>bibo/lib</code>. Bibo’s own template engine builds this website.</p></div>
             <div class="card"><span class="icon">02</span><h3>Friendly errors</h3><p>Errors show the file, line, column, source line and a caret. Typos get hints like <code>Did you mean 'total'?</code> and uncaught errors show call sites.</p></div>
-            <div class="card"><span class="icon">03</span><h3>Two engines, one language</h3><p>A reference stack VM with <code>--vm</code> and a fast Python backend by default. <code>--emit-python</code> shows exactly what the fast backend generates.</p></div>
+            <div class="card"><span class="icon">03</span><h3>Two engines, one language</h3><p>Bibo’s default engine generates Python code. Inspect it with <code>--emit-python</code> or use <code>--vm</code> to run the same program as Bibo bytecode on Bibo VM.</p></div>
             <div class="card"><span class="icon">04</span><h3>Complete web toolkit</h3><p>Route maps, URL parameters, static files, templates with inheritance, sessions, flash messages, middleware, uploads and custom error pages.</p></div>
             <div class="card"><span class="icon">05</span><h3>SQLite and JSON included</h3><p>The <code>sqlite</code> and <code>web</code> modules keep real data and read JSON without installing anything, using Python's built-in support.</p></div>
             <div class="card"><span class="icon">06</span><h3>Built for learning</h3><p>Braces instead of indentation rules, type-lenient operators, a REPL that continues lines naturally, and a website you can rebuild with one Bibo command.</p></div>
@@ -94,7 +94,7 @@ Nice to meet you, Ada!</pre>
             <div class="compare-card">
                 <h3>Speed</h3>
                 <p class="big-number">{{ startup.fast_s }} s <small>median startup, five fresh processes</small></p>
-                <p>Fast backend: fib(25) {{ fib.fast_s }} s vs CPython {{ fib.cpython_s }} s. Launcher startup: {{ startup.fast_s }} s vs {{ startup.cpython_s }} s. <a href="comparisons.html">Full table</a></p>
+                <p>For fib(25), Bibo took {{ fib.fast_s }} s and Python took {{ fib.cpython_s }} s. <a href="comparisons.html">Full table</a></p>
             </div>
             <div class="compare-card">
                 <h3>Ease</h3>
@@ -104,15 +104,15 @@ Nice to meet you, Ada!</pre>
         </div>
         <div class="table-wrap mt-2">
             <table class="timings">
-                <thead><tr><th>Benchmark</th><th class="num">v2.12.0 (Python)</th><th class="num">Bibo (Python)</th><th class="num">CPython 3.11</th><th class="num">Old / new</th><th class="num">time vs CPython</th></tr></thead>
+                <thead><tr><th>Benchmark</th><th class="num">Bibo v2.12.0</th><th class="num">Bibo v{{ version }}</th><th class="num">Bibo VM v{{ version }}</th><th class="num">Python 3.11</th><th class="num">Old / new</th><th class="num">Bibo / Python</th></tr></thead>
                 <tbody>
 {% for row in quick_rows %}
-                    <tr><td data-title="Benchmark">{{ row.display }}</td><td data-title="v2.12.0 (Python)" class="num">{{ row.baseline_s }} s</td><td data-title="Bibo (Python)" class="num"><strong>{{ row.fast_s }} s</strong></td><td data-title="CPython 3.11" class="num">{{ row.cpython_s }} s</td><td data-title="Old / new" class="num"><strong>{{ row.speedup_s }}x</strong></td><td data-title="time vs CPython" class="num">{{ row.ratio_s }}x {{ row.ratio_note }}</td></tr>
+                    <tr><td data-title="Benchmark">{{ row.display }}</td><td data-title="Bibo v2.12.0" class="num">{{ row.baseline_s }} s</td><td data-title="Bibo v{{ version }}" class="num"><strong>{{ row.fast_s }} s</strong></td><td data-title="Bibo VM v{{ version }}" class="num">{{ row.vm_s }} s</td><td data-title="Python 3.11" class="num">{{ row.cpython_s }} s</td><td data-title="Old / new" class="num"><strong>{{ row.speedup_s }}x</strong></td><td data-title="Bibo / Python" class="num">{{ row.ratio_s }}x {{ row.ratio_note }}</td></tr>
 {% endfor %}
                 </tbody>
             </table>
         </div>
-        <p class="muted mt-1">Best wall-clock times, Windows, Python 3.11.6, process startup included; fast backend rows use the bibo launcher. Raw medians and MAD are in tools/benchmarks/results/ in the repository.</p>
+        <p class="muted mt-1">Median of five runs on Windows, including startup. Bibo and Bibo VM run the same <code>.bibo</code> files on the default engine and the virtual machine respectively. Python runs equivalent <code>.py</code> files on CPython 3.11.6. Ratios use the default engine.</p>
     </div>
 </section>
 

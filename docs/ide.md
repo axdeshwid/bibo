@@ -174,11 +174,11 @@ very large files are ignored; the result limit is 200 matches.
 
 ## Running programs
 
-- **F5** runs the active file on the fast Python backend in a child process,
+- **F5** runs the active file on the default Bibo engine in a child process,
   after saving it if needed. The Output panel opens automatically with a header
-  such as `> bibo --python main.bibo (fast Python backend)`, the program output
+  such as `> bibo --python main.bibo (default Bibo engine)`, the program output
   and a green `[program exited with code N]` line (red for a non-zero code).
-- **Ctrl+F5** runs the same file on the reference VM (`--vm`).
+- **Ctrl+F5** runs the same file on Bibo VM (`--vm`).
 - **Shift+F5**, the Stop button on the tab row or `Run -> Stop` terminates the running
   program without closing the IDE.
 - Programs run with the file's folder as the working directory and Bibo's

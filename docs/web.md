@@ -669,7 +669,7 @@ releases are added.
   signed sessions, CSRF and password helpers, static files, the local
   server and HTTP client.
 - `bibo/sqlitemodule.py`: SQLite helpers.
-- All parts run on both engines (the fast Python backend and the reference
+- All parts run on both engines (the default Bibo engine and the reference
   VM), and `tests/test_v08.py`, `tests/test_v09.py`, `tests/test_v12.py` and
   `tests/test_hardening.py` check them.
 - `docs/website/site.bibo` and the templates in `docs/website/templates/` build the

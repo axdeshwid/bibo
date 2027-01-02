@@ -1,5 +1,7 @@
 # Bibo'ya Başlangıç: sıfırdan ilk programa
 
+Bibo kendi söz dizimi, derleyicisi, sanal makinesi ve standart kütüphanesi olan bir programlama dilidir.
+
 Bu rehber hiç kod yazmamış biri için hazırlandı. Sonunda Bibo'yu kendi bilgisayarında açıp, kendi programını yazıp çalıştırıyor olacaksın. 10-15 dakika sürer. Takıldığın yer olursa en alttaki "Sık takıldığın yerler" bölümüne bak.
 
 > Not: Bibo'nun kodu, dosya adları ve komutları İngilizcedir; Türkçe sadece bu rehber gibi anlatım dosyalarındadır.

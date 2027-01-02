@@ -55,7 +55,7 @@ while i &lt;= 200000 {
     i += 1
 }
 print(total, i)</code></pre>
-                    <p>Both engines print 20000100000 200001. The Python compiler can now use an integer range when the bound is stable and the counter advances by one. The ordinary loop remains available for changing bounds, early exits or dynamic types. The VM loads path utilities on demand.</p>
+                    <p>Both engines print 20000100000 200001. Bibo’s default compiler can now use an integer range when the bound is stable and the counter advances by one. The ordinary loop remains available for changing bounds, early exits or dynamic types. The VM loads path utilities on demand.</p>
                     <h2>Include startup in the timing</h2>
                     <p>With 18 measured runs per version on Windows, median startup fell from 60.49 ms to 56.47 ms. The 200,000-step loop benchmark fell from 86.37 ms to 73.16 ms. The report also includes small regressions relative to 2.11.0.</p>
                     <p><a href="../../../../../comparisons.html">All test results and samples</a></p>

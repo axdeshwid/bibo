@@ -3,7 +3,7 @@
 .hero-grid { display: grid; grid-template-columns: 48% 51%; gap: 1%; align-items: center; }
 .hero h1 { font-size: min(5.62vw, 5.4rem); font-family: Manrope,system-ui,sans-serif; font-weight: 800; letter-spacing: -.028em; line-height: 1; -webkit-text-stroke: .008em; }
 h1 span { color: var(--link); }
-.hero h1 span { display: block; }
+.hero h1 span { display: block; margin-top: .15em; font-size: .59em; line-height: 1.15; }
 .hero .lead { font-size: clamp(1rem, 1.54vw, 1.48rem); line-height: 1.46; margin: 1em 0 1.38em; max-width: 46ch; }
 .island { width: 100%; height: auto; display: block; }
 .requirements { font-size: clamp(.875rem, 1.1vw, 1.05rem); margin-top: .8em; }
@@ -167,7 +167,12 @@ tr:last-child td { border-bottom: none; }
 .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 td:has(strong), td.num:last-child { color: var(--link); font-weight: 750; }
 tbody tr:hover { background: var(--soft); }
-@media (max-width: 720px) {
+@media (max-width: 1200px) {
+    .timings th, .timings td { padding-inline: .6rem; }
+    .timings th.num { white-space: normal; text-wrap: balance; }
+    .timings .duration { display: none; }
+}
+@media (max-width: 900px) {
     .timings, .timings tbody, .timings tr { display: block; }
     .timings thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .timings tr + tr { border-top: 1px solid var(--line); }

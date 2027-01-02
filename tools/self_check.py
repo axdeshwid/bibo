@@ -326,10 +326,10 @@ def main() -> int:
         (
             "examples/word_stats.bibo",
             "",
-            "Sentence: Bibo is a small language for learning to code\n"
-            "Words: 9\nLongest word: language (8 letters)\n"
-            "Reversed: edoc ot gninrael rof egaugnal llams a si obiB\n"
-            "Upper: BIBO IS A SMALL LANGUAGE FOR LEARNING TO CODE\n",
+            "Sentence: Bibo has a compiler and its own virtual machine\n"
+            "Words: 9\nLongest word: compiler (8 letters)\n"
+            "Reversed: enihcam lautriv nwo sti dna relipmoc a sah obiB\n"
+            "Upper: BIBO HAS A COMPILER AND ITS OWN VIRTUAL MACHINE\n",
         ),
         (
             "examples/guess_number.bibo",

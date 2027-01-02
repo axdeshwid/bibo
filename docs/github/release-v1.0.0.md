@@ -12,8 +12,7 @@ built with `python tools/build_installer.py`). Run
 
 ## Bibo 1.0.0
 
-Bibo is a small, beginner-friendly programming language written from scratch
-in Python with no dependencies. v1.0.0 is the first stable release: the
+Bibo is a programming language with its own syntax, compiler, virtual machine and standard library. The runtime uses Python’s standard library. v1.0.0 is the first stable release: the
 language, standard library, web toolkit, desktop installer, VS Code extension,
 website and documentation are complete and tested together on both engines.
 
@@ -85,7 +84,7 @@ and `v1.0.0-vm.json`; the method is in `tools/benchmarks/README.md`.
 
 ### Thank you
 
-Bibo grew from a small interpreter to a complete little language in public.
+Bibo grew from an interpreter into a language with its own compiler and VM.
 Thanks to everyone who tried it, read the code or sent feedback. Ideas that
 are not part of 1.0 (lambda, tuples, error objects, macros, a web playground,
 Python independence) stay in the post-v1 parking area.

@@ -15,7 +15,9 @@ bibo run examples/libraries/routes.bibo
 
 Windows x64, Python 3.11.6, 1 January 2027. Medians in seconds from five fresh processes after one warm-up per case, including startup. Both versions ran on the same machine. All eight launcher medians increased by 0.5–10.7%. Small differences can reflect load and startup noise. The separate module invocation improved. [Alternating versions](https://github.com/axdeshwid/bibo/blob/v2.12.0/tools/benchmarks/results/v2.12.0-paired.json) for 12 runs per case after two warm-ups gave a smaller 0.8–5.3% increase.
 
-| Program | 2.11.0 Python | 2.12.0 VM | 2.12.0 Python | CPython |
+Bibo columns use the default engine. Bibo VM columns use the virtual machine. Both run `.bibo` files. The Python column measures equivalent `.py` files run with CPython.
+
+| Program | Bibo v2.11.0 | Bibo VM v2.12.0 | Bibo v2.12.0 | Python 3.11 |
 |---|---:|---:|---:|---:|
 | fib(25) | 0.091 | 0.436 | 0.101 | 0.082 |
 | loop 200000 | 0.081 | 1.029 | 0.088 | 0.106 |
@@ -27,7 +29,7 @@ Windows x64, Python 3.11.6, 1 January 2027. Medians in seconds from five fresh p
 | startup | 0.062 | 0.114 | 0.067 | 0.062 |
 | startup (python -m) | 0.116 | 0.138 | 0.101 | 0.060 |
 
-Library calls in the Python backend, median milliseconds across seven runs after one warm-up. Outputs verified. Local dispatch excludes network time.
+Library calls on Bibo’s default engine, median milliseconds across seven runs after one warm-up. Outputs verified. Local dispatch excludes network time.
 
 | Workload | 2.11.0 (ms) | 2.12.0 (ms) |
 |---|---:|---:|

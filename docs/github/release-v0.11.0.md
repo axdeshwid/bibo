@@ -15,7 +15,7 @@ built with `python tools/build_installer.py`). Run
 v0.11.0 is the language pack release. Bibo gains the types and control-flow
 features that were on the roadmap: sets, bitwise operators, slice steps and
 `finally`, plus two new standard library modules for JSON and time. Every
-feature works the same on the fast Python backend and the reference VM, with
+feature works the same on the default Bibo engine and the reference VM, with
 the same errors, line numbers and call traces.
 
 ### Added

@@ -172,30 +172,17 @@ fn count_lines(path) {
 }
 
 fn implementation_stats() {
-    py_files = []
-    for name in files.list_dir("bibo") {
-        if txt.ends_with(name, ".py") {
-            append(py_files, name)
-        }
-    }
     lib_files = []
     for name in files.list_dir("bibo/lib") {
         if txt.ends_with(name, ".bibo") {
             append(lib_files, name)
         }
     }
-    py_lines = 0
-    for name in py_files {
-        py_lines = py_lines + len(txt.lines(files.read("bibo/" + name)))
-    }
     lib_lines = 0
     for name in lib_files {
         lib_lines = lib_lines + len(txt.lines(files.read("bibo/lib/" + name)))
     }
     return {
-        "py_files": len(py_files),
-        "py_lines": py_lines,
-        "py_lines_s": fmt_thousands(py_lines),
         "lib_files": len(lib_files),
         "lib_lines": lib_lines,
         "lib_lines_s": fmt_thousands(lib_lines)
@@ -1013,8 +1000,8 @@ fn blog_posts() {
             "title_tr": "Bibo 2.11.0 ile iki motoru ölç, belleği daha verimli kullan",
             "summary_en": "Profile a program, keep a million numbers in a compact range and write SQLite rows in batches.",
             "summary_tr": "Programının zamanını ölç, bir milyon sayıyı liste oluşturmadan kullan ve SQLite kayıtlarını toplu yaz.",
-            "description_en": "Bibo 2.11.0 adds Python and VM profiling, lazy ranges, file streaming, SQLite batches and a split editor.",
-            "description_tr": "Bibo 2.11.0 ile Python ve VM profili, sabit bellekli aralıklar, satır satır okuma, toplu SQLite işlemleri ve bölünmüş editör.",
+            "description_en": "Bibo 2.11.0 adds profiling for both Bibo engines, lazy ranges, file streaming, SQLite batches and a split editor.",
+            "description_tr": "Bibo 2.11.0 ile iki Bibo motoru için profilleme, sabit bellekli aralıklar, satır satır okuma, toplu SQLite işlemleri ve bölünmüş editör.",
             "card": "release-v2.11.0-card.png",
             "rss_date": "Fri, 01 Jan 2027 03:00:00 GMT",
             "template_en": "release-v2.11.0.html",
@@ -1205,7 +1192,7 @@ fn page_values(links, title, description, active, version, footer_note = "", pag
         "canonical_url": canonical_url,
         "og_type": "website",
         "og_image": SITE_URL + "assets/social-card.png",
-        "og_image_alt": "Bibo: a small language you can read from top to bottom.",
+        "og_image_alt": "Bibo Programming Language",
         "jsonld": ""
     }
     for key in links {
@@ -1259,13 +1246,13 @@ fn build_index(version, stats, releases, rows, summary, ease, showcases, tests, 
         }
     }
     links = normal_links("index.html")
-    title = "Bibo - a small language you can read from top to bottom"
-    description = "Bibo is a beginner-friendly programming language written from scratch in Python, with a fast backend, templates, SQLite and a complete web toolkit."
+    title = "The Bibo Programming Language"
+    description = "Bibo is a programming language with its own syntax, compiler, virtual machine and standard library. Try Bibo in your browser or download the desktop IDE."
     template = "index.html"
     if lang == "tr" {
         links = turkish_links("index.html")
-        title = "Bibo - baştan sona okuyabileceğin küçük bir dil"
-        description = "Bibo, Python ile sıfırdan yazılmış, öğrenmesi kolay bir programlama dili; hızlı arka uç, şablonlar, SQLite ve eksiksiz bir web araç setiyle gelir."
+        title = "Bibo Programlama Dili"
+        description = "Bibo kendi söz dizimi, derleyicisi, sanal makinesi ve standart kütüphanesi olan bir programlama dilidir. Bibo’yu tarayıcında dene veya masaüstü editörünü indir."
         template = "tr/index.html"
     }
     page_path = ""
@@ -1872,7 +1859,7 @@ fn build_site(output) {
             "version": version,
             "github": GITHUB,
             "site_url": SITE_URL,
-            "py_lines": stats["py_lines_s"],
+            "lib_lines": stats["lib_lines_s"],
             "tests": tests
         }
         preview_html = web.render_file(entry["preview_template"], preview_values)

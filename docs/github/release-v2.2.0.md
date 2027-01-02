@@ -15,8 +15,7 @@ release assets. The installer and VSIX come from
 
 ## Bibo 2.2.0
 
-Bibo is a small, beginner-friendly programming language written from scratch in
-Python with no dependencies. v2.2.0 is a backward-compatible minor release for
+Bibo is a programming language with its own syntax, compiler, virtual machine and standard library. The runtime uses Python’s standard library. v2.2.0 is a backward-compatible minor release for
 Bibo projects: it makes source checkable, testable, packageable and runnable in
 a browser.
 

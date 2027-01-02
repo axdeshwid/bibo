@@ -515,7 +515,7 @@ class IdeGuiTests(unittest.TestCase):
         self.assertTrue(ide.panel_visible)
         self.assertEqual(ide.bottom_container.winfo_manager(), "grid")
         self.assertEqual(ide.current_panel_tab, "output")
-        self.assertIn("fast Python backend", ide.output_text.get("1.0", "end"))
+        self.assertIn("default Bibo engine", ide.output_text.get("1.0", "end"))
         self.assertNotIn("\r", ide.output_text.get("1.0", "end"))
         self.assertIn("Program exited with code 0", ide.status_left_var.get())
 
@@ -523,7 +523,7 @@ class IdeGuiTests(unittest.TestCase):
         self.assertTrue(
             self.pump(
                 root,
-                lambda: "reference VM" in ide.output_text.get("1.0", "end")
+                lambda: "Bibo VM" in ide.output_text.get("1.0", "end")
                 and "exited with code 0" in ide.output_text.get("1.0", "end"),
             )
         )

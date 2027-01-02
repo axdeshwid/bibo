@@ -35,7 +35,9 @@ All eight medians fell against 2.12.0. Compared with 2.11.0, map operations took
 
 A [12-run alternating VM check](https://github.com/axdeshwid/bibo/blob/v2.12.1/tools/benchmarks/results/v2.12.1-vm-paired.json) after two warm-ups showed shorter startup (112.07 to 60.94 ms) and shorter loops (928.87 to 865.44 ms and 933.61 to 895.37 ms).
 
-| Program | 2.12.0 Python | 2.12.1 Python | 2.12.0 VM | 2.12.1 VM | CPython |
+Bibo columns use the default engine. Bibo VM columns use the virtual machine. Both run `.bibo` files. The Python column measures equivalent `.py` files run with CPython.
+
+| Program | Bibo v2.12.0 | Bibo v2.12.1 | Bibo VM v2.12.0 | Bibo VM v2.12.1 | Python 3.11 |
 |---|---:|---:|---:|---:|---:|
 | fib(25) | 0.100 | 0.097 | 0.471 | 0.387 | 0.077 |
 | loop 200000 | 0.079 | 0.085 | 0.975 | 1.127 | 0.102 |
@@ -47,7 +49,7 @@ A [12-run alternating VM check](https://github.com/axdeshwid/bibo/blob/v2.12.1/t
 | startup | 0.063 | 0.061 | 0.141 | 0.067 | 0.064 |
 | startup (python -m) | 0.102 | 0.097 | 0.202 | 0.098 | 0.068 |
 
-Library operations in the Python engine, one warm-up and seven measured runs. No network for local dispatch. GUI and matrix times rose by 7.1% and 1.8% in this series.
+Library operations on Bibo’s default engine, one warm-up and seven measured runs. No network for local dispatch. GUI and matrix times rose by 7.1% and 1.8% in this series.
 
 | Operation | 2.12.0 (ms) | 2.12.1 (ms) |
 |---|---:|---:|

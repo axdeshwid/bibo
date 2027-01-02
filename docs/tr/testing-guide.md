@@ -119,11 +119,11 @@ python -m bibo examples/word_stats.bibo
 ```
 
 ```text
-Sentence: Bibo is a small language for learning to code
+Sentence: Bibo has a compiler and its own virtual machine
 Words: 9
-Longest word: language (8 letters)
-Reversed: edoc ot gninrael rof egaugnal llams a si obiB
-Upper: BIBO IS A SMALL LANGUAGE FOR LEARNING TO CODE
+Longest word: compiler (8 letters)
+Reversed: enihcam lautriv nwo sti dna relipmoc a sah obiB
+Upper: BIBO HAS A COMPILER AND ITS OWN VIRTUAL MACHINE
 ```
 
 Ve klavyeden tahmin aldığı için `input` bekleyen küçük oyun:
