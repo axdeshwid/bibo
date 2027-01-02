@@ -25,3 +25,22 @@ fn pretty(value) {
     # The same as stringify(value, true): readable JSON text with indentation.
     return _json_stringify(value, true)
 }
+
+
+fn each_line(path, callback) {
+    # Stream JSON Lines. A callback returning false stops before the next record.
+    return _json_each_line(path, callback)
+}
+
+
+fn read(path) {
+    import files
+    return parse(files.read(path))
+}
+
+
+fn write(path, value, pretty = false) {
+    import files
+    files.write(path, stringify(value, pretty))
+    return path
+}

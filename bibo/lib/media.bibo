@@ -193,3 +193,17 @@ fn extract_audio(input_path, output_path, options = {}) {
     append(args, output_path)
     return ffmpeg_run(args, options)
 }
+
+
+fn wav_channel(path, index = 0) {
+    # Extract one zero-based channel from interleaved PCM samples.
+    audio = wav_read(path)
+    channels = audio["channels"]
+    if type(index) != "number" or index % 1 != 0 or index < 0 or index >= channels {
+        error("media.wav_channel needs an existing channel index.")
+    }
+    samples = audio["samples"]
+    selected = []
+    for i in lazy_range(index, len(samples), channels) { append(selected, samples[i]) }
+    return selected
+}

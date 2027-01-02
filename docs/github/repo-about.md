@@ -7,7 +7,7 @@ and topics. Update this file at the same time so it stays in sync.
 ## Description (About)
 
 ```text
-Bibo is a programming language with its own syntax, compiler, virtual machine and standard library. Build web apps, desktop tools and games with the Bibo IDE, REPL and debugger. v2.12.1 · Site built by Bibo itself · https://axdeshwid.github.io/bibo/ · Grammar https://github.com/axdeshwid/bibo-grammar
+Bibo is a programming language with its own syntax, compiler, virtual machine and standard library. Build web apps, desktop tools and games with the Bibo IDE, REPL and debugger. v2.12.2 · Site built by Bibo itself · https://axdeshwid.github.io/bibo/ · Grammar https://github.com/axdeshwid/bibo-grammar
 ```
 
 ## Website

@@ -1,6 +1,6 @@
-# gui: small desktop interfaces with Tkinter through the py module.
+# gui: desktop interfaces with Tkinter through the py module.
 #
-# The wrappers cover the widgets most small tools need: windows, labels,
+# The wrappers cover desktop widgets: windows, labels,
 # buttons, entries, text boxes, list boxes, canvases, frames, packing and grid
 # layout, dialogs and timers. Every function returns or accepts an opaque
 # handle from the py module.
@@ -17,13 +17,7 @@ import py
 
 
 fn _create(module_name, method, args = [], options = {}) {
-    # Do not retain a new module handle for every widget or dialog.
-    module_handle = py.load(module_name)
-    try {
-        return py.call(module_handle, method, args, options)
-    } finally {
-        py.release(module_handle)
-    }
+    return py.call_module(module_name, method, args, options)
 }
 
 
@@ -371,4 +365,36 @@ fn style(canvas_handle, item, options) {
 
 fn clear(canvas_handle, item = "all") {
     py.call(canvas_handle, "delete", [item])
+}
+
+
+fn set_items(widget, items) {
+    # Replace a listbox in batches. Validate before clearing the current rows.
+    if type(items) != "list" { error("gui.set_items needs a list.") }
+    if py.call(widget, "winfo_class") != "Listbox" { error("gui.set_items needs a listbox.") }
+    py.call(widget, "delete", [0, "end"])
+    append_items(widget, items)
+}
+
+
+fn select_item(widget, index) {
+    # Select exactly one listbox row and scroll it into view.
+    if py.call(widget, "winfo_class") != "Listbox" { error("gui.select_item needs a listbox.") }
+    if type(index) != "number" or index % 1 != 0 or index < 0 or index >= py.call(widget, "size") {
+        error("gui.select_item needs an existing row index.")
+    }
+    py.call(widget, "selection_clear", [0, "end"])
+    py.call(widget, "selection_set", [index])
+    py.call(widget, "see", [index])
+}
+
+
+fn set_coords(canvas_handle, item, coordinates) {
+    if type(coordinates) != "list" or len(coordinates) < 2 or len(coordinates) % 2 != 0 {
+        error("gui.set_coords needs coordinate pairs.")
+    }
+    for value in coordinates {
+        if type(value) != "number" { error("gui.set_coords needs numeric coordinates.") }
+    }
+    py.call(canvas_handle, "coords", [item] + coordinates)
 }

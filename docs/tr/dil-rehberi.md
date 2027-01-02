@@ -531,18 +531,30 @@ print(math.pi)               # 3.141592653589793
 - Paket klasörleri ek ayar gerektirmez: `pkg/__init__.bibo` paket modülüdür; `import pkg.mod` ya da `from pkg.mod import ad` çağrıları `pkg/mod.bibo` (ya da `pkg/mod/__init__.bibo`) dosyasını yükler. Başka bir bağlama adı için `import pkg.mod as takma` kullan.
 - Yerel bir modül hazır bir fonksiyonun adıyla kendi fonksiyonunu tanımlayabilir; örneğin `files` modülü `append(path, text)` ve `read(path)` tanımlar.
 
-Standart kütüphanede on modül var (`web` ve `sqlite` aşağıdaki [Web uygulamaları](#web-uygulamaları) bölümünde):
+[Standart kütüphanede](stdlib.md) 20 modül var. Tabloda her modülden örnek üyeler yer alıyor. Web ve SQLite örnekleri için [Web uygulamaları](#web-uygulamaları) bölümüne bak.
 
-| Modül | İçindekiler |
+| Modül | Seçili üyeler |
 |---|---|
-| `math` | `pi`, `e`, `abs`, `min`, `max`, `floor`, `ceil`, `round`, `sqrt`, `power`, `gcd`, `factorial`, `clamp`, `idiv` |
-| `text` | `upper`, `lower`, `capitalize`, `trim_left`, `trim_right`, `trim`, `starts_with`, `ends_with`, `contains`, `index_of`, `replace`, `split`, `words`, `join`, `reverse`, `slice`, `count`, `title`, `pad_left`, `pad_right`, `lines` |
-| `lists` | `sum`, `min`, `max`, `contains`, `index_of`, `reverse`, `slice`, `sort`, `unique`, `map`, `filter`, `reduce`, `zip` |
-| `random` | `seed`, `random`, `randint`, `choice`, `shuffle` |
-| `maps` | `keys`, `values`, `items`, `get`, `remove` |
-| `files` | `read`, `write`, `append`, `exists`, `make_dir`, `list_dir`, `copy`, `remove` |
-| `json` | `parse`, `stringify`, `pretty` |
-| `time` | `timestamp`, `today`, `now`, `clock`, `sleep` |
+| [`csv`](stdlib.md#csv) | `parse`, `stringify`, `each_row` |
+| [`files`](stdlib.md#files) | `read`, `write`, `append`, `read_bytes`, `remove`, `each_line`, `size`, `read_lines` |
+| [`game`](stdlib.md#game) | `clamp`, `lerp`, `vec2`, `vec2_add`, `move_towards`, `reflect`, `intersection`, `vec2_rotate` |
+| [`gui`](stdlib.md#gui) | `available`, `window`, `hide`, `show`, `clear`, `set_items`, `select_item`, `set_coords` |
+| [`json`](stdlib.md#json) | `parse`, `stringify`, `pretty`, `each_line`, `read`, `write` |
+| [`lists`](stdlib.md#lists) | `sum`, `min`, `max`, `contains`, `find`, `any`, `all`, `partition` |
+| [`maps`](stdlib.md#maps) | `keys`, `values`, `items`, `get`, `remove`, `merge`, `from_items`, `pick` |
+| [`math`](stdlib.md#math) | `pi`, `e`, `power`, `idiv`, `sqrt`, `hypot`, `is_close` |
+| [`media`](stdlib.md#media) | `ffmpeg_path`, `available`, `wav_write`, `wav_info`, `transcode`, `thumbnail`, `extract_audio`, `wav_channel` |
+| [`native`](stdlib.md#native) | `load`, `function`, `call`, `struct`, `errno`, `set_errno`, `release`, `with_buffer` |
+| [`net`](stdlib.md#net) | `tcp_listen`, `tcp_accept`, `tcp_connect`, `local_port`, `udp_socket`, `udp_send`, `udp_recv`, `recv_exact` |
+| [`numeric`](stdlib.md#numeric) | `backend`, `backends`, `available`, `array`, `softmax`, `gradient_step`, `release`, `squared_distance` |
+| [`paths`](stdlib.md#paths) | `join`, `normalize`, `name`, `parent`, `extension`, `stem`, `is_absolute` |
+| [`process`](stdlib.md#process) | `run`, `start`, `wait`, `poll`, `pid`, `release`, `which`, `checked` |
+| [`py`](stdlib.md#py) | `load`, `available`, `attr`, `set_attr`, `describe`, `bytes`, `tuple`, `call_module` |
+| [`random`](stdlib.md#random) | `seed`, `random`, `randint`, `choice`, `shuffle`, `sample`, `uniform` |
+| [`sqlite`](stdlib.md#sqlite) | `open`, `execute`, `execute_many`, `query`, `last_id`, `close`, `each_row`, `query_one` |
+| [`text`](stdlib.md#text) | `upper`, `lower`, `capitalize`, `trim_left`, `pad_right`, `lines`, `casefold`, `normalize` |
+| [`time`](stdlib.md#time) | `timestamp`, `today`, `now`, `clock`, `sleep`, `utc_iso`, `parse_iso` |
+| [`web`](stdlib.md#web) | `html`, `text`, `json`, `json_parse`, `fetch`, `get`, `post`, `problem` |
 
 `json.parse(text)` JSON metnini map, liste, sayı, metin, mantıksal değer ve null olarak okur; `json.stringify(value)` Bibo değerlerini JSON metnine çevirir; `json.stringify(value, true)` ve `json.pretty(value)` iki boşlukla girintiler. Küme ve fonksiyonlar JSON'da saklanamaz. `time.timestamp()` 1970'ten beri geçen saniyeleri ondalıklı sayı olarak verir, `time.today()` `YYYY-AA-GG` biçimindedir, `time.now()` `date`, `time`, `year`, `month`, `day`, `hour`, `minute` ve `second` alanlı bir map döndürür, `time.clock()` saniye cinsinden artan bir zamanlayıcıdır ve `time.sleep(saniye)` programı bekletir.
 

@@ -87,13 +87,7 @@ fn index_of(items, value) {
 fn reverse(items) {
     # A new list with the items in the opposite order.
     items = _list(items, "reverse")
-    result = []
-    i = len(items) - 1
-    while i >= 0 {
-        append(result, items[i])
-        i = i - 1
-    }
-    return result
+    return _lists_reverse(items)
 }
 
 
@@ -260,4 +254,47 @@ fn group_by(items, key_fn) {
         append(result[key], item)
     }
     return result
+}
+
+
+fn find(items, predicate, default = null) {
+    items = _list(items, "find")
+    predicate = _function(predicate, "find")
+    for item in items {
+        if predicate(item) { return item }
+    }
+    return default
+}
+
+
+fn any(items, predicate) {
+    items = _list(items, "any")
+    predicate = _function(predicate, "any")
+    for item in items {
+        if predicate(item) { return true }
+    }
+    return false
+}
+
+
+fn all(items, predicate) {
+    items = _list(items, "all")
+    predicate = _function(predicate, "all")
+    for item in items {
+        if not predicate(item) { return false }
+    }
+    return true
+}
+
+
+fn partition(items, predicate) {
+    # Stable split. Evaluate the predicate once per element.
+    items = _list(items, "partition")
+    predicate = _function(predicate, "partition")
+    yes = []
+    no = []
+    for item in items {
+        if predicate(item) { append(yes, item) } else { append(no, item) }
+    }
+    return [yes, no]
 }

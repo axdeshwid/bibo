@@ -124,3 +124,11 @@ fn each_row(db, sql, callback, params = [], batch_size = 256) {
     # Return the number of delivered row maps. Only false stops iteration.
     return _sqlite_each_row(db, sql, callback, params, batch_size)
 }
+
+
+fn query_one(db, sql, params = []) {
+    # Fetch at most one row. No row is null, distinct from a row with null fields.
+    rows = query(db, sql, params, 1)
+    if len(rows) == 0 { return null }
+    return rows[0]
+}

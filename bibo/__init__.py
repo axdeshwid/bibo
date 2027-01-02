@@ -16,7 +16,7 @@ if sys.version_info < (3, 10):
         "Bibo needs Python 3.10 or newer. Install it from https://www.python.org/downloads/"
     )
 
-__version__ = "2.12.1"
+__version__ = "2.12.2"
 
 from .errors import BiboError, BiboRuntimeError, BiboSyntaxError, format_error
 

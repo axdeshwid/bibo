@@ -1,0 +1,36 @@
+# Host path rules. Operations are lexical and do not create or resolve files.
+
+fn join(base, child) {
+    return _paths_join(base, child)
+}
+
+
+fn normalize(path) {
+    return _paths_normalize(path)
+}
+
+
+fn name(path) {
+    return _paths_name(path)
+}
+
+
+fn parent(path) {
+    return _paths_parent(path)
+}
+
+
+fn extension(path) {
+    # Include the final dot. A leading dot alone does not count as an extension.
+    return _paths_extension(path)
+}
+
+
+fn stem(path) {
+    return _paths_stem(path)
+}
+
+
+fn is_absolute(path) {
+    return _paths_is_absolute(path)
+}

@@ -14,44 +14,44 @@
         <p>Windows x64, Python 3.11.6, 2 Ocak 2027. Her hücre iki ısınma sonrasında 18 ayrı çalıştırmanın medyanıdır. Altı sıralamanın her biri üç kez uygulandı. Bibo’nun varsayılan motorunda her çıktıyı doğruladık. Eksi değerler sürenin kısaldığını gösterir.</p>
         <div class="table-wrap mt-1">
             <table class="timings">
-                <thead><tr><th>İşlem</th><th>Bibo v2.11.0 (ms)</th><th>Bibo v2.12.0 (ms)</th><th>Bibo v{{ version }} (ms)</th><th>Δ / 2.12.0</th></tr></thead>
+                <thead><tr><th>İşlem</th><th>Bibo v2.12.0 (ms)</th><th>Bibo v2.12.1 (ms)</th><th>Bibo v{{ version }} (ms)</th><th>Δ / 2.12.1</th></tr></thead>
                 <tbody>
 {% for item in launches %}
-                    <tr><td>{{ item.task }}</td><td data-title="Bibo v2.11.0 (ms)">{{ item.old }}</td><td data-title="Bibo v2.12.0 (ms)">{{ item.previous }}</td><td data-title="Bibo v{{ version }} (ms)"><strong>{{ item.new }}</strong></td><td data-title="Δ / 2.12.0">{% if item.faster %}−{% else %}+{% endif %}{{ item.change }}%</td></tr>
+                    <tr><td>{{ item.task }}</td><td data-title="Bibo v2.12.0 (ms)">{{ item.old }}</td><td data-title="Bibo v2.12.1 (ms)">{{ item.previous }}</td><td data-title="Bibo v{{ version }} (ms)"><strong>{{ item.new }}</strong></td><td data-title="Δ / 2.12.1">{% if item.faster %}−{% else %}+{% endif %}{{ item.change }}%</td></tr>
 {% endfor %}
                 </tbody>
             </table>
         </div>
-        <p class="muted mt-1">2.12.0’a göre sekiz süre de kısaldı. 2.11.0’a göre harita işlemleri %4,40 ve metin oluşturma %0,14 daha uzun sürdü. %1’den küçük farklar ölçüm gürültüsünden kaynaklanabilir. <a href="{{ github }}/blob/main/tools/benchmarks/results/v{{ version }}-paired.json">Ham süreler</a> · <a href="{{ github }}/blob/main/tools/benchmarks/results/v{{ version }}-imports.json">Yükleme profilleri</a></p>
+        <p class="muted mt-1">2.12.1’e göre sözlük işlemleri %1,47 daha kısa, metin oluşturma %1,21 daha uzun sürdü. Açılıştaki fark +%0,20. Küçük farklar sistem yükünden kaynaklanabilir. <a href="{{ github }}/blob/main/tools/benchmarks/results/v{{ version }}-paired.json">Ham süreler</a> · <a href="{{ github }}/blob/main/tools/benchmarks/results/v{{ version }}-imports.json">Yükleme profilleri</a></p>
         <h3 class="mt-3">Hız karşılaştırması</h3>
         <p class="muted">Her iki Bibo sürümü de aynı <code>.bibo</code> dosyalarını çalıştırır. Varsayılan motor CPython için Python kodu üretir. Bibo VM ise Bibo bayt kodunu yürütür. Python sütununda eşdeğer <code>.py</code> programları CPython 3.11.6 ile ölçülür. Süreler bir ısınmadan sonra beş ayrı çalıştırmanın medyanıdır ve açılışı içerir. Bu kısa seri sistem yüküne daha duyarlıdır.</p>
         <div class="table-wrap mt-1">
             <table class="timings">
-                <thead><tr><th>Test</th><th class="num">Bibo v2.12.0</th><th class="num">Bibo v{{ version }}</th><th class="num">Bibo VM v{{ version }}</th><th class="num">Python 3.11</th><th class="num">Eski / yeni</th><th class="num">Bibo / Python</th></tr></thead>
+                <thead><tr><th>Test</th><th class="num">Bibo v2.12.1</th><th class="num">Bibo v{{ version }}</th><th class="num">Bibo VM v{{ version }}</th><th class="num">Python 3.11</th><th class="num">Eski / yeni</th><th class="num">Bibo / Python</th></tr></thead>
                 <tbody>
 {% for row in rows %}
-                    <tr><td data-title="Test">{{ row.display_tr }}</td><td data-title="Bibo v2.12.0" class="num">{{ row.baseline_s }} sn</td><td data-title="Bibo v{{ version }}" class="num" style="white-space:nowrap"><span class="duration" aria-hidden="true" style="--ratio:{{ row.bar_width_s }}%"></span><strong>{{ row.fast_s }} sn</strong></td><td data-title="Bibo VM v{{ version }}" class="num">{{ row.vm_s }} sn</td><td data-title="Python 3.11" class="num">{{ row.cpython_s }} sn</td><td data-title="Eski / yeni" class="num"><strong>{{ row.speedup_s }}x</strong></td><td data-title="Bibo / Python" class="num">{{ row.ratio_s }}x {{ row.ratio_note_tr }}</td></tr>
+                    <tr><td data-title="Test">{{ row.display_tr }}</td><td data-title="Bibo v2.12.1" class="num">{{ row.baseline_s }} sn</td><td data-title="Bibo v{{ version }}" class="num" style="white-space:nowrap"><span class="duration" aria-hidden="true" style="--ratio:{{ row.bar_width_s }}%"></span><strong>{{ row.fast_s }} sn</strong></td><td data-title="Bibo VM v{{ version }}" class="num">{{ row.vm_s }} sn</td><td data-title="Python 3.11" class="num">{{ row.cpython_s }} sn</td><td data-title="Eski / yeni" class="num"><strong>{{ row.speedup_s }}x</strong></td><td data-title="Bibo / Python" class="num">{{ row.ratio_s }}x {{ row.ratio_note_tr }}</td></tr>
 {% endfor %}
                 </tbody>
             </table>
         </div>
         <p class="muted mt-1" style="font-size:.86rem">Medyanlar: {{ medians_text }}. Tam JSON sonuçları repodaki tools/benchmarks/results/ klasöründe.</p>
-        <p class="muted mt-1">Beş tekrarlı seride genel döngü %6,7, dış değişkene erişen fonksiyon %18,0, sanal makine döngüleri %15,7 ve %4,3 yavaşladı. İki ısınma sonrası sanal makine sürümlerini sırayla 12 kez ölçtük. Açılış 112,07’den 60,94 ms’ye, döngüler 928,87’den 865,44 ms’ye ve 933,61’den 895,37 ms’ye indi. <a href="{{ github }}/blob/main/tools/benchmarks/results/v{{ version }}-vm-paired.json">Sanal makine ölçümleri</a></p>
+        <p class="muted mt-1">Ayrı bir sanal makine denemesinde iki ısınmadan sonra sürümleri sırayla 12 kez ölçtük. Açılış 62,58 ms’den 62,56 ms’ye indi. Genel döngü 873,49 ms’den 874,08 ms’ye, yerel döngü 913,11 ms’den 927,62 ms’ye çıktı. <a href="{{ github }}/blob/main/tools/benchmarks/results/v{{ version }}-vm-paired.json">Sanal makine ölçümleri</a></p>
         <h2 class="mt-3" id="libraries">Standart kütüphane</h2>
-        <p>Bir ısınma turu ve yedi tekrarın milisaniye cinsinden medyanı. Her sonuç doğrulanır. Süreç içi yönlendirmede ağ süresi yoktur.</p>
+        <p>Bir ısınma turu ve yedi tekrarın milisaniye cinsinden medyanı. Her sonuç doğrulanır. Süreç içi yönlendirmede ağ süresi yoktur. Bu bilgisayarda text.words süresi 15,102 ms’den 0,599 ms’ye indi. İki işlem 2.12.1’e göre daha uzun sürdü. text.split süresi %29,6 ve game.mat4_multiply süresi %8,3 arttı. Bu sonuçlar aşağıdaki iş yükleri için geçerli.</p>
         <div class="table-wrap mt-1">
             <table class="timings">
-                <thead><tr><th>İşlem</th><th>Kapsam</th><th>Bibo v2.12.0 (ms)</th><th>Bibo v{{ version }} (ms)</th><th>Eski / yeni</th></tr></thead>
+                <thead><tr><th>İşlem</th><th>Kapsam</th><th>Bibo v2.12.1 (ms)</th><th>Bibo v{{ version }} (ms)</th><th>Eski / yeni</th></tr></thead>
                 <tbody>
 {% for item in libraries %}
-                    <tr><td data-title="İşlem"><code>{{ item.name }}</code></td><td data-title="Kapsam">{{ item.task }}</td><td data-title="Bibo v2.12.0 (ms)">{{ item.before }}</td><td data-title="Bibo v{{ version }} (ms)"><strong>{{ item.now }}</strong></td><td data-title="Eski / yeni">{{ item.ratio }}×</td></tr>
+                    <tr><td data-title="İşlem"><code>{{ item.name }}</code></td><td data-title="Kapsam">{{ item.task }}</td><td data-title="Bibo v2.12.1 (ms)">{{ item.before }}</td><td data-title="Bibo v{{ version }} (ms)"><strong>{{ item.now }}</strong></td><td data-title="Eski / yeni">{{ item.ratio }}×</td></tr>
 {% endfor %}
                 </tbody>
             </table>
         </div>
         <p class="mt-1">Yerel HTTP JSON testinde 20 ısınma ve 200 istek sonunda yüzde 95’lik dilim {{ p95 }} ms. 100.000 elemanlı liste testinde sürecin tepe bellek tüketimi {{ rss }} MiB (üç tekrarın medyanı).</p>
         <h3 class="mt-2">Ham ölçümler</h3>
-        <p><a href="{{ github }}/blob/main/tools/benchmarks/results/v2.12.0-python-rerun.json">Bibo v2.12.0</a> · <a href="{{ github }}/blob/main/tools/benchmarks/results/v2.12.0-vm-rerun.json">Bibo VM v2.12.0</a> · <a href="{{ github }}/blob/main/tools/benchmarks/results/v{{ version }}-python.json">Bibo v{{ version }}</a> · <a href="{{ github }}/blob/main/tools/benchmarks/results/v{{ version }}-vm.json">Bibo VM v{{ version }}</a> · <a href="{{ github }}/blob/main/tools/benchmarks/results/v2.12.0-libraries-rerun.json">Bibo v2.12.0 kütüphaneleri</a> · <a href="{{ github }}/blob/main/tools/benchmarks/results/v{{ version }}-libraries.json">Bibo v{{ version }} kütüphaneleri</a> · <a href="{{ github }}/blob/main/tools/benchmarks/results/v{{ version }}-runtime-windows.json">HTTP / SQLite</a></p>
+        <p><a href="{{ github }}/blob/main/tools/benchmarks/results/v2.12.1-python-rerun.json">Bibo v2.12.1</a> · <a href="{{ github }}/blob/main/tools/benchmarks/results/v2.12.1-vm-rerun.json">Bibo VM v2.12.1</a> · <a href="{{ github }}/blob/main/tools/benchmarks/results/v{{ version }}-python.json">Bibo v{{ version }}</a> · <a href="{{ github }}/blob/main/tools/benchmarks/results/v{{ version }}-vm.json">Bibo VM v{{ version }}</a> · <a href="{{ github }}/blob/main/tools/benchmarks/results/v2.12.1-libraries-rerun.json">Bibo v2.12.1 kütüphaneleri</a> · <a href="{{ github }}/blob/main/tools/benchmarks/results/v{{ version }}-libraries.json">Bibo v{{ version }} kütüphaneleri</a> · <a href="{{ github }}/blob/main/tools/benchmarks/results/v{{ version }}-runtime-windows.json">HTTP / SQLite</a></p>
     </div>
 </section>
 

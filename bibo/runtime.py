@@ -1262,11 +1262,45 @@ def builtin_text_op(vm, args, line, col, name):
     if len(args) == 2 and isinstance(args[0], str) and isinstance(args[1], str):
         if args[0] in _TEXT_CASE:
             return args[1].translate(_TEXT_CASE[args[0]])
+        op, source = args
+        if op == "trim":
+            return source.strip(" \t\n\r")
+        if op == "trim_left":
+            return source.lstrip(" \t\n\r")
+        if op == "trim_right":
+            return source.rstrip(" \t\n\r")
+        if op == "words":
+            import re
+            return re.findall(r"[^ \t\r\n]+", source)
+        if op == "reverse":
+            return source[::-1]
+        if op == "lines":
+            parts = source.split("\n")
+            if not parts[-1]:
+                parts.pop()
+            return [part.removesuffix("\r") for part in parts]
+        if op == "casefold":
+            return source.casefold()
+        if op == "title":
+            # Preserve the ASCII-only word boundaries and digit rule.
+            import re
+            return re.sub(r"[a-zA-Z]+", lambda m: (
+                m[0].lower() if m.start() and source[m.start()-1] in "0123456789" else m[0].capitalize()
+            ), source)
     if len(args) in (3, 4) and isinstance(args[1], str):
         op, source, value = args[:3]
         if op == "join" and isinstance(value, list):
             return source.join(item if isinstance(item, str) else format_value(item) for item in value)
         if isinstance(value, str):
+            if op == "starts_with":
+                return source.startswith(value)
+            if op == "ends_with":
+                return source.endswith(value)
+            if op == "normalize":
+                if value not in ("NFC", "NFD", "NFKC", "NFKD"):
+                    raise BiboRuntimeError("text.normalize needs NFC, NFD, NFKC or NFKD.", line, col)
+                import unicodedata
+                return unicodedata.normalize(value, source)
             if op == "find":
                 return source.find(value)
             if op == "count":
@@ -1319,6 +1353,34 @@ def builtin_unique(vm: "VM", args: "list[Any]", line: int, col: int, name: str) 
     return result
 
 
+def builtin_lists_reverse(vm, args, line, col, name):
+    _check_argc(name, args, line, col, 1)
+    if not isinstance(args[0], list):
+        raise BiboRuntimeError("lists.reverse needs a list.", line, col)
+    return args[0][::-1]
+
+
+def builtin_maps_merge(vm, args, line, col, name):
+    _check_argc(name, args, line, col, 2)
+    return _map_arg(args[0], name, line, col) | _map_arg(args[1], name, line, col)
+
+
+def stream_records(vm, records, callback, line, col, name):
+    """Run one Bibo callback per record and stop on explicit false only."""
+    if not isinstance(callback, _FUNCTION_CLASSES):
+        raise BiboRuntimeError(f"{name} needs a callback function.", line, col)
+    count = 0
+    for item in records:
+        count += 1
+        if isinstance(callback, BuiltinFunction):
+            result = callback.func(vm, [item], line, col, callback.name)
+        else:
+            result = vm.call_function(callback, [item], line, col)
+        if result is False:
+            break
+    return count
+
+
 def builtin_each_line(vm: "VM", args: "list[Any]", line: int, col: int, name: str) -> int:
     """Yield UTF-8 lines without terminators. Only an explicit false stops early."""
     _check_argc(name, args, line, col, 2)
@@ -1326,23 +1388,14 @@ def builtin_each_line(vm: "VM", args: "list[Any]", line: int, col: int, name: st
     callback = args[1]
     if not isinstance(callback, _FUNCTION_CLASSES):
         raise BiboRuntimeError("files.each_line needs a callback function.", line, col)
-    count = 0
     try:
         with open(path, encoding="utf-8") as handle:
-            for text in handle:
-                count += 1
-                item = text.removesuffix("\n")
-                if isinstance(callback, BuiltinFunction):
-                    result = callback.func(vm, [item], line, col, callback.name)
-                else:
-                    result = vm.call_function(callback, [item], line, col)
-                if result is False:
-                    break
+            records = (text.removesuffix("\n") for text in handle)
+            return stream_records(vm, records, callback, line, col, "files.each_line")
     except UnicodeDecodeError:
         raise BiboRuntimeError(f"File '{path}' is not valid UTF-8 text.", line, col) from None
     except OSError as error:
         raise BiboRuntimeError(f"Could not read file '{path}': {error}.", line, col) from None
-    return count
 
 
 def builtin_read_file(vm: "VM", args: 'list[Any]', line: int, col: int, name: str) -> 'Any':
@@ -1653,6 +1706,27 @@ BUILTINS: 'dict[str, Callable[["VM", list[Any], int, int, str], Any]]' = {
     "exit": builtin_exit,
     # Private helpers for the standard library modules.
     "_read_file": builtin_read_file,
+    "_lists_reverse": builtin_lists_reverse,
+    "_maps_merge": builtin_maps_merge,
+    "_paths_join": _lazy_module_builtin("pathsmodule", "builtin_paths_join"),
+    "_paths_normalize": _lazy_module_builtin("pathsmodule", "builtin_paths_normalize"),
+    "_paths_name": _lazy_module_builtin("pathsmodule", "builtin_paths_name"),
+    "_paths_parent": _lazy_module_builtin("pathsmodule", "builtin_paths_parent"),
+    "_paths_extension": _lazy_module_builtin("pathsmodule", "builtin_paths_extension"),
+    "_paths_stem": _lazy_module_builtin("pathsmodule", "builtin_paths_stem"),
+    "_paths_is_absolute": _lazy_module_builtin("pathsmodule", "builtin_paths_is_absolute"),
+    "_file_lines": _lazy_module_builtin("pathsmodule", "builtin_file_lines"),
+    "_file_size": _lazy_module_builtin("pathsmodule", "builtin_file_size"),
+    "_csv_parse": _lazy_module_builtin("csvmodule", "builtin_parse"),
+    "_csv_stringify": _lazy_module_builtin("csvmodule", "builtin_stringify"),
+    "_csv_each_row": _lazy_module_builtin("csvmodule", "builtin_each_row"),
+    "_json_each_line": _lazy_module_builtin("jsonmodule", "builtin_each_line"),
+    "_time_utc_iso": _lazy_module_builtin("timemodule", "builtin_utc_iso"),
+    "_time_parse_iso": _lazy_module_builtin("timemodule", "builtin_parse_iso"),
+    "_math_idiv": _lazy_module_builtin("mathmodule", "builtin_idiv"),
+    "_math_hypot": _lazy_module_builtin("mathmodule", "builtin_hypot"),
+    "_math_is_close": _lazy_module_builtin("mathmodule", "builtin_is_close"),
+    "_net_recv_exact": _lazy_module_builtin("netmodule", "builtin_recv_exact"),
     "_lists_unique": builtin_unique,
     "_text_op": builtin_text_op,
     "_game_mat4": builtin_game_mat4,

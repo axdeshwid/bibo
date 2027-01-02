@@ -54,5 +54,37 @@ def builtin_sleep(engine, args, line: int, col: int, name: str):
         raise BiboRuntimeError(
             f"'time.sleep' cannot wait a negative time: {format_number(value)}.", line, col
         )
-    _time.sleep(float(value))
+    try:
+        _time.sleep(float(value))
+    except (OverflowError, ValueError):
+        raise BiboRuntimeError("time.sleep duration is out of range.", line, col) from None
     return None
+
+
+def builtin_utc_iso(engine, args, line, col, name):
+    _check_argc("time.utc_iso", args, line, col, 1)
+    value = _time.time() if args[0] is None else args[0]
+    if not is_number(value):
+        raise BiboRuntimeError("time.utc_iso needs Unix seconds.", line, col)
+    try:
+        date = datetime.datetime.fromtimestamp(value, datetime.timezone.utc)
+        return date.isoformat().removesuffix("+00:00") + "Z"
+    except (OverflowError, OSError, ValueError):
+        raise BiboRuntimeError("time.utc_iso timestamp is out of range.", line, col) from None
+
+
+def builtin_parse_iso(engine, args, line, col, name):
+    import re
+    _check_argc("time.parse_iso", args, line, col, 1)
+    value = args[0]
+    pattern = r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:[.][0-9]{1,6})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
+    if isinstance(value, str) and re.fullmatch(pattern, value):
+        try:
+            # Python 3.10 accepts fractions of exactly three or six digits.
+            source = value.replace("Z", "+00:00")
+            if "." in source:
+                source = source[:20] + source[20:-6].ljust(6, "0") + source[-6:]
+            return datetime.datetime.fromisoformat(source).timestamp()
+        except (ValueError, OverflowError, OSError):
+            pass
+    raise BiboRuntimeError("time.parse_iso needs an ISO timestamp with Z or an offset.", line, col)

@@ -1,0 +1,16 @@
+# CSV rows are lists of strings. Quoted fields can span physical lines.
+
+fn parse(source, delimiter = ",") {
+    return _csv_parse(source, delimiter)
+}
+
+
+fn stringify(rows, delimiter = ",") {
+    return _csv_stringify(rows, delimiter)
+}
+
+
+fn each_row(path, callback, delimiter = ",") {
+    # Stream a UTF-8 file, allowing a leading BOM. Return false to stop.
+    return _csv_each_row(path, callback, delimiter)
+}

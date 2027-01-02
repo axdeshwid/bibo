@@ -136,3 +136,15 @@ fn release(handle) {
     # Drop a handle. Never release a callback while native code still holds its pointer.
     return _native_release(handle)
 }
+
+
+fn with_buffer(data, callback_fn) {
+    # Borrow a buffer for the callback only. Do not retain its handle or address.
+    if type(callback_fn) != "function" { error("native.with_buffer needs a function.") }
+    handle = buffer(data)
+    try {
+        return callback_fn(handle)
+    } finally {
+        release(handle)
+    }
+}

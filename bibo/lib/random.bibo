@@ -97,3 +97,29 @@ fn shuffle(items) {
     }
     return items
 }
+
+
+fn sample(items, count) {
+    # Partial Fisher-Yates. Distinct positions, even when values repeat.
+    if type(items) != "list" { error("random.sample needs a list.") }
+    count = _whole(count, "sample")
+    if count < 0 or count > len(items) { error("random.sample count is out of range.") }
+    if count == 0 { return [] }
+    pool = items[:]
+    for i in lazy_range(count) {
+        j = i + _below(len(pool) - i)
+        tmp = pool[i]
+        pool[i] = pool[j]
+        pool[j] = tmp
+    }
+    return pool[:count]
+}
+
+
+fn uniform(low, high) {
+    if type(low) != "number" or type(high) != "number" or low > high {
+        error("random.uniform needs numbers with low <= high.")
+    }
+    t = random()
+    return low * (1 - t) + high * t
+}

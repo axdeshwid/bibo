@@ -68,9 +68,31 @@ fn remove(m, key) {
 fn merge(base, overrides) {
     # Shallow copy. Overrides win without changing either input.
     if type(base) != "map" or type(overrides) != "map" { error("maps.merge needs two maps.") }
+    return _maps_merge(base, overrides)
+}
+
+
+fn from_items(pairs) {
+    # Last value wins. The first occurrence determines key order.
+    if type(pairs) != "list" { error("maps.from_items needs a list.") }
     result = {}
-    for source in [base, overrides] {
-        for key in keys(source) { result[key] = source[key] }
+    for pair in pairs {
+        if type(pair) != "list" or len(pair) != 2 or type(pair[0]) != "string" {
+            error("maps.from_items needs [string key, value] pairs.")
+        }
+        result[pair[0]] = pair[1]
+    }
+    return result
+}
+
+
+fn pick(m, names) {
+    # Preserve the requested order. Skip missing keys but retain nulls.
+    if type(m) != "map" or type(names) != "list" { error("maps.pick needs a map and a list.") }
+    result = {}
+    for key in names {
+        if type(key) != "string" { error("maps.pick needs string keys.") }
+        if key in m { result[key] = m[key] }
     }
     return result
 }

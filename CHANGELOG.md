@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [2.12.2] - 2027-01-02
+
+### Added
+
+- Added csv and paths and updated the other 18 modules. Stream CSV and JSON Lines, select map keys, partition lists, update canvas objects and read exact socket lengths.
+- Added 42 functions and a bilingual signature index. Both engines resolve all 364 public functions. CI checks duplicate declarations, editor visibility and index drift.
+
+### Fixed
+
+- Preserved integer precision in math.idiv and power. Reject non-finite JSON values and truncated PCM audio.
+- Reduced the cost of trimming, splitting words, reversing lists and merging maps. Benchmarks also show longer times for text.split and game.mat4_multiply.
+- The test suite now has 1324 tests. See tools/benchmarks/results for the raw measurements.
+
 ## [2.12.1] - 2027-01-02
 
 ### Fixed

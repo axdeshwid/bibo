@@ -531,18 +531,30 @@ print(math.pi)               # 3.141592653589793
 - Package folders work without configuration: `pkg/__init__.bibo` is the package module, and `import pkg.mod` or `from pkg.mod import name` loads `pkg/mod.bibo` (or `pkg/mod/__init__.bibo`). Use `import pkg.mod as alias` for another binding name.
 - A local module can define its own function with a built-in name; for example `files` defines `append(path, text)` and `read(path)`.
 
-The standard library has ten modules (`web` and `sqlite` are covered in [Web apps](#web-apps) below):
+The [standard library](stdlib.md) has 20 modules. The table lists selected members. See [Web apps](#web-apps) for web and SQLite examples.
 
-| Module | What it has |
+| Module | Selected members |
 |---|---|
-| `math` | `pi`, `e`, `abs`, `min`, `max`, `floor`, `ceil`, `round`, `sqrt`, `power`, `gcd`, `factorial`, `clamp`, `idiv` |
-| `text` | `upper`, `lower`, `capitalize`, `trim_left`, `trim_right`, `trim`, `starts_with`, `ends_with`, `contains`, `index_of`, `replace`, `split`, `words`, `join`, `reverse`, `slice`, `count`, `title`, `pad_left`, `pad_right`, `lines` |
-| `lists` | `sum`, `min`, `max`, `contains`, `index_of`, `reverse`, `slice`, `sort`, `unique`, `map`, `filter`, `reduce`, `zip` |
-| `random` | `seed`, `random`, `randint`, `choice`, `shuffle` |
-| `maps` | `keys`, `values`, `items`, `get`, `remove` |
-| `files` | `read`, `write`, `append`, `exists`, `make_dir`, `list_dir`, `copy`, `remove` |
-| `json` | `parse`, `stringify`, `pretty` |
-| `time` | `timestamp`, `today`, `now`, `clock`, `sleep` |
+| [`csv`](stdlib.md#csv) | `parse`, `stringify`, `each_row` |
+| [`files`](stdlib.md#files) | `read`, `write`, `append`, `read_bytes`, `remove`, `each_line`, `size`, `read_lines` |
+| [`game`](stdlib.md#game) | `clamp`, `lerp`, `vec2`, `vec2_add`, `move_towards`, `reflect`, `intersection`, `vec2_rotate` |
+| [`gui`](stdlib.md#gui) | `available`, `window`, `hide`, `show`, `clear`, `set_items`, `select_item`, `set_coords` |
+| [`json`](stdlib.md#json) | `parse`, `stringify`, `pretty`, `each_line`, `read`, `write` |
+| [`lists`](stdlib.md#lists) | `sum`, `min`, `max`, `contains`, `find`, `any`, `all`, `partition` |
+| [`maps`](stdlib.md#maps) | `keys`, `values`, `items`, `get`, `remove`, `merge`, `from_items`, `pick` |
+| [`math`](stdlib.md#math) | `pi`, `e`, `power`, `idiv`, `sqrt`, `hypot`, `is_close` |
+| [`media`](stdlib.md#media) | `ffmpeg_path`, `available`, `wav_write`, `wav_info`, `transcode`, `thumbnail`, `extract_audio`, `wav_channel` |
+| [`native`](stdlib.md#native) | `load`, `function`, `call`, `struct`, `errno`, `set_errno`, `release`, `with_buffer` |
+| [`net`](stdlib.md#net) | `tcp_listen`, `tcp_accept`, `tcp_connect`, `local_port`, `udp_socket`, `udp_send`, `udp_recv`, `recv_exact` |
+| [`numeric`](stdlib.md#numeric) | `backend`, `backends`, `available`, `array`, `softmax`, `gradient_step`, `release`, `squared_distance` |
+| [`paths`](stdlib.md#paths) | `join`, `normalize`, `name`, `parent`, `extension`, `stem`, `is_absolute` |
+| [`process`](stdlib.md#process) | `run`, `start`, `wait`, `poll`, `pid`, `release`, `which`, `checked` |
+| [`py`](stdlib.md#py) | `load`, `available`, `attr`, `set_attr`, `describe`, `bytes`, `tuple`, `call_module` |
+| [`random`](stdlib.md#random) | `seed`, `random`, `randint`, `choice`, `shuffle`, `sample`, `uniform` |
+| [`sqlite`](stdlib.md#sqlite) | `open`, `execute`, `execute_many`, `query`, `last_id`, `close`, `each_row`, `query_one` |
+| [`text`](stdlib.md#text) | `upper`, `lower`, `capitalize`, `trim_left`, `pad_right`, `lines`, `casefold`, `normalize` |
+| [`time`](stdlib.md#time) | `timestamp`, `today`, `now`, `clock`, `sleep`, `utc_iso`, `parse_iso` |
+| [`web`](stdlib.md#web) | `html`, `text`, `json`, `json_parse`, `fetch`, `get`, `post`, `problem` |
 
 `json.parse(text)` reads JSON into maps, lists, numbers, strings, booleans and null; `json.stringify(value)` turns Bibo values into JSON text; `json.stringify(value, true)` and `json.pretty(value)` indent it with two spaces. Sets and functions cannot be stored in JSON. `time.timestamp()` is seconds since 1970 as a decimal number, `time.today()` is `YYYY-MM-DD`, `time.now()` is a map with `date`, `time`, `year`, `month`, `day`, `hour`, `minute` and `second`, `time.clock()` is a monotonic timer in seconds and `time.sleep(seconds)` pauses the program.
 

@@ -219,6 +219,8 @@ def builtin_wav_read(engine, args, line: int, col: int, name: str):
                     col,
                 )
             raw = handle.readframes(frames)
+            if len(raw) != frames * channels * width:
+                raise BiboRuntimeError("media.wav_read found truncated sample data.", line, col)
     except BiboRuntimeError:
         raise
     except (OSError, wave.Error, EOFError, ValueError) as error:

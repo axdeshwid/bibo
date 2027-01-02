@@ -89,6 +89,7 @@ Nice to meet you, Ada!</pre>
         <div class="section-head">
             <h2>Speed &amp; ease</h2>
             <p>Bibo v{{ version }} has {{ tests }} tests. Explore startup and loop timings across three versions. <a href="comparisons.html#launch">Results and raw data</a></p>
+            <p><a href="{{ github }}/blob/main/docs/stdlib.md">20 modules, 364 functions</a> · <a href="{{ github }}/blob/main/examples/libraries/records.bibo">CSV to JSON example</a></p>
         </div>
         <div class="compare-grid">
             <div class="compare-card">
@@ -104,10 +105,10 @@ Nice to meet you, Ada!</pre>
         </div>
         <div class="table-wrap mt-2">
             <table class="timings">
-                <thead><tr><th>Benchmark</th><th class="num">Bibo v2.12.0</th><th class="num">Bibo v{{ version }}</th><th class="num">Bibo VM v{{ version }}</th><th class="num">Python 3.11</th><th class="num">Old / new</th><th class="num">Bibo / Python</th></tr></thead>
+                <thead><tr><th>Benchmark</th><th class="num">Bibo v2.12.1</th><th class="num">Bibo v{{ version }}</th><th class="num">Bibo VM v{{ version }}</th><th class="num">Python 3.11</th><th class="num">Old / new</th><th class="num">Bibo / Python</th></tr></thead>
                 <tbody>
 {% for row in quick_rows %}
-                    <tr><td data-title="Benchmark">{{ row.display }}</td><td data-title="Bibo v2.12.0" class="num">{{ row.baseline_s }} s</td><td data-title="Bibo v{{ version }}" class="num"><strong>{{ row.fast_s }} s</strong></td><td data-title="Bibo VM v{{ version }}" class="num">{{ row.vm_s }} s</td><td data-title="Python 3.11" class="num">{{ row.cpython_s }} s</td><td data-title="Old / new" class="num"><strong>{{ row.speedup_s }}x</strong></td><td data-title="Bibo / Python" class="num">{{ row.ratio_s }}x {{ row.ratio_note }}</td></tr>
+                    <tr><td data-title="Benchmark">{{ row.display }}</td><td data-title="Bibo v2.12.1" class="num">{{ row.baseline_s }} s</td><td data-title="Bibo v{{ version }}" class="num"><strong>{{ row.fast_s }} s</strong></td><td data-title="Bibo VM v{{ version }}" class="num">{{ row.vm_s }} s</td><td data-title="Python 3.11" class="num">{{ row.cpython_s }} s</td><td data-title="Old / new" class="num"><strong>{{ row.speedup_s }}x</strong></td><td data-title="Bibo / Python" class="num">{{ row.ratio_s }}x {{ row.ratio_note }}</td></tr>
 {% endfor %}
                 </tbody>
             </table>

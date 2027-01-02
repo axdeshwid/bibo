@@ -8,28 +8,48 @@ with Bibo-friendly errors and rejects values that JSON cannot store.
 from __future__ import annotations
 
 import json as _json
+import math
 
 from .errors import BiboRuntimeError
-from .runtime import BiboSet, _check_argc, type_label
+from .runtime import BiboSet, _check_argc, _path_arg, stream_records, type_label
 
 
-def _need_text(source, line: int, col: int) -> str:
+def _finite(token):
+    number = float(token)
+    if not math.isfinite(number):
+        raise ValueError("JSON requires finite numbers")
+    return number
+
+
+def parse_text(source, line, col, public="json.parse", offset=0):
     if not isinstance(source, str):
-        raise BiboRuntimeError("json.parse needs JSON text as a string.", line, col)
-    return source
-
-
-def builtin_parse(engine, args, line: int, col: int, name: str):
-    _check_argc(name, args, line, col, 1)
-    source = _need_text(args[0], line, col)
+        raise BiboRuntimeError(f"{public} needs JSON text as a string.", line, col)
     try:
-        return _json.loads(source)
-    except _json.JSONDecodeError as error:
+        return _json.loads(source, parse_float=_finite, parse_constant=_finite)
+    except _json.JSONDecodeError as exc:
         raise BiboRuntimeError(
-            f"json.parse could not read JSON at line {error.lineno}, column {error.colno}: {error.msg}.",
-            line,
-            col,
+            f"{public} could not read JSON at line {offset+exc.lineno}, column {exc.colno}: {exc.msg}.",
+            line, col,
         ) from None
+    except (ValueError, RecursionError, OverflowError) as exc:
+        raise BiboRuntimeError(f"{public} cannot parse record {offset+1}: {exc}.", line, col) from None
+
+
+def builtin_parse(engine, args, line, col, name):
+    _check_argc(name, args, line, col, 1)
+    return parse_text(args[0], line, col)
+
+
+def builtin_each_line(engine, args, line, col, name):
+    _check_argc("json.each_line", args, line, col, 2)
+    path = _path_arg(args[0], "json.each_line", line, col)
+    try:
+        with open(path, encoding="utf-8-sig") as stream:
+            records = (parse_text(row.removesuffix("\n"), line, col, "json.each_line", i)
+                       for i, row in enumerate(stream))
+            return stream_records(engine, records, args[1], line, col, "json.each_line")
+    except (OSError, ValueError) as exc:
+        raise BiboRuntimeError(f"json.each_line failed: {exc}.", line, col) from None
 
 
 def builtin_stringify(engine, args, line: int, col: int, name: str):

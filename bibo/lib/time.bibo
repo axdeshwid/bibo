@@ -35,3 +35,15 @@ fn sleep(seconds) {
     # Pause for the given number of seconds (0 is allowed).
     return _time_sleep(seconds)
 }
+
+
+fn utc_iso(seconds = null) {
+    # UTC with an explicit Z suffix. Omit seconds to use the current time.
+    return _time_utc_iso(seconds)
+}
+
+
+fn parse_iso(value) {
+    # Parse an ISO date-time with an explicit UTC offset into Unix seconds.
+    return _time_parse_iso(value)
+}

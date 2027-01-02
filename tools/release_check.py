@@ -84,6 +84,10 @@ EXPECTED_FILES = [
     "docs/website/assets/release-v2.10.0-card.png",
     "docs/github/release-v2.11.0-tr.md",
     "docs/github/release-v2.12.0-tr.md",
+    "docs/stdlib.md",
+    "docs/tr/stdlib.md",
+    "tools/check_stdlib.py",
+    "examples/libraries/records.bibo",
     "docs/core-212.md",
     "docs/language-roadmap.md",
     "docs/tr/dil-yol-haritasi.md",
@@ -313,7 +317,7 @@ def main(argv: list[str] | None = None) -> int:
     check.ok(all(dates), "every released CHANGELOG.md section has a date")
 
     print("\nRelease files")
-    expected = EXPECTED_FILES + [f"docs/github/release-v{version}.md"]
+    expected = EXPECTED_FILES + [f"docs/github/release-v{version}{suffix}.md" for suffix in ("", "-tr")]
     missing = [name for name in expected if not (ROOT / name).is_file()]
     check.ok(not missing, f"{len(expected)} required project and release files exist", ", ".join(missing))
 

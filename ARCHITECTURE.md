@@ -27,7 +27,7 @@ Both engines run the same test source in `tests/test_v07.py`, `tests/test_v08.py
 - `bibo/__main__.py` is the CLI: `run`, `serve`, `test`, REPL, `--vm`, `--python`, `--emit-python` and `--version`.
 - `bibo/launcher.py` is the fast entry point used by `bibo.cmd` and the benchmark harness.
 - `bibo/repl.py` is the interactive shell. It currently uses the reference VM because the VM supports incremental statement execution directly; this is documented as a limitation. The CLI uses the fast backend.
-- The 18 standard library modules in `bibo/lib/*.bibo` include `py`, `process`, `net`, `native`, `gui`, `media`, `game`, `numeric` and the original ten modules `math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`.
+- The 20 [standard library modules](docs/stdlib.md) in `bibo/lib/*.bibo` include `csv`, `paths`, `py`, `process`, `net`, `native`, `gui`, `media`, `game`, `numeric` and the original ten modules `math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`.
 - Low-level helpers are lazily imported Python modules: `jsonmodule.py`, `timemodule.py`, `websupport.py`, `webtemplate.py` and `sqlitemodule.py`.
 
 ### Concurrency and embedding

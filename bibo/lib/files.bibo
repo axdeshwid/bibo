@@ -128,3 +128,15 @@ fn each_line(path, callback) {
     # Returns the number of lines passed to callback, including the last one.
     return _each_line(_path(path, "each_line"), callback)
 }
+
+
+fn size(path) {
+    # Size on disk in bytes, not Unicode characters.
+    return _file_size(_path(path, "size"))
+}
+
+
+fn read_lines(path) {
+    # Use the same line ending rules as each_line.
+    return _file_lines(_path(path, "read_lines"))
+}

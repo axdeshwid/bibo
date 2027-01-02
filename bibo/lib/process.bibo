@@ -64,3 +64,12 @@ fn which(program) {
     # Full path of a program on PATH, or null when it is not installed.
     return _process_which(program)
 }
+
+
+fn checked(argv, options = {}) {
+    # Keep stdout and stderr separate. Do not echo argv or output in errors.
+    result = run(argv, options)
+    if result["timed_out"] { error("process.checked timed out.") }
+    if not result["ok"] { error("process.checked failed with status " + result["status"] + ".") }
+    return result
+}

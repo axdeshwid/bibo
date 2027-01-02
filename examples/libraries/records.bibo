@@ -1,0 +1,4 @@
+import csv, maps, json
+rows = csv.parse("city,count\nİzmir,2\nAnkara,4")
+counts = maps.from_items([rows[1], rows[2]])
+print(json.stringify(maps.pick(counts, ["Ankara"])))

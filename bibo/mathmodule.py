@@ -29,7 +29,10 @@ def _number(value, name: str, line: int, col: int) -> float:
         raise BiboRuntimeError(
             f"'{name}' needs a number, but got {type_label(value)}.", line, col
         )
-    return float(value)
+    try:
+        return float(value)
+    except OverflowError:
+        raise BiboRuntimeError(f"'{name}' number is out of range.", line, col) from None
 
 
 def _unary(function, name: str, args, line: int, col: int):
@@ -80,3 +83,30 @@ def builtin_atan2(engine, args, line: int, col: int, name: str):
     y = _number(args[0], public, line, col)
     x = _number(args[1], public, line, col)
     return _math.atan2(y, x)
+
+
+def builtin_idiv(engine, args, line, col, name):
+    _check_argc("math.idiv", args, line, col, 2)
+    a, b = args
+    if not is_number(a) or not is_number(b) or b == 0:
+        raise BiboRuntimeError("math.idiv needs numbers and a non-zero divisor.", line, col)
+    if isinstance(a, int) and isinstance(b, int):
+        return a // b
+    try:
+        # Keep the existing decimal division semantics, e.g. 1 / 0.1.
+        return _math.floor(a / b)
+    except (ValueError, OverflowError):
+        raise BiboRuntimeError("math.idiv result is out of range.", line, col) from None
+
+
+def builtin_hypot(engine, args, line, col, name):
+    _check_argc("math.hypot", args, line, col, 2)
+    return _math.hypot(*(_number(x, "math.hypot", line, col) for x in args))
+
+
+def builtin_is_close(engine, args, line, col, name):
+    _check_argc("math.is_close", args, line, col, 4)
+    a, b, rel, absolute = (_number(x, "math.is_close", line, col) for x in args)
+    if not (0 <= rel < _math.inf and 0 <= absolute < _math.inf):
+        raise BiboRuntimeError("math.is_close needs finite non-negative tolerances.", line, col)
+    return _math.isclose(a, b, rel_tol=rel, abs_tol=absolute)

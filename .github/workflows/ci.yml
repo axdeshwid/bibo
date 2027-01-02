@@ -68,6 +68,8 @@ jobs:
           python-version: "3.13"
       - name: Check Bibo scope bindings
         run: python tools/check_bindings.py
+      - name: Check library exports, editor completions and API guides
+        run: python tools/check_stdlib.py
       - name: Run corpus and generated fuzz cases
         run: python tools/fuzz.py --iterations 120 --seed ${{ github.run_number }}
 

@@ -1,7 +1,7 @@
 # Bibo
 
 [![CI](https://github.com/axdeshwid/bibo/actions/workflows/ci.yml/badge.svg)](https://github.com/axdeshwid/bibo/actions/workflows/ci.yml)
-[![Bibo 2.12.1](https://img.shields.io/badge/Bibo-2.12.1-0f766e)](https://axdeshwid.github.io/bibo/)
+[![Bibo 2.12.2](https://img.shields.io/badge/Bibo-2.12.2-0f766e)](https://axdeshwid.github.io/bibo/)
 
 [English](README.md) | **Türkçe**
 
@@ -11,9 +11,9 @@ Bibo kendi söz dizimi, derleyicisi, sanal makinesi ve standart kütüphanesi ol
 
 **Website: [axdeshwid.github.io/bibo](https://axdeshwid.github.io/bibo/)** her web sürümünü canlı tarayıcı önizlemesi ve kaynak koduyla, tüm sürüm zaman çizelgesini, hız ve kolaylık karşılaştırmalarını ve kısa bir dil turunu gösterir. Sitede sürüm yazıları için bir **[Bibo Blog](https://axdeshwid.github.io/bibo/blog/)** var ve site Bibo'nun kendi teal ve mint tasarımını, Açık/Koyu/Sistem tema düğmesini kullanıyor. Siteyi Bibo'nun kendisi üretiyor: [`docs/website/site.bibo`](docs/website/site.bibo) ve [`docs/website/templates/`](docs/website/templates/) içindeki şablonlar `main` dalına her gönderimde siteyi yeniden oluşturuyor. Site iki dilli: kökte İngilizce, `tr/` altında Türkçe ve her sayfada dil değiştirme bağlantısı var.
 
-Bibo’nun çalışma ortamı Python 3.10+ gerektirir ve Python standart kütüphanesini kullanır. Varsayılan motor CPython için Python kodu üretir. Bibo VM, Bibo bayt kodunu çalıştırır. Bibo ile birlikte `web` ve `sqlite` standart kütüphane motorları, şablon motoru, dil sunucusu, biçimlendirici, REPL, çevrimdışı kılavuz ve Python API belgeleri tarayıcısı, Visual Studio Code'dan esinlenmiş Tkinter IDE ve modül yükleyici gelir. Standart kütüphane `bibo/lib/` içinde Bibo ile yazılmış on çekirdek modülden (`math`, `text`, `lists`, `random`, `maps`, `files`, `json`, `time`, `web`, `sqlite`), Python birlikte çalışabilirliği için `py` ([docs/tr/python-koprusu.md](docs/tr/python-koprusu.md)), harici programlar için `process` ve soketler ile TLS için `net` ([docs/tr/surec-ve-ag.md](docs/tr/surec-ve-ag.md)), C kütüphaneleri için `native` ([docs/tr/yerel-ffi.md](docs/tr/yerel-ffi.md)), masaüstü widget'ları, ses/video ile oyun matematiği için `gui`, `media`, `game` ([docs/tr/gui-medya-oyun.md](docs/tr/gui-medya-oyun.md)) ve diziler, doğrusal cebir ile küçük ML yardımcıları için `numeric` ([docs/tr/sayisal-ml.md](docs/tr/sayisal-ml.md)) modüllerinden oluşuyor; test sayısı 1300. Bellek, web, şablon ve SQLite çalışma zamanı benchmark'ları ile CI'da gürültüye dayanıklı bir performans kapısı var. `tools/vscode/` klasöründeki VS Code eklentisinin de Node.js ile çalışan 16 kontrolü, 4 sahte-host aktivasyon kontrolü ve gerçek bir VS Code Extension Host testi var.
+Bibo’nun çalışma ortamı Python 3.10+ gerektirir ve Python standart kütüphanesini kullanır. Varsayılan motor CPython için Python kodu üretir. Bibo VM, Bibo bayt kodunu çalıştırır. Bibo ile birlikte `web` ve `sqlite` standart kütüphane motorları, şablon motoru, dil sunucusu, biçimlendirici, REPL, çevrimdışı kılavuz ve Python API belgeleri tarayıcısı, Visual Studio Code'dan esinlenmiş Tkinter IDE ve modül yükleyici gelir. Standart kütüphane `bibo/lib/` içinde Bibo ile yazılmış on iki çekirdek modülden (`math`, `text`, `lists`, `random`, `maps`, `files`, `paths`, `csv`, `json`, `time`, `web`, `sqlite`), Python birlikte çalışabilirliği için `py` ([docs/tr/python-koprusu.md](docs/tr/python-koprusu.md)), harici programlar için `process` ve soketler ile TLS için `net` ([docs/tr/surec-ve-ag.md](docs/tr/surec-ve-ag.md)), C kütüphaneleri için `native` ([docs/tr/yerel-ffi.md](docs/tr/yerel-ffi.md)), masaüstü widget'ları, ses/video ile oyun matematiği için `gui`, `media`, `game` ([docs/tr/gui-medya-oyun.md](docs/tr/gui-medya-oyun.md)) ve diziler, doğrusal cebir ile küçük ML yardımcıları için `numeric` ([docs/tr/sayisal-ml.md](docs/tr/sayisal-ml.md)) modüllerinden oluşuyor; test sayısı 1324. Bellek, web, şablon ve SQLite çalışma zamanı benchmark'ları ile CI'da gürültüye dayanıklı bir performans kapısı var. `tools/vscode/` klasöründeki VS Code eklentisinin de Node.js ile çalışan 16 kontrolü, 4 sahte-host aktivasyon kontrolü ve gerçek bir VS Code Extension Host testi var.
 
-**Bibo v2.12.1** Varsayılan motor açılışta kapsam analizi modülünü ve gereksiz bir Python modülünü yüklemiyor. Sanal makine dosya yollarını ihtiyaç anında hazırlıyor. Uygun tam sayı döngüleri artık tembel aralık kullanıyor. Mevcut kodunu değiştirmen gerekmiyor. [Windows kurulumu](https://github.com/axdeshwid/bibo/releases/latest/download/BiboSetup.exe) · [Sürüm notları](docs/github/release-v2.12.1-tr.md)
+**Bibo v2.12.2** CSV ve JSON Lines dosyalarını kayıt kayıt oku, dosya yollarını birleştir ve ekrandaki şekilleri güncelle. [Standart kütüphanede](docs/tr/stdlib.md) artık 20 modül ve 364 açık işlev var. [Windows kurulumu](https://github.com/axdeshwid/bibo/releases/latest/download/BiboSetup.exe) · [Sürüm notları](docs/github/release-v2.12.2-tr.md)
 
 [Seken top örneği](examples/libraries/court.bibo) · [Çevrimdışı rota testi](examples/libraries/routes.bibo) · [Ölçümler](#performans)
 
@@ -25,7 +25,7 @@ Bibo’nun çalışma ortamı Python 3.10+ gerektirir ve Python standart kütüp
 
 **Kaynak kopyadaki IDE** `Ctrl+Shift+P` ile komutları ara, `Ctrl+\` ile iki dosyayı yan yana düzenle. Bibo dil sunucusu yazarken öneriler ve açıklamalar sunar. `F12` ile tanıma git. [IDE kılavuzu](docs/tr/ide.md)
 
-Eski etiketler geçmiş sürümleri gösterir. Bibo ve kurulum sürümü 2.12.1, VS Code eklentisi 0.8.1.
+Eski etiketler geçmiş sürümleri gösterir. Bibo ve kurulum sürümü 2.12.2, VS Code eklentisi 0.8.1.
 
 GitHub'ın dil çubuğu `.bibo` henüz `github/linguist` içinde kayıtlı olmadığı için bu repoyu şu an Python olarak gösteriyor. TextMate grameri [axdeshwid/bibo-grammar](https://github.com/axdeshwid/bibo-grammar) deposunda; kullanım sayacı, hazırlık kontrol listesi ve gönderilmeye hazır Linguist pull request taslağı [`docs/tr/linguist-basvurusu.md`](docs/tr/linguist-basvurusu.md) dosyasında.
 
@@ -39,9 +39,9 @@ Bibo ile Python'u hızlıca karşılaştırmak için buradan başla:
 - **[Kolaylık karşılaştırması](docs/comparisons/ease.md)**: aynı küçük web uygulamasının Bibo ve Python ile yan yana kodu, satır sayıları ve gerçek hata çıktıları.
 
 | Hızlı karşılaştırma | Bibo ana dal | Python 3.11 | Kaynak |
-|---| 0,097 sn | 0,077 sn |---|
-| Özyinelemeli `fib(25)` | 0,085 sn | 0,102 sn | [benchmarks](tools/benchmarks/README.md) |
-| `while` döngüsü, 200.000 tur | 0,061 sn | 0,064 sn | [benchmarks](tools/benchmarks/README.md) |
+|---| 0,088 sn | 0,080 sn |---|
+| Özyinelemeli `fib(25)` | 0,068 sn | 0,092 sn | [benchmarks](tools/benchmarks/README.md) |
+| `while` döngüsü, 200.000 tur | 0,057 sn | 0,064 sn | [benchmarks](tools/benchmarks/README.md) |
 | Launcher başlangıcı | 0,055 sn | 0,057 sn | [benchmarks](tools/benchmarks/README.md) |
 | Küçük web uygulaması kod boyutu | 36 satır (22 kod) | 63 satır (52 kod) | [docs/comparisons/bibo/hello_web.bibo](docs/comparisons/bibo/hello_web.bibo) ve [docs/comparisons/python/hello_web.py](docs/comparisons/python/hello_web.py) |
 | O web uygulaması için bağımlılık | yok, `web` yerleşik | karşılaştırılan dosyada yalnızca standart kütüphane; Flask/FastAPI `pip` ister | [docs/comparisons/ease.md](docs/comparisons/ease.md) |
@@ -301,6 +301,15 @@ Dil rehberinin tamam?, standart k?t?phane ba?vurusu, web rehberi ve g?ncel s?n?r
 
 ## Örnekler
 
+[`records.bibo`](examples/libraries/records.bibo)
+
+```bibo
+import csv, maps, json
+rows = csv.parse("city,count\nİzmir,2\nAnkara,4")
+counts = maps.from_items([rows[1], rows[2]])
+print(json.stringify(maps.pick(counts, ["Ankara"])))
+```
+
 Her örneğin tam kodu ve gerçek çıktısı [`docs/tr/examples.md`](docs/tr/examples.md) sayfasında.
 
 | Dosya | Gösterdikleri |
@@ -343,45 +352,47 @@ bibo serve examples/web/notes_site.bibo 8080
 
 Windows x64, Python 3.11.6, 2 Ocak 2027. Üç sürümde aynı betikler ayrı süreçlerde çalıştı. İki ısınmadan sonra altı olası sıra üçer kez uygulandı. Her çıktı doğrulandı. Milisaniye cinsinden medyanlara açılış dahil.
 
-| Program | 2.11.0 (ms) | 2.12.0 (ms) | 2.12.1 (ms) | Δ / 2.12.0 |
+| Program | Bibo v2.12.0 (ms) | Bibo v2.12.1 (ms) | Bibo v2.12.2 (ms) | Δ / 2.12.1 |
 |---|---:|---:|---:|---:|
-| fib(25) | 94,530 | 95,300 | 90,115 | -5,44% |
-| loop 200000 | 83,662 | 86,374 | 73,163 | -15,30% |
-| loop local 200000 | 90,112 | 93,213 | 79,008 | -15,24% |
-| for range 200000 | 70,749 | 72,368 | 68,225 | -5,72% |
-| closures 100000 | 88,921 | 89,374 | 81,558 | -8,75% |
-| string build 4000 | 61,204 | 65,777 | 61,288 | -6,83% |
-| map ops 50000 | 111,652 | 116,955 | 116,561 | -0,34% |
-| startup | 57,697 | 60,492 | 56,475 | -6,64% |
+| fib(25) | 92,593 | 90,006 | 88,905 | -1,22% |
+| loop 200000 | 81,785 | 69,946 | 70,247 | 0,43% |
+| loop local 200000 | 83,282 | 71,617 | 71,341 | -0,39% |
+| for range 200000 | 74,189 | 70,601 | 70,322 | -0,40% |
+| closures 100000 | 87,221 | 84,486 | 84,884 | 0,47% |
+| string build 4000 | 65,545 | 60,257 | 60,984 | 1,21% |
+| map ops 50000 | 112,501 | 108,353 | 106,758 | -1,47% |
+| startup | 63,387 | 60,105 | 60,222 | 0,20% |
 
-2.12.0’a göre sekiz medyan da düştü. 2.11.0’a göre harita işlemleri %4,40 ve metin oluşturma %0,14 daha uzun sürdü. Küçük farklar sistem yükünden kaynaklanabilir. Aşağıdaki bağımsız seri saniye cinsinden, bir ısınma ve beş tekrar ile ölçüldü. Genel döngü %6,7, dış değişkene erişen fonksiyon %18,0, sanal makine döngüleri %15,7 ve %4,3 yavaşladı.
+2.12.1’e göre sözlük işlemleri %1,47 daha kısa, metin oluşturma %1,21 daha uzun sürdü. Açılıştaki fark +%0,20. Küçük farklar sistem yükünden kaynaklanabilir. Ayrı bir sanal makine denemesinde iki ısınmadan sonra sürümleri sırayla 12 kez ölçtük. Açılış 62,58 ms’den 62,56 ms’ye indi. Genel döngü 873,49 ms’den 874,08 ms’ye, yerel döngü 913,11 ms’den 927,62 ms’ye çıktı.
 
-[12 tekrarlı sıralı VM karşılaştırmasında](https://github.com/axdeshwid/bibo/blob/v2.12.1/tools/benchmarks/results/v2.12.1-vm-paired.json) iki ısınmadan sonra açılış 112,07’den 60,94 ms’ye, döngüler 928,87’den 865,44 ms’ye ve 933,61’den 895,37 ms’ye indi.
+Bağımsız ölçüm serisi saniye cinsindendir. Bir ısınma ve beş tekrar yapıldı.
 
-Bibo sütunları varsayılan motoru, Bibo VM sütunları sanal makineyi gösterir. İkisi de `.bibo` dosyalarını çalıştırır. Python sütunu aynı işi yapan `.py` dosyalarının CPython ile ölçülen sürelerini gösterir.
-
-| Program | Bibo v2.12.0 | Bibo v2.12.1 | Bibo VM v2.12.0 | Bibo VM v2.12.1 | Python 3.11 |
+| Program | Bibo v2.12.1 | Bibo v2.12.2 | Bibo VM v2.12.1 | Bibo VM v2.12.2 | Python 3.11 |
 |---|---:|---:|---:|---:|---:|
-| fib(25) | 0,100 | 0,097 | 0,471 | 0,387 | 0,077 |
-| loop 200000 | 0,079 | 0,085 | 0,975 | 1,127 | 0,102 |
-| loop local 200000 | 0,078 | 0,069 | 1,083 | 1,130 | 0,077 |
-| for range 200000 | 0,071 | 0,068 | 0,754 | 0,643 | 0,080 |
-| closures 100000 | 0,085 | 0,100 | 0,477 | 0,411 | 0,103 |
-| string build 4000 | 0,063 | 0,061 | 0,151 | 0,076 | 0,064 |
-| map ops 50000 | 0,115 | 0,107 | 1,063 | 0,977 | 0,116 |
-| startup | 0,063 | 0,061 | 0,141 | 0,067 | 0,064 |
-| startup (python -m) | 0,102 | 0,097 | 0,202 | 0,098 | 0,068 |
+| fib(25) | 0,091 | 0,088 | 0,372 | 0,375 | 0,080 |
+| loop 200000 | 0,070 | 0,068 | 0,882 | 0,874 | 0,092 |
+| loop local 200000 | 0,072 | 0,071 | 0,931 | 0,902 | 0,077 |
+| for range 200000 | 0,070 | 0,073 | 0,641 | 0,674 | 0,077 |
+| closures 100000 | 0,083 | 0,082 | 0,401 | 0,401 | 0,080 |
+| string build 4000 | 0,059 | 0,060 | 0,088 | 0,085 | 0,061 |
+| map ops 50000 | 0,109 | 0,107 | 0,951 | 0,985 | 0,106 |
+| startup | 0,059 | 0,057 | 0,062 | 0,063 | 0,064 |
+| startup (python -m) | 0,104 | 0,104 | 0,102 | 0,097 | 0,060 |
 
-Bibo’nun varsayılan motorunda kütüphane işlemleri, bir ısınma ve yedi ölçüm. Yerel yönlendirmeye ağ süresi dahil değil. Bu seride arayüz ve matris süreleri %7,1 ve %1,8 uzadı.
+Varsayılan motorda bir ısınma ve yedi ölçüm. Yerel yönlendirmeye ağ süresi dahil değil. Bu bilgisayarda text.words süresi 15,102 ms’den 0,599 ms’ye indi. İki işlem 2.12.1’e göre daha uzun sürdü. text.split süresi %29,6 ve game.mat4_multiply süresi %8,3 arttı. Bu sonuçlar aşağıdaki iş yükleri için geçerli.
 
-| İşlem | 2.12.0 (ms) | 2.12.1 (ms) |
+| İşlem | Bibo v2.12.1 (ms) | Bibo v2.12.2 (ms) |
 |---|---:|---:|
-| `gui.listbox` · 2.000 satır | 32,878 | 35,215 |
-| `game.mat4_multiply` · 500 çarpım | 8,953 | 9,113 |
-| `web.handle` · 100 çağrı, 20 rota | 14,790 | 8,857 |
-| `text.split` · 4.000 ayırıcı | 0,344 | 0,186 |
+| `gui.listbox` · 2.000 satır | 25,194 | 25,149 |
+| `game.mat4_multiply` · 500 çarpım | 7,507 | 8,133 |
+| `web.handle` · 100 çağrı, 20 rota | 9,714 | 9,036 |
+| `text.split` · 4.000 ayırıcı | 0,205 | 0,266 |
+| `text.trim` · 23.889 karakter ve 5 boşluk | 94,302 | 0,035 |
+| `text.words` · 3.000 sözcük | 15,102 | 0,599 |
+| `lists.reverse` · 10.000 öğe | 5,505 | 0,059 |
+| `maps.merge` · 2 × 3.000 anahtar | 2,363 | 0,240 |
 
-[Ham ölçümler](https://github.com/axdeshwid/bibo/tree/v2.12.1/tools/benchmarks/results) · [Test raporu](https://axdeshwid.github.io/bibo/tr/comparisons.html#launch)
+[Ham ölçümler](https://github.com/axdeshwid/bibo/tree/v2.12.2/tools/benchmarks/results) · [Test raporu](https://axdeshwid.github.io/bibo/tr/comparisons.html#libraries)
 
 ## Proje Yapısı
 
@@ -390,7 +401,7 @@ Bibo/
 ├── bibo/                # dilin motoru
 │   ├── launcher.py      # bibo.cmd'nin kullandığı hızlı launcher (python -S, runpy yok)
 │   ├── *.py             # lexer, parser, derleyici, bytecode, VM, hızlı arka uç, web/sqlite yardımcıları, REPL
-│   └── lib/             # Bibo ile yazılmış standart kütüphane (10 modül)
+│   └── lib/             # Bibo ile yazılmış standart kütüphane (20 modül)
 ├── docs/
 │   ├── web.md           # web modülü rehberi (İngilizce)
 │   ├── website.md       # Bibo ile üretilen site ve yeni sürüm ekleme (İngilizce)
@@ -426,7 +437,7 @@ Bibo/
 
 ## Bibo nasıl çalışır?
 
-Çalışma ortamının `bibo/*.py` altındaki kaynak kodu 40 Python dosyası ve yaklaşık 30.500 satırdan oluşur. `bibo/lib` içindeki standart kütüphanede Bibo ile yazılmış 18 modül bulunur.
+Çalışma ortamının `bibo/*.py` altındaki kaynak kodu 42 Python dosyası ve yaklaşık 30.800 satırdan oluşur. `bibo/lib` içindeki standart kütüphanede Bibo ile yazılmış 20 modül bulunur.
 
 Kaynak kod şu aşamalardan geçer:
 
@@ -451,7 +462,7 @@ Bir şey ters giderse lexer, parser ya da motor bir `BiboSyntaxError` veya `Bibo
 Proje klasöründe:
 
 ```bash
-bibo test                                                  # 1300 testin hepsi (pip ile kuruluysa)
+bibo test                                                  # 1324 testin hepsi (pip ile kuruluysa)
 .\bibo.cmd test                                            # Windows'ta kurulum yapmadan aynı komut
 bibo new --list                                            # proje şablonları: cli, web, api, gui, game2d, game3d, mobile, ml
 bibo doctor                                                # isteğe bağlı paketler ve harici araçlar, kurulum ipuçlarıyla
@@ -531,6 +542,7 @@ Türkçe anlatımlar: [`docs/tr/getting-started.md`](docs/tr/getting-started.md)
 | **v2.11.0** | İki motorda profil, bellek yönetimi, toplu SQLite işlemleri, bölünmüş IDE | Bitti |
 | **v2.12.0** | Kütüphaneler, derleyici uyumu, SQL akışı ve yeni ölçümler | Tamamlandı |
 | **v2.12.1** | Daha hızlı başlangıç ve tam sayı döngüleri | Tamamlandı |
+| **v2.12.2** | CSV, dosya yolları ve standart kütüphanede 42 yeni işlev | Tamamlandı |
 
 ## Katkı
 

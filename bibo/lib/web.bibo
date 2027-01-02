@@ -802,3 +802,17 @@ fn post(url, body = "", headers = {}, max_bytes = 1048576) {
     # HTTP POST request, like fetch(url, "POST", body, headers, max_bytes).
     return fetch(url, "POST", body, headers, max_bytes)
 }
+
+
+fn problem(status, title, detail = "") {
+    # A machine-readable error response for API routes.
+    if type(status) != "number" or status % 1 != 0 or status < 400 or status > 599 {
+        error("web.problem needs a 4xx or 5xx status.")
+    }
+    if type(title) != "string" or title == "" or type(detail) != "string" {
+        error("web.problem needs a non-empty title and text detail.")
+    }
+    data = {"type": "about:blank", "status": status, "title": title}
+    if detail != "" { data["detail"] = detail }
+    return _response(_web_json_encode(data), "application/problem+json", status)
+}

@@ -272,6 +272,23 @@ def builtin_recv(engine, args, line: int, col: int, name: str):
     return None if data is None else list(data)
 
 
+def builtin_recv_exact(engine, args, line: int, col: int, name: str):
+    """Read a fixed-size TCP frame without consuming bytes from the next one."""
+    name = "net.recv_exact"
+    _check_argc(name, args, line, col, 2)
+    sock = _require(args[0], ("socket",), name, line, col)
+    size = _need_whole(args[1], "a byte count", 0, _MAX_BYTES_LIMIT, line, col, name)
+    result = bytearray()
+    while len(result) < size:
+        chunk = _recv_bytes(sock, min(size - len(result), 65536), line, col, name)
+        if chunk is None:
+            if not result:
+                return None
+            raise BiboRuntimeError(f"net.recv_exact: EOF after {len(result)} of {size} bytes.", line, col)
+        result.extend(chunk)
+    return list(result)
+
+
 def builtin_recv_text(engine, args, line: int, col: int, name: str):
     _check_argc("net.recv_text", args, line, col, 2)
     name = "net.recv_text"

@@ -110,3 +110,9 @@ fn udp_recv(handle, max_bytes = 65536) {
     # Receive a UDP datagram as a map with data, host and port.
     return _net_udp_recv(handle, max_bytes)
 }
+
+
+fn recv_exact(connection, count) {
+    # Bytes from one TCP/TLS stream. null on clean EOF, error on partial EOF.
+    return _net_recv_exact(connection, count)
+}

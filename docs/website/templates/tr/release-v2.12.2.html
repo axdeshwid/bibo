@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title }}</title>
+    <meta name="description" content="{{ description }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ title }}">
+    <meta name="twitter:description" content="{{ description }}">
+    <meta name="twitter:image" content="{{ og_image }}">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:image" content="{{ og_image }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="{{ og_image_alt }}">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="{{ page_url }}">
+    <meta property="og:locale" content="tr_TR">
+    <meta name="theme-color" content="#0f766e">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <link rel="alternate" type="application/rss+xml" title="Bibo Blog Türkçe (RSS)" href="{{ feed_href }}">
+    <script type="application/ld+json">{{ jsonld | raw }}</script>
+    <link rel="icon" href="{{ assets }}favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ assets }}release.css">
+    <script src="{{ assets }}release-theme.js"></script>
+</head>
+<body>
+    {% include "tr/dev-counter.html" %}
+    <a class="skip-link" href="#main-content">İçeriğe geç</a>
+    {% include "tr/navigation.html" %}
+
+    <main id="main-content">
+        <header class="post-hero" id="bibo-{{ release_version }}-surumu">
+            <div class="post-wrap">
+                <a class="post-back" href="{{ blog_href }}">&larr; Bibo Blog</a>
+                <p class="post-kicker">Sürüm &middot; {{ release_date }}</p>
+                <h1 class="post-title">{{ post_title }}</h1>
+                <p class="post-dek">{{ summary }}</p>
+                <div class="publish-date-author">{{ release_date }} &middot; Bibo Ekibi</div>
+            </div>
+        </header>
+
+        <article class="post-section">
+            <div class="post-wrap">
+                <div class="post">
+                    <p>Şehir adları ve sayılar bir CSV dosyasından geliyor. Sayıyı metin olarak koruyup tek bir şehri seçelim ve JSON çıktısını yazdıralım.</p>
+                    <p><a href="{{ latest_download }}/BiboSetup.exe">BiboSetup.exe</a> · <a href="{{ releases }}/tag/v{{ release_version }}">GitHub</a></p>
+                    <pre tabindex="0"><code>import csv, maps, json
+rows = csv.parse("city,count\nİzmir,2\nAnkara,4")
+counts = maps.from_items([rows[1], rows[2]])
+print(json.stringify(maps.pick(counts, ["Ankara"])))</code></pre>
+                    <p>İki motorun çıktısı <code>{"Ankara": "4"}</code></p>
+                    <p>Büyük dosyalarda <code>csv.each_row</code> veya <code>json.each_line</code> kullan. Geçerli kayıttan sonra durmak için <code>false</code> döndür.</p>
+                    <h2>20 modül, 364 açık işlev</h2>
+                    <p>İki motor da math.idiv(9007199254740993, 1) işlemini tam doğrulukla hesaplıyor. JSON işlevleri NaN ve 1e900 gibi sonlu olmayan değerleri reddediyor. Eksik PCM verisi okunurken hata veriliyor.</p>
+                    <p><a href="https://github.com/axdeshwid/bibo/blob/main/docs/tr/stdlib.md">Kütüphane rehberi ve doğrulama komutları</a></p>
+                    <h2>Kütüphane işlemi başına yedi ölçüm</h2>
+                    <p>Bu bilgisayarda text.words süresi 15,102 ms’den 0,599 ms’ye indi. İki işlem 2.12.1’e göre daha uzun sürdü. text.split süresi %29,6 ve game.mat4_multiply süresi %8,3 arttı.</p>
+                    <p><a href="../../../../../comparisons.html">Test sonuçları ve ham veriler</a></p>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    {% include "tr/footer.html" %}
+</body>
+</html>

@@ -69,7 +69,7 @@ fn vec2_dot(a, b) {
 
 fn vec2_length(v) {
     # Euclidean length of a vec2 value.
-    return math.sqrt(v[0] * v[0] + v[1] * v[1])
+    return math.hypot(v[0], v[1])
 }
 
 
@@ -426,4 +426,23 @@ fn reflect(velocity, normal) {
     length2 = vec2_dot(normal, normal)
     if length2 == 0 { error("game.reflect needs a non-zero normal.") }
     return vec2_sub(velocity, vec2_scale(normal, 2 * vec2_dot(velocity, normal) / length2))
+}
+
+
+fn intersection(a, b) {
+    # Half-open rectangles sharing just an edge have no common area.
+    if not overlaps(a, b) { return null }
+    x = math.max(a[0], b[0])
+    y = math.max(a[1], b[1])
+    right = math.min(a[0] + a[2], b[0] + b[2])
+    bottom = math.min(a[1] + a[3], b[1] + b[3])
+    return [x, y, right - x, bottom - y]
+}
+
+
+fn vec2_rotate(point, degrees) {
+    angle = math.radians(degrees)
+    c = math.cos(angle)
+    s = math.sin(angle)
+    return [point[0] * c - point[1] * s, point[0] * s + point[1] * c]
 }

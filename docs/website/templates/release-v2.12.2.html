@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title }}</title>
+    <meta name="description" content="{{ description }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ title }}">
+    <meta name="twitter:description" content="{{ description }}">
+    <meta name="twitter:image" content="{{ og_image }}">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:image" content="{{ og_image }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="{{ og_image_alt }}">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="{{ page_url }}">
+    <meta property="og:locale" content="en_US">
+    <meta name="theme-color" content="#0f766e">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <link rel="alternate" type="application/rss+xml" title="Bibo Blog (RSS)" href="{{ feed_href }}">
+    <script type="application/ld+json">{{ jsonld | raw }}</script>
+    <link rel="icon" href="{{ assets }}favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ assets }}release.css">
+    <script src="{{ assets }}release-theme.js"></script>
+</head>
+<body>
+    {% include "dev-counter.html" %}
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    {% include "navigation.html" %}
+
+    <main id="main-content">
+        <header class="post-hero" id="bibo-{{ release_version }}-release">
+            <div class="post-wrap">
+                <a class="post-back" href="{{ blog_href }}">&larr; Bibo Blog</a>
+                <p class="post-kicker">Release &middot; {{ release_date }}</p>
+                <h1 class="post-title">{{ post_title }}</h1>
+                <p class="post-dek">{{ summary }}</p>
+                <div class="publish-date-author">{{ release_date }} &middot; The Bibo Team</div>
+            </div>
+        </header>
+
+        <article class="post-section">
+            <div class="post-wrap">
+                <div class="post">
+                    <p>A city count arrives as a CSV field. Keep the count as text, pick one city and print its JSON representation.</p>
+                    <p><a href="{{ latest_download }}/BiboSetup.exe">BiboSetup.exe</a> · <a href="{{ releases }}/tag/v{{ release_version }}">GitHub</a></p>
+                    <pre tabindex="0"><code>import csv, maps, json
+rows = csv.parse("city,count\nİzmir,2\nAnkara,4")
+counts = maps.from_items([rows[1], rows[2]])
+print(json.stringify(maps.pick(counts, ["Ankara"])))</code></pre>
+                    <p>Both engines print <code>{"Ankara": "4"}</code></p>
+                    <p>For larger files use <code>csv.each_row</code> or <code>json.each_line</code>. Return <code>false</code> to stop after the current record.</p>
+                    <h2>20 modules, 364 public functions</h2>
+                    <p>Both engines now compute math.idiv(9007199254740993, 1) exactly. JSON helpers reject non-finite values such as NaN and 1e900. Reading truncated PCM data raises an error.</p>
+                    <p><a href="https://github.com/axdeshwid/bibo/blob/main/docs/stdlib.md">Library guide and verification commands</a></p>
+                    <h2>Seven runs per library operation</h2>
+                    <p>On this machine text.words fell from 15.102 to 0.599 ms. Two operations took longer than in 2.12.1, text.split (+29.6%) and game.mat4_multiply (+8.3%).</p>
+                    <p><a href="../../../../../comparisons.html">Test results and raw samples</a></p>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    {% include "footer.html" %}
+</body>
+</html>

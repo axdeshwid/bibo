@@ -7,10 +7,6 @@
 # upper and lower change ASCII letters (a-z, A-Z) and leave other
 # characters as they are.
 
-_lowercase = "abcdefghijklmnopqrstuvwxyz"
-_uppercase = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-
-
 fn _string(value, where) {
     if type(value) != "string" {
         error("text." + where + " needs a string, but got " + type(value) + ".")
@@ -24,38 +20,6 @@ fn _list(value, where) {
         error("text." + where + " needs a list, but got " + type(value) + ".")
     }
     return value
-}
-
-
-fn _is_space(ch) {
-    return ch == " " or ch == "\t" or ch == "\n" or ch == "\r"
-}
-
-
-fn _letter_index(letters, ch) {
-    i = 0
-    while i < len(letters) {
-        if letters[i] == ch {
-            return i
-        }
-        i = i + 1
-    }
-    return -1
-}
-
-
-fn _matches_at(s, part, start) {
-    if start < 0 or start + len(part) > len(s) {
-        return false
-    }
-    i = 0
-    while i < len(part) {
-        if s[start + i] != part[i] {
-            return false
-        }
-        i = i + 1
-    }
-    return true
 }
 
 
@@ -77,65 +41,32 @@ fn capitalize(s) {
     if s == "" {
         return ""
     }
-    result = upper(s[0])
-    i = 1
-    while i < len(s) {
-        result = result + s[i]
-        i = i + 1
-    }
-    return result
+    return upper(s[0]) + s[1:]
 }
 
 
 fn trim_left(s) {
-    s = _string(s, "trim_left")
-    i = 0
-    while i < len(s) and _is_space(s[i]) {
-        i = i + 1
-    }
-    result = ""
-    while i < len(s) {
-        result = result + s[i]
-        i = i + 1
-    }
-    return result
+    return _text_op("trim_left", _string(s, "trim_left"))
 }
 
 
 fn trim_right(s) {
-    s = _string(s, "trim_right")
-    end = len(s)
-    while end > 0 and _is_space(s[end - 1]) {
-        end = end - 1
-    }
-    result = ""
-    i = 0
-    while i < end {
-        result = result + s[i]
-        i = i + 1
-    }
-    return result
+    return _text_op("trim_right", _string(s, "trim_right"))
 }
 
 
 fn trim(s) {
-    # Remove spaces, tabs and newlines from both ends.
-    s = _string(s, "trim")
-    return trim_right(trim_left(s))
+    return _text_op("trim", _string(s, "trim"))
 }
 
 
 fn starts_with(s, prefix) {
-    s = _string(s, "starts_with")
-    prefix = _string(prefix, "starts_with")
-    return _matches_at(s, prefix, 0)
+    return _text_op("starts_with", _string(s, "starts_with"), _string(prefix, "starts_with"))
 }
 
 
 fn ends_with(s, suffix) {
-    s = _string(s, "ends_with")
-    suffix = _string(suffix, "ends_with")
-    return _matches_at(s, suffix, len(s) - len(suffix))
+    return _text_op("ends_with", _string(s, "ends_with"), _string(suffix, "ends_with"))
 }
 
 
@@ -179,22 +110,7 @@ fn split(s, sep) {
 fn words(s) {
     # Split s at spaces, tabs and newlines. Empty pieces are skipped.
     s = _string(s, "words")
-    parts = []
-    current = ""
-    for ch in s {
-        if _is_space(ch) {
-            if current != "" {
-                append(parts, current)
-                current = ""
-            }
-        } else {
-            current = current + ch
-        }
-    }
-    if current != "" {
-        append(parts, current)
-    }
-    return parts
+    return _text_op("words", s)
 }
 
 
@@ -208,13 +124,7 @@ fn join(items, sep) {
 
 fn reverse(s) {
     s = _string(s, "reverse")
-    result = ""
-    i = len(s) - 1
-    while i >= 0 {
-        result = result + s[i]
-        i = i - 1
-    }
-    return result
+    return _text_op("reverse", s)
 }
 
 
@@ -239,22 +149,7 @@ fn count(s, part) {
 fn title(s) {
     # Uppercase the first ASCII letter of every word and lowercase the other ASCII letters.
     s = _string(s, "title")
-    result = ""
-    at_word_start = true
-    for ch in s {
-        if _letter_index(_lowercase, ch) >= 0 or _letter_index(_uppercase, ch) >= 0 {
-            if at_word_start {
-                result = result + upper(ch)
-                at_word_start = false
-            } else {
-                result = result + lower(ch)
-            }
-        } else {
-            result = result + ch
-            at_word_start = _letter_index("0123456789", ch) < 0
-        }
-    }
-    return result
+    return _text_op("title", s)
 }
 
 
@@ -302,20 +197,17 @@ fn lines(s) {
     # Split s at newlines. A trailing newline does not add an empty last line,
     # and a carriage return before the newline (Windows files) is removed.
     s = _string(s, "lines")
-    if s == "" {
-        return []
-    }
-    parts = split(s, "\n")
-    if len(parts) > 0 and parts[len(parts) - 1] == "" {
-        parts = parts[: len(parts) - 1]
-    }
-    i = 0
-    while i < len(parts) {
-        line = parts[i]
-        if len(line) > 0 and line[len(line) - 1] == "\r" {
-            parts[i] = line[: len(line) - 1]
-        }
-        i = i + 1
-    }
-    return parts
+    return _text_op("lines", s)
+}
+
+
+fn casefold(s) {
+    # Unicode caseless comparison. Existing upper/lower keep their ASCII rules.
+    return _text_op("casefold", _string(s, "casefold"))
+}
+
+
+fn normalize(s, form = "NFC") {
+    # Unicode NFC, NFD, NFKC or NFKD.
+    return _text_op("normalize", _string(s, "normalize"), _string(form, "normalize"))
 }

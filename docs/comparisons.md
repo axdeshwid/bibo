@@ -9,49 +9,51 @@ For full side-by-side code and runnable programs, see
 
 Bibo is a programming language with its own syntax, compiler, virtual machine and standard library. The examples below use separate source files in each language. Results apply to these programs and the stated environment.
 
-## 1. Speed · v2.12.1
+## 1. Speed · v2.12.2
 
 Windows x64, Python 3.11.6, 2 January 2027. Three checkouts ran identical scripts in fresh processes. The six possible orders ran three times each after two warm-ups. All outputs checked. Medians in milliseconds include startup.
 
-| Program | 2.11.0 (ms) | 2.12.0 (ms) | 2.12.1 (ms) | Δ / 2.12.0 |
+| Program | Bibo v2.12.0 (ms) | Bibo v2.12.1 (ms) | Bibo v2.12.2 (ms) | Δ / 2.12.1 |
 |---|---:|---:|---:|---:|
-| fib(25) | 94.530 | 95.300 | 90.115 | -5.44% |
-| loop 200000 | 83.662 | 86.374 | 73.163 | -15.30% |
-| loop local 200000 | 90.112 | 93.213 | 79.008 | -15.24% |
-| for range 200000 | 70.749 | 72.368 | 68.225 | -5.72% |
-| closures 100000 | 88.921 | 89.374 | 81.558 | -8.75% |
-| string build 4000 | 61.204 | 65.777 | 61.288 | -6.83% |
-| map ops 50000 | 111.652 | 116.955 | 116.561 | -0.34% |
-| startup | 57.697 | 60.492 | 56.475 | -6.64% |
+| fib(25) | 92.593 | 90.006 | 88.905 | -1.22% |
+| loop 200000 | 81.785 | 69.946 | 70.247 | 0.43% |
+| loop local 200000 | 83.282 | 71.617 | 71.341 | -0.39% |
+| for range 200000 | 74.189 | 70.601 | 70.322 | -0.40% |
+| closures 100000 | 87.221 | 84.486 | 84.884 | 0.47% |
+| string build 4000 | 65.545 | 60.257 | 60.984 | 1.21% |
+| map ops 50000 | 112.501 | 108.353 | 106.758 | -1.47% |
+| startup | 63.387 | 60.105 | 60.222 | 0.20% |
 
-All eight medians fell against 2.12.0. Compared with 2.11.0, map operations took 4.40% longer and string building took 0.14% longer. Small differences can reflect process variability. The independent five-run series below, in seconds with one warm-up, showed mixed results including slower global loops (+6.7%), closures (+18.0%) and VM loops (+15.7% and +4.3%).
+Against 2.12.1, map operations took 1.47% less time and string building took 1.21% longer. Startup changed by +0.20%. Small differences can reflect system load. In a separate VM check we alternated versions 12 times after two warm-ups. Startup went from 62.58 to 62.56 ms, the global loop from 873.49 to 874.08 ms and the local loop from 913.11 to 927.62 ms.
 
-A [12-run alternating VM check](https://github.com/axdeshwid/bibo/blob/v2.12.1/tools/benchmarks/results/v2.12.1-vm-paired.json) after two warm-ups showed shorter startup (112.07 to 60.94 ms) and shorter loops (928.87 to 865.44 ms and 933.61 to 895.37 ms).
+Independent series in seconds, one warm-up and five runs.
 
-Bibo columns use the default engine. Bibo VM columns use the virtual machine. Both run `.bibo` files. The Python column measures equivalent `.py` files run with CPython.
-
-| Program | Bibo v2.12.0 | Bibo v2.12.1 | Bibo VM v2.12.0 | Bibo VM v2.12.1 | Python 3.11 |
+| Program | Bibo v2.12.1 | Bibo v2.12.2 | Bibo VM v2.12.1 | Bibo VM v2.12.2 | Python 3.11 |
 |---|---:|---:|---:|---:|---:|
-| fib(25) | 0.100 | 0.097 | 0.471 | 0.387 | 0.077 |
-| loop 200000 | 0.079 | 0.085 | 0.975 | 1.127 | 0.102 |
-| loop local 200000 | 0.078 | 0.069 | 1.083 | 1.130 | 0.077 |
-| for range 200000 | 0.071 | 0.068 | 0.754 | 0.643 | 0.080 |
-| closures 100000 | 0.085 | 0.100 | 0.477 | 0.411 | 0.103 |
-| string build 4000 | 0.063 | 0.061 | 0.151 | 0.076 | 0.064 |
-| map ops 50000 | 0.115 | 0.107 | 1.063 | 0.977 | 0.116 |
-| startup | 0.063 | 0.061 | 0.141 | 0.067 | 0.064 |
-| startup (python -m) | 0.102 | 0.097 | 0.202 | 0.098 | 0.068 |
+| fib(25) | 0.091 | 0.088 | 0.372 | 0.375 | 0.080 |
+| loop 200000 | 0.070 | 0.068 | 0.882 | 0.874 | 0.092 |
+| loop local 200000 | 0.072 | 0.071 | 0.931 | 0.902 | 0.077 |
+| for range 200000 | 0.070 | 0.073 | 0.641 | 0.674 | 0.077 |
+| closures 100000 | 0.083 | 0.082 | 0.401 | 0.401 | 0.080 |
+| string build 4000 | 0.059 | 0.060 | 0.088 | 0.085 | 0.061 |
+| map ops 50000 | 0.109 | 0.107 | 0.951 | 0.985 | 0.106 |
+| startup | 0.059 | 0.057 | 0.062 | 0.063 | 0.064 |
+| startup (python -m) | 0.104 | 0.104 | 0.102 | 0.097 | 0.060 |
 
-Library operations on Bibo’s default engine, one warm-up and seven measured runs. No network for local dispatch. GUI and matrix times rose by 7.1% and 1.8% in this series.
+Default engine, one warm-up and seven measured runs. Local dispatch excludes networking. On this machine text.words fell from 15.102 to 0.599 ms. Two operations took longer than in 2.12.1, text.split (+29.6%) and game.mat4_multiply (+8.3%). These results apply to the workloads below.
 
-| Operation | 2.12.0 (ms) | 2.12.1 (ms) |
+| Operation | Bibo v2.12.1 (ms) | Bibo v2.12.2 (ms) |
 |---|---:|---:|
-| `gui.listbox` · 2,000 items | 32.878 | 35.215 |
-| `game.mat4_multiply` · 500 products | 8.953 | 9.113 |
-| `web.handle` · 100 calls, 20 routes | 14.790 | 8.857 |
-| `text.split` · 4,000 separators | 0.344 | 0.186 |
+| `gui.listbox` · 2,000 items | 25.194 | 25.149 |
+| `game.mat4_multiply` · 500 products | 7.507 | 8.133 |
+| `web.handle` · 100 calls, 20 routes | 9.714 | 9.036 |
+| `text.split` · 4,000 separators | 0.205 | 0.266 |
+| `text.trim` · 23,889 characters + 5 spaces | 94.302 | 0.035 |
+| `text.words` · 3,000 words | 15.102 | 0.599 |
+| `lists.reverse` · 10,000 items | 5.505 | 0.059 |
+| `maps.merge` · 2 × 3,000 keys | 2.363 | 0.240 |
 
-[Raw measurements](https://github.com/axdeshwid/bibo/tree/v2.12.1/tools/benchmarks/results) · [Test report](https://axdeshwid.github.io/bibo/comparisons.html#launch)
+[Raw measurements](https://github.com/axdeshwid/bibo/tree/v2.12.2/tools/benchmarks/results) · [Test report](https://axdeshwid.github.io/bibo/comparisons.html#libraries)
 
 ## 2. Ease comparison
 

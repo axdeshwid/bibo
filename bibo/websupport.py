@@ -338,26 +338,16 @@ def builtin_json_encode(engine, args, line: int, col: int, name: str):
 
     _check_argc(name, args, line, col, 1)
     try:
-        return json.dumps(args[0], ensure_ascii=False)
-    except (TypeError, ValueError) as error:
+        return json.dumps(args[0], ensure_ascii=False, allow_nan=False)
+    except (TypeError, ValueError, RecursionError) as error:
         raise BiboRuntimeError(f"web.json cannot convert this value to JSON: {error}.", line, col) from None
 
 
 def builtin_json_parse(engine, args, line: int, col: int, name: str):
-    import json
+    from .jsonmodule import parse_text
 
     _check_argc(name, args, line, col, 1)
-    source = args[0]
-    if not isinstance(source, str):
-        raise BiboRuntimeError("web.json_parse needs JSON text as a string.", line, col)
-    try:
-        return json.loads(source)
-    except json.JSONDecodeError as error:
-        raise BiboRuntimeError(
-            f"web.json_parse could not read JSON at line {error.lineno}, column {error.colno}: {error.msg}.",
-            line,
-            col,
-        ) from None
+    return parse_text(args[0], line, col, "web.json_parse")
 
 
 def builtin_today(engine, args, line: int, col: int, name: str):

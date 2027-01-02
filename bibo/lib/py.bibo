@@ -93,3 +93,14 @@ fn tuple(items) {
     # Wrap a list of values as a Python tuple handle for APIs that require tuples (for example Pillow colors).
     return _py_tuple(items)
 }
+
+
+fn call_module(module_name, method, args = [], kwargs = {}) {
+    # A one-shot call. The caller still owns any returned opaque handle.
+    module_handle = load(module_name)
+    try {
+        return call(module_handle, method, args, kwargs)
+    } finally {
+        release(module_handle)
+    }
+}

@@ -147,3 +147,14 @@ fn release(handle) {
     # Drop an array from the registry. All aliases become invalid.
     return _numeric_release(handle)
 }
+
+
+fn squared_distance(left, right) {
+    # Squared Euclidean distance between equal-length 1D vectors.
+    delta = subtract(left, right)
+    try {
+        return dot(delta, delta)
+    } finally {
+        release(delta)
+    }
+}

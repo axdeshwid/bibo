@@ -51,6 +51,22 @@ s = ""
 for i in range(4000) { s += "ab," }
 fn work() { parts = text.split(s, ",")
 return [len(parts), parts[3999], parts[4000]] }''', [4001, "ab", ""]),
+    "text.trim": ('''import text
+s = "   " + text.join(range(5000), ",") + "  "
+fn work() { return len(text.trim(s)) }''', 23889),
+    "text.words": ('''import text
+s = text.join(range(3000), " ")
+fn work() { return len(text.words(s)) }''', 3000),
+    "lists.reverse": ('''import lists
+items = range(10000)
+fn work() { return lists.reverse(items)[9999] }''', 0),
+    "maps.merge": ('''import maps
+a = {}
+b = {}
+for i in range(3000) { a[str(i)] = i
+b[str(i + 2000)] = i }
+fn work() { c = maps.merge(a, b)
+return [len(c), c["2000"], a["2000"]] }''', [5000, 0, 2000]),
 }
 
 
