@@ -343,10 +343,14 @@ def main(argv: list[str] | None = None) -> int:
         ("README.md", readme, "Python files", "modules written in Bibo"),
         ("README.tr.md", tr_readme, "Python dosyası", "modül bulunur"),
     ):
-        for count, label in ((len(py_files), files_label), (module_count, modules_label)):
+        # Keep console output portable even when matching Turkish source text.
+        for count, label, category in (
+            (len(py_files), files_label, "runtime files"),
+            (module_count, modules_label, "Bibo library modules"),
+        ):
             check.ok(
                 re.search(rf"\b{count} {re.escape(label)}\b", source) is not None,
-                f"{doc} reports {count} {label}",
+                f"{doc} reports {count} {category}",
             )
         check.ok(
             any(
